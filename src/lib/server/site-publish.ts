@@ -6,16 +6,15 @@ import {
   publishFilesToMainRepo,
 } from './github-single-repo';
 import {
-  serverCreateCategory,
   serverCreateProduct,
   serverGetCompany,
-  serverLogin,
   serverPatchCompany,
-  serverRegister,
   serverUploadMedia,
 } from './backend-server';
 import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
+import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
+import { BackendApiError } from './backend-api-error';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -34,50 +33,17 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   categoryId: string;
   productRefs: { id: string; slug: string }[];
 }> {
-  if (!state.email || !state.password || !state.companyName) {
-    throw new Error('Account email, password, and company name are required');
+  if (!state.companyName) {
+    throw new BackendApiError({
+      status: 400,
+      code: 'registration_failed',
+      userMessage: 'Company name is required before launch.',
+    });
   }
 
-  let accessToken = state.accessToken;
-  let companyId = state.backendCompanyId;
-
-  if (!accessToken) {
-    try {
-      const reg = await serverRegister({
-        email: state.email,
-        password: state.password,
-        companyName: state.companyName,
-        companyEmail: state.contactEmail || state.email,
-        firstName: state.firstName,
-        lastName: state.lastName,
-      });
-      if (reg.access) accessToken = reg.access;
-      companyId = reg.company.id;
-      if (!accessToken && reg.email_verification_required) {
-        const err = new Error('email_not_verified') as Error & { code: string };
-        err.code = 'email_not_verified';
-        throw err;
-      }
-    } catch (err) {
-      const e = err as Error & { status?: number; code?: string };
-      if (e.status === 400 || e.message.includes('already')) {
-        const login = await serverLogin(state.email, state.password);
-        accessToken = login.access;
-        companyId = login.company?.id;
-      } else if (e.code === 'email_not_verified') {
-        throw e;
-      } else {
-        throw err;
-      }
-    }
-  }
-
-  if (!accessToken || !companyId) {
-    const login = await serverLogin(state.email, state.password);
-    accessToken = login.access;
-    companyId = login.company?.id || companyId;
-  }
-  if (!accessToken || !companyId) throw new Error('Could not authenticate owner');
+  const auth = await authenticateOnboardingOwner(state);
+  const { accessToken, companyId } = auth;
+  let company = auth.company;
 
   const patch: Record<string, unknown> = {
     name: state.companyName,
@@ -108,37 +74,41 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   }
 
   await serverPatchCompany(accessToken, companyId, patch);
-  const company = await serverGetCompany(accessToken, companyId);
+  company = await serverGetCompany(accessToken, companyId);
 
-  const category = await serverCreateCategory(accessToken, companyId, 'Shop');
-  const productRefs: { id: string; slug: string }[] = [];
+  const categoryId = await ensureShopCategory(accessToken, companyId, state.categoryId);
+  const productRefs: { id: string; slug: string }[] = [...(state.productRefs || [])];
   const products = state.products.filter((p) => p.confirmed || p.name);
-  for (const draft of products) {
-    let imageUrl = 'https://placehold.co/800x800/png?text=Product';
-    if (draft.imageDataUrl?.startsWith('data:image')) {
-      const parsed = dataUrlToBuffer(draft.imageDataUrl);
-      if (parsed) {
-        const media = await serverUploadMedia(
-          accessToken,
-          companyId,
-          parsed.bytes,
-          parsed.name,
-          parsed.mime
-        );
-        imageUrl = media.file_url;
+
+  if (productRefs.length < products.length) {
+    for (let i = productRefs.length; i < products.length; i += 1) {
+      const draft = products[i];
+      let imageUrl = 'https://placehold.co/800x800/png?text=Product';
+      if (draft.imageDataUrl?.startsWith('data:image')) {
+        const parsed = dataUrlToBuffer(draft.imageDataUrl);
+        if (parsed) {
+          const media = await serverUploadMedia(
+            accessToken,
+            companyId,
+            parsed.bytes,
+            parsed.name,
+            parsed.mime
+          );
+          imageUrl = media.file_url;
+        }
       }
+      const created = await serverCreateProduct(accessToken, companyId, {
+        name: draft.name,
+        description: draft.description,
+        price: draft.price,
+        image: imageUrl,
+        category: categoryId,
+      });
+      productRefs.push({ id: created.id, slug: created.slug });
     }
-    const created = await serverCreateProduct(accessToken, companyId, {
-      name: draft.name,
-      description: draft.description,
-      price: draft.price,
-      image: imageUrl,
-      category: category.id,
-    });
-    productRefs.push({ id: created.id, slug: created.slug });
   }
 
-  return { accessToken, companyId, company, categoryId: category.id, productRefs };
+  return { accessToken, companyId, company, categoryId, productRefs };
 }
 
 export async function commitSiteConfigToRepo(params: {
@@ -176,25 +146,32 @@ export async function commitSiteConfigToRepo(params: {
 
   steps.find((s) => s.id === 'commit')!.state = 'running';
   let commitSha: string;
-  if (!isGithubRepoConfigured()) {
-    const mock = await mockPublishFiles();
-    commitSha = mock.commitSha;
-    steps.find((s) => s.id === 'commit')!.state = 'done';
-    steps.find((s) => s.id === 'merge')!.state = 'done';
-    steps.find((s) => s.id === 'deploy')!.state = 'done';
-  } else {
-    const published = await publishFilesToMainRepo({
-      message: `chore: publish site for ${config.name}`,
-      files: [
-        { path: 'site-config.json', content: configJson },
-        { path: 'content/about.md', content: aboutMd },
-      ],
-    });
-    commitSha = published.commitSha;
-    steps.find((s) => s.id === 'commit')!.state = 'done';
-    steps.find((s) => s.id === 'merge')!.state = 'done';
-    steps.find((s) => s.id === 'deploy')!.state = 'running';
-    steps.find((s) => s.id === 'deploy')!.state = 'done';
+  try {
+    if (!isGithubRepoConfigured()) {
+      const mock = await mockPublishFiles();
+      commitSha = mock.commitSha;
+      steps.find((s) => s.id === 'commit')!.state = 'done';
+      steps.find((s) => s.id === 'merge')!.state = 'done';
+      steps.find((s) => s.id === 'deploy')!.state = 'done';
+    } else {
+      const published = await publishFilesToMainRepo({
+        message: `chore: publish site for ${config.name}`,
+        files: [
+          { path: 'site-config.json', content: configJson },
+          { path: 'content/about.md', content: aboutMd },
+        ],
+      });
+      commitSha = published.commitSha;
+      steps.find((s) => s.id === 'commit')!.state = 'done';
+      steps.find((s) => s.id === 'merge')!.state = 'done';
+      steps.find((s) => s.id === 'deploy')!.state = 'running';
+      steps.find((s) => s.id === 'deploy')!.state = 'done';
+    }
+  } catch (err) {
+    const step = steps.find((s) => s.id === 'commit')!;
+    step.state = 'error';
+    step.detail = err instanceof Error ? err.message : 'GitHub commit failed';
+    throw err;
   }
 
   return { configVersion: config.version, commitSha, steps };

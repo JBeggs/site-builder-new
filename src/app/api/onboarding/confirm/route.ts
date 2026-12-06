@@ -11,10 +11,49 @@ import {
   serverGetCompany,
   serverPatchCompany,
 } from '@/lib/server/backend-server';
+import { BackendApiError } from '@/lib/server/backend-api-error';
 
 export const maxDuration = 300;
 
+function authErrorResponse(err: BackendApiError, state: OnboardingState) {
+  const resume =
+    err.code === 'email_not_verified' ||
+    err.code === 'pending_approval' ||
+    err.code === 'email_registered_wrong_password';
+
+  return NextResponse.json(
+    {
+      success: false,
+      error: err.userMessage,
+      code: err.code,
+      resume,
+      state: resume ? state : undefined,
+    },
+    { status: err.status >= 400 && err.status < 600 ? err.status : 400 }
+  );
+}
+
+function unexpectedErrorResponse(err: unknown, step?: string) {
+  const message =
+    err instanceof BackendApiError
+      ? err.userMessage
+      : err instanceof Error
+        ? err.message
+        : 'Launch failed';
+  const status = err instanceof BackendApiError ? err.status : 502;
+  console.error('[onboarding/confirm]', step || 'launch', err);
+  return NextResponse.json(
+    {
+      success: false,
+      error: message,
+      code: err instanceof BackendApiError ? err.code : 'launch_failed',
+    },
+    { status: status >= 500 ? 502 : status }
+  );
+}
+
 export async function POST(request: Request) {
+  let state: OnboardingState | undefined;
   try {
     await assertCanMutateSite(request);
     const body = (await request.json()) as {
@@ -23,16 +62,27 @@ export async function POST(request: Request) {
       companyId?: string;
     };
     if (!body.state?.companyName) {
-      return NextResponse.json({ error: 'Incomplete onboarding state' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'Incomplete onboarding state', code: 'validation_error' },
+        { status: 400 }
+      );
     }
 
-    const state = {
+    state = {
       ...body.state,
       accessToken: body.accessToken || body.state.accessToken,
       backendCompanyId: body.companyId || body.state.backendCompanyId,
     };
 
     const provisioned = await provisionBackendFromOnboarding(state);
+    state = {
+      ...state,
+      accessToken: provisioned.accessToken,
+      backendCompanyId: provisioned.companyId,
+      categoryId: provisioned.categoryId,
+      productRefs: provisioned.productRefs,
+    };
+
     const publish = await commitSiteConfigToRepo({
       state,
       ...provisioned,
@@ -45,27 +95,16 @@ export async function POST(request: Request) {
       steps: publish.steps,
       tokens: { access: provisioned.accessToken },
       companyId: provisioned.companyId,
+      state,
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json({ success: false, error: err.message }, { status: err.status });
     }
-    const e = err as Error & { code?: string };
-    if (e.code === 'email_not_verified' || e.message === 'email_not_verified') {
-      return NextResponse.json(
-        {
-          error:
-            'Please verify your email from the message we sent, then return here and sign in to continue.',
-          code: 'email_not_verified',
-        },
-        { status: 403 }
-      );
+    if (err instanceof BackendApiError) {
+      return authErrorResponse(err, state || ({} as OnboardingState));
     }
-    console.error(err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Confirm failed' },
-      { status: 500 }
-    );
+    return unexpectedErrorResponse(err, 'provision');
   }
 }
 
@@ -74,7 +113,7 @@ export async function PATCH(request: Request) {
   try {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
-      return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
+      return NextResponse.json({ success: false, error: 'Owner authentication required' }, { status: 401 });
     }
     const body = (await request.json()) as { state: OnboardingState };
     const company = await serverGetCompany(owner.accessToken, owner.companyId);
@@ -112,7 +151,6 @@ export async function PATCH(request: Request) {
     });
     parseSiteConfig(config);
 
-    const { commitSiteConfigToRepo } = await import('@/lib/server/site-publish');
     const publish = await commitSiteConfigToRepo({
       state: body.state,
       accessToken: owner.accessToken,
@@ -124,11 +162,11 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: true, ...publish });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json({ success: false, error: err.message }, { status: err.status });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Update failed' },
-      { status: 500 }
-    );
+    if (err instanceof BackendApiError) {
+      return authErrorResponse(err, ({} as OnboardingState));
+    }
+    return unexpectedErrorResponse(err, 'owner-republish');
   }
 }

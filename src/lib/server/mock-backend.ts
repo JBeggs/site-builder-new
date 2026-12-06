@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { BackendApiError } from './backend-api-error';
 
 const mockCompany = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -28,16 +29,44 @@ let mockProducts: {
 }[] = [];
 
 let categoryId = '00000000-0000-4000-8000-000000000201';
+const registeredEmails = new Set<string>();
 
 export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
 }
 
+function scenario(): string {
+  return process.env.MOCK_AUTH_SCENARIO || 'happy';
+}
+
 export const mockBackend = {
-  async register() {
+  async register(input?: { email?: string }) {
+    const email = input?.email || 'owner@example.com';
+    if (
+      scenario() === 'duplicate' ||
+      scenario() === 'wrong_password_existing' ||
+      registeredEmails.has(email)
+    ) {
+      throw new BackendApiError({
+        status: 400,
+        code: 'registration_failed',
+        userMessage: 'Username already exists',
+      });
+    }
+    if (scenario() === 'verify_required') {
+      registeredEmails.add(email);
+      return {
+        message: 'Registered (mock) — verify email',
+        user: { id: 1, email, is_owner: true },
+        company: mockCompany,
+        email_verification_required: true,
+        pending_approval: false,
+      };
+    }
+    registeredEmails.add(email);
     return {
       message: 'Registered (mock)',
-      user: { id: 1, email: 'owner@example.com', is_owner: true },
+      user: { id: 1, email, is_owner: true },
       company: mockCompany,
       email_verification_required: false,
       access: 'mock-access',
@@ -45,6 +74,20 @@ export const mockBackend = {
     };
   },
   async login(email: string) {
+    if (scenario() === 'verify_required' || registeredEmails.has(email)) {
+      throw new BackendApiError({
+        status: 403,
+        code: 'email_not_verified',
+        userMessage: 'Please verify your email before signing in.',
+      });
+    }
+    if (scenario() === 'wrong_password' || scenario() === 'wrong_password_existing') {
+      throw new BackendApiError({
+        status: 401,
+        code: 'invalid_credentials',
+        userMessage: 'Invalid username or password',
+      });
+    }
     return {
       access: 'mock-access',
       refresh: 'mock-refresh',
@@ -96,5 +139,6 @@ export const mockBackend = {
   },
   resetForTests() {
     mockProducts = [];
+    registeredEmails.clear();
   },
 };
