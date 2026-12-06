@@ -1,5 +1,6 @@
 export type BackendErrorCode =
   | 'email_not_verified'
+  | 'email_already_registered'
   | 'email_registered_wrong_password'
   | 'invalid_credentials'
   | 'pending_approval'

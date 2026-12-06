@@ -1,5 +1,6 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
 import {
+  serverCheckRegistrationEmail,
   serverCreateCategory,
   serverGetCompany,
   serverListCategories,
@@ -7,6 +8,10 @@ import {
   serverRegister,
 } from './backend-server';
 import { BackendApiError, isAccountExistsMessage } from './backend-api-error';
+import {
+  emailAlreadyRegisteredMessage,
+  emailNotVerifiedMessage,
+} from './onboarding-messages';
 
 export type AuthenticatedOwner = {
   accessToken: string;
@@ -14,6 +19,15 @@ export type AuthenticatedOwner = {
   company: Awaited<ReturnType<typeof serverGetCompany>>;
   resumed: boolean;
 };
+
+function throwEmailAlreadyRegistered(email: string, data?: unknown): never {
+  throw new BackendApiError({
+    status: 409,
+    code: 'email_already_registered',
+    userMessage: emailAlreadyRegisteredMessage(email),
+    data,
+  });
+}
 
 export async function authenticateOnboardingOwner(
   state: OnboardingState
@@ -25,6 +39,8 @@ export async function authenticateOnboardingOwner(
       userMessage: 'Account email and password are required to launch.',
     });
   }
+
+  const email = state.email.trim();
 
   if (state.accessToken && state.backendCompanyId) {
     try {
@@ -42,7 +58,7 @@ export async function authenticateOnboardingOwner(
 
   let loginError: BackendApiError | null = null;
   try {
-    const login = await serverLogin(state.email, state.password);
+    const login = await serverLogin(email, state.password);
     const companyId = login.company?.id;
     if (!companyId) {
       throw new BackendApiError({
@@ -60,20 +76,37 @@ export async function authenticateOnboardingOwner(
     };
   } catch (err) {
     if (err instanceof BackendApiError) {
-      if (err.code === 'email_not_verified') throw err;
+      if (err.code === 'email_not_verified') {
+        throw new BackendApiError({
+          status: 403,
+          code: 'email_not_verified',
+          userMessage: emailNotVerifiedMessage(email),
+          data: err.data,
+        });
+      }
       loginError = err;
     } else {
       throw err;
     }
   }
 
-  // New account path (login failed with invalid credentials)
+  // Prioritise existing-email path before attempting register (e.g. test@gmail.com + wrong password).
+  if (loginError?.code === 'invalid_credentials') {
+    const check = await serverCheckRegistrationEmail(email);
+    if (check.registered) {
+      throwEmailAlreadyRegistered(email, {
+        loginError: loginError.data,
+        registrationCheck: check,
+      });
+    }
+  }
+
   try {
     const reg = await serverRegister({
-      email: state.email,
+      email,
       password: state.password,
       companyName: state.companyName || 'My Company',
-      companyEmail: state.contactEmail || state.email,
+      companyEmail: state.contactEmail || email,
       firstName: state.firstName,
       lastName: state.lastName,
     });
@@ -93,8 +126,7 @@ export async function authenticateOnboardingOwner(
       throw new BackendApiError({
         status: 403,
         code: 'email_not_verified',
-        userMessage:
-          'Registration successful. Please verify your email from the message we sent, then return here and click Launch again (use the same password).',
+        userMessage: emailNotVerifiedMessage(email),
         data: reg,
       });
     }
@@ -113,12 +145,9 @@ export async function authenticateOnboardingOwner(
         throw regErr;
       }
       if (regErr.status === 400 && isAccountExistsMessage(regErr.userMessage)) {
-        throw new BackendApiError({
-          status: 401,
-          code: 'email_registered_wrong_password',
-          userMessage:
-            'This email is already registered. Sign in with the password you used when you created the account, or reset your password, then launch again.',
-          data: { registerError: regErr.data, loginError: loginError?.data },
+        throwEmailAlreadyRegistered(email, {
+          registerError: regErr.data,
+          loginError: loginError?.data,
         });
       }
       throw regErr;

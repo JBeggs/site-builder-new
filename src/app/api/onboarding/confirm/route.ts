@@ -19,6 +19,7 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
   const resume =
     err.code === 'email_not_verified' ||
     err.code === 'pending_approval' ||
+    err.code === 'email_already_registered' ||
     err.code === 'email_registered_wrong_password';
 
   return NextResponse.json(

@@ -68,6 +68,23 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
   });
 }
 
+export async function serverCheckRegistrationEmail(email: string): Promise<{
+  registered: boolean;
+  status: string;
+}> {
+  if (mockApiEnabled()) return mockBackend.checkRegistrationEmail(email);
+  const data = await apiFetch<{ status?: string; exists?: boolean }>(
+    '/auth/check-registration-email/',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }
+  );
+  const status = data.status || (data.exists ? 'existing' : 'available');
+  const registered = data.exists === true || status !== 'available';
+  return { registered, status };
+}
+
 export async function serverLogin(email: string, password: string) {
   if (mockApiEnabled()) return mockBackend.login(email);
   return apiFetch<{

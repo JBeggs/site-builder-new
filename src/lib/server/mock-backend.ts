@@ -73,6 +73,16 @@ export const mockBackend = {
       refresh: 'mock-refresh',
     };
   },
+  checkRegistrationEmail(email: string) {
+    if (
+      registeredEmails.has(email) ||
+      scenario() === 'wrong_password_existing' ||
+      scenario() === 'duplicate'
+    ) {
+      return { registered: true, status: 'existing_can_link' };
+    }
+    return { registered: false, status: 'available' };
+  },
   async login(email: string) {
     if (scenario() === 'verify_required' || registeredEmails.has(email)) {
       throw new BackendApiError({

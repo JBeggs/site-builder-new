@@ -256,24 +256,26 @@ export function OnboardingApp() {
                     {launchErrorCode.replace(/_/g, ' ')}
                   </p>
                 )}
-                <p>{error}</p>
-                {launchErrorCode === 'email_not_verified' && (
-                  <p className="mt-2 text-xs">
-                    Your setup is saved. After you verify your email, open this page and click{' '}
-                    <strong>Launch my site</strong> again.
-                  </p>
-                )}
+                <p className="whitespace-pre-wrap">{error}</p>
               </div>
             )}
-            {error && launchErrorCode === 'email_registered_wrong_password' && (
-              <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
-                Edit account password
-              </Button>
+            {(launchErrorCode === 'email_already_registered' ||
+              launchErrorCode === 'email_registered_wrong_password') && (
+              <div className="flex flex-col gap-2">
+                <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
+                  Fix password or change email
+                </Button>
+              </div>
             )}
-            {error && launchErrorCode === 'email_not_verified' && (
-              <Button className="w-full" onClick={launch} disabled={launching}>
-                I verified my email — retry launch
-              </Button>
+            {launchErrorCode === 'email_not_verified' && (
+              <div className="flex flex-col gap-2">
+                <Button className="w-full" onClick={launch} disabled={launching}>
+                  I verified my email — retry launch
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
+                  Use a different email I can verify
+                </Button>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -421,6 +423,31 @@ function ReviewPanel({
         <p className="text-sm text-gray-600">Edit anything before we publish to your live site.</p>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm">
+          Owner account email
+          <Input
+            type="email"
+            className="mt-1"
+            value={state.email || ''}
+            onChange={(e) =>
+              onChange({
+                ...state,
+                email: e.target.value,
+                accessToken: undefined,
+                backendCompanyId: undefined,
+              })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Owner password
+          <Input
+            type="password"
+            className="mt-1"
+            value={state.password || ''}
+            onChange={(e) => onChange({ ...state, password: e.target.value, accessToken: undefined })}
+          />
+        </label>
         <label className="text-sm">
           Company name
           <Input
