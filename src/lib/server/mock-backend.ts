@@ -53,6 +53,16 @@ export const mockBackend = {
         userMessage: 'Username already exists',
       });
     }
+    if (scenario() === 'pending_approval') {
+      registeredEmails.add(email);
+      return {
+        message: 'Registered (mock) — pending approval',
+        user: { id: 1, email, is_owner: true },
+        company: mockCompany,
+        email_verification_required: false,
+        pending_approval: true,
+      };
+    }
     if (scenario() === 'verify_required') {
       registeredEmails.add(email);
       return {
@@ -64,13 +74,15 @@ export const mockBackend = {
       };
     }
     registeredEmails.add(email);
+    const autoApprove = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
     return {
       message: 'Registered (mock)',
       user: { id: 1, email, is_owner: true },
       company: mockCompany,
-      email_verification_required: false,
-      access: 'mock-access',
-      refresh: 'mock-refresh',
+      email_verification_required: !autoApprove,
+      pending_approval: false,
+      access: autoApprove ? 'mock-access' : undefined,
+      refresh: autoApprove ? 'mock-refresh' : undefined,
     };
   },
   checkRegistrationEmail(email: string) {

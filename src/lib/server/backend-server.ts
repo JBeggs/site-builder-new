@@ -3,6 +3,13 @@ import { BackendApiError, parseBackendErrorResponse } from './backend-api-error'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
+/** Server-only: must match 3pillars SITE_BUILDER_REGISTRATION_SECRET for auto-approve register. */
+export function siteBuilderRegistrationHeaders(): Record<string, string> {
+  const secret = process.env.SITE_BUILDER_REGISTRATION_SECRET;
+  if (!secret) return {};
+  return { 'X-Site-Builder-Secret': secret };
+}
+
 function unwrap<T>(payload: unknown): T {
   if (payload && typeof payload === 'object' && 'data' in payload) {
     return (payload as { data: T }).data;
@@ -55,6 +62,7 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
   const username = input.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120);
   return apiFetch<ServerRegisterResult>('/auth/register/', {
     method: 'POST',
+    headers: siteBuilderRegistrationHeaders(),
     body: JSON.stringify({
       username: username || `user_${Date.now()}`,
       email: input.email,

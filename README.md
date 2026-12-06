@@ -24,6 +24,7 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `AI_BASE_URL` | No | Default `https://api.openai.com/v1` |
 | `AI_MODEL` | No | Default `gpt-4o-mini` |
 | `ONBOARDING_SECRET` | No | If set, first-time `/api/onboarding/confirm` requires header `X-Onboarding-Secret` |
+| `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
 | `MOCK_API` | No | `true` — mock 3pillars backend (local QA) |
 | `NEXT_PUBLIC_MOCK_API` | No | `true` — mock public product lists in the browser |
 

@@ -14,11 +14,16 @@ import {
 import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
-import { clearLaunchState, loadLaunchState, saveLaunchState } from '@/lib/onboarding/launch-state';
+import {
+  clearOnboardingProgress,
+  loadOnboardingProgress,
+  saveOnboardingProgress,
+  type OnboardingScreen,
+} from '@/lib/onboarding/onboarding-persist';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
-type Screen = 'chat' | 'review' | 'progress';
+type Screen = OnboardingScreen;
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -29,15 +34,22 @@ function progressDemoActive(): boolean {
   return new URLSearchParams(window.location.search).get('demo') === 'progress';
 }
 
+function restoredProgress() {
+  if (progressDemoActive()) return null;
+  return loadOnboardingProgress();
+}
+
 export function OnboardingApp() {
-  const [screen, setScreen] = useState<Screen>(() =>
-    progressDemoActive() ? 'progress' : 'chat'
-  );
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const initial = restoredProgress();
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (progressDemoActive()) return 'progress';
+    const s = initial?.screen;
+    return s && s !== 'progress' ? s : 'chat';
+  });
+  const [messages, setMessages] = useState<ChatMessage[]>(() => initial?.messages || []);
   const [state, setState] = useState<OnboardingState>(() => {
-    const saved = loadLaunchState();
-    if (!saved) return emptyOnboardingState();
-    return { ...emptyOnboardingState(), ...saved, products: saved.products || [] };
+    if (!initial?.state) return emptyOnboardingState();
+    return { ...emptyOnboardingState(), ...initial.state, products: initial.state.products || [] };
   });
   const [launchErrorCode, setLaunchErrorCode] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -60,13 +72,33 @@ export function OnboardingApp() {
     progressDemoActive() ? 1234567890 : null
   );
   const bottomRef = useRef<HTMLDivElement>(null);
-  const booted = useRef(false);
+  const booted = useRef(Boolean(initial?.messages?.length));
 
-  const pushAssistant = useCallback((content: string) => {
-    setMessages((m) => [
-      ...m,
-      { id: uid(), role: 'assistant', content, createdAt: Date.now() },
-    ]);
+  const updateState = useCallback(
+    (next: OnboardingState) => {
+      setState(next);
+      saveOnboardingProgress({ state: next, messages, screen });
+    },
+    [messages, screen]
+  );
+
+  const goToScreen = useCallback(
+    (next: Screen) => {
+      setScreen(next);
+      saveOnboardingProgress({ state, messages, screen: next });
+    },
+    [messages, state]
+  );
+
+  const startOver = useCallback(() => {
+    clearOnboardingProgress();
+    setState(emptyOnboardingState());
+    setMessages([]);
+    setScreen('chat');
+    setQuickReplies([]);
+    setError(null);
+    setLaunchErrorCode(null);
+    booted.current = false;
   }, []);
 
   const sendChat = useCallback(
@@ -81,6 +113,7 @@ export function OnboardingApp() {
       };
       const nextMessages = [...messages, userMsg];
       setMessages(nextMessages);
+      saveOnboardingProgress({ state, messages: nextMessages, screen });
       setInput('');
       setLoading(true);
       try {
@@ -91,19 +124,30 @@ export function OnboardingApp() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Chat failed');
+        const assistantMsg: ChatMessage = {
+          id: uid(),
+          role: 'assistant',
+          content: data.assistantMessage,
+          createdAt: Date.now(),
+        };
+        const withAssistant = [...nextMessages, assistantMsg];
+        const nextScreen: Screen = data.state.phase === 'review' ? 'review' : screen;
         setState(data.state);
+        setMessages(withAssistant);
         setQuickReplies(data.quickReplies || []);
-        pushAssistant(data.assistantMessage);
-        if (data.state.phase === 'review') {
-          setScreen('review');
-        }
+        setScreen(nextScreen);
+        saveOnboardingProgress({
+          state: data.state,
+          messages: withAssistant,
+          screen: nextScreen,
+        });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Chat failed');
       } finally {
         setLoading(false);
       }
     },
-    [loading, messages, pushAssistant, state]
+    [loading, messages, screen, state]
   );
 
   useEffect(() => {
@@ -148,7 +192,7 @@ export function OnboardingApp() {
     setScreen('progress');
     setError(null);
     setLaunchErrorCode(null);
-    saveLaunchState(state);
+    saveOnboardingProgress({ state, messages, screen: 'progress' });
     setProgressSteps([
       { label: 'Registering company & products', state: 'running' },
       { label: 'Committing site-config.json', state: 'pending' },
@@ -172,9 +216,13 @@ export function OnboardingApp() {
         const message = data.error || data.message || 'Launch failed';
         if (data.state) {
           setState((prev) => ({ ...prev, ...data.state }));
-          saveLaunchState({ ...state, ...data.state });
+          saveOnboardingProgress({
+            state: { ...state, ...data.state },
+            messages,
+            screen: 'progress',
+          });
         } else {
-          saveLaunchState(state);
+          saveOnboardingProgress({ state, messages, screen: 'progress' });
         }
         setError(message);
         setLaunchErrorCode(data.code || null);
@@ -189,7 +237,7 @@ export function OnboardingApp() {
         setScreen('review');
         return;
       }
-      clearLaunchState();
+      clearOnboardingProgress();
       setProgressSteps(
         (data.steps || []).map((s: { label: string; state: string }) => ({
           label: s.label,
@@ -277,6 +325,11 @@ export function OnboardingApp() {
                 </Button>
               </div>
             )}
+            {launchErrorCode === 'pending_approval' && (
+              <Button className="w-full" onClick={launch} disabled={launching}>
+                I was approved — retry launch
+              </Button>
+            )}
           </CardContent>
         </Card>
       </OnboardingShell>
@@ -288,13 +341,20 @@ export function OnboardingApp() {
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="flex h-[min(80vh,760px)] flex-col overflow-hidden">
           <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-white">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-indigo-600" />
-              Site setup assistant
-            </CardTitle>
-            <p className="text-sm text-gray-600">
-              Answer one question at a time — I&apos;ll handle design ideas and product suggestions.
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Sparkles className="h-5 w-5 text-indigo-600" />
+                  Site setup assistant
+                </CardTitle>
+                <p className="text-sm text-gray-600">
+                  Answer one question at a time — I&apos;ll handle design ideas and product suggestions.
+                </p>
+              </div>
+              <Button type="button" variant="ghost" size="sm" className="shrink-0 text-xs" onClick={startOver}>
+                Start over
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-3 overflow-hidden p-0">
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -390,8 +450,11 @@ export function OnboardingApp() {
       {screen === 'review' && (
         <ReviewPanel
           state={state}
-          onChange={setState}
-          onBack={() => setScreen('chat')}
+          onChange={updateState}
+          onBack={() => {
+            setScreen('chat');
+            saveOnboardingProgress({ state, messages, screen: 'chat' });
+          }}
           onLaunch={launch}
           launching={launching}
           error={error}
