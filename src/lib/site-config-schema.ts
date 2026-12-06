@@ -1,0 +1,52 @@
+import { z } from 'zod';
+
+export const storeLayoutSchema = z.enum(['modern', 'classic', 'minimal', 'bold']);
+
+export const siteConfigSchema = z.object({
+  version: z.number().int().positive(),
+  configured: z.boolean(),
+  companyId: z.string().min(1),
+  companySlug: z.string().min(1),
+  layout: storeLayoutSchema,
+  brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  logoUrl: z.string(),
+  name: z.string().min(1).max(200),
+  tagline: z.string().max(300).optional(),
+  description: z.string().max(5000),
+  about: z.string().max(10000).optional(),
+  contact: z.object({
+    email: z.string().email().optional(),
+    phone: z.string().max(40).optional(),
+    addressLine: z.string().max(500).optional(),
+  }),
+  social: z
+    .object({
+      facebook: z.string().url().optional(),
+      instagram: z.string().url().optional(),
+      twitter: z.string().url().optional(),
+      linkedin: z.string().url().optional(),
+      tiktok: z.string().url().optional(),
+      website: z.string().url().optional(),
+    })
+    .optional(),
+  productRefs: z.array(
+    z.object({
+      id: z.string().uuid(),
+      slug: z.string().min(1),
+    })
+  ),
+  categoryId: z.string().uuid().optional(),
+  publishedAt: z.string().datetime().optional(),
+  deployId: z.string().optional(),
+});
+
+export type SiteConfigParsed = z.infer<typeof siteConfigSchema>;
+
+export function parseSiteConfig(input: unknown): SiteConfigParsed {
+  return siteConfigSchema.parse(input);
+}
+
+export function safeParseSiteConfig(input: unknown) {
+  return siteConfigSchema.safeParse(input);
+}

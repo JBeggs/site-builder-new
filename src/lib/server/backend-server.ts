@@ -1,0 +1,189 @@
+import { mockApiEnabled, mockBackend } from './mock-backend';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+
+function unwrap<T>(payload: unknown): T {
+  if (payload && typeof payload === 'object' && 'data' in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
+}
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init.headers as Record<string, string>),
+  };
+  if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
+  if (init.companyId) headers['X-Company-Id'] = init.companyId;
+
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg =
+      (typeof (data as { detail?: string }).detail === 'string' && (data as { detail: string }).detail) ||
+      (typeof (data as { error?: string }).error === 'string' && (data as { error: string }).error) ||
+      (typeof (data as { code?: string }).code === 'string' && (data as { code: string }).code) ||
+      'Request failed';
+    const err = new Error(msg) as Error & { status: number; data: unknown };
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return unwrap<T>(data);
+}
+
+export type ServerRegisterInput = {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+  companyName: string;
+  companyEmail?: string;
+};
+
+export async function serverRegister(input: ServerRegisterInput) {
+  if (mockApiEnabled()) return mockBackend.register();
+  const username = input.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120);
+  return apiFetch<{
+    message: string;
+    user: { id: number; email: string; is_owner?: boolean };
+    company: { id: string; slug: string; name: string; email: string };
+    access?: string;
+    refresh?: string;
+    email_verification_required?: boolean;
+  }>(
+    '/auth/register/',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        username: username || `user_${Date.now()}`,
+        email: input.email,
+        password: input.password,
+        password_confirm: input.password,
+        first_name: input.firstName || '',
+        last_name: input.lastName || '',
+        company_name: input.companyName,
+        company_email: input.companyEmail || input.email,
+      }),
+    }
+  );
+}
+
+export async function serverLogin(email: string, password: string) {
+  if (mockApiEnabled()) return mockBackend.login(email);
+  return apiFetch<{
+    access: string;
+    refresh: string;
+    company?: { id: string; slug: string };
+  }>('/auth/login/', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export async function serverPatchCompany(
+  accessToken: string,
+  companyId: string,
+  patch: Record<string, unknown>
+) {
+  if (mockApiEnabled()) return mockBackend.patchCompany(patch);
+  return apiFetch(`/v1/companies/${companyId}/`, {
+    method: 'PATCH',
+    accessToken,
+    companyId,
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function serverUploadMedia(
+  accessToken: string,
+  companyId: string,
+  fileBytes: Buffer,
+  filename: string,
+  mimeType: string
+) {
+  if (mockApiEnabled()) {
+    return {
+      id: 'mock-media-id',
+      file_url: `https://placehold.co/400x400/png?text=${encodeURIComponent(filename)}`,
+    };
+  }
+  const form = new FormData();
+  const blob = new Blob([new Uint8Array(fileBytes)], { type: mimeType });
+  form.append('file', blob, filename);
+  form.append('media_type', mimeType.startsWith('image/') ? 'image' : 'document');
+
+  const res = await fetch(`${API_BASE_URL}/news/media/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'X-Company-Id': companyId,
+    },
+    body: form,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error('Media upload failed');
+  return data as { id: string; file_url: string };
+}
+
+export async function serverCreateCategory(
+  accessToken: string,
+  companyId: string,
+  name: string
+) {
+  if (mockApiEnabled()) return mockBackend.createCategory(name);
+  return apiFetch<{ id: string; slug: string; name: string }>('/v1/categories/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({ name, description: `${name} products` }),
+  });
+}
+
+export async function serverCreateProduct(
+  accessToken: string,
+  companyId: string,
+  payload: {
+    name: string;
+    description: string;
+    price: string;
+    image: string;
+    category: string;
+  }
+) {
+  if (mockApiEnabled()) return mockBackend.createProduct(payload);
+  return apiFetch<{ id: string; slug: string }>('/v1/products/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({
+      ...payload,
+      status: 'active',
+      in_stock: true,
+    }),
+  });
+}
+
+export async function serverGetCompany(
+  accessToken: string,
+  companyId: string
+) {
+  if (mockApiEnabled()) return mockBackend.getCompany();
+  return apiFetch<{
+    id: string;
+    slug: string;
+    name: string;
+    email: string;
+    phone?: string;
+    description?: string;
+    brand_color?: string;
+    logo_url?: string;
+    address_street?: string;
+    address_city?: string;
+    address_country?: string;
+  }>('/v1/companies/me/', { accessToken, companyId });
+}
