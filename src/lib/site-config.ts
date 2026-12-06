@@ -1,0 +1,86 @@
+import type { SiteConfigParsed } from './site-config-schema';
+
+export type StoreLayoutId = 'modern' | 'classic' | 'minimal' | 'bold';
+
+export type SiteConfig = SiteConfigParsed;
+
+export interface SiteConfigContact {
+  email?: string;
+  phone?: string;
+  addressLine?: string;
+}
+
+export type SiteConfigCompanySource = {
+  id: string;
+  slug: string;
+  name: string;
+  email: string;
+  phone?: string;
+  description?: string;
+  brand_color?: string;
+  logo_url?: string;
+  address_street?: string;
+  address_city?: string;
+  address_country?: string;
+};
+
+export function buildSiteConfig(input: {
+  company: SiteConfigCompanySource;
+  layout: StoreLayoutId;
+  brandColor: string;
+  secondaryColor?: string;
+  tagline?: string;
+  about?: string;
+  social?: SiteConfig['social'];
+  productRefs: { id: string; slug: string }[];
+  categoryId?: string;
+  deployId?: string;
+}): SiteConfig {
+  const addressParts = [
+    input.company.address_street,
+    input.company.address_city,
+    input.company.address_country,
+  ].filter(Boolean);
+
+  return {
+    version: Date.now(),
+    configured: true,
+    companyId: input.company.id,
+    companySlug: input.company.slug,
+    layout: input.layout,
+    brandColor: input.brandColor,
+    secondaryColor: input.secondaryColor,
+    logoUrl: input.company.logo_url || '',
+    name: input.company.name,
+    tagline: input.tagline,
+    description: input.company.description || input.company.name,
+    about: input.about,
+    contact: {
+      email: input.company.email,
+      phone: input.company.phone,
+      addressLine: addressParts.join(', '),
+    },
+    social: input.social,
+    productRefs: input.productRefs,
+    categoryId: input.categoryId,
+    publishedAt: new Date().toISOString(),
+    deployId: input.deployId,
+  };
+}
+
+/** Client-side fallback for storefront components (bundled at build). */
+export function readSiteConfigClientFallback(): SiteConfig | null {
+  if (typeof window === 'undefined') return null;
+  const el = document.getElementById('site-config-json');
+  if (!el?.textContent) return null;
+  try {
+    const parsed = JSON.parse(el.textContent) as SiteConfig;
+    return parsed.configured ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function layoutStorageKey(companyId: string): string {
+  return `sitebuilder_layout_${companyId}`;
+}

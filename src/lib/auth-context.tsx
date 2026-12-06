@@ -1,0 +1,156 @@
+'use client';
+
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { auth, companies } from './api';
+import { AUTH_SESSION_EXPIRED_EVENT } from './auth-events';
+import type { User, Company, LoginProfile, LoginResponse, RegisterData, RegisterResponse } from './types';
+import { getAuthSessionMeta, storeAuthSessionMeta } from './auth-session';
+import { userCanManageCompany } from './company-permissions';
+
+interface AuthContextValue {
+  user: User | null;
+  profile: LoginProfile | null;
+  company: Company | null;
+  isCompanyOwner: boolean;
+  canManageCompany: boolean;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<LoginResponse>;
+  register: (data: RegisterData) => Promise<RegisterResponse>;
+  logout: () => void;
+  refreshCompany: () => Promise<void>;
+  setCompany: (company: Company) => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<LoginProfile | null>(null);
+  const [company, setCompany] = useState<Company | null>(null);
+  const [isCompanyOwner, setIsCompanyOwner] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const canManageCompany = userCanManageCompany(isCompanyOwner, profile?.role);
+
+  const applySessionFromLogin = useCallback((response: LoginResponse | RegisterResponse) => {
+    if ('user' in response && response.user) {
+      setUser(response.user);
+    }
+    if (response.profile) {
+      setProfile(response.profile);
+    }
+    if (response.company) {
+      setCompany(response.company);
+    }
+    const owner = Boolean(
+      response.user?.is_owner ??
+        ('company' in response ? response.company?.is_owner : false)
+    );
+    setIsCompanyOwner(owner);
+    storeAuthSessionMeta({
+      isCompanyOwner: owner,
+      profileRole: response.profile?.role ?? null,
+    });
+  }, []);
+
+  const refreshCompany = useCallback(async () => {
+    try {
+      const currentCompany = await companies.getCurrent();
+      setCompany(currentCompany);
+    } catch {
+      // Company fetch failed, might not have one yet
+    }
+  }, []);
+
+  useEffect(() => {
+    const initAuth = async () => {
+      if (!auth.isAuthenticated()) {
+        setIsLoading(false);
+        return;
+      }
+
+      const meta = getAuthSessionMeta();
+      if (meta) {
+        setIsCompanyOwner(meta.isCompanyOwner);
+        if (meta.profileRole) {
+          setProfile({ role: meta.profileRole as LoginProfile['role'] });
+        }
+      }
+
+      try {
+        await refreshCompany();
+      } catch {
+        // If token is invalid, clear it
+        auth.logout();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initAuth();
+  }, [refreshCompany]);
+
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setUser(null);
+      setProfile(null);
+      setCompany(null);
+      router.push('/login');
+    };
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, [router]);
+
+  const login = async (email: string, password: string): Promise<LoginResponse> => {
+    const response = await auth.login(email, password);
+    applySessionFromLogin(response);
+    return response;
+  };
+
+  const register = async (data: RegisterData): Promise<RegisterResponse> => {
+    const response = await auth.register(data);
+    applySessionFromLogin(response);
+    return response;
+  };
+
+  const logout = () => {
+    setUser(null);
+    setProfile(null);
+    setCompany(null);
+    setIsCompanyOwner(false);
+    auth.logout();
+    router.push('/login');
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        company,
+        isCompanyOwner,
+        canManageCompany,
+        isAuthenticated: auth.isAuthenticated(),
+        isLoading,
+        login,
+        register,
+        logout,
+        refreshCompany,
+        setCompany,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
