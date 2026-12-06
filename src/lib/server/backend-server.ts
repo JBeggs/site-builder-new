@@ -1,4 +1,5 @@
 import { mockApiEnabled, mockBackend } from './mock-backend';
+import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -23,15 +24,7 @@ async function apiFetch<T>(
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg =
-      (typeof (data as { detail?: string }).detail === 'string' && (data as { detail: string }).detail) ||
-      (typeof (data as { error?: string }).error === 'string' && (data as { error: string }).error) ||
-      (typeof (data as { code?: string }).code === 'string' && (data as { code: string }).code) ||
-      'Request failed';
-    const err = new Error(msg) as Error & { status: number; data: unknown };
-    err.status = res.status;
-    err.data = data;
-    throw err;
+    throw parseBackendErrorResponse(res.status, data);
   }
   return unwrap<T>(data);
 }
@@ -45,32 +38,51 @@ export type ServerRegisterInput = {
   companyEmail?: string;
 };
 
-export async function serverRegister(input: ServerRegisterInput) {
-  if (mockApiEnabled()) return mockBackend.register();
+export type ServerRegisterResult = {
+  message: string;
+  user: { id: number; email: string; is_owner?: boolean };
+  company: { id: string; slug: string; name: string; email: string };
+  access?: string;
+  refresh?: string;
+  email_verification_required?: boolean;
+  pending_approval?: boolean;
+};
+
+export async function serverRegister(input: ServerRegisterInput): Promise<ServerRegisterResult> {
+  if (mockApiEnabled()) {
+    return (await mockBackend.register({ email: input.email })) as ServerRegisterResult;
+  }
   const username = input.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120);
-  return apiFetch<{
-    message: string;
-    user: { id: number; email: string; is_owner?: boolean };
-    company: { id: string; slug: string; name: string; email: string };
-    access?: string;
-    refresh?: string;
-    email_verification_required?: boolean;
-  }>(
-    '/auth/register/',
+  return apiFetch<ServerRegisterResult>('/auth/register/', {
+    method: 'POST',
+    body: JSON.stringify({
+      username: username || `user_${Date.now()}`,
+      email: input.email,
+      password: input.password,
+      password_confirm: input.password,
+      first_name: input.firstName || '',
+      last_name: input.lastName || '',
+      company_name: input.companyName,
+      company_email: input.companyEmail || input.email,
+    }),
+  });
+}
+
+export async function serverCheckRegistrationEmail(email: string): Promise<{
+  registered: boolean;
+  status: string;
+}> {
+  if (mockApiEnabled()) return mockBackend.checkRegistrationEmail(email);
+  const data = await apiFetch<{ status?: string; exists?: boolean }>(
+    '/auth/check-registration-email/',
     {
       method: 'POST',
-      body: JSON.stringify({
-        username: username || `user_${Date.now()}`,
-        email: input.email,
-        password: input.password,
-        password_confirm: input.password,
-        first_name: input.firstName || '',
-        last_name: input.lastName || '',
-        company_name: input.companyName,
-        company_email: input.companyEmail || input.email,
-      }),
+      body: JSON.stringify({ email }),
     }
   );
+  const status = data.status || (data.exists ? 'existing' : 'available');
+  const registered = data.exists === true || status !== 'available';
+  return { registered, status };
 }
 
 export async function serverLogin(email: string, password: string) {
@@ -126,8 +138,21 @@ export async function serverUploadMedia(
     body: form,
   });
   const data = await res.json();
-  if (!res.ok) throw new Error('Media upload failed');
+  if (!res.ok) {
+    throw parseBackendErrorResponse(res.status, data);
+  }
   return data as { id: string; file_url: string };
+}
+
+export async function serverListCategories(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return mockBackend.publicCategories('demo-bakery');
+  const payload = await apiFetch<unknown>('/v1/categories/', { accessToken, companyId });
+  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string }[];
+  if (payload && typeof payload === 'object') {
+    const obj = payload as { results?: { id: string; slug: string; name: string }[] };
+    return obj.results || [];
+  }
+  return [];
 }
 
 export async function serverCreateCategory(
@@ -187,3 +212,5 @@ export async function serverGetCompany(
     address_country?: string;
   }>('/v1/companies/me/', { accessToken, companyId });
 }
+
+export { BackendApiError };

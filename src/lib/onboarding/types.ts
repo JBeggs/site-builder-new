@@ -59,6 +59,8 @@ export interface OnboardingState {
   backendCompanySlug?: string;
   accessToken?: string;
   refreshToken?: string;
+  categoryId?: string;
+  productRefs?: { id: string; slug: string }[];
 }
 
 export const emptyOnboardingState = (): OnboardingState => ({

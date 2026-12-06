@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-# site-builder-new
-=======
 # site-builder-new
 
 Self-updating company website on **Next.js App Router + TypeScript + Tailwind**, deployed on a **single Vercel project** linked to this repo’s `main` branch. The app **never** creates Vercel projects or new GitHub repositories—it only commits to `GITHUB_REPO`.
@@ -66,4 +63,3 @@ Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 
 - `npm run build` / `npm run lint`
 - `node scripts/onboarding-screenshots.mjs`
->>>>>>> 1bf9f53 (feat: AI onboarding and single-repo self-updating storefront)

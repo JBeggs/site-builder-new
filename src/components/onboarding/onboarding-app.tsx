@@ -14,6 +14,7 @@ import {
 import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
+import { clearLaunchState, loadLaunchState, saveLaunchState } from '@/lib/onboarding/launch-state';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -33,13 +34,18 @@ export function OnboardingApp() {
     progressDemoActive() ? 'progress' : 'chat'
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [state, setState] = useState<OnboardingState>(emptyOnboardingState());
+  const [state, setState] = useState<OnboardingState>(() => {
+    const saved = loadLaunchState();
+    if (!saved) return emptyOnboardingState();
+    return { ...emptyOnboardingState(), ...saved, products: saved.products || [] };
+  });
+  const [launchErrorCode, setLaunchErrorCode] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [progressSteps, setProgressSteps] = useState<
-    { label: string; state: string }[]
+    { label: string; state: string; detail?: string }[]
   >(() =>
     progressDemoActive()
       ? [
@@ -141,6 +147,8 @@ export function OnboardingApp() {
     setLaunching(true);
     setScreen('progress');
     setError(null);
+    setLaunchErrorCode(null);
+    saveLaunchState(state);
     setProgressSteps([
       { label: 'Registering company & products', state: 'running' },
       { label: 'Committing site-config.json', state: 'pending' },
@@ -160,14 +168,28 @@ export function OnboardingApp() {
         body: JSON.stringify({ state }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        if (data.code === 'email_not_verified') {
-          setError(data.error);
-          setScreen('review');
+      if (!res.ok || data.success === false) {
+        const message = data.error || data.message || 'Launch failed';
+        if (data.state) {
+          setState((prev) => ({ ...prev, ...data.state }));
+          saveLaunchState({ ...state, ...data.state });
+        } else {
+          saveLaunchState(state);
+        }
+        setError(message);
+        setLaunchErrorCode(data.code || null);
+        if (data.resume) {
+          setProgressSteps([
+            { label: 'Account setup', state: 'error', detail: message },
+            { label: 'Commit site config', state: 'pending' },
+            { label: 'Vercel deploy', state: 'pending' },
+          ]);
           return;
         }
-        throw new Error(data.error || 'Launch failed');
+        setScreen('review');
+        return;
       }
+      clearLaunchState();
       setProgressSteps(
         (data.steps || []).map((s: { label: string; state: string }) => ({
           label: s.label,
@@ -182,8 +204,14 @@ export function OnboardingApp() {
       );
       await pollDeploy(data.configVersion);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Launch failed');
-      setScreen('review');
+      const message = err instanceof Error ? err.message : 'Launch failed';
+      setError(message);
+      setLaunchErrorCode('network_error');
+      setProgressSteps([
+        { label: 'Account setup', state: 'error', detail: message },
+        { label: 'Commit site config', state: 'pending' },
+        { label: 'Vercel deploy', state: 'pending' },
+      ]);
     } finally {
       setLaunching(false);
     }
@@ -206,9 +234,14 @@ export function OnboardingApp() {
                   { label: 'Working…', state: 'running' },
                 ]
             ).map((step) => (
-              <div key={step.label} className="flex items-center gap-3 text-sm">
+              <div key={step.label} className="flex items-start gap-3 text-sm">
                 <StepDot state={step.state} />
-                <span>{step.label}</span>
+                <div>
+                  <span>{step.label}</span>
+                  {step.detail && (
+                    <p className="mt-1 text-xs text-red-600">{step.detail}</p>
+                  )}
+                </div>
               </div>
             ))}
             {expectedVersion && (
@@ -216,7 +249,34 @@ export function OnboardingApp() {
                 Waiting for deploy version {expectedVersion}…
               </p>
             )}
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                {launchErrorCode && (
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-600">
+                    {launchErrorCode.replace(/_/g, ' ')}
+                  </p>
+                )}
+                <p className="whitespace-pre-wrap">{error}</p>
+              </div>
+            )}
+            {(launchErrorCode === 'email_already_registered' ||
+              launchErrorCode === 'email_registered_wrong_password') && (
+              <div className="flex flex-col gap-2">
+                <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
+                  Fix password or change email
+                </Button>
+              </div>
+            )}
+            {launchErrorCode === 'email_not_verified' && (
+              <div className="flex flex-col gap-2">
+                <Button className="w-full" onClick={launch} disabled={launching}>
+                  I verified my email — retry launch
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
+                  Use a different email I can verify
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </OnboardingShell>
@@ -363,6 +423,31 @@ function ReviewPanel({
         <p className="text-sm text-gray-600">Edit anything before we publish to your live site.</p>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm">
+          Owner account email
+          <Input
+            type="email"
+            className="mt-1"
+            value={state.email || ''}
+            onChange={(e) =>
+              onChange({
+                ...state,
+                email: e.target.value,
+                accessToken: undefined,
+                backendCompanyId: undefined,
+              })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Owner password
+          <Input
+            type="password"
+            className="mt-1"
+            value={state.password || ''}
+            onChange={(e) => onChange({ ...state, password: e.target.value, accessToken: undefined })}
+          />
+        </label>
         <label className="text-sm">
           Company name
           <Input
