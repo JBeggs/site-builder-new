@@ -7,7 +7,12 @@ mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+
 await page.goto(`${BASE}/platform/change-requests`, { waitUntil: 'networkidle' });
-await page.waitForSelector('text=Request a change', { timeout: 15000 });
-await page.screenshot({ path: `${OUT}/platform-change-request-unconfigured.png`, fullPage: true });
+await page.waitForSelector('text=Page not found', { timeout: 15000 });
+await page.screenshot({
+  path: `${OUT}/platform-change-request-visitor-not-found.png`,
+  fullPage: true,
+});
+
 await browser.close();
