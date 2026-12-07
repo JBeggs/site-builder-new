@@ -176,6 +176,7 @@ export const xh: Record<UiKey, string> = {
   brandContrastPrefix: 'Ukumelana nobumhlophe:',
   brandContrastOk: '(KULUNGILE)',
   brandContrastLow: '(phantsi)',
+  brandContrastReadable: 'Kulula ukufunda',
   useTheseColours: 'Sebenzisa le mibala',
   brandColoursChosen: 'Imibala ekhethiweyo',
   changeColours: 'Tshintsha',

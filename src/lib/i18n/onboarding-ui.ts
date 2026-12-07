@@ -157,6 +157,7 @@ export type UiKey =
   | 'brandContrastPrefix'
   | 'brandContrastOk'
   | 'brandContrastLow'
+  | 'brandContrastReadable'
   | 'useTheseColours'
   | 'brandColoursChosen'
   | 'changeColours'
@@ -326,6 +327,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandContrastPrefix',
   'brandContrastOk',
   'brandContrastLow',
+  'brandContrastReadable',
   'useTheseColours',
   'brandColoursChosen',
   'changeColours',
@@ -515,6 +517,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandContrastPrefix: 'Contrast on white:',
   brandContrastOk: '(OK)',
   brandContrastLow: '(low)',
+  brandContrastReadable: 'Easy to read',
   useTheseColours: 'Use these colours',
   brandColoursChosen: 'Chosen colours',
   changeColours: 'Change',
@@ -706,6 +709,7 @@ const af: Record<UiKey, string> = {
   brandContrastPrefix: 'Kontras op wit:',
   brandContrastOk: '(OK)',
   brandContrastLow: '(laag)',
+  brandContrastReadable: 'Maklik om te lees',
   useTheseColours: 'Gebruik hierdie kleure',
   brandColoursChosen: 'Gekose kleure',
   changeColours: 'Verander',
@@ -895,6 +899,7 @@ const zu: Record<UiKey, string> = {
   brandContrastPrefix: 'Ukungqabana kubomvu:',
   brandContrastOk: '(KULUNGILE)',
   brandContrastLow: '(phansi)',
+  brandContrastReadable: 'Kulula ukufunda',
   useTheseColours: 'Sebenzisa le mibala',
   brandColoursChosen: 'Imibala ekhethiwe',
   changeColours: 'Shintsha',

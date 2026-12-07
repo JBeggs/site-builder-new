@@ -255,8 +255,8 @@ export function normalizeOnboardingQuickReply(
   if (t === 'Minimal layout') return 'minimal';
   if (t === 'Bold layout') return 'bold';
   if (t.startsWith('Indigo')) return '#4F46E5';
-  if (t.startsWith('Green')) return '#059669';
-  if (t.startsWith('Amber')) return '#D97706';
+  if (t.startsWith('Green')) return '#047857';
+  if (t.startsWith('Amber')) return '#B45309';
   if (t.startsWith('Purple')) return '#7C3AED';
   if (t.startsWith('Rose')) return '#E11D48';
   if (t === 'Custom (type hex)') return '';
