@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getCommerceSettings } from '@/lib/server/store-commerce';
+import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 
 export async function GET() {
   const settings = await getCommerceSettings();
+  const config = await loadSiteConfigFromDisk();
   return NextResponse.json({
+    companyId: config?.companyId ?? null,
+    companySlug: config?.companySlug ?? null,
     paymentProviders: settings.paymentProviders,
     flatRateShippingZar: settings.flatRateShippingZar,
     collectionEnabled: settings.collectionEnabled,

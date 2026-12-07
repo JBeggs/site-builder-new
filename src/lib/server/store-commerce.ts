@@ -1,8 +1,3 @@
-import { createHash } from 'crypto';
-import { cookies } from 'next/headers';
-import { loadSiteConfigFromDisk } from './load-site-config';
-import { mockApiEnabled, mockBackend } from './mock-backend';
-import { BackendApiError } from './backend-api-error';
 import type {
   CartLine,
   CheckoutPayload,
@@ -14,50 +9,32 @@ import {
   mergeCommerceSettings,
   type CommerceSettings,
 } from '@/lib/site-config-commerce';
+import { loadSiteConfigFromDisk } from './load-site-config';
+import { mockApiEnabled, mockBackend } from './mock-backend';
+import { customerRegister } from './customer-store-auth';
+import { BackendApiError } from './backend-api-error';
+import {
+  addStorefrontCartItem,
+  clearStorefrontCart,
+  createOrderFromCart,
+  createGuestCartSession,
+  getStorefrontCart,
+  removeStorefrontCartItem,
+  storefrontPayfastCheckout,
+  storefrontShippingQuote,
+  storefrontYocoCheckout,
+  updateStorefrontCartItem,
+  type StorefrontRequestContext,
+} from './storefront-public-api';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+export type { StorefrontRequestContext };
 
-const SESSION_COOKIE = 'store_backend_session';
-
-function money(sum: number): string {
-  return sum.toFixed(2);
-}
-
-function cartFromLines(lines: CartLine[], shipping = 0): StoreCart {
-  const sub = lines.reduce((acc, l) => acc + parseFloat(l.price) * l.quantity, 0);
-  const ship = shipping;
+export function storefrontCtxFromRequest(request: Request): StorefrontRequestContext {
+  const auth = request.headers.get('authorization') || '';
   return {
-    lines,
-    subtotal: money(sub),
-    shipping: money(ship),
-    total: money(sub + ship),
-    currency: 'ZAR',
+    guestCartToken: request.headers.get('x-guest-cart-token') || undefined,
+    accessToken: auth.replace(/^Bearer\s+/i, '').trim() || undefined,
   };
-}
-
-async function backendFetch(
-  path: string,
-  init: RequestInit & { companyId: string; forwardCookie?: string }
-): Promise<{ res: Response; setCookie?: string }> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    'X-Company-Id': init.companyId,
-    ...(init.headers as Record<string, string>),
-  };
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-  });
-  const setCookie = res.headers.get('set-cookie') || undefined;
-  return { res, setCookie };
-}
-
-/** Real backend cart requires authenticated company member or upcoming public guest API — see docs/BACKEND_COMMERCE.md */
-export async function backendCartEnabled(): Promise<boolean> {
-  return (
-    !mockApiEnabled() &&
-    process.env.STORE_USE_BACKEND_CART === 'true'
-  );
 }
 
 export async function getCommerceSettings(): Promise<CommerceSettings> {
@@ -65,246 +42,164 @@ export async function getCommerceSettings(): Promise<CommerceSettings> {
   return mergeCommerceSettings(config?.commerce);
 }
 
-export async function readCart(cookieStore = cookies()): Promise<StoreCart> {
-  if (mockApiEnabled()) {
-    return mockBackend.storeGetCart();
-  }
-  const raw = (await cookieStore).get('store_cart')?.value;
-  if (!raw) return cartFromLines([]);
-  try {
-    const lines = JSON.parse(raw) as CartLine[];
-    const settings = await getCommerceSettings();
-    const shipping = settings.flatRateShippingZar || 0;
-    return cartFromLines(lines, shipping);
-  } catch {
-    return cartFromLines([]);
-  }
+export async function ensureGuestCartToken(ctx: StorefrontRequestContext): Promise<string> {
+  if (ctx.guestCartToken) return ctx.guestCartToken;
+  return createGuestCartSession(ctx);
 }
 
-export async function writeCart(lines: CartLine[], cookieStore = cookies()) {
-  const settings = await getCommerceSettings();
-  const cart = cartFromLines(lines, settings.flatRateShippingZar || 0);
+export async function readCart(ctx: StorefrontRequestContext): Promise<StoreCart> {
+  const token = await ensureGuestCartToken(ctx);
+  return getStorefrontCart({ ...ctx, guestCartToken: token });
+}
+
+export async function writeCartLines(
+  lines: CartLine[],
+  ctx: StorefrontRequestContext
+): Promise<StoreCart> {
   if (mockApiEnabled()) {
-    mockBackend.storeSetCart(cart);
-    return cart;
+    return mockBackend.storeSetCart(
+      lines.length
+        ? {
+            lines,
+            subtotal: lines
+              .reduce((a, l) => a + parseFloat(l.price) * l.quantity, 0)
+              .toFixed(2),
+            shipping: '0.00',
+            total: lines
+              .reduce((a, l) => a + parseFloat(l.price) * l.quantity, 0)
+              .toFixed(2),
+            currency: 'ZAR',
+          }
+        : mockBackend.storefrontClearCart(ctx.guestCartToken || '')
+    );
   }
-  (await cookieStore).set('store_cart', JSON.stringify(lines), {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 14,
-  });
+  const token = await ensureGuestCartToken(ctx);
+  const fullCtx = { ...ctx, guestCartToken: token };
+  await clearStorefrontCart(fullCtx);
+  let cart = await getStorefrontCart(fullCtx);
+  for (const line of lines) {
+    cart = await addStorefrontCartItem(line.productId, line.quantity, fullCtx);
+  }
   return cart;
 }
 
-export async function syncCartToBackend(lines: CartLine[], companyId: string): Promise<void> {
-  if (!(await backendCartEnabled())) return;
-  const jar = (await cookies()).get(SESSION_COOKIE)?.value;
-  for (const line of lines) {
-    const { res, setCookie } = await backendFetch('/v1/carts/me/items/', {
-      method: 'POST',
-      companyId,
-      body: JSON.stringify({ product_id: line.productId, quantity: line.quantity }),
-      headers: jar ? { Cookie: jar } : {},
-    });
-    if (setCookie) {
-      (await cookies()).set(SESSION_COOKIE, setCookie.split(';')[0], {
-        httpOnly: true,
-        path: '/',
-        sameSite: 'none',
-        secure: true,
-      });
-    }
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new BackendApiError({
-        status: res.status,
-        code: 'CART_SYNC_FAILED',
-        userMessage:
-          typeof body?.error?.message === 'string'
-            ? body.error.message
-            : 'Could not sync cart with backend (public cart API may be required).',
-      });
-    }
-  }
-}
-
-export async function createOrder(payload: CheckoutPayload): Promise<{
+export async function createOrder(
+  payload: CheckoutPayload,
+  opts?: { accessToken?: string; guestCartToken?: string }
+): Promise<{
   order: StoreOrder;
   yocoCheckoutUrl?: string;
-  payfastForm?: Record<string, string>;
+  payfastActionUrl?: string;
+  payfastFields?: Record<string, string>;
+  customerSession?: Awaited<ReturnType<typeof customerRegister>>;
 }> {
   const config = await loadSiteConfigFromDisk();
   if (!config) throw new Error('Site not configured');
   const settings = mergeCommerceSettings(config.commerce);
-  const cart = await readCart();
-  if (cart.lines.length === 0) throw new Error('Cart is empty');
 
-  const shipping =
+  let accessToken = opts?.accessToken;
+  let guestCartToken = opts?.guestCartToken;
+  let customerSession: Awaited<ReturnType<typeof customerRegister>> | undefined;
+
+  if (payload.createAccount && payload.accountPassword) {
+    customerSession = await customerRegister({
+      email: payload.customer.email,
+      password: payload.accountPassword,
+      firstName: payload.customer.firstName,
+      lastName: payload.customer.lastName,
+      phone: payload.customer.phone || '+27000000000',
+    });
+    accessToken = customerSession.access;
+  }
+
+  const ctx: StorefrontRequestContext = {
+    guestCartToken: guestCartToken || (await ensureGuestCartToken({ accessToken })),
+    accessToken,
+  };
+
+  const cart = await getStorefrontCart(ctx);
+  if (cart.lines.length === 0) {
+    throw new BackendApiError({
+      status: 400,
+      code: 'CART_EMPTY',
+      userMessage: 'Your cart is empty.',
+    });
+  }
+
+  const shippingFlat =
     payload.deliveryMethod === 'collect' ? 0 : settings.flatRateShippingZar || 0;
+
+  const body = {
+    customer: {
+      firstName: payload.customer.firstName,
+      lastName: payload.customer.lastName,
+      email: payload.customer.email,
+      phone: payload.customer.phone || '+27000000000',
+    },
+    shipping_address: {
+      street: payload.shippingAddress.street,
+      city: payload.shippingAddress.city,
+      postalCode: payload.shippingAddress.postalCode,
+      province: payload.shippingAddress.province,
+      country: payload.shippingAddress.country || 'ZA',
+    },
+    delivery_method: payload.deliveryMethod === 'collect' ? 'collect' : 'standard',
+    payment_method: payload.paymentMethod,
+    notes: payload.notes,
+    supplier_delivery: shippingFlat,
+    courier_guy_shipping: 0,
+  };
+
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
   if (mockApiEnabled()) {
     const result = mockBackend.storeCreateOrder({
       ...payload,
       cart,
-      shippingZar: shipping,
+      shippingZar: shippingFlat,
     });
-    await writeCart([]);
-    return result;
+    return { ...result, customerSession };
   }
 
-  if (await backendCartEnabled()) {
-    const body = {
-      customer: {
-        firstName: payload.customer.firstName,
-        lastName: payload.customer.lastName,
-        email: payload.customer.email,
-        phone: payload.customer.phone,
-      },
-      shipping_address: {
-        street_address: payload.shippingAddress.street,
-        local_area: payload.shippingAddress.suburb,
-        city: payload.shippingAddress.city,
-        code: payload.shippingAddress.postalCode,
-        province: payload.shippingAddress.province,
-        country: payload.shippingAddress.country,
-      },
-      delivery_method: payload.deliveryMethod === 'collect' ? 'collect' : 'standard',
-      payment_method: payload.paymentMethod === 'payfast' ? 'cash' : payload.paymentMethod,
-      notes: payload.notes,
-      supplier_delivery: shipping,
-      courier_guy_shipping: 0,
-    };
-    const { res } = await backendFetch('/v1/orders/create-from-cart/', {
-      method: 'POST',
-      companyId: config.companyId,
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new BackendApiError({
-        status: res.status,
-        code: data?.error?.code || 'ORDER_FAILED',
-        userMessage: data?.error?.message || 'Order creation failed',
-      });
-    }
-    const orderRow = (data.data || data) as {
-      id: string;
-      order_number: string;
-      status: string;
-      payment_status: string;
-      payment_method: string;
-      total: string;
-      customer_email: string;
-      created_at: string;
-    };
-    const order: StoreOrder = {
-      id: orderRow.id,
-      orderNumber: orderRow.order_number,
-      status: orderRow.status,
-      paymentStatus: orderRow.payment_status,
-      paymentMethod: payload.paymentMethod,
-      total: orderRow.total,
-      customerEmail: orderRow.customer_email,
-      customerName: `${payload.customer.firstName} ${payload.customer.lastName}`,
-      createdAt: orderRow.created_at,
-      deliveryMethod: payload.deliveryMethod,
-    };
-    await writeCart([]);
-    if (payload.paymentMethod === 'yoco') {
-      const yoco = await startYocoCheckout(order.id, config.companyId);
-      return { order, yocoCheckoutUrl: yoco.redirectUrl };
-    }
-    if (payload.paymentMethod === 'payfast') {
-      const form = buildPayfastForm(order, config.name);
-      return { order, payfastForm: form };
-    }
-    return { order };
-  }
+  const orderRow = await createOrderFromCart(body, ctx);
+  const order: StoreOrder = {
+    id: orderRow.id,
+    orderNumber: orderRow.order_number,
+    status: orderRow.status,
+    paymentStatus: orderRow.payment_status,
+    paymentMethod: payload.paymentMethod,
+    total: orderRow.total,
+    customerEmail: orderRow.customer_email,
+    customerName: `${payload.customer.firstName} ${payload.customer.lastName}`,
+    createdAt: orderRow.created_at,
+    deliveryMethod: payload.deliveryMethod,
+  };
 
-  throw new BackendApiError({
-    status: 503,
-    code: 'STORE_BACKEND_CART_DISABLED',
-    userMessage:
-      'Live checkout requires STORE_USE_BACKEND_CART=true after 3pillars enables public guest cart. Use MOCK_API for local demos.',
-  });
-}
-
-async function startYocoCheckout(
-  orderId: string,
-  companyId: string,
-  accessToken?: string
-): Promise<{ redirectUrl?: string }> {
-  const headers: Record<string, string> = {};
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const { res } = await backendFetch(`/v1/yoco/orders/${orderId}/yoco-checkout/`, {
-    method: 'POST',
-    companyId,
-    headers,
-    body: JSON.stringify({
+  if (payload.paymentMethod === 'yoco') {
+    const yocoCheckoutUrl = await storefrontYocoCheckout(order.id, ctx, {
       successUrl: `${origin}/checkout/success`,
       cancelUrl: `${origin}/checkout`,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new BackendApiError({
-      status: res.status,
-      code: 'YOCO_CHECKOUT_FAILED',
-      userMessage: data?.error?.message || 'Yoco checkout unavailable (guest checkout may need a public API).',
     });
-  }
-  const redirectUrl =
-    data?.data?.redirectUrl || data?.data?.checkoutUrl || data?.redirectUrl;
-  return { redirectUrl };
-}
-
-export function buildPayfastForm(
-  order: StoreOrder,
-  itemName: string
-): Record<string, string> {
-  const merchantId = process.env.PAYFAST_MERCHANT_ID || '';
-  const merchantKey = process.env.PAYFAST_MERCHANT_KEY || '';
-  const passphrase = process.env.PAYFAST_PASSPHRASE || '';
-  const sandbox = process.env.PAYFAST_SANDBOX !== 'false';
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-
-  if (!merchantId || !merchantKey) {
-    throw new Error('PayFast merchant credentials are not configured on the server');
+    return { order, yocoCheckoutUrl, customerSession };
   }
 
-  const fields: Record<string, string> = {
-    merchant_id: merchantId,
-    merchant_key: merchantKey,
-    return_url: `${origin}/checkout/success?order=${order.orderNumber}`,
-    cancel_url: `${origin}/checkout`,
-    notify_url: `${origin}/api/store/payfast/notify`,
-    name_first: order.customerName.split(' ')[0] || 'Customer',
-    name_last: order.customerName.split(' ').slice(1).join(' ') || 'Customer',
-    email_address: order.customerEmail,
-    m_payment_id: order.id,
-    amount: order.total,
-    item_name: `${itemName} order ${order.orderNumber}`,
-  };
+  if (payload.paymentMethod === 'payfast') {
+    const payfast = await storefrontPayfastCheckout(order.id, ctx, {
+      return_url: `${origin}/checkout/success?order=${order.orderNumber}`,
+      cancel_url: `${origin}/checkout`,
+    });
+    return {
+      order,
+      payfastActionUrl: payfast.action_url,
+      payfastFields: payfast.fields,
+      customerSession,
+    };
+  }
 
-  const signature = payfastSignature(fields, passphrase);
-  return {
-    ...fields,
-    signature,
-    ...(sandbox ? { 'testing': '1' } : {}),
-  };
+  return { order, customerSession };
 }
 
-export function payfastSignature(data: Record<string, string>, passphrase: string): string {
-  const pairs = Object.keys(data)
-    .filter((k) => k !== 'signature' && data[k] !== '')
-    .sort()
-    .map((k) => `${k}=${encodeURIComponent(data[k]).replace(/%20/g, '+')}`);
-  let query = pairs.join('&');
-  if (passphrase) query += `&passphrase=${encodeURIComponent(passphrase).replace(/%20/g, '+')}`;
-  return createHash('md5').update(query).digest('hex');
-}
+export { payfastSignature, buildPayfastForm } from './store-commerce-legacy-payfast';
 
 export async function submitContactLead(payload: Record<string, string>): Promise<{ id: string }> {
   const config = await loadSiteConfigFromDisk();
@@ -312,6 +207,7 @@ export async function submitContactLead(payload: Record<string, string>): Promis
   if (mockApiEnabled()) {
     return mockBackend.storeSubmitContact(payload);
   }
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
   const res = await fetch(
     `${API_BASE_URL}/v1/forms/public/${config.companySlug}/contact/submit/`,
     {
@@ -336,6 +232,7 @@ export async function listOwnerOrders(
   companyId: string
 ): Promise<StoreOrder[]> {
   if (mockApiEnabled()) return mockBackend.storeListOrders();
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
   const res = await fetch(`${API_BASE_URL}/v1/orders/`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -383,6 +280,7 @@ export async function listOwnerLeads(
   companyId: string
 ): Promise<ContactLead[]> {
   if (mockApiEnabled()) return mockBackend.storeListLeads();
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
   const res = await fetch(`${API_BASE_URL}/v1/form-submissions/`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -412,21 +310,26 @@ export async function listOwnerLeads(
   }));
 }
 
-export async function quoteCourierGuy(payload: {
-  postalCode: string;
-  city: string;
-}): Promise<{ enabled: boolean; rate?: string; message?: string }> {
+export async function quoteCourierGuy(
+  payload: { postalCode: string; city: string },
+  ctx: StorefrontRequestContext
+): Promise<{ enabled: boolean; rate?: string; message?: string }> {
   const settings = await getCommerceSettings();
   if (!settings.courierGuyRates) {
     return { enabled: false, message: 'Courier Guy rates are disabled in owner settings.' };
   }
-  if (mockApiEnabled()) {
-    return { enabled: true, rate: '89.00' };
+  try {
+    const quote = await storefrontShippingQuote(payload, ctx);
+    return { enabled: true, rate: quote.shipping, message: quote.message };
+  } catch {
+    return { enabled: true, message: 'Could not fetch a live shipping quote.' };
   }
-  void payload;
-  return {
-    enabled: true,
-    message:
-      'Courier Guy quoting requires an authenticated backend cart session — enable when public guest cart ships.',
-  };
 }
+
+export {
+  addStorefrontCartItem,
+  updateStorefrontCartItem,
+  removeStorefrontCartItem,
+  clearStorefrontCart,
+  createGuestCartSession,
+};

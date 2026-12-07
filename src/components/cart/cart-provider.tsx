@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { CartLine, StoreCart } from '@/lib/store/cart-types';
+import { cartFetch } from '@/lib/store/cart-client';
 
 type CartContextValue = {
   cart: StoreCart;
@@ -39,7 +40,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/store/cart');
+      const res = await cartFetch('/api/store/cart');
       const data = await res.json();
       if (res.ok) setCart(data.cart);
     } finally {
@@ -52,12 +53,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const persist = useCallback(
-    async (lines: CartLine[]) => {
-      const res = await fetch('/api/store/cart', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lines }),
+  const addLine = useCallback(
+    async (line: Omit<CartLine, 'quantity'> & { quantity?: number }) => {
+      const res = await cartFetch('/api/store/cart/items', {
+        method: 'POST',
+        body: JSON.stringify({ product_id: line.productId, quantity: line.quantity ?? 1 }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Cart update failed');
@@ -66,43 +66,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const addLine = useCallback(
-    async (line: Omit<CartLine, 'quantity'> & { quantity?: number }) => {
-      const qty = line.quantity ?? 1;
-      const existing = cart.lines.find((l) => l.productId === line.productId);
-      const lines = existing
-        ? cart.lines.map((l) =>
-            l.productId === line.productId
-              ? { ...l, quantity: l.quantity + qty }
-              : l
-          )
-        : [...cart.lines, { ...line, quantity: qty }];
-      await persist(lines);
-    },
-    [cart.lines, persist]
-  );
+  const updateQuantity = useCallback(async (productId: string, quantity: number) => {
+    const res = await cartFetch(`/api/store/cart/items/${productId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Cart update failed');
+    setCart(data.cart);
+  }, []);
 
-  const updateQuantity = useCallback(
-    async (productId: string, quantity: number) => {
-      const lines =
-        quantity <= 0
-          ? cart.lines.filter((l) => l.productId !== productId)
-          : cart.lines.map((l) => (l.productId === productId ? { ...l, quantity } : l));
-      await persist(lines);
-    },
-    [cart.lines, persist]
-  );
-
-  const removeLine = useCallback(
-    async (productId: string) => {
-      await persist(cart.lines.filter((l) => l.productId !== productId));
-    },
-    [cart.lines, persist]
-  );
+  const removeLine = useCallback(async (productId: string) => {
+    const res = await cartFetch(`/api/store/cart/items/${productId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Cart update failed');
+    setCart(data.cart);
+  }, []);
 
   const clear = useCallback(async () => {
-    await fetch('/api/store/cart', { method: 'DELETE' });
-    setCart(emptyCart);
+    const res = await cartFetch('/api/store/cart', { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok) setCart(data.cart);
+    else setCart(emptyCart);
   }, []);
 
   const itemCount = useMemo(

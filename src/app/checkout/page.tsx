@@ -8,6 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/utils';
 import type { CheckoutPayload, PaymentMethod } from '@/lib/store/cart-types';
+import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
+import { getCustomerTokens, setCustomerSession } from '@/lib/customer-auth/storage';
+import type { CustomerSession } from '@/lib/customer-auth/types';
+import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
+import { cartFetch } from '@/lib/store/cart-client';
+import { submitPayfastCheckout } from '@/lib/client/payfast-submit';
 
 type CommercePublic = {
   paymentProviders: PaymentMethod[];
@@ -18,10 +24,13 @@ type CommercePublic = {
 
 export default function CheckoutPage() {
   const { cart, loading } = useCart();
+  const { isAuthenticated, profile } = useCustomerAuth();
   const router = useRouter();
   const [commerce, setCommerce] = useState<CommercePublic | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createAccount, setCreateAccount] = useState(false);
+  const [accountPassword, setAccountPassword] = useState('');
 
   const [form, setForm] = useState<CheckoutPayload>({
     customer: { firstName: '', lastName: '', email: '', phone: '' },
@@ -50,38 +59,86 @@ export default function CheckoutPage() {
     }
   }, [commerce]);
 
+  useEffect(() => {
+    if (!profile) return;
+    setForm((f) => ({
+      ...f,
+      customer: {
+        firstName: profile.firstName || f.customer.firstName,
+        lastName: profile.lastName || f.customer.lastName,
+        email: profile.email || f.customer.email,
+        phone: profile.phone || f.customer.phone,
+      },
+    }));
+  }, [profile]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !profile || profile.isStoreOwner) return;
+    const tokens = getCustomerTokens();
+    if (!tokens?.access) return;
+    void fetch('/api/store/customer/addresses', {
+      headers: { Authorization: `Bearer ${tokens.access}` },
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        const list = (d.addresses || []) as Array<{
+          line1: string;
+          line2?: string;
+          city: string;
+          province?: string;
+          postal_code: string;
+          country: string;
+          is_default: boolean;
+        }>;
+        const def = list.find((a) => a.is_default) || list[0];
+        if (!def) return;
+        setForm((f) => ({
+          ...f,
+          shippingAddress: {
+            street: [def.line1, def.line2].filter(Boolean).join(', '),
+            city: def.city,
+            province: def.province,
+            postalCode: def.postal_code,
+            country: def.country || 'ZA',
+          },
+        }));
+      })
+      .catch(() => undefined);
+  }, [isAuthenticated, profile]);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch('/api/store/checkout', {
+      const payload: CheckoutPayload = {
+        ...form,
+        createAccount: !isAuthenticated && createAccount,
+        accountPassword: !isAuthenticated && createAccount ? accountPassword : undefined,
+      };
+      const res = await cartFetch('/api/store/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Checkout failed');
+      if (data.customerSession) {
+        setCustomerSession(data.customerSession as CustomerSession);
+      }
 
       if (data.yocoCheckoutUrl) {
         window.location.href = data.yocoCheckoutUrl;
         return;
       }
+      if (data.payfastActionUrl && data.payfastFields) {
+        submitPayfastCheckout(data.payfastActionUrl, data.payfastFields);
+        return;
+      }
       if (data.payfastForm) {
-        const action =
-          process.env.NEXT_PUBLIC_PAYFAST_URL || 'https://sandbox.payfast.co.za/eng/process';
-        const formEl = document.createElement('form');
-        formEl.method = 'POST';
-        formEl.action = action;
-        Object.entries(data.payfastForm as Record<string, string>).forEach(([k, v]) => {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = k;
-          input.value = v;
-          formEl.appendChild(input);
-        });
-        document.body.appendChild(formEl);
-        formEl.submit();
+        submitPayfastCheckout(
+          process.env.NEXT_PUBLIC_PAYFAST_URL || 'https://sandbox.payfast.co.za/eng/process',
+          data.payfastForm as Record<string, string>
+        );
         return;
       }
       router.push(`/checkout/success?order=${data.order.orderNumber}`);
@@ -110,7 +167,17 @@ export default function CheckoutPage() {
           <form onSubmit={onSubmit} className="grid gap-8 md:grid-cols-5">
             <div className="md:col-span-3 space-y-6">
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
-                <h2 className="font-semibold">Contact</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold">Contact</h2>
+                  {!isAuthenticated && (
+                    <Link
+                      href={BUILTIN_STOREFRONT_AUTH.checkoutLogin}
+                      className="text-sm text-[var(--accent)] underline"
+                    >
+                      Already have an account? Log in
+                    </Link>
+                  )}
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input
                     placeholder="First name"
@@ -159,6 +226,28 @@ export default function CheckoutPage() {
                     }
                   />
                 </div>
+                {!isAuthenticated && (
+                  <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={createAccount}
+                        onChange={(e) => setCreateAccount(e.target.checked)}
+                      />
+                      Create an account for faster checkout next time
+                    </label>
+                    {createAccount && (
+                      <Input
+                        type="password"
+                        label="Choose a password"
+                        autoComplete="new-password"
+                        required
+                        value={accountPassword}
+                        onChange={(e) => setAccountPassword(e.target.value)}
+                      />
+                    )}
+                  </div>
+                )}
               </section>
 
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
