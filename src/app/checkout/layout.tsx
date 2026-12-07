@@ -1,5 +1,5 @@
-import { CartProvider } from '@/components/cart/cart-provider';
+import { StorefrontProviders } from '@/components/storefront/storefront-providers';
 
 export default function CheckoutLayout({ children }: { children: React.ReactNode }) {
-  return <CartProvider>{children}</CartProvider>;
+  return <StorefrontProviders>{children}</StorefrontProviders>;
 }

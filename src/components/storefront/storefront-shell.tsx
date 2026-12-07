@@ -17,6 +17,7 @@ import { AppImage } from '@/components/ui/app-image';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
 
 const layoutStyles = {
   modern: {
@@ -119,6 +120,7 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
               {navLink('/contact', 'Contact', view === 'contact')}
               {navLink('/blog', 'Blog', false)}
             </nav>
+            <StorefrontAccountNav brandColor={brandColor} />
             <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
             <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
               <ThemeToggle />
@@ -248,7 +250,20 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
 
       <footer className="mt-16 border-t border-[var(--border)] px-4 py-10">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <p className="text-sm text-[var(--muted)]">© {config.name}. Powered by 3Pillars.</p>
+          <div className="space-y-2 text-sm text-[var(--muted)]">
+            <p>© {config.name}. Powered by 3Pillars.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/account/login" className="hover:text-[var(--foreground)]">
+                Login
+              </Link>
+              <Link href="/account/signup" className="hover:text-[var(--foreground)]">
+                Sign up
+              </Link>
+              <Link href="/account" className="hover:text-[var(--foreground)]">
+                My account
+              </Link>
+            </div>
+          </div>
           {commerce.paymentProviders.length > 0 && (
             <div className="max-w-md space-y-2">
               <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>

@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { cookies } from 'next/headers';
 import { loadSiteConfigFromDisk } from './load-site-config';
 import { mockApiEnabled, mockBackend } from './mock-backend';
+import { customerRegister } from './customer-store-auth';
 import { BackendApiError } from './backend-api-error';
 import type {
   CartLine,
@@ -129,16 +130,33 @@ export async function syncCartToBackend(lines: CartLine[], companyId: string): P
   }
 }
 
-export async function createOrder(payload: CheckoutPayload): Promise<{
+export async function createOrder(
+  payload: CheckoutPayload,
+  opts?: { accessToken?: string }
+): Promise<{
   order: StoreOrder;
   yocoCheckoutUrl?: string;
   payfastForm?: Record<string, string>;
+  customerSession?: Awaited<ReturnType<typeof customerRegister>>;
 }> {
   const config = await loadSiteConfigFromDisk();
   if (!config) throw new Error('Site not configured');
   const settings = mergeCommerceSettings(config.commerce);
   const cart = await readCart();
   if (cart.lines.length === 0) throw new Error('Cart is empty');
+
+  let accessToken = opts?.accessToken;
+  let customerSession: Awaited<ReturnType<typeof customerRegister>> | undefined;
+  if (payload.createAccount && payload.accountPassword) {
+    customerSession = await customerRegister({
+      email: payload.customer.email,
+      password: payload.accountPassword,
+      firstName: payload.customer.firstName,
+      lastName: payload.customer.lastName,
+      phone: payload.customer.phone || '+27000000000',
+    });
+    accessToken = customerSession.access;
+  }
 
   const shipping =
     payload.deliveryMethod === 'collect' ? 0 : settings.flatRateShippingZar || 0;
@@ -150,10 +168,12 @@ export async function createOrder(payload: CheckoutPayload): Promise<{
       shippingZar: shipping,
     });
     await writeCart([]);
-    return result;
+    return { ...result, customerSession };
   }
 
   if (await backendCartEnabled()) {
+    const headers: Record<string, string> = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     const body = {
       customer: {
         firstName: payload.customer.firstName,
@@ -179,6 +199,7 @@ export async function createOrder(payload: CheckoutPayload): Promise<{
       method: 'POST',
       companyId: config.companyId,
       body: JSON.stringify(body),
+      headers,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -212,14 +233,14 @@ export async function createOrder(payload: CheckoutPayload): Promise<{
     };
     await writeCart([]);
     if (payload.paymentMethod === 'yoco') {
-      const yoco = await startYocoCheckout(order.id, config.companyId);
-      return { order, yocoCheckoutUrl: yoco.redirectUrl };
+      const yoco = await startYocoCheckout(order.id, config.companyId, accessToken);
+      return { order, yocoCheckoutUrl: yoco.redirectUrl, customerSession };
     }
     if (payload.paymentMethod === 'payfast') {
       const form = buildPayfastForm(order, config.name);
-      return { order, payfastForm: form };
+      return { order, payfastForm: form, customerSession };
     }
-    return { order };
+    return { order, customerSession };
   }
 
   throw new BackendApiError({

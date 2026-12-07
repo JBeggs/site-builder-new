@@ -5,7 +5,9 @@ import { createOrder } from '@/lib/server/store-commerce';
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as CheckoutPayload;
-    const result = await createOrder(body);
+    const auth = request.headers.get('authorization') || '';
+    const accessToken = auth.replace(/^Bearer\s+/i, '').trim() || undefined;
+    const result = await createOrder(body, { accessToken });
     return NextResponse.json(result);
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Checkout failed';

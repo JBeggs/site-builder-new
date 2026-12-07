@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/utils';
 import type { CheckoutPayload, PaymentMethod } from '@/lib/store/cart-types';
+import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
+import { getCustomerTokens, setCustomerSession } from '@/lib/customer-auth/storage';
+import type { CustomerSession } from '@/lib/customer-auth/types';
 
 type CommercePublic = {
   paymentProviders: PaymentMethod[];
@@ -18,10 +21,13 @@ type CommercePublic = {
 
 export default function CheckoutPage() {
   const { cart, loading } = useCart();
+  const { isAuthenticated, profile } = useCustomerAuth();
   const router = useRouter();
   const [commerce, setCommerce] = useState<CommercePublic | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createAccount, setCreateAccount] = useState(false);
+  const [accountPassword, setAccountPassword] = useState('');
 
   const [form, setForm] = useState<CheckoutPayload>({
     customer: { firstName: '', lastName: '', email: '', phone: '' },
@@ -50,18 +56,42 @@ export default function CheckoutPage() {
     }
   }, [commerce]);
 
+  useEffect(() => {
+    if (!profile) return;
+    setForm((f) => ({
+      ...f,
+      customer: {
+        firstName: profile.firstName || f.customer.firstName,
+        lastName: profile.lastName || f.customer.lastName,
+        email: profile.email || f.customer.email,
+        phone: profile.phone || f.customer.phone,
+      },
+    }));
+  }, [profile]);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const tokens = getCustomerTokens();
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      const payload: CheckoutPayload = {
+        ...form,
+        createAccount: !isAuthenticated && createAccount,
+        accountPassword: !isAuthenticated && createAccount ? accountPassword : undefined,
+      };
       const res = await fetch('/api/store/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        headers,
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Checkout failed');
+      if (data.customerSession) {
+        setCustomerSession(data.customerSession as CustomerSession);
+      }
 
       if (data.yocoCheckoutUrl) {
         window.location.href = data.yocoCheckoutUrl;
@@ -110,7 +140,17 @@ export default function CheckoutPage() {
           <form onSubmit={onSubmit} className="grid gap-8 md:grid-cols-5">
             <div className="md:col-span-3 space-y-6">
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
-                <h2 className="font-semibold">Contact</h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold">Contact</h2>
+                  {!isAuthenticated && (
+                    <Link
+                      href="/account/login?next=/checkout"
+                      className="text-sm text-[var(--accent)] underline"
+                    >
+                      Already have an account? Log in
+                    </Link>
+                  )}
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input
                     placeholder="First name"
@@ -159,6 +199,28 @@ export default function CheckoutPage() {
                     }
                   />
                 </div>
+                {!isAuthenticated && (
+                  <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={createAccount}
+                        onChange={(e) => setCreateAccount(e.target.checked)}
+                      />
+                      Create an account for faster checkout next time
+                    </label>
+                    {createAccount && (
+                      <Input
+                        type="password"
+                        label="Choose a password"
+                        autoComplete="new-password"
+                        required
+                        value={accountPassword}
+                        onChange={(e) => setAccountPassword(e.target.value)}
+                      />
+                    )}
+                  </div>
+                )}
               </section>
 
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">

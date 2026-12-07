@@ -46,6 +46,19 @@ let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
 let mockAiUsage: Record<string, CompanyAiUsage> = {};
 
+type MockCustomer = {
+  id: string;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  isStoreOwner: boolean;
+};
+
+const mockCustomers = new Map<string, MockCustomer>();
+const mockCustomerTokens = new Map<string, string>();
+
 export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
 }
@@ -256,7 +269,86 @@ export const mockBackend = {
     return mockCart;
   },
 
-  storeCreateOrder(input: CheckoutPayload & { cart: StoreCart; shippingZar: number }) {
+  customerRegister(input: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    companyId: string;
+    companySlug: string;
+  }) {
+    const existing = [...mockCustomers.values()].find((c) => c.email === input.email);
+    if (existing && existing.password !== input.password) {
+      throw new Error('Incorrect password for existing account');
+    }
+    const customer =
+      existing ||
+      ({
+        id: randomUUID(),
+        email: input.email,
+        password: input.password,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone,
+        isStoreOwner: false,
+      } satisfies MockCustomer);
+    if (!existing) mockCustomers.set(customer.id, customer);
+    const access = `mock-customer-${customer.id}`;
+    const refresh = `mock-customer-refresh-${customer.id}`;
+    mockCustomerTokens.set(access, customer.id);
+    return {
+      access,
+      refresh,
+      companyId: input.companyId,
+      companySlug: input.companySlug,
+      profile: {
+        email: customer.email,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        phone: customer.phone,
+        isStoreOwner: customer.isStoreOwner,
+      },
+    };
+  },
+
+  customerLogin(input: {
+    email: string;
+    password: string;
+    companyId: string;
+    companySlug: string;
+  }) {
+    const customer = [...mockCustomers.values()].find((c) => c.email === input.email);
+    if (!customer || customer.password !== input.password) {
+      throw new Error('Invalid email or password');
+    }
+    const access = `mock-customer-${customer.id}`;
+    const refresh = `mock-customer-refresh-${customer.id}`;
+    mockCustomerTokens.set(access, customer.id);
+    return {
+      access,
+      refresh,
+      companyId: input.companyId,
+      companySlug: input.companySlug,
+      profile: {
+        email: customer.email,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        phone: customer.phone,
+        isStoreOwner: customer.isStoreOwner,
+      },
+    };
+  },
+
+  customerOrders(accessToken: string) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) return [];
+    const customer = mockCustomers.get(customerId);
+    if (!customer) return [];
+    return mockOrders.filter((o) => o.customerEmail === customer.email);
+  },
+
+  storeCreateOrder(input: CheckoutPayload & { cart: StoreCart; shippingZar: number; customerUserId?: string }) {
     const id = randomUUID();
     const order: StoreOrder = {
       id,

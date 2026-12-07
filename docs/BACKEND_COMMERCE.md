@@ -18,6 +18,21 @@ This site-builder storefront reuses **JBeggs/3pillars-backend** APIs where they 
 | Courier Guy | `POST /api/v1/carts/me/shipping-quote/` + `pudo-shipments` + courier webhooks | Keys per company integration settings |
 | Sales analytics | `GET /api/v1/analytics/` | Owner JWT |
 
+## Storefront customer accounts (wired in site-builder)
+
+Tenant-scoped shoppers (separate from owner `/dashboard` auth — customer tokens live in `store_customer_*` localStorage keys).
+
+| Feature | Backend route | Headers / body |
+|--------|---------------|----------------|
+| Customer sign-up | `POST /api/auth/register/` | `{ email, password, password_confirm, first_name, last_name, phone, company_slug }` — **no** `company_name` |
+| Customer login | `POST /api/auth/login/` | `{ email, password, company_slug }` |
+| Link existing user to tenant | `POST /api/auth/link-tenant/` | `{ email, password, company_slug }` |
+| My orders | `GET /api/v1/orders/my-orders/` | `Authorization` + `X-Company-Id` |
+
+Orders created while authenticated should set `Order.customer` to the user (backend `create-from-cart` when JWT present). Guest checkout remains file/mock until public cart ships.
+
+**Not implemented on backend (site-builder stores locally for QA):** customer profile PATCH, saved address book API — mock uses `localStorage` per email.
+
 ## Required backend changes (not faked)
 
 1. **Public storefront cart & checkout (guest)**  
