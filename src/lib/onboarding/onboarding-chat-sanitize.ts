@@ -1,0 +1,118 @@
+import type { ChatMessage, OnboardingState } from './types';
+import { ONBOARDING_LANGUAGE_PROMPT, seedOpeningMessages } from './opening-turn';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+
+/** Legacy copy removed from scripted flow — scrub from AI/history. */
+const LEGACY_PASSWORD_PROMPT =
+  /password you'd like|email address and a password|one line like:\s*you@|MySecurePass|email\s*\/\s*password on one line/i;
+
+const PASSWORD_IN_CHAT =
+  /(?:^|[\s,/])(?:password|passwd|passwort|wagwoord|iphasiwedi)\s*[:/]\s*\S+/i;
+
+export function messageAsksForPassword(text: string): boolean {
+  return LEGACY_PASSWORD_PROMPT.test(text) || /\bpassword\b.*\bemail\b/i.test(text);
+}
+
+export function scrubPasswordFromUserText(text: string): string {
+  if (!text.trim()) return text;
+  if (PASSWORD_IN_CHAT.test(text)) {
+    const email = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
+    if (email) return email[0];
+    return '[removed sensitive text]';
+  }
+  const slashPair = text.split(/\s*\/\s*/);
+  if (slashPair.length >= 2 && /@/.test(slashPair[0])) {
+    return slashPair[0].trim();
+  }
+  return text;
+}
+
+export function sanitizeAssistantReply(
+  text: string,
+  state: OnboardingState
+): string {
+  if (!messageAsksForPassword(text)) return text;
+  const lang = state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
+  if (!state.chatLanguage) return ONBOARDING_LANGUAGE_PROMPT;
+  if (!state.email) return uiString(lang, 'accountEmailPrompt');
+  if (!state.password) return uiString(lang, 'accountPasswordPrompt');
+  return text.replace(LEGACY_PASSWORD_PROMPT, uiString(lang, 'accountEmailPrompt'));
+}
+
+function isLanguageOpening(content: string): boolean {
+  return (
+    content.includes('Which language would you like') ||
+    content.startsWith(ONBOARDING_LANGUAGE_PROMPT.slice(0, 24))
+  );
+}
+
+function isLegacyIntro(content: string): boolean {
+  return (
+    messageAsksForPassword(content) ||
+    /I'm your site setup assistant/i.test(content) ||
+    /site setup assistant.*one question at a time/i.test(content)
+  );
+}
+
+/** One client-side opening; drop duplicate language intros and legacy password greets. */
+export function normalizeOnboardingMessages(messages: ChatMessage[]): ChatMessage[] {
+  const seed = seedOpeningMessages();
+  let out: ChatMessage[] = [];
+  let sawOpening = false;
+
+  for (const m of messages) {
+    if (m.role === 'assistant') {
+      if (isLegacyIntro(m.content)) {
+        if (!sawOpening) {
+          out = [...seed];
+          sawOpening = true;
+        }
+        continue;
+      }
+      if (isLanguageOpening(m.content)) {
+        if (!sawOpening) {
+          out.push(m.id === 'opening-language' ? m : seed[0]);
+          sawOpening = true;
+        }
+        continue;
+      }
+    }
+    out.push(m);
+  }
+
+  if (!sawOpening && out.length === 0) {
+    return seed;
+  }
+  if (!sawOpening && !out.some((m) => m.role === 'assistant')) {
+    return [...seed, ...out];
+  }
+  return out;
+}
+
+export function countAssistantOpenings(messages: ChatMessage[]): number {
+  return messages.filter(
+    (m) =>
+      m.role === 'assistant' &&
+      (isLanguageOpening(m.content) || isLegacyIntro(m.content))
+  ).length;
+}
+
+export function sanitizeMessagesForServer(
+  messages: ChatMessage[],
+  state: OnboardingState
+): ChatMessage[] {
+  const normalized = normalizeOnboardingMessages(messages);
+  return normalized.map((m) => {
+    if (m.role !== 'user') return m;
+    let content = scrubPasswordFromUserText(m.content);
+    if (state.phase === 'account_password' && content !== uiString(state.chatLanguage || 'en', 'passwordSaved')) {
+      content = uiString(state.chatLanguage || 'en', 'passwordSaved');
+    }
+    return content === m.content ? m : { ...m, content };
+  });
+}
+
+export function redactStateForAiPrompt(state: OnboardingState): OnboardingState {
+  const { password: _p, accessToken: _a, refreshToken: _r, ...rest } = state;
+  return { ...rest, password: undefined };
+}

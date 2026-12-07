@@ -38,6 +38,8 @@ export interface OnboardingState {
   phase: OnboardingPhase;
   chatLanguage?: string;
   chatLanguageCustom?: string;
+  /** After user taps Other — waiting for a typed language name */
+  awaitingLanguageName?: boolean;
   email?: string;
   password?: string;
   firstName?: string;

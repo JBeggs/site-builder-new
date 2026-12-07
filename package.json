@@ -11,7 +11,8 @@
     "check:github-publish": "node scripts/github-publish-check.mjs",
     "check:vercel-context": "node scripts/vercel-context-check.mjs",
     "test:ai-usage": "npx tsx --test src/lib/server/ai-usage-backend.test.ts",
-    "test:normalize-api": "npx tsx --test src/lib/server/normalize-api-list.test.ts"
+    "test:normalize-api": "npx tsx --test src/lib/server/normalize-api-list.test.ts",
+    "test:onboarding-greeting": "npx tsx --test src/lib/onboarding/onboarding-greeting.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

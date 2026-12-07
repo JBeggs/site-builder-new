@@ -110,22 +110,48 @@ export function runScriptedOnboardingTurn(
 
   switch (next.phase) {
     case 'language': {
-      const pick = LANGUAGE_OPTIONS.find(
-        (l) =>
-          input.toLowerCase() === l.label.toLowerCase() ||
-          input.toLowerCase() === l.code ||
-          input.toLowerCase().includes(l.label.toLowerCase())
-      );
-      if (pick) {
-        next.chatLanguage = pick.code;
-      } else if (input) {
+      if (next.awaitingLanguageName && input) {
         next.chatLanguage = 'other';
-        next.chatLanguageCustom = input;
+        next.chatLanguageCustom = input.trim();
+        next.awaitingLanguageName = false;
+      } else {
+        const pick = LANGUAGE_OPTIONS.find(
+          (l) =>
+            input.toLowerCase() === l.label.toLowerCase() ||
+            input.toLowerCase() === l.code ||
+            (l.code !== 'other' && input.toLowerCase().includes(l.label.toLowerCase()))
+        );
+        if (pick?.code === 'other') {
+          next.awaitingLanguageName = true;
+          return {
+            assistantMessage: 'Which language would you like? Type its name (e.g. Portuguese, French).',
+            quickReplies: [],
+            state: { ...next, chatLanguage: undefined },
+          };
+        }
+        if (pick) {
+          next.chatLanguage = pick.code;
+          next.awaitingLanguageName = false;
+        } else if (input) {
+          return {
+            assistantMessage: appendOptionsToMessage(
+              'Please tap a language button first — we need your chat language before other questions.',
+              'language',
+              next
+            ),
+            quickReplies: languageQuickReplyLabels(),
+            state: { ...next, chatLanguage: undefined, awaitingLanguageName: false },
+          };
+        }
       }
       if (!next.chatLanguage) {
         return {
-          assistantMessage: 'Please pick a language from the buttons or type one.',
-          quickReplies: LANGUAGE_OPTIONS.map((l) => l.label),
+          assistantMessage: appendOptionsToMessage(
+            ONBOARDING_LANGUAGE_PROMPT,
+            'language',
+            next
+          ),
+          quickReplies: languageQuickReplyLabels(),
           state: next,
         };
       }

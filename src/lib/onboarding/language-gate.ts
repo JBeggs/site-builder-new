@@ -12,7 +12,13 @@ export function resetToLanguageStep(state: OnboardingState): {
   quickReplies: string[];
 } {
   return {
-    state: { ...state, phase: 'language', chatLanguage: undefined, chatLanguageCustom: undefined },
+    state: {
+      ...state,
+      phase: 'language',
+      chatLanguage: undefined,
+      chatLanguageCustom: undefined,
+      awaitingLanguageName: false,
+    },
     messages: seedOpeningMessages(),
     quickReplies: languageQuickReplyLabels(),
   };

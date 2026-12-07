@@ -9,6 +9,12 @@ import {
 } from '@/lib/onboarding/onboarding-options';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
+import {
+  messageAsksForPassword,
+  redactStateForAiPrompt,
+  sanitizeAssistantReply,
+  scrubPasswordFromUserText,
+} from '@/lib/onboarding/onboarding-chat-sanitize';
 
 const UPDATE_STATE_TOOL = {
   type: 'function' as const,
@@ -66,16 +72,20 @@ export async function runOnboardingAiTurn(params: {
 - Chat language: ${langName} (${lang}). Reply ONLY in that language.
 - Store all business data in ENGLISH via update_onboarding_state (translate user answers).
 - Ask ONE question at a time. NEVER ask open-ended without listing concrete choices.
-- Language is already chosen. NEVER ask for password — the app collects passwords in a secure masked field.
-- Account email only; when email is set the UI will prompt for password separately.
+- Language is already chosen. NEVER ask for password in chat — passwords use a masked field only.
+- NEVER say "email and password on one line" or similar. Account email in chat only; password is UI-only.
+- Do NOT repeat a welcome or "I'm your site setup assistant" intro — the app already showed the language greeting.
 - Always end your reply by listing numbered or bulleted options the user can tap (business types, layouts modern/classic/minimal/bold, brand hex colours, product yes/no, etc.).
 - Say "What can I do here?" and include the options in the message.
 - Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout, products.
-Current state JSON: ${JSON.stringify(resolved)}`;
+Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
 
     const { content, toolCalls } = await chatCompletion({
       system,
-      messages: params.messages.map((m) => ({ role: m.role, content: m.content })),
+      messages: params.messages.map((m) => ({
+        role: m.role,
+        content: m.role === 'user' ? scrubPasswordFromUserText(m.content) : m.content,
+      })),
       tools: [UPDATE_STATE_TOOL],
     });
 
@@ -90,8 +100,11 @@ Current state JSON: ${JSON.stringify(resolved)}`;
 
     const phase = state.phase;
     const opts = onboardingOptionsForPhase(phase, state);
-    const base =
-      content || 'Thanks — pick one of the options below or type your own answer.';
+    let base = content || 'Thanks — pick one of the options below or type your own answer.';
+    if (messageAsksForPassword(base) || /site setup assistant/i.test(base)) {
+      return { ...runScriptedOnboardingTurn(params.messages, state), usedAi: false };
+    }
+    base = sanitizeAssistantReply(base, state);
     return {
       assistantMessage: appendOptionsToMessage(base, phase, state),
       state,
