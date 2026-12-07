@@ -8,6 +8,8 @@ import {
   PAYMENT_PROVIDER_OPTIONS,
   REVIEW_OPTIONS,
   SITE_FEATURE_OPTIONS,
+  SOCIAL_FACEBOOK_INTENT,
+  SOCIAL_INSTAGRAM_INTENT,
 } from '@/lib/onboarding/onboarding-option-lists';
 import {
   ONLINE_ONLY_ADDRESS_OPTION,
@@ -202,6 +204,24 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     af: 'Gaan na hersieningspaneel',
     zu: 'Yiya kuphaneli yokubuyekeza',
     xh: 'Yiya kwingxelo yophononongo',
+  },
+  [SOCIAL_FACEBOOK_INTENT]: {
+    en: SOCIAL_FACEBOOK_INTENT,
+    af: 'Voeg Facebook-skakel by',
+    zu: 'Engeza isixhumanisi se-Facebook',
+    xh: 'Yongeza ikhonkco le-Facebook',
+  },
+  [SOCIAL_INSTAGRAM_INTENT]: {
+    en: SOCIAL_INSTAGRAM_INTENT,
+    af: 'Voeg Instagram-skakel by',
+    zu: 'Engeza isixhumanisi se-Instagram',
+    xh: 'Yongeza ikhonkco le-Instagram',
+  },
+  'Use owner email': {
+    en: 'Use owner email',
+    af: 'Gebruik eienaars-e-pos',
+    zu: 'Sebenzisa i-imeyili yomnikazi',
+    xh: 'Sebenzisa i-imeyile yomnini',
   },
   'Continue to review': {
     en: 'Continue to review',

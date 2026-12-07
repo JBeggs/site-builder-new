@@ -44,6 +44,7 @@ import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-progress-header';
@@ -86,7 +87,10 @@ function bootstrapFromLocal() {
     products: initial.state.products || [],
   };
   const gated = ensureLanguageFirst(merged, initial.messages || []);
-  const messages = normalizeOnboardingMessages(gated.messages);
+  const messages = normalizeOnboardingMessages(gated.messages, {
+    chatLanguage: merged.chatLanguage,
+    phase: merged.phase,
+  });
   return {
     screen: (initial.screen && initial.screen !== 'progress' ? initial.screen : 'chat') as Screen,
     messages,
@@ -187,13 +191,18 @@ export function OnboardingApp() {
   }, [chatLang]);
 
   const postChatTurn = useCallback(
-    async (nextMessages: ChatMessage[], nextState: OnboardingState) => {
+    async (
+      apiMessages: ChatMessage[],
+      nextState: OnboardingState,
+      displayMessages?: ChatMessage[]
+    ) => {
+      const uiMessages = displayMessages ?? apiMessages;
       setLoading(true);
       try {
         const res = await fetch('/api/onboarding/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: nextMessages, state: nextState }),
+          body: JSON.stringify({ messages: apiMessages, state: nextState }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Chat failed');
@@ -206,7 +215,7 @@ export function OnboardingApp() {
           pricingPlans: data.pricingPlans,
           pricingPlansLead: data.pricingPlansLead,
         };
-        const withAssistant = [...nextMessages, assistantMsg];
+        const withAssistant = [...uiMessages, assistantMsg];
         const nextScreen: Screen =
           data.state.phase === 'review'
             ? 'review'
@@ -269,7 +278,7 @@ export function OnboardingApp() {
         const scriptedMessages = nextMessages.map((m) =>
           m.id === userMsg.id ? { ...m, content: outbound } : m
         );
-        await postChatTurn(scriptedMessages, state);
+        await postChatTurn(scriptedMessages, state, nextMessages);
       } finally {
         sendChatInFlight.current = false;
       }
@@ -342,7 +351,12 @@ export function OnboardingApp() {
         const draftMessages = data.draft.messages?.length ? data.draft.messages : messages;
         const gated = ensureLanguageFirst(merged, draftMessages);
         setState(gated.state);
-        setMessages(normalizeOnboardingMessages(gated.messages));
+        setMessages(
+          normalizeOnboardingMessages(gated.messages, {
+            chatLanguage: gated.state.chatLanguage,
+            phase: gated.state.phase,
+          })
+        );
         if (gated.quickReplies) setQuickReplies(gated.quickReplies);
         if (data.draft.screen && !mustChooseLanguageFirst(gated.state)) {
           setScreen(data.draft.screen);
@@ -703,6 +717,7 @@ export function OnboardingApp() {
                 loading={loading}
                 bottomRef={bottomRef}
                 chatLanguage={chatLang}
+                phase={state.phase}
               />
               {state.phase === 'brand_colors' && (
                 <OnboardingColorPicker
@@ -769,7 +784,8 @@ export function OnboardingApp() {
               className="border-t-0 bg-[var(--surface)]/60"
               disabled={loading || launching}
               onPick={(label) => {
-                if (label === 'Upload my logo' || label === 'Upload my banner') {
+                const canonical = canonicalizeOnboardingOption(label, chatLang);
+                if (canonical === 'Upload my logo' || canonical === 'Upload my banner') {
                   brandFileRef.current?.click();
                   return;
                 }
