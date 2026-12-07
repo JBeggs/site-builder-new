@@ -20,7 +20,8 @@ describe('onboarding news site type', () => {
     assert.equal(settings?.editors[0]?.name, 'Sam Naidoo');
   });
 
-  it('news plan price is proposed above business tier', () => {
+  it('news plan price is above business tier', () => {
+    assert.equal(AI_PLANS.news.priceZar, 1298);
     assert.ok(AI_PLANS.news.priceZar > AI_PLANS.business.priceZar);
     assert.ok(AI_PLANS.news.monthlyEdits > AI_PLANS.business.monthlyEdits);
   });

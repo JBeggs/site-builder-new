@@ -6,6 +6,7 @@ import {
 } from './ai-allowances';
 import { PLAN_FEATURES } from './plan-features';
 import { SITE_RESET_PRICING_COPY } from './site-reset';
+import { newsPlanGentleMention } from '@/lib/i18n/onboarding-pricing-copy';
 
 const start = PLAN_FEATURES.start;
 const grow = PLAN_FEATURES.grow;
@@ -88,7 +89,7 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     priceZarMonthly: AI_PLANS.news.priceZar,
     planId: 'news',
     configured: true,
-    gentleMention: `News publisher plan — R${AI_PLANS.news.priceZar}/month with ${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} AI edits for writing, images, and social posts. Built for small SA newsrooms; upgrade only if you need the extra capacity.`,
+    gentleMention: newsPlanGentleMention('en'),
   },
   credit_pack: {
     id: 'credit_pack',

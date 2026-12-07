@@ -92,7 +92,6 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     courierGuyShipping: true,
     newsletter: true,
     bookings: true,
-    proposed: true,
   },
 };
 
