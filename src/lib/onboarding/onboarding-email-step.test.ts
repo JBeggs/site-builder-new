@@ -66,7 +66,7 @@ describe('onboarding email step quick replies', () => {
       userMsg('isiXhosa'),
       userMsg('dfdf'),
     ];
-    let state = { ...emptyOnboardingState(), chatLanguage: 'xh' as const };
+    let state: OnboardingState = { ...emptyOnboardingState(), chatLanguage: 'xh' };
     state = runScriptedOnboardingTurn(messages.slice(0, 2), state).state;
     const turn = runScriptedOnboardingTurn(messages, state);
     assert.equal(turn.state.phase, 'account_email');
