@@ -52,7 +52,6 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `MOCK_API` | No | `true` — mock 3pillars backend (local QA) |
 | `NEXT_PUBLIC_MOCK_API` | No | `true` — mock public product lists in the browser |
 | `NEXT_PUBLIC_SITE_URL` | Yes (commerce) | Canonical URL for sitemap, PayFast return URLs |
-| `STORE_USE_BACKEND_CART` | No | `true` after 3pillars ships **public guest cart** (see `docs/BACKEND_COMMERCE.md`) |
 | `PAYFAST_*` | No | Server-only PayFast redirect + ITN signature check |
 | `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics |

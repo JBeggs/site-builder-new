@@ -1,6 +1,12 @@
 import { randomUUID } from 'crypto';
 import { BackendApiError } from './backend-api-error';
-import type { CheckoutPayload, ContactLead, StoreCart, StoreOrder } from '@/lib/store/cart-types';
+import type {
+  CartLine,
+  CheckoutPayload,
+  ContactLead,
+  StoreCart,
+  StoreOrder,
+} from '@/lib/store/cart-types';
 import type { CompanyAiUsage } from './ai-usage-types';
 import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
 
@@ -42,9 +48,57 @@ let mockCart: StoreCart = {
   currency: 'ZAR',
 };
 
+const mockGuestCarts = new Map<string, StoreCart>();
+const mockCustomerProfiles = new Map<
+  string,
+  { first_name: string; last_name: string; phone: string }
+>();
+const mockCustomerAddresses = new Map<string, Array<Record<string, unknown>>>();
+
+function mockGuestCartKey(token: string) {
+  return token || 'default-guest';
+}
+
+function recomputeMockCart(lines: CartLine[]): StoreCart {
+  const sub = lines.reduce((acc, l) => acc + parseFloat(l.price) * l.quantity, 0);
+  return {
+    lines,
+    subtotal: sub.toFixed(2),
+    shipping: '0.00',
+    total: sub.toFixed(2),
+    currency: 'ZAR',
+  };
+}
+
+function mockCartForToken(token: string): StoreCart {
+  const key = mockGuestCartKey(token);
+  if (!mockGuestCarts.has(key)) {
+    mockGuestCarts.set(key, recomputeMockCart([]));
+  }
+  return mockGuestCarts.get(key)!;
+}
+
+function mockSetCartForToken(token: string, cart: StoreCart) {
+  mockGuestCarts.set(mockGuestCartKey(token), cart);
+  mockCart = cart;
+}
+
 let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
 let mockAiUsage: Record<string, CompanyAiUsage> = {};
+
+type MockCustomer = {
+  id: string;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  isStoreOwner: boolean;
+};
+
+const mockCustomers = new Map<string, MockCustomer>();
+const mockCustomerTokens = new Map<string, string>();
 
 export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
@@ -219,6 +273,9 @@ export const mockBackend = {
     registeredEmails.clear();
     this.articles = [];
     mockCart = { lines: [], subtotal: '0.00', shipping: '0.00', total: '0.00', currency: 'ZAR' };
+    mockGuestCarts.clear();
+    mockCustomerProfiles.clear();
+    mockCustomerAddresses.clear();
     mockOrders = [];
     mockLeads = [];
     mockAiUsage = {};
@@ -256,7 +313,286 @@ export const mockBackend = {
     return mockCart;
   },
 
-  storeCreateOrder(input: CheckoutPayload & { cart: StoreCart; shippingZar: number }) {
+  storefrontCreateGuestSession() {
+    const token = `mock-guest-${randomUUID()}`;
+    mockSetCartForToken(token, recomputeMockCart([]));
+    return token;
+  },
+
+  storefrontGetCart(token: string) {
+    return mockCartForToken(token);
+  },
+
+  storefrontClearCart(token: string) {
+    const empty = recomputeMockCart([]);
+    mockSetCartForToken(token, empty);
+    return empty;
+  },
+
+  storefrontAddItem(token: string, productId: string, quantity: number) {
+    const product = mockProducts.find((p) => p.id === productId);
+    if (!product) throw new Error('Product not found');
+    const cart = mockCartForToken(token);
+    const existing = cart.lines.find((l) => l.productId === productId);
+    const lines = existing
+      ? cart.lines.map((l) =>
+          l.productId === productId ? { ...l, quantity: l.quantity + quantity } : l
+        )
+      : [
+          ...cart.lines,
+          {
+            productId: product.id,
+            slug: product.slug,
+            name: product.name,
+            image: product.image,
+            price: product.price,
+            quantity,
+          },
+        ];
+    const next = recomputeMockCart(lines);
+    mockSetCartForToken(token, next);
+    return next;
+  },
+
+  storefrontUpdateItem(token: string, productId: string, quantity: number) {
+    const cart = mockCartForToken(token);
+    const lines =
+      quantity <= 0
+        ? cart.lines.filter((l) => l.productId !== productId)
+        : cart.lines.map((l) => (l.productId === productId ? { ...l, quantity } : l));
+    const next = recomputeMockCart(lines);
+    mockSetCartForToken(token, next);
+    return next;
+  },
+
+  storefrontRemoveItem(token: string, productId: string) {
+    return this.storefrontUpdateItem(token, productId, 0);
+  },
+
+  storefrontShippingQuote() {
+    return { shipping: '89.00' };
+  },
+
+  storefrontCreateFromCart(
+    body: {
+      customer: { firstName: string; lastName: string; email: string; phone: string };
+      payment_method: string;
+      delivery_method: string;
+    },
+    ctx: { guestCartToken?: string; accessToken?: string }
+  ) {
+    const cart = mockCartForToken(ctx.guestCartToken || '');
+    if (cart.lines.length === 0) {
+      throw new BackendApiError({
+        status: 400,
+        code: 'CART_EMPTY',
+        userMessage: 'Your cart is empty.',
+      });
+    }
+    const id = randomUUID();
+    const row = {
+      id,
+      order_number: `MOCK-${1000 + mockOrders.length + 1}`,
+      status: body.payment_method === 'cash' ? 'paid' : 'pending',
+      payment_status: body.payment_method === 'cash' ? 'completed' : 'pending',
+      total: cart.total,
+      customer_email: body.customer.email,
+      created_at: new Date().toISOString(),
+    };
+    mockOrders.unshift({
+      id,
+      orderNumber: row.order_number,
+      status: row.status,
+      paymentStatus: row.payment_status,
+      paymentMethod: body.payment_method as StoreOrder['paymentMethod'],
+      total: row.total,
+      customerEmail: body.customer.email,
+      customerName: `${body.customer.firstName} ${body.customer.lastName}`,
+      createdAt: row.created_at,
+      deliveryMethod: body.delivery_method === 'collect' ? 'collect' : 'standard',
+    });
+    mockSetCartForToken(ctx.guestCartToken || '', recomputeMockCart([]));
+    return row;
+  },
+
+  storefrontYocoCheckout(orderId: string) {
+    return `https://c.yoco.com/checkout/mock/${orderId}`;
+  },
+
+  storefrontPayfastCheckout(
+    orderId: string,
+    urls: { return_url: string; cancel_url: string }
+  ) {
+    void urls;
+    const order = mockOrders.find((o) => o.id === orderId);
+    return {
+      action_url: process.env.NEXT_PUBLIC_PAYFAST_URL || 'https://sandbox.payfast.co.za/eng/process',
+      fields: {
+        merchant_id: process.env.PAYFAST_MERCHANT_ID || '10000100',
+        merchant_key: process.env.PAYFAST_MERCHANT_KEY || '46f0cd694581a',
+        amount: order?.total || '10.00',
+        item_name: `Mock order ${order?.orderNumber || orderId}`,
+        return_url: urls.return_url,
+        cancel_url: urls.cancel_url,
+        m_payment_id: orderId,
+        email_address: order?.customerEmail || 'test@example.com',
+        name_first: 'Test',
+        name_last: 'User',
+        signature: 'mock-signature',
+      },
+    };
+  },
+
+  customerProfileGet(accessToken: string) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) throw new Error('Unauthorized');
+    const customer = mockCustomers.get(customerId);
+    if (!customer) throw new Error('Unauthorized');
+    const profile = mockCustomerProfiles.get(customerId) || {
+      first_name: customer.firstName,
+      last_name: customer.lastName,
+      phone: customer.phone,
+    };
+    return profile;
+  },
+
+  customerProfilePatch(
+    accessToken: string,
+    patch: { first_name?: string; last_name?: string; phone?: string }
+  ) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) throw new Error('Unauthorized');
+    const prev = this.customerProfileGet(accessToken);
+    const next = { ...prev, ...patch };
+    mockCustomerProfiles.set(customerId, next);
+    const customer = mockCustomers.get(customerId);
+    if (customer) {
+      if (patch.first_name) customer.firstName = patch.first_name;
+      if (patch.last_name) customer.lastName = patch.last_name;
+      if (patch.phone) customer.phone = patch.phone;
+    }
+    return next;
+  },
+
+  customerAddressesList(accessToken: string) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) return [];
+    return mockCustomerAddresses.get(customerId) || [];
+  },
+
+  customerAddressCreate(accessToken: string, body: Record<string, unknown>) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) throw new Error('Unauthorized');
+    const list = mockCustomerAddresses.get(customerId) || [];
+    const row = { id: randomUUID(), ...body };
+    if (body.is_default) {
+      list.forEach((a) => {
+        a.is_default = false;
+      });
+    }
+    list.push(row);
+    mockCustomerAddresses.set(customerId, list);
+    return row;
+  },
+
+  customerAddressUpdate(accessToken: string, id: string, body: Record<string, unknown>) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) throw new Error('Unauthorized');
+    const list = mockCustomerAddresses.get(customerId) || [];
+    const idx = list.findIndex((a) => a.id === id);
+    if (idx < 0) throw new Error('Not found');
+    if (body.is_default) list.forEach((a) => { a.is_default = false; });
+    list[idx] = { ...list[idx], ...body };
+    return list[idx];
+  },
+
+  customerAddressDelete(accessToken: string, id: string) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) throw new Error('Unauthorized');
+    const list = (mockCustomerAddresses.get(customerId) || []).filter((a) => a.id !== id);
+    mockCustomerAddresses.set(customerId, list);
+  },
+
+  customerRegister(input: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    companyId: string;
+    companySlug: string;
+  }) {
+    const existing = [...mockCustomers.values()].find((c) => c.email === input.email);
+    if (existing && existing.password !== input.password) {
+      throw new Error('Incorrect password for existing account');
+    }
+    const customer =
+      existing ||
+      ({
+        id: randomUUID(),
+        email: input.email,
+        password: input.password,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone,
+        isStoreOwner: false,
+      } satisfies MockCustomer);
+    if (!existing) mockCustomers.set(customer.id, customer);
+    const access = `mock-customer-${customer.id}`;
+    const refresh = `mock-customer-refresh-${customer.id}`;
+    mockCustomerTokens.set(access, customer.id);
+    return {
+      access,
+      refresh,
+      companyId: input.companyId,
+      companySlug: input.companySlug,
+      profile: {
+        email: customer.email,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        phone: customer.phone,
+        isStoreOwner: customer.isStoreOwner,
+      },
+    };
+  },
+
+  customerLogin(input: {
+    email: string;
+    password: string;
+    companyId: string;
+    companySlug: string;
+  }) {
+    const customer = [...mockCustomers.values()].find((c) => c.email === input.email);
+    if (!customer || customer.password !== input.password) {
+      throw new Error('Invalid email or password');
+    }
+    const access = `mock-customer-${customer.id}`;
+    const refresh = `mock-customer-refresh-${customer.id}`;
+    mockCustomerTokens.set(access, customer.id);
+    return {
+      access,
+      refresh,
+      companyId: input.companyId,
+      companySlug: input.companySlug,
+      profile: {
+        email: customer.email,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        phone: customer.phone,
+        isStoreOwner: customer.isStoreOwner,
+      },
+    };
+  },
+
+  customerOrders(accessToken: string) {
+    const customerId = mockCustomerTokens.get(accessToken);
+    if (!customerId) return [];
+    const customer = mockCustomers.get(customerId);
+    if (!customer) return [];
+    return mockOrders.filter((o) => o.customerEmail === customer.email);
+  },
+
+  storeCreateOrder(input: CheckoutPayload & { cart: StoreCart; shippingZar: number; customerUserId?: string }) {
     const id = randomUUID();
     const order: StoreOrder = {
       id,

@@ -131,6 +131,8 @@ export async function commitSiteConfigToRepo(params: {
 
   const deployId = `deploy-${Date.now()}`;
   const existingConfig = await loadSiteConfigFromDisk();
+  // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
+  // committing site-config.json only switches the tenant on — redeploy picks up new template code.
   const config = buildSiteConfig({
     company: params.company,
     layout: params.state.layout || 'modern',

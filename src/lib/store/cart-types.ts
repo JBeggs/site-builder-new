@@ -41,6 +41,9 @@ export type CheckoutPayload = {
   deliveryMethod: DeliveryMethod;
   paymentMethod: PaymentMethod;
   notes?: string;
+  /** Guest opts in to create a tenant-scoped customer account */
+  createAccount?: boolean;
+  accountPassword?: string;
 };
 
 export type StoreOrder = {
