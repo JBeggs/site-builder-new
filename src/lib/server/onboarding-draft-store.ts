@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'fs/promises';
+import { readFile, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import type { ChatMessage, OnboardingState } from '@/lib/onboarding/types';
 import {
@@ -72,9 +72,9 @@ export async function saveOnboardingDraft(params: {
 
 export async function clearOnboardingDraft(): Promise<void> {
   try {
-    await writeFile(DRAFT_PATH, '{}\n', 'utf8');
+    await unlink(DRAFT_PATH);
   } catch {
-    // ignore
+    // file may not exist
   }
 }
 

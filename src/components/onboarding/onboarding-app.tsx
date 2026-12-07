@@ -15,11 +15,14 @@ import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
 import {
-  clearOnboardingProgress,
   loadOnboardingProgress,
   saveOnboardingProgress,
   type OnboardingScreen,
 } from '@/lib/onboarding/onboarding-persist';
+import {
+  buildFreshOnboardingBootstrap,
+  clearOnboardingClientStorage,
+} from '@/lib/onboarding/onboarding-reset';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import {
@@ -147,15 +150,30 @@ export function OnboardingApp() {
     [messages, state]
   );
 
-  const startOver = useCallback(() => {
-    clearOnboardingProgress();
-    setState(emptyOnboardingState());
-    setMessages(seedOpeningMessages());
-    setScreen('chat');
-    setQuickReplies(languageQuickReplyLabels());
+  const startOver = useCallback(async () => {
+    if (!window.confirm(uiString(chatLang, 'startOverConfirm'))) return;
+    clearOnboardingClientStorage();
+    try {
+      await fetch('/api/onboarding/progress', { method: 'DELETE', credentials: 'include' });
+    } catch {
+      // local reset still proceeds
+    }
+    const fresh = buildFreshOnboardingBootstrap();
+    setState(fresh.state);
+    setMessages(fresh.messages);
+    setScreen(fresh.screen);
+    setQuickReplies(fresh.quickReplies);
+    setInput('');
+    setPasswordDraft('');
     setError(null);
     setLaunchErrorCode(null);
-  }, []);
+    setLastAssistantText(fresh.messages[0]?.content);
+    saveOnboardingProgress({
+      state: fresh.state,
+      messages: fresh.messages,
+      screen: fresh.screen,
+    });
+  }, [chatLang]);
 
   const postChatTurn = useCallback(
     async (nextMessages: ChatMessage[], nextState: OnboardingState) => {
@@ -460,7 +478,7 @@ export function OnboardingApp() {
         setScreen('review');
         return;
       }
-      clearOnboardingProgress();
+      clearOnboardingClientStorage();
       setProgressSteps(
         (data.steps || []).map((s: { label: string; state: string }) => ({
           label: s.label,
@@ -574,7 +592,14 @@ export function OnboardingApp() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <ThemeToggle />
-                <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={startOver}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs"
+                  title={uiString(chatLang, 'startOverHint')}
+                  onClick={() => void startOver()}
+                >
                   {uiString(chatLang, 'startOver')}
                 </Button>
               </div>
@@ -679,12 +704,22 @@ export function OnboardingApp() {
               </div>
             )}
             <form
-              className="relative flex items-center gap-2 border-t p-4"
+              className="relative flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-center"
               onSubmit={(e) => {
                 e.preventDefault();
                 sendChat(input);
               }}
             >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 sm:hidden"
+                title={uiString(chatLang, 'startOverHint')}
+                onClick={() => void startOver()}
+              >
+                {uiString(chatLang, 'startOver')}
+              </Button>
               <Input
                 wrapperClassName="min-w-0 flex-1"
                 value={input}

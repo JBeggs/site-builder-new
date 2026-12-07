@@ -2,6 +2,8 @@ import type { OnboardingLanguageCode } from './onboarding-languages';
 
 type UiKey =
   | 'startOver'
+  | 'startOverConfirm'
+  | 'startOverHint'
   | 'reviewTitle'
   | 'reviewSubtitle'
   | 'ownerEmail'
@@ -69,6 +71,8 @@ type UiKey =
 
 const en: Record<UiKey, string> = {
   startOver: 'Start over',
+  startOverConfirm: 'Start over? This clears your answers so far.',
+  startOverHint: 'Clears setup chat only — not your launched site.',
   reviewTitle: 'Final review',
   reviewSubtitle: 'Edit anything before we publish. Saved data is stored in English for your live site.',
   ownerEmail: 'Owner account email',
@@ -148,6 +152,8 @@ const en: Record<UiKey, string> = {
 
 const af: Partial<Record<UiKey, string>> = {
   startOver: 'Begin voor',
+  startOverConfirm: 'Begin voor? Dit vee jou antwoorde tot dusver uit.',
+  startOverHint: 'Vee net die opstel-klets uit — nie \'n gepubliseerde werf nie.',
   reviewTitle: 'Laaste hersiening',
   reviewSubtitle: 'Wysig enige iets voor ons publiseer. Data word in Engels vir jou werf gestoor.',
   ownerEmail: 'Eienaars e-pos',
@@ -174,6 +180,8 @@ const af: Partial<Record<UiKey, string>> = {
 
 const zu: Partial<Record<UiKey, string>> = {
   startOver: 'Qala phansi',
+  startOverConfirm: 'Qala phansi? Lokhu kususa izimpendulo zakho ezivele zikhona.',
+  startOverHint: 'Kususa ingxoxo yokusetha kuphela — hhayi isayithi esishicilelwe.',
   reviewTitle: 'Ukubuyekeza kokugcina',
   reviewSubtitle: 'Hlela ngaphambi kokushicilela. Idatha igcinwa ngesiNgisi kwisayithi.',
   ownerEmail: 'I-imeyili yomninimboni',
