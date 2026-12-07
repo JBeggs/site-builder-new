@@ -12,6 +12,7 @@ import {
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled, mockBackend } from '@/lib/server/mock-backend';
+import { aiUsageBackendEnabled } from '@/lib/server/ai-usage-backend';
 
 export async function GET(request: Request) {
   try {
@@ -19,7 +20,10 @@ export async function GET(request: Request) {
     if (!owner) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const usage = await getCompanyAiUsage(owner.companyId);
+    const usage = await getCompanyAiUsage(owner.companyId, {
+      accessToken: owner.accessToken,
+      companyId: owner.companyId,
+    });
     const status = aiUsageStatus(usage);
     const plan = AI_PLANS[usage.planId];
     return NextResponse.json({
@@ -63,7 +67,16 @@ export async function POST(request: Request) {
     if (!body.planId || !AI_PLANS[body.planId]) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
-    const usage = await getCompanyAiUsage(owner.companyId);
+    if (aiUsageBackendEnabled() && !mockApiEnabled()) {
+      return NextResponse.json(
+        { error: 'Plan changes use backend billing checkout' },
+        { status: 501 }
+      );
+    }
+    const usage = await getCompanyAiUsage(owner.companyId, {
+      accessToken: owner.accessToken,
+      companyId: owner.companyId,
+    });
     usage.planId = body.planId;
     await saveCompanyAiUsage(usage);
     return NextResponse.json({ ok: true, usage: aiUsageStatus(usage) });

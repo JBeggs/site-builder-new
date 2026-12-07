@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { BackendApiError } from './backend-api-error';
 import type { CheckoutPayload, ContactLead, StoreCart, StoreOrder } from '@/lib/store/cart-types';
-import type { CompanyAiUsage } from './ai-usage-store';
+import type { CompanyAiUsage } from './ai-usage-types';
 import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
 
 const mockCompany = {

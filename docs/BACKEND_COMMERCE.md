@@ -51,31 +51,114 @@ This site-builder storefront reuses **JBeggs/3pillars-backend** APIs where they 
 | `BREVO_*` / `MAILCHIMP_*` | Free-tier newsletter providers |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URLs (sitemap, PayFast return URLs) |
 
-## AI allowances & credits (site-builder)
+## AI allowances & credits
 
-Today usage is stored in **`data/ai-usage.json`** on the site-builder host (or in-memory when `MOCK_API`). Plans and pack prices live in **`src/config/ai-allowances.ts`**.
+Plans/pack **prices and monthly limits** are defined in site-builder [`src/config/ai-allowances.ts`](../src/config/ai-allowances.ts). **Usage counters** live on the company in 3pillars when `AI_USAGE_BACKEND=true` (set on the site-builder host).
 
-### Required 3pillars backend fields (recommended)
-
-Add to **company** (or `EcommerceCompany` / tenant settings):
+### Company fields (3pillars)
 
 | Field | Type | Purpose |
 |-------|------|---------|
-| `ai_plan_id` | enum `free\|start\|grow\|business` | Monthly allowance tier |
-| `ai_period_key` | `YYYY-MM` | Billing month for reset |
-| `ai_monthly_used` | int | Edits consumed this month |
-| `ai_credit_balance` | int | Top-up credits (never expire) |
+| `ai_plan_id` | `free` \| `start` \| `grow` \| `business` | Monthly allowance tier |
+| `ai_period_key` | `YYYY-MM` | UTC month boundary for reset |
+| `ai_monthly_used` | int | Edits consumed this period |
+| `ai_credit_balance` | int | Top-up credits (non-expiring) |
 
-**APIs:**
+JSON responses may use snake_case (`ai_plan_id`, …) or aliases (`plan_id`, `monthly_used`) — site-builder accepts both.
 
-- `GET /api/v1/companies/me/ai-usage/` — owner JWT + `X-Company-Id`
-- `POST /api/v1/companies/me/ai-usage/consume/` — atomic decrement (monthly then credits); 402 when empty
-- `POST /api/v1/billing/ai-credits/checkout/` — PayFast/Yoco for credit packs; webhook adds `ai_credit_balance`
-- `POST /api/v1/billing/ai-plan/checkout/` — plan upgrade subscriptions (optional)
+### APIs (owner JWT + `X-Company-Id`)
 
-Onboarding before company exists: keep session cookie metering in site-builder or add `POST /api/v1/onboarding/ai-usage/consume/` keyed by signed session token.
+#### `GET /api/v1/companies/me/ai-usage/`
 
-Site-builder will switch from file store to these endpoints when available (`AI_USAGE_BACKEND=true`).
+200 body (wrapper ok):
+
+```json
+{
+  "success": true,
+  "data": {
+    "ai_plan_id": "free",
+    "ai_period_key": "2026-12",
+    "ai_monthly_used": 2,
+    "ai_credit_balance": 50,
+    "monthly_limit": 10
+  }
+}
+```
+
+#### `POST /api/v1/companies/me/ai-usage/consume/`
+
+Request:
+
+```json
+{ "source": "owner_assistant|owner_apply|onboarding", "idempotency_key": "optional-uuid" }
+```
+
+200 — must include **`consumption_id`** (uuid) plus updated usage fields:
+
+```json
+{
+  "success": true,
+  "data": {
+    "consumption_id": "550e8400-e29b-41d4-a716-446655440000",
+    "ai_plan_id": "free",
+    "ai_period_key": "2026-12",
+    "ai_monthly_used": 3,
+    "ai_credit_balance": 50
+  }
+}
+```
+
+402 — `error.code` **`AI_ALLOWANCE_EXCEEDED`** and usage snapshot in `data` or `usage`:
+
+```json
+{
+  "success": false,
+  "error": { "code": "AI_ALLOWANCE_EXCEEDED", "message": "…" },
+  "data": { "ai_monthly_used": 10, "ai_credit_balance": 0, "ai_plan_id": "free", … }
+}
+```
+
+Site-builder calls **consume immediately before Gemini** and expects a refund path on failure.
+
+#### `POST /api/v1/companies/me/ai-usage/refund/`
+
+Request: `{ "consumption_id": "<uuid from consume>" }` — idempotent; restores one edit (reverse monthly-then-credits rule). 404 if unknown id is ok.
+
+#### `POST /api/v1/billing/ai-credits/checkout/`
+
+Request:
+
+```json
+{
+  "pack_id": "credits_100",
+  "payment_method": "cash|payfast|yoco",
+  "success_url": "https://…",
+  "cancel_url": "https://…"
+}
+```
+
+`pack_id` values must match site-builder `AI_CREDIT_PACKS` ids. Response:
+
+- `completed: true` + `credits_added` (cash/dev), or
+- `completed: false` + `payfast_form` / `yoco_checkout_url` + `pending_credits` — webhook completes balance.
+
+(Optional) `POST /api/v1/billing/ai-plan/checkout/` for plan upgrades.
+
+### Site-builder behaviour
+
+| `AI_USAGE_BACKEND` | `MOCK_API` | Storage |
+|--------------------|------------|---------|
+| `false` | any | `data/ai-usage.json` / mock memory |
+| `true` | `false` | 3pillars endpoints above |
+| `true` | `true` | mock memory (tests/screenshots) |
+
+**Onboarding** before a company exists: still metered locally via `session:…` cookie (not backend).
+
+### Metering order
+
+1. Reserve via **consume** (before Gemini).
+2. On Gemini/apply failure → **refund** with `consumption_id`.
+3. On onboarding scripted fallback (`usedAi: false`) → refund.
 
 ## Courier Guy
 

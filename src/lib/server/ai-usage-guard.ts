@@ -1,11 +1,10 @@
 import { cookies } from 'next/headers';
-import { aiConfigured } from './ai-client';
+import type { OwnerAiAuth } from './ai-usage-backend';
 import {
   AiAllowanceExceededError,
   allowanceExceededBody,
-  consumeOneAiEdit,
-  getCompanyAiUsage,
-  aiUsageStatus,
+  refundAiEdit,
+  reserveAiEdit,
 } from './ai-usage-store';
 
 const ONBOARDING_AI_COOKIE = 'sb_ai_session';
@@ -25,21 +24,38 @@ export async function getOrCreateOnboardingAiSession(): Promise<string> {
   return id;
 }
 
-export async function assertCanUseAiEdit(companyId: string): Promise<void> {
-  const usage = await getCompanyAiUsage(companyId);
-  const status = aiUsageStatus(usage);
-  if (!status.canConsume) {
-    throw new AiAllowanceExceededError(status);
-  }
-}
-
-export async function recordAiEdit(companyId: string): Promise<void> {
-  await consumeOneAiEdit(companyId);
-}
-
 export async function onboardingAiUsageKey(): Promise<string> {
   const sessionId = await getOrCreateOnboardingAiSession();
   return `session:${sessionId}`;
+}
+
+export function ownerAiAuth(owner: {
+  accessToken: string;
+  companyId: string;
+}): OwnerAiAuth {
+  return { accessToken: owner.accessToken, companyId: owner.companyId };
+}
+
+/** Reserve one edit before calling Gemini (or local equivalent). */
+export async function reserveOwnerAiEdit(
+  auth: OwnerAiAuth,
+  source: string
+): Promise<{ consumptionId: string }> {
+  return reserveAiEdit(auth.companyId, auth, source);
+}
+
+export async function reserveOnboardingAiEdit(
+  sessionKey: string
+): Promise<{ consumptionId: string }> {
+  return reserveAiEdit(sessionKey, undefined, 'onboarding');
+}
+
+export async function refundReservedAiEdit(
+  companyOrSessionKey: string,
+  auth: OwnerAiAuth | undefined,
+  consumptionId: string
+): Promise<void> {
+  await refundAiEdit(companyOrSessionKey, auth, consumptionId);
 }
 
 export function isAiAllowanceError(err: unknown): err is AiAllowanceExceededError {

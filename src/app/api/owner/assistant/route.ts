@@ -6,9 +6,10 @@ import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { aiConfigured } from '@/lib/server/ai-client';
 import {
   aiAllowanceResponse,
-  assertCanUseAiEdit,
   isAiAllowanceError,
-  recordAiEdit,
+  ownerAiAuth,
+  refundReservedAiEdit,
+  reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 
 export async function POST(request: Request) {
@@ -16,9 +17,6 @@ export async function POST(request: Request) {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
       return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
-    }
-    if (aiConfigured()) {
-      await assertCanUseAiEdit(owner.companyId);
     }
     const config = await loadSiteConfigFromDisk();
     if (!config) {
@@ -29,15 +27,21 @@ export async function POST(request: Request) {
       language?: string;
       history?: { role: 'user' | 'assistant'; content: string }[];
     };
+    const auth = ownerAiAuth(owner);
+    const meterGemini = aiConfigured();
     const result = await proposeOwnerChanges({
       message: body.message,
       language: body.language || config.preferredLanguage || 'en',
       config,
       history: body.history || [],
+      onBeforeGemini: meterGemini
+        ? async () => reserveOwnerAiEdit(auth, 'owner_assistant')
+        : undefined,
+      onGeminiFailed: meterGemini
+        ? async (consumptionId) =>
+            refundReservedAiEdit(auth.companyId, auth, consumptionId)
+        : undefined,
     });
-    if (aiConfigured() && result.metered) {
-      await recordAiEdit(owner.companyId);
-    }
     const { metered: _m, ...payload } = result;
     return NextResponse.json(payload);
   } catch (err) {

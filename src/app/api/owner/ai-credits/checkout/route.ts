@@ -5,6 +5,8 @@ import { buildPayfastForm } from '@/lib/server/store-commerce';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled } from '@/lib/server/mock-backend';
+import { aiUsageBackendEnabled, backendAiCreditsCheckout } from '@/lib/server/ai-usage-backend';
+import { ownerAiAuth } from '@/lib/server/ai-usage-guard';
 import { randomUUID } from 'crypto';
 
 export async function POST(request: Request) {
@@ -22,6 +24,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unknown credit pack' }, { status: 400 });
     }
     const paymentMethod = body.paymentMethod || 'cash';
+    const auth = ownerAiAuth(owner);
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+    if (aiUsageBackendEnabled() && !mockApiEnabled()) {
+      const result = await backendAiCreditsCheckout(auth, {
+        packId: pack.id,
+        paymentMethod,
+        successUrl: `${origin}/owner?credits=success`,
+        cancelUrl: `${origin}/owner?credits=cancel`,
+      });
+      return NextResponse.json(result);
+    }
 
     const orderStub = {
       id: randomUUID(),
@@ -46,10 +60,7 @@ export async function POST(request: Request) {
     }
 
     if (paymentMethod === 'payfast') {
-      const payfastForm = buildPayfastForm(
-        orderStub,
-        `${pack.label} top-up`
-      );
+      const payfastForm = buildPayfastForm(orderStub, `${pack.label} top-up`);
       return NextResponse.json({
         completed: false,
         packId: pack.id,
@@ -63,7 +74,7 @@ export async function POST(request: Request) {
       packId: pack.id,
       yocoCheckoutUrl: `https://c.yoco.com/checkout/credits/${pack.id}`,
       pendingCredits: pack.credits,
-      message: 'Complete payment to add credits (wire to backend webhook in production).',
+      message: 'Complete payment to add credits.',
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {

@@ -61,6 +61,8 @@ export async function proposeOwnerChanges(params: {
   language: string;
   config: SiteConfig;
   history: { role: 'user' | 'assistant'; content: string }[];
+  onBeforeGemini?: () => Promise<{ consumptionId: string }>;
+  onGeminiFailed?: (consumptionId: string) => Promise<void>;
 }): Promise<{
   reply: string;
   changeSet: OwnerChangeSet | null;
@@ -101,16 +103,29 @@ export async function proposeOwnerChanges(params: {
 {"reply":"string in owner language","changeSet":null or object matching schema with English text for siteConfig/company/products/articles.}
 Current site-config: ${JSON.stringify(params.config)}`;
 
-  const { content } = await chatCompletion({
-    system,
-    messages: [
-      ...params.history.map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user', content: params.message },
-    ],
-    jsonMode: true,
-  });
+  let consumptionId: string | undefined;
+  if (params.onBeforeGemini) {
+    consumptionId = (await params.onBeforeGemini()).consumptionId;
+  }
+  let content: string;
+  try {
+    const result = await chatCompletion({
+      system,
+      messages: [
+        ...params.history.map((m) => ({ role: m.role, content: m.content })),
+        { role: 'user', content: params.message },
+      ],
+      jsonMode: true,
+    });
+    content = result.content;
+  } catch (err) {
+    if (consumptionId && params.onGeminiFailed) {
+      await params.onGeminiFailed(consumptionId);
+    }
+    throw err;
+  }
 
-  const parsed = JSON.parse(content) as { reply?: string; changeSet?: unknown };
+  const parsed = JSON.parse(content || '{}') as { reply?: string; changeSet?: unknown };
   const changeSet = parsed.changeSet
     ? ownerChangeSetSchema.parse(parsed.changeSet)
     : null;

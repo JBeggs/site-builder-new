@@ -6,10 +6,10 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { aiConfigured } from '@/lib/server/ai-client';
 import {
   aiAllowanceResponse,
-  assertCanUseAiEdit,
   isAiAllowanceError,
   onboardingAiUsageKey,
-  recordAiEdit,
+  refundReservedAiEdit,
+  reserveOnboardingAiEdit,
 } from '@/lib/server/ai-usage-guard';
 
 export async function POST(request: Request) {
@@ -25,19 +25,24 @@ export async function POST(request: Request) {
   const messages = body.messages || [];
   const state = body.state || emptyOnboardingState();
 
+  let consumptionId: string | undefined;
+  let usageKey: string | null = null;
+
   try {
-    let usageKey: string | null = null;
     if (aiConfigured()) {
       usageKey = await onboardingAiUsageKey();
-      await assertCanUseAiEdit(usageKey);
+      consumptionId = (await reserveOnboardingAiEdit(usageKey)).consumptionId;
     }
     const result = await runOnboardingAiTurn({ messages, state });
-    if (aiConfigured() && usageKey && result.usedAi) {
-      await recordAiEdit(usageKey);
+    if (aiConfigured() && usageKey && consumptionId && !result.usedAi) {
+      await refundReservedAiEdit(usageKey, undefined, consumptionId);
     }
     const { usedAi: _u, ...payload } = result;
     return NextResponse.json(payload);
   } catch (err) {
+    if (consumptionId && usageKey) {
+      await refundReservedAiEdit(usageKey, undefined, consumptionId).catch(() => undefined);
+    }
     if (isAiAllowanceError(err)) {
       return aiAllowanceResponse(err);
     }

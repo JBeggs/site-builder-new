@@ -1,156 +1,87 @@
-import { readFile, writeFile, mkdir } from 'fs/promises';
-import path from 'path';
+import { mockApiEnabled } from './mock-backend';
+import type { OwnerAiAuth } from './ai-usage-backend';
 import {
-  DEFAULT_AI_PLAN_ID,
-  type AiPlanId,
-  planMonthlyLimit,
-} from '@/config/ai-allowances';
-import { mockApiEnabled, mockBackend } from './mock-backend';
+  aiUsageBackendEnabled,
+  backendConsumeAiEdit,
+  backendGetAiUsage,
+  backendRefundAiEdit,
+} from './ai-usage-backend';
+import {
+  localAddCredits,
+  localConsumeOneAiEdit,
+  localGetCompanyAiUsage,
+  localRefundAiEdit,
+  localSaveCompanyAiUsage,
+} from './ai-usage-local';
 
-export type CompanyAiUsage = {
-  companyId: string;
-  planId: AiPlanId;
-  /** YYYY-MM */
-  periodKey: string;
-  monthlyUsed: number;
-  creditBalance: number;
-};
+export type { CompanyAiUsage } from './ai-usage-types';
+export {
+  AiAllowanceExceededError,
+  aiUsageStatus,
+  allowanceExceededBody,
+} from './ai-usage-types';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const USAGE_FILE = path.join(DATA_DIR, 'ai-usage.json');
-
-function currentPeriodKey(): string {
-  const d = new Date();
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+export function usesBackendAiUsage(companyId: string, auth?: OwnerAiAuth): auth is OwnerAiAuth {
+  return (
+    aiUsageBackendEnabled() &&
+    !mockApiEnabled() &&
+    !companyId.startsWith('session:') &&
+    Boolean(auth?.accessToken && auth.companyId)
+  );
 }
 
-function normalizeUsage(raw: CompanyAiUsage): CompanyAiUsage {
-  const periodKey = currentPeriodKey();
-  const planId = raw.planId || DEFAULT_AI_PLAN_ID;
-  if (raw.periodKey !== periodKey) {
-    return {
-      companyId: raw.companyId,
-      planId,
-      periodKey,
-      monthlyUsed: 0,
-      creditBalance: raw.creditBalance || 0,
-    };
+export async function getCompanyAiUsage(
+  companyId: string,
+  auth?: OwnerAiAuth
+): Promise<import('./ai-usage-types').CompanyAiUsage> {
+  if (usesBackendAiUsage(companyId, auth)) {
+    return backendGetAiUsage(auth);
   }
-  return {
-    companyId: raw.companyId,
-    planId,
-    periodKey: raw.periodKey,
-    monthlyUsed: raw.monthlyUsed || 0,
-    creditBalance: raw.creditBalance || 0,
-  };
+  return localGetCompanyAiUsage(companyId);
 }
 
-async function readAll(): Promise<Record<string, CompanyAiUsage>> {
-  if (mockApiEnabled()) {
-    return mockBackend.aiUsageStore();
-  }
-  try {
-    const raw = await readFile(USAGE_FILE, 'utf8');
-    return JSON.parse(raw) as Record<string, CompanyAiUsage>;
-  } catch {
-    return {};
-  }
-}
-
-async function writeAll(data: Record<string, CompanyAiUsage>): Promise<void> {
-  if (mockApiEnabled()) {
-    mockBackend.aiUsageReplace(data);
+export async function saveCompanyAiUsage(
+  usage: import('./ai-usage-types').CompanyAiUsage
+): Promise<void> {
+  if (aiUsageBackendEnabled() && !mockApiEnabled() && !usage.companyId.startsWith('session:')) {
     return;
   }
-  await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(USAGE_FILE, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  return localSaveCompanyAiUsage(usage);
 }
 
-export async function getCompanyAiUsage(companyId: string): Promise<CompanyAiUsage> {
-  const all = await readAll();
-  const existing = all[companyId];
-  const base: CompanyAiUsage = existing
-    ? normalizeUsage(existing)
-    : {
-        companyId,
-        planId: DEFAULT_AI_PLAN_ID,
-        periodKey: currentPeriodKey(),
-        monthlyUsed: 0,
-        creditBalance: 0,
-      };
-  if (!existing || existing.periodKey !== base.periodKey) {
-    all[companyId] = base;
-    await writeAll(all);
+export async function reserveAiEdit(
+  companyId: string,
+  auth: OwnerAiAuth | undefined,
+  source: string
+): Promise<{ consumptionId: string }> {
+  if (usesBackendAiUsage(companyId, auth)) {
+    const result = await backendConsumeAiEdit(auth, { source });
+    return { consumptionId: result.consumptionId };
   }
-  return base;
+  const result = await localConsumeOneAiEdit(companyId);
+  return { consumptionId: result.consumptionId };
 }
 
-export async function saveCompanyAiUsage(usage: CompanyAiUsage): Promise<void> {
-  const all = await readAll();
-  all[usage.companyId] = normalizeUsage(usage);
-  await writeAll(all);
-}
-
-/** Onboarding before company exists — keyed by opaque session id (cookie). */
-export async function getSessionAiUsage(sessionKey: string): Promise<CompanyAiUsage> {
-  return getCompanyAiUsage(`session:${sessionKey}`);
-}
-
-export function aiUsageStatus(usage: CompanyAiUsage) {
-  const limit = planMonthlyLimit(usage.planId);
-  const monthlyRemaining = Math.max(0, limit - usage.monthlyUsed);
-  const totalRemaining = monthlyRemaining + usage.creditBalance;
-  return {
-    planId: usage.planId,
-    monthlyLimit: limit,
-    monthlyUsed: usage.monthlyUsed,
-    monthlyRemaining,
-    creditBalance: usage.creditBalance,
-    totalRemaining,
-    canConsume: totalRemaining > 0,
-    periodKey: usage.periodKey,
-  };
-}
-
-export async function consumeOneAiEdit(companyId: string): Promise<CompanyAiUsage> {
-  const usage = await getCompanyAiUsage(companyId);
-  const status = aiUsageStatus(usage);
-  if (!status.canConsume) {
-    throw new AiAllowanceExceededError(status);
+export async function refundAiEdit(
+  companyId: string,
+  auth: OwnerAiAuth | undefined,
+  consumptionId: string
+): Promise<void> {
+  if (!consumptionId) return;
+  if (usesBackendAiUsage(companyId, auth)) {
+    try {
+      await backendRefundAiEdit(auth, consumptionId);
+    } catch {
+      // Backend may not implement refund yet — best-effort
+    }
+    return;
   }
-  if (status.monthlyRemaining > 0) {
-    usage.monthlyUsed += 1;
-  } else {
-    usage.creditBalance = Math.max(0, usage.creditBalance - 1);
+  await localRefundAiEdit(companyId, consumptionId);
+}
+
+export async function addCredits(companyId: string, credits: number): Promise<void> {
+  if (aiUsageBackendEnabled() && !mockApiEnabled()) {
+    throw new Error('Credits are added by the billing webhook when AI_USAGE_BACKEND is enabled');
   }
-  await saveCompanyAiUsage(usage);
-  return usage;
-}
-
-export async function addCredits(companyId: string, credits: number): Promise<CompanyAiUsage> {
-  const usage = await getCompanyAiUsage(companyId);
-  usage.creditBalance += credits;
-  await saveCompanyAiUsage(usage);
-  return usage;
-}
-
-export class AiAllowanceExceededError extends Error {
-  readonly code = 'AI_ALLOWANCE_EXCEEDED';
-  readonly status: ReturnType<typeof aiUsageStatus>;
-
-  constructor(status: ReturnType<typeof aiUsageStatus>) {
-    super('AI monthly allowance and credits are used up.');
-    this.name = 'AiAllowanceExceededError';
-    this.status = status;
-  }
-}
-
-export function allowanceExceededBody(status: ReturnType<typeof aiUsageStatus>) {
-  return {
-    error: 'AI monthly allowance and credits are used up.',
-    code: 'AI_ALLOWANCE_EXCEEDED',
-    usage: status,
-    upgradeHint:
-      'Upgrade your plan (Start R99, Grow R249, Business R449) or buy a credit pack to continue.',
-  };
+  await localAddCredits(companyId, credits);
 }
