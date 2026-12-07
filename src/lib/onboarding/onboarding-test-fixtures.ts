@@ -1,11 +1,10 @@
 import { emptyOnboardingState, type OnboardingState } from './types';
 
 /** Minimal onboarding state that phase-resume keeps on the products step. */
-export function stateAtProductsPhase(chatLanguage: string = 'en'): OnboardingState {
+function basePastProducts(chatLanguage: string): OnboardingState {
   return {
     ...emptyOnboardingState(),
     chatLanguage,
-    phase: 'products',
     email: 'o@test.com',
     password: 'x',
     companyName: 'Shop',
@@ -23,9 +22,42 @@ export function stateAtProductsPhase(chatLanguage: string = 'en'): OnboardingSta
     addressLine: 'Online only',
     contactEmail: 'o@test.com',
     contactPhoneSkipped: true,
-    brandColor: '#4F46E5',
-    layout: 'modern',
+    social: {},
     pageContentSkipped: { about: true, contact: true, shop: true },
+    productsSkipped: true,
+    brandColorsConfirmed: true,
+    layout: 'modern',
+    layoutConfirmed: true,
+  };
+}
+
+export function stateAtBrandColorsPhase(chatLanguage: string = 'en'): OnboardingState {
+  return {
+    ...basePastProducts(chatLanguage),
+    phase: 'brand_colors',
+  };
+}
+
+export function stateAtLayoutPhase(chatLanguage: string = 'en'): OnboardingState {
+  return {
+    ...basePastProducts(chatLanguage),
+    phase: 'layout',
+    brandColor: '#4F46E5',
+    secondaryColor: '#818CF8',
+    brandColorsConfirmed: true,
+    brandingStep: undefined,
+  };
+}
+
+export function stateAtProductsPhase(chatLanguage: string = 'en'): OnboardingState {
+  return {
+    ...basePastProducts(chatLanguage),
+    phase: 'products',
+    brandColor: '#4F46E5',
+    brandColorsConfirmed: true,
+    layout: 'modern',
+    layoutConfirmed: true,
+    productsSkipped: false,
     productCollectStep: 'intro',
     products: [],
   };

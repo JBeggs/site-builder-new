@@ -6,7 +6,6 @@ import {
 } from '@/lib/onboarding/types';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { HOMEPAGE_LAYOUTS, parseLayoutChoice } from '@/config/store-layout-catalog';
-import { paletteById } from '@/config/brand-palettes';
 import {
   applyContextInput,
   contextPrompt,
@@ -79,6 +78,14 @@ import {
   isPageContentSkipIntent,
   isPageContentWriteIntent,
 } from '@/lib/onboarding/onboarding-intent-resolve';
+import {
+  applyBrandColorsFromMessage,
+  BRAND_COLORS_CONTINUE,
+  BRAND_COLORS_UNDO,
+  LAYOUT_CONTINUE,
+  LAYOUT_UNDO,
+  snapshotBrandColors,
+} from '@/lib/onboarding/brand-colors-protocol';
 import {
   applyNewsBusinessSelection,
   isNewsSite,
@@ -768,39 +775,66 @@ export function runScriptedOnboardingTurn(
         const followUp = typedIntentReply(rawInput, 'brand_colors', next);
         if (followUp) return followUp;
       }
-      const text = normalizedInput || rawInput;
-      const palettePick = text.match(/^palette:([a-z0-9_-]+)/i);
-      if (palettePick) {
-        const palette = paletteById(palettePick[1]);
-        if (palette) {
-          next.brandColor = palette.primary;
-          next.secondaryColor = palette.accent;
-          next.selectedPaletteId = palette.id;
+      const text = (normalizedInput || rawInput).trim();
+
+      if (text === BRAND_COLORS_UNDO) {
+        if (next.brandColorUndo) {
+          next.brandColor = next.brandColorUndo.primary;
+          next.secondaryColor = next.brandColorUndo.accent;
+          next.selectedPaletteId = next.brandColorUndo.paletteId;
         }
-      }
-      const hex = text.match(/#[0-9A-Fa-f]{6}/g);
-      if (hex?.length) {
-        next.brandColor = hex[0];
-        if (hex[1]) next.secondaryColor = hex[1];
-      } else if (/green/i.test(text)) next.brandColor = '#059669';
-      else if (/orange|amber|warm/i.test(text)) next.brandColor = '#D97706';
-      else if (/purple/i.test(text)) next.brandColor = '#7C3AED';
-      else if (/rose|red/i.test(text)) next.brandColor = '#E11D48';
-      else if (/indigo|blue/i.test(text)) next.brandColor = '#4F46E5';
-      else if (!text) {
-        const opts = onboardingOptionsForPhase('brand_colors', next);
+        next.brandColorsConfirmed = false;
         return {
-          assistantMessage: assistantMessage(langCode, 'pickBrandColour'),
-          quickReplies: opts.options,
+          assistantMessage: assistantMessage(langCode, 'pickBrandColoursPicker'),
+          quickReplies: [],
           state: next,
         };
-      } else if (!next.brandColor) next.brandColor = '#4F46E5';
-      next.secondaryColor = '#111827';
-      if (!next.brandingStep) next.brandingStep = 'logo_intro';
+      }
+
+      if (text === BRAND_COLORS_CONTINUE) {
+        if (!next.brandColorsConfirmed || !next.brandColor) {
+          return {
+            assistantMessage: assistantMessage(langCode, 'pickBrandColoursPicker'),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        if (!next.brandingStep) next.brandingStep = 'logo_intro';
+        return {
+          assistantMessage: assistantMessage(langCode, 'logoTimeIntro'),
+          quickReplies: onboardingOptionsForPhase('logo', next).options,
+          state: { ...next, phase: 'logo' },
+        };
+      }
+
+      const patch = text ? applyBrandColorsFromMessage(text, next) : null;
+      if (patch) {
+        const prior = snapshotBrandColors(next);
+        if (prior) next.brandColorUndo = prior;
+        Object.assign(next, patch);
+        next.brandColorsConfirmed = true;
+        return {
+          assistantMessage: assistantMessage(langCode, 'brandColorsConfirmedAck'),
+          quickReplies: [],
+          state: next,
+        };
+      }
+
+      if (!text) {
+        return {
+          assistantMessage: assistantMessage(
+            langCode,
+            next.brandColorsConfirmed ? 'brandColorsChangeHint' : 'pickBrandColoursPicker'
+          ),
+          quickReplies: [],
+          state: next,
+        };
+      }
+
       return {
-        assistantMessage: assistantMessage(langCode, 'logoTimeIntro'),
-        quickReplies: onboardingOptionsForPhase('logo', next).options,
-        state: { ...next, phase: 'logo' },
+        assistantMessage: assistantMessage(langCode, 'pickBrandColoursPicker'),
+        quickReplies: [],
+        state: next,
       };
     }
     case 'logo': {
@@ -904,25 +938,94 @@ export function runScriptedOnboardingTurn(
       };
     }
     case 'layout': {
-      const text = normalizedInput || rawInput;
+      const langLayout = scriptedLang(next);
+      const text = (normalizedInput || rawInput).trim();
+
+      if (text === LAYOUT_UNDO) {
+        if (next.layoutUndo) {
+          next.layout = next.layoutUndo.layout;
+          next.headerVariant = next.layoutUndo.headerVariant;
+          next.footerVariant = next.layoutUndo.footerVariant;
+        }
+        next.layoutConfirmed = false;
+        return {
+          assistantMessage: layoutPickerBody(langLayout),
+          quickReplies: [],
+          state: next,
+        };
+      }
+
+      if (text === LAYOUT_CONTINUE) {
+        if (!next.layoutConfirmed || !next.layout) {
+          return {
+            assistantMessage: layoutPickerBody(langLayout),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        next.pageContentCollect = nextPageContentKey(next) || undefined;
+        const firstPage = nextPageContentKey(next);
+        if (!firstPage) {
+          return afterLayoutContentPhase(next, langLayout, advance);
+        }
+        return advance('page_content', pageContentPrompt(firstPage, langLayout));
+      }
+
       const layoutMeta = text.match(/^layout:([a-z]+)(?:;header=([a-z]+))?(?:;footer=([a-z]+))?/i);
       if (layoutMeta) {
+        if (next.layout) {
+          next.layoutUndo = {
+            layout: next.layout,
+            headerVariant: next.headerVariant || 'balanced',
+            footerVariant: next.footerVariant || 'standard',
+          };
+        }
         next.layout = layoutMeta[1] as StoreLayoutId;
         if (layoutMeta[2]) next.headerVariant = layoutMeta[2] as OnboardingState['headerVariant'];
         if (layoutMeta[3]) next.footerVariant = layoutMeta[3] as OnboardingState['footerVariant'];
-      } else {
-        const pick = parseLayoutChoice(text) || 'modern';
+        if (!next.headerVariant) next.headerVariant = 'balanced';
+        if (!next.footerVariant) next.footerVariant = 'standard';
+        next.layoutConfirmed = true;
+        return {
+          assistantMessage: assistantMessage(langLayout, 'layoutConfirmedAck'),
+          quickReplies: [],
+          state: next,
+        };
+      }
+
+      if (!text) {
+        return {
+          assistantMessage: layoutPickerBody(langLayout),
+          quickReplies: [],
+          state: next,
+        };
+      }
+
+      const pick = parseLayoutChoice(text);
+      if (pick) {
+        if (next.layout) {
+          next.layoutUndo = {
+            layout: next.layout,
+            headerVariant: next.headerVariant || 'balanced',
+            footerVariant: next.footerVariant || 'standard',
+          };
+        }
         next.layout = pick;
+        if (!next.headerVariant) next.headerVariant = 'balanced';
+        if (!next.footerVariant) next.footerVariant = 'standard';
+        next.layoutConfirmed = true;
+        return {
+          assistantMessage: assistantMessage(langLayout, 'layoutConfirmedAck'),
+          quickReplies: [],
+          state: next,
+        };
       }
-      if (!next.headerVariant) next.headerVariant = 'balanced';
-      if (!next.footerVariant) next.footerVariant = 'standard';
-      next.pageContentCollect = nextPageContentKey(next) || undefined;
-      const langLayout = scriptedLang(next);
-      const firstPage = nextPageContentKey(next);
-      if (!firstPage) {
-        return afterLayoutContentPhase(next, langLayout, advance);
-      }
-      return advance('page_content', pageContentPrompt(firstPage, langLayout));
+
+      return {
+        assistantMessage: layoutPickerBody(langLayout),
+        quickReplies: [],
+        state: next,
+      };
     }
     case 'page_content': {
       const langCode = scriptedLang(next);

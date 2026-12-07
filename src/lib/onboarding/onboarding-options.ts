@@ -162,14 +162,8 @@ export function onboardingOptionsForPhase(
         variant: 'chips',
       };
     }
-    case 'brand_colors': {
-      const options = localizeOnboardingOptions([...BRAND_COLOR_OPTIONS], state.chatLanguage);
-      return {
-        hint: phaseQuickOptionsHint(state, options),
-        options,
-        variant: 'cards',
-      };
-    }
+    case 'brand_colors':
+      return { hint: '', options: [], variant: 'chips' };
     case 'logo': {
       const step = state.brandingStep || 'logo_intro';
       const isBanner = step.startsWith('banner');
@@ -189,14 +183,8 @@ export function onboardingOptionsForPhase(
         variant: 'chips',
       };
     }
-    case 'layout': {
-      const options = localizeOnboardingOptions([...LAYOUT_OPTIONS], state.chatLanguage);
-      return {
-        hint: phaseQuickOptionsHint(state, options),
-        options,
-        variant: 'cards',
-      };
-    }
+    case 'layout':
+      return { hint: '', options: [], variant: 'chips' };
     case 'products': {
       const step = state.productCollectStep || 'intro';
       const options: string[] = [];

@@ -10,6 +10,15 @@ import {
   PRODUCTS_ADD_LATER_OPTION,
   PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
 } from './onboarding-products';
+import {
+  applyBrandColorsFromMessage,
+  formatBrandColorsChatLabel,
+  BRAND_COLORS_CONTINUE,
+  BRAND_COLORS_UNDO,
+  LAYOUT_CONTINUE,
+  LAYOUT_UNDO,
+} from './brand-colors-protocol';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 
 /** Internal quick-reply tokens must never appear in user-visible chat. */
 export const INTERNAL_QUICK_REPLY_TOKEN_RE = /^__[\w]+__$/;
@@ -88,6 +97,38 @@ export function userMessageDisplayText(
 ): string {
   const trimmed = raw.trim();
   if (!trimmed) return trimmed;
+
+  if (trimmed === BRAND_COLORS_UNDO) {
+    return uiString(chatLanguage, 'undoColours');
+  }
+  if (trimmed === BRAND_COLORS_CONTINUE) {
+    return uiString(chatLanguage, 'continueToLogo');
+  }
+  if (trimmed === LAYOUT_UNDO) {
+    return uiString(chatLanguage, 'undoLayout');
+  }
+  if (trimmed === LAYOUT_CONTINUE) {
+    return uiString(chatLanguage, 'continueToPages');
+  }
+
+  const colorPatch = applyBrandColorsFromMessage(trimmed, {
+    phase: 'brand_colors',
+    products: [],
+  });
+  if (colorPatch?.brandColor) {
+    return formatBrandColorsChatLabel(
+      colorPatch.brandColor,
+      colorPatch.secondaryColor || '#818CF8',
+      colorPatch.selectedPaletteId
+    );
+  }
+
+  if (/^layout:[a-z]+/i.test(trimmed)) {
+    const id = trimmed.match(/^layout:([a-z]+)/i)?.[1];
+    return id
+      ? `${uiString(chatLanguage, 'layoutChosen')}: ${id}`
+      : uiString(chatLanguage, 'useThisLayout');
+  }
 
   if (isInternalQuickReplyToken(trimmed)) {
     return displayInternalQuickReplyToken(trimmed, chatLanguage);

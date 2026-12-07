@@ -60,22 +60,27 @@ export function OnboardingReviewPanel({
               <ReviewSection title={uiString(lang, 'reviewSectionBrand')}>
                 <OnboardingColorPicker
                   state={state}
-                  onApply={({ primary, accent }) => {
+                  lang={lang}
+                  onConfirm={({ primary, accent, paletteId }) => {
                     onChange({
                       ...state,
                       brandColor: primary,
                       secondaryColor: accent,
+                      selectedPaletteId: paletteId,
+                      brandColorsConfirmed: true,
                     });
                   }}
                 />
                 <OnboardingLayoutPicker
                   state={state}
-                  onApply={({ layout, headerVariant, footerVariant }) => {
+                  lang={lang}
+                  onConfirm={({ layout, headerVariant, footerVariant }) => {
                     onChange({
                       ...state,
                       layout,
                       headerVariant,
                       footerVariant,
+                      layoutConfirmed: true,
                     });
                   }}
                 />

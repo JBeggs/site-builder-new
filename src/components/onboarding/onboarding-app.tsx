@@ -11,6 +11,7 @@ import {
   type OnboardingState,
 } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
+import type { StoreLayoutId } from '@/lib/site-config';
 import { auth } from '@/lib/api';
 import {
   loadOnboardingProgress,
@@ -52,6 +53,16 @@ import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-pro
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
+import {
+  BrandColorsConfirmationBar,
+  LayoutConfirmationBar,
+} from '@/components/onboarding/onboarding-design-confirmation-bar';
+import {
+  BRAND_COLORS_CONTINUE,
+  BRAND_COLORS_UNDO,
+  LAYOUT_CONTINUE,
+  LAYOUT_UNDO,
+} from '@/lib/onboarding/brand-colors-protocol';
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
 import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
@@ -135,6 +146,10 @@ export function OnboardingApp() {
   const hydratedServer = useRef(false);
   const brandFileRef = useRef<HTMLInputElement>(null);
   const sendChatInFlight = useRef(false);
+  const [previewColours, setPreviewColours] = useState<{ primary: string; accent: string } | null>(
+    null
+  );
+  const [previewLayout, setPreviewLayout] = useState<StoreLayoutId | null>(null);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
@@ -724,18 +739,47 @@ export function OnboardingApp() {
                 chatLanguage={chatLang}
                 phase={state.phase}
               />
-              {state.phase === 'brand_colors' && (
+              {state.phase === 'brand_colors' && !state.brandColorsConfirmed && (
                 <OnboardingColorPicker
                   state={state}
+                  lang={chatLang}
                   disabled={loading || launching}
-                  onApply={({ message }) => void sendChat(message)}
+                  onLivePreview={(primary, accent) => setPreviewColours({ primary, accent })}
+                  onConfirm={({ message }) => void sendChat(message)}
                 />
               )}
-              {state.phase === 'layout' && (
+              {state.phase === 'brand_colors' && state.brandColorsConfirmed && (
+                <BrandColorsConfirmationBar
+                  lang={chatLang}
+                  primary={state.brandColor || '#4F46E5'}
+                  accent={state.secondaryColor || '#818CF8'}
+                  canUndo={Boolean(state.brandColorUndo)}
+                  disabled={loading || launching}
+                  onChange={() =>
+                    setState((s) => ({ ...s, brandColorsConfirmed: false }))
+                  }
+                  onUndo={() => void sendChat(BRAND_COLORS_UNDO)}
+                  onContinue={() => void sendChat(BRAND_COLORS_CONTINUE)}
+                />
+              )}
+              {state.phase === 'layout' && !state.layoutConfirmed && (
                 <OnboardingLayoutPicker
                   state={state}
+                  lang={chatLang}
                   disabled={loading || launching}
-                  onApply={({ message }) => void sendChat(message)}
+                  onLivePreview={({ layout }) => setPreviewLayout(layout)}
+                  onConfirm={({ message }) => void sendChat(message)}
+                />
+              )}
+              {state.phase === 'layout' && state.layoutConfirmed && state.layout && (
+                <LayoutConfirmationBar
+                  lang={chatLang}
+                  layout={state.layout}
+                  canUndo={Boolean(state.layoutUndo)}
+                  disabled={loading || launching}
+                  onChange={() => setState((s) => ({ ...s, layoutConfirmed: false }))}
+                  onUndo={() => void sendChat(LAYOUT_UNDO)}
+                  onContinue={() => void sendChat(LAYOUT_CONTINUE)}
                 />
               )}
               {state.brandingStep === 'logo_pick' &&
@@ -886,11 +930,13 @@ export function OnboardingApp() {
               ))}
             </CardContent>
           </Card>
-          {state.layout && (
+          {(state.layout || previewLayout) && (
             <OnboardingSidebarPreview
-              layout={state.layout}
-              primary={state.brandColor || '#4F46E5'}
-              accent={state.secondaryColor}
+              layout={previewLayout || state.layout || 'modern'}
+              primary={
+                previewColours?.primary || state.brandColor || '#4F46E5'
+              }
+              accent={previewColours?.accent || state.secondaryColor}
             />
           )}
           {screen === 'review' && (

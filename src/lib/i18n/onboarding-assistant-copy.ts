@@ -24,6 +24,9 @@ export type AssistantMessageKey =
   | 'pickBrandColoursPicker'
   | 'pickBrandColourStorefront'
   | 'pickBrandColour'
+  | 'brandColorsConfirmedAck'
+  | 'brandColorsChangeHint'
+  | 'layoutConfirmedAck'
   | 'socialLinksIntro'
   | 'logoTimeIntro'
   | 'layoutChooseIntro'
@@ -88,6 +91,11 @@ const en: Row = {
   pickBrandColoursPicker: 'Pick brand colours using the palette picker below.',
   pickBrandColourStorefront: 'Pick a brand colour for your storefront.',
   pickBrandColour: 'Pick a brand colour.',
+  brandColorsConfirmedAck:
+    'Colours saved. Tap Continue when you are ready, or Change / Undo above.',
+  brandColorsChangeHint: 'Adjust your colours with the picker below.',
+  layoutConfirmedAck:
+    'Layout saved. Tap Continue when you are ready, or Change / Undo above.',
   socialLinksIntro: 'Any social links to show on your site?',
   logoTimeIntro:
     'Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.',
@@ -166,6 +174,11 @@ const af: Row = {
   pickBrandColoursPicker: 'Kies handelsmerk-kleure met die palet-kieser hieronder.',
   pickBrandColourStorefront: 'Kies ’n handelsmerk-kleur vir jou winkel.',
   pickBrandColour: 'Kies ’n handelsmerk-kleur.',
+  brandColorsConfirmedAck:
+    'Kleure gestoor. Tik Gaan voort wanneer jy gereed is, of Verander / Ontdoen hierbo.',
+  brandColorsChangeHint: 'Pas jou kleure aan met die kieser hieronder.',
+  layoutConfirmedAck:
+    'Uitleg gestoor. Tik Gaan voort wanneer jy gereed is, of Verander / Ontdoen hierbo.',
   socialLinksIntro: 'Enige sosiale skakels om op jou werf te wys?',
   logoTimeIntro:
     'Logo-tyd — laai jou eie op, genereer KI-opsies (gebruik een KI-redigering), of slaan oor. Daarna kan ons ’n tuisblad-banier byvoeg.',
@@ -243,6 +256,11 @@ const zu: Row = {
   pickBrandColoursPicker: 'Khetha imibala yebhrendi usebenzisa isikhethi sepaleti ngezansi.',
   pickBrandColourStorefront: 'Khetha umbala webhrendi wesitolo sakho.',
   pickBrandColour: 'Khetha umbala webhrendi.',
+  brandColorsConfirmedAck:
+    'Imibala ilondoloziwe. Thepha Qhubeka uma usulungele, noma Shintsha / Buyisela ngaphezulu.',
+  brandColorsChangeHint: 'Lungisa imibala yakho usebenzisa isikhethi esingezansi.',
+  layoutConfirmedAck:
+    'Ukuhlelwa kulondoloziwe. Thepha Qhubeka uma usulungele, noma Shintsha / Buyisela ngaphezulu.',
   socialLinksIntro: 'Zikhona izixhumanisi zokuxhumana ongazibonisa kusayithi lakho?',
   logoTimeIntro:
     'Isikhathi selogo — layisha eyakho, khiqiza izinketho ze-AI (kusetshenziswa ukuhlela okukodwa kwe-AI), noma weqa. Ngemva kwalokho singengeza ibhanera yekhasi eliyinhloko.',
@@ -321,6 +339,11 @@ const xh: Row = {
   pickBrandColoursPicker: 'Khetha imibala yophawu usebenzisa ikhethi yepaleti engezantsi.',
   pickBrandColourStorefront: 'Khetha umbala wophawu lwesitolo sakho.',
   pickBrandColour: 'Khetha umbala wophawu.',
+  brandColorsConfirmedAck:
+    'Imibala igcinwe. Cofa Qhubeka xa ukulungele, okanye Tshintsha / Buyisela ngasentla.',
+  brandColorsChangeHint: 'Lungisa imibala yakho usebenzisa ikhethi engezantsi.',
+  layoutConfirmedAck:
+    'Uyilo lugcinwe. Cofa Qhubeka xa ukulungele, okanye Tshintsha / Buyisela ngasentla.',
   socialLinksIntro: 'Zikhona iikhonkco zentlalo ozifuna ukuzibonisa kwisayithi yakho?',
   logoTimeIntro:
     'Ixesha lelogo — layisha eyakho, yenza iinketho ze-AI (isetyenziswa uhlengahlengiso olulodwa lwe-AI), okanye yeqa. Emva koko singongeza ibhanara yephepha eliphambili.',

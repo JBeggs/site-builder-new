@@ -124,7 +124,29 @@ export type UiKey =
   | 'featureStatusOn'
   | 'featureStatusOff'
   | 'featureStatusNotAsked'
-  | 'productsSummary';
+  | 'productsSummary'
+  | 'brandColoursTitle'
+  | 'brandColoursFromLogo'
+  | 'customColoursShow'
+  | 'customColoursHide'
+  | 'brandPrimaryLabel'
+  | 'brandAccentLabel'
+  | 'brandContrastPrefix'
+  | 'brandContrastOk'
+  | 'brandContrastLow'
+  | 'useTheseColours'
+  | 'brandColoursChosen'
+  | 'changeColours'
+  | 'undoColours'
+  | 'continueToLogo'
+  | 'layoutPickerTitle'
+  | 'layoutHeaderLabel'
+  | 'layoutFooterLabel'
+  | 'useThisLayout'
+  | 'layoutChosen'
+  | 'changeLayout'
+  | 'undoLayout'
+  | 'continueToPages';
 
 export const ONBOARDING_UI_KEYS: UiKey[] = [
   'startOver',
@@ -249,6 +271,28 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'featureStatusOff',
   'featureStatusNotAsked',
   'productsSummary',
+  'brandColoursTitle',
+  'brandColoursFromLogo',
+  'customColoursShow',
+  'customColoursHide',
+  'brandPrimaryLabel',
+  'brandAccentLabel',
+  'brandContrastPrefix',
+  'brandContrastOk',
+  'brandContrastLow',
+  'useTheseColours',
+  'brandColoursChosen',
+  'changeColours',
+  'undoColours',
+  'continueToLogo',
+  'layoutPickerTitle',
+  'layoutHeaderLabel',
+  'layoutFooterLabel',
+  'useThisLayout',
+  'layoutChosen',
+  'changeLayout',
+  'undoLayout',
+  'continueToPages',
 ];
 
 export const ONBOARDING_UI_EN: Record<UiKey, string> = {
@@ -391,6 +435,28 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   featureStatusOff: 'Off',
   featureStatusNotAsked: 'Not asked',
   productsSummary: 'Products',
+  brandColoursTitle: 'Brand colours',
+  brandColoursFromLogo: 'From your logo',
+  customColoursShow: 'Custom colours',
+  customColoursHide: 'Hide custom colours',
+  brandPrimaryLabel: 'Primary',
+  brandAccentLabel: 'Accent',
+  brandContrastPrefix: 'Contrast on white:',
+  brandContrastOk: '(OK)',
+  brandContrastLow: '(low)',
+  useTheseColours: 'Use these colours',
+  brandColoursChosen: 'Chosen colours',
+  changeColours: 'Change',
+  undoColours: 'Undo',
+  continueToLogo: 'Continue to logo',
+  layoutPickerTitle: 'Homepage layout',
+  layoutHeaderLabel: 'Header',
+  layoutFooterLabel: 'Footer',
+  useThisLayout: 'Use this layout',
+  layoutChosen: 'Chosen layout',
+  changeLayout: 'Change',
+  undoLayout: 'Undo',
+  continueToPages: 'Continue to page content',
 };
 
 const en = ONBOARDING_UI_EN;
@@ -535,6 +601,28 @@ const af: Record<UiKey, string> = {
   featureStatusOff: 'Af',
   featureStatusNotAsked: 'Nie gevra nie',
   productsSummary: 'Produkte',
+  brandColoursTitle: 'Handelsmerk-kleure',
+  brandColoursFromLogo: 'Van jou logo',
+  customColoursShow: 'Pasgemaakte kleure',
+  customColoursHide: 'Versteek pasgemaakte kleure',
+  brandPrimaryLabel: 'Primêr',
+  brandAccentLabel: 'Aksent',
+  brandContrastPrefix: 'Kontras op wit:',
+  brandContrastOk: '(OK)',
+  brandContrastLow: '(laag)',
+  useTheseColours: 'Gebruik hierdie kleure',
+  brandColoursChosen: 'Gekose kleure',
+  changeColours: 'Verander',
+  undoColours: 'Ontdoen',
+  continueToLogo: 'Gaan voort na logo',
+  layoutPickerTitle: 'Tuisblad-uitleg',
+  layoutHeaderLabel: 'Kop',
+  layoutFooterLabel: 'Voetskrif',
+  useThisLayout: 'Gebruik hierdie uitleg',
+  layoutChosen: 'Gekose uitleg',
+  changeLayout: 'Verander',
+  undoLayout: 'Ontdoen',
+  continueToPages: 'Gaan voort na bladsy-inhoud',
 };
 
 const zu: Record<UiKey, string> = {
@@ -677,6 +765,28 @@ const zu: Record<UiKey, string> = {
   featureStatusOff: 'Valiwe',
   featureStatusNotAsked: 'Akubuzwanga',
   productsSummary: 'Imikhiqizo',
+  brandColoursTitle: 'Imibala yebhrendi',
+  brandColoursFromLogo: 'Kusuka kulo logo wakho',
+  customColoursShow: 'Imibala yangokwezifiso',
+  customColoursHide: 'Fihla imibala yangokwezifiso',
+  brandPrimaryLabel: 'Eyisiqalo',
+  brandAccentLabel: 'Igcizelela',
+  brandContrastPrefix: 'Ukungqabana kubomvu:',
+  brandContrastOk: '(KULUNGILE)',
+  brandContrastLow: '(phansi)',
+  useTheseColours: 'Sebenzisa le mibala',
+  brandColoursChosen: 'Imibala ekhethiwe',
+  changeColours: 'Shintsha',
+  undoColours: 'Buyisela',
+  continueToLogo: 'Qhubeka ku-logo',
+  layoutPickerTitle: 'Ukuhlelwa kwekhasi lasekhaya',
+  layoutHeaderLabel: 'Inhloko',
+  layoutFooterLabel: 'Umqulu',
+  useThisLayout: 'Sebenzisa lokhu kuhlelwa',
+  layoutChosen: 'Ukuhlelwa okukhethiwe',
+  changeLayout: 'Shintsha',
+  undoLayout: 'Buyisela',
+  continueToPages: 'Qhubeka kokuqukethwe kwekhasi',
 };
 
 const scriptedTables: Record<ScriptedChatLang, Record<UiKey, string>> = {
