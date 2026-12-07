@@ -12,6 +12,8 @@ import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { getCustomerTokens, setCustomerSession } from '@/lib/customer-auth/storage';
 import type { CustomerSession } from '@/lib/customer-auth/types';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
+import { cartFetch } from '@/lib/store/cart-client';
+import { submitPayfastCheckout } from '@/lib/client/payfast-submit';
 
 type CommercePublic = {
   paymentProviders: PaymentMethod[];
@@ -70,22 +72,52 @@ export default function CheckoutPage() {
     }));
   }, [profile]);
 
+  useEffect(() => {
+    if (!isAuthenticated || !profile || profile.isStoreOwner) return;
+    const tokens = getCustomerTokens();
+    if (!tokens?.access) return;
+    void fetch('/api/store/customer/addresses', {
+      headers: { Authorization: `Bearer ${tokens.access}` },
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        const list = (d.addresses || []) as Array<{
+          line1: string;
+          line2?: string;
+          city: string;
+          province?: string;
+          postal_code: string;
+          country: string;
+          is_default: boolean;
+        }>;
+        const def = list.find((a) => a.is_default) || list[0];
+        if (!def) return;
+        setForm((f) => ({
+          ...f,
+          shippingAddress: {
+            street: [def.line1, def.line2].filter(Boolean).join(', '),
+            city: def.city,
+            province: def.province,
+            postalCode: def.postal_code,
+            country: def.country || 'ZA',
+          },
+        }));
+      })
+      .catch(() => undefined);
+  }, [isAuthenticated, profile]);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const tokens = getCustomerTokens();
-      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
       const payload: CheckoutPayload = {
         ...form,
         createAccount: !isAuthenticated && createAccount,
         accountPassword: !isAuthenticated && createAccount ? accountPassword : undefined,
       };
-      const res = await fetch('/api/store/checkout', {
+      const res = await cartFetch('/api/store/checkout', {
         method: 'POST',
-        headers,
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -98,21 +130,15 @@ export default function CheckoutPage() {
         window.location.href = data.yocoCheckoutUrl;
         return;
       }
+      if (data.payfastActionUrl && data.payfastFields) {
+        submitPayfastCheckout(data.payfastActionUrl, data.payfastFields);
+        return;
+      }
       if (data.payfastForm) {
-        const action =
-          process.env.NEXT_PUBLIC_PAYFAST_URL || 'https://sandbox.payfast.co.za/eng/process';
-        const formEl = document.createElement('form');
-        formEl.method = 'POST';
-        formEl.action = action;
-        Object.entries(data.payfastForm as Record<string, string>).forEach(([k, v]) => {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = k;
-          input.value = v;
-          formEl.appendChild(input);
-        });
-        document.body.appendChild(formEl);
-        formEl.submit();
+        submitPayfastCheckout(
+          process.env.NEXT_PUBLIC_PAYFAST_URL || 'https://sandbox.payfast.co.za/eng/process',
+          data.payfastForm as Record<string, string>
+        );
         return;
       }
       router.push(`/checkout/success?order=${data.order.orderNumber}`);

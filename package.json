@@ -12,7 +12,8 @@
     "check:vercel-context": "node scripts/vercel-context-check.mjs",
     "test:ai-usage": "npx tsx --test src/lib/server/ai-usage-backend.test.ts",
     "test:normalize-api": "npx tsx --test src/lib/server/normalize-api-list.test.ts",
-    "test:storefront-template": "npx tsx --test src/lib/storefront/storefront-template.test.ts"
+    "test:storefront-template": "npx tsx --test src/lib/storefront/storefront-template.test.ts",
+    "test:storefront-api": "npx tsx --test src/lib/server/storefront-public-api.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",
