@@ -3,7 +3,6 @@ import type { ChatMessage } from '@/lib/onboarding/types';
 import {
   emptyOnboardingState,
   type OnboardingState,
-  type DraftProduct,
 } from '@/lib/onboarding/types';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
@@ -29,6 +28,17 @@ import {
   nextAddressField,
 } from '@/lib/onboarding/onboarding-address';
 import { isContactComplete, isUseOwnerEmailContactIntent } from '@/lib/onboarding/onboarding-contact';
+import {
+  buildDescriptionDraft,
+  draftProductFromState,
+  finalizeDraftAsProduct,
+  isAddAnotherProductIntent,
+  isAddLaterIntent,
+  isProductsPhaseComplete,
+  isServiceOffering,
+  isUseDraftDescriptionIntent,
+} from '@/lib/onboarding/onboarding-products';
+import type { ProductCollectStep } from '@/lib/onboarding/types';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
   modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
@@ -49,32 +59,6 @@ function parsePrice(text: string): string | null {
   return m ? m[1] : null;
 }
 
-function suggestProducts(whatYouSell: string): DraftProduct[] {
-  const base = whatYouSell.toLowerCase();
-  const ideas =
-    base.includes('bak') || base.includes('food') || base.includes('coffee')
-      ? [
-          { name: 'Sourdough Loaf', description: 'Slow-fermented daily bake.', price: '65' },
-          { name: 'Butter Croissant', description: 'Flaky, buttery classic.', price: '28' },
-        ]
-      : base.includes('cloth') || base.includes('fashion')
-        ? [
-            { name: 'Essential Tee', description: 'Soft cotton everyday fit.', price: '299' },
-            { name: 'Weekend Hoodie', description: 'Cozy layer for cool days.', price: '549' },
-          ]
-        : [
-            { name: 'Starter Bundle', description: 'Our most popular starter pack.', price: '199' },
-            { name: 'Premium Service', description: 'Hands-on support and delivery.', price: '499' },
-          ];
-  return ideas.map((p) => ({
-    localId: randomUUID(),
-    name: p.name,
-    description: p.description,
-    price: p.price,
-    confirmed: false,
-  }));
-}
-
 const SCRIPTED_CHAT_LANGS = new Set(['en', 'af', 'zu']);
 
 function scriptedLang(state: OnboardingState): 'en' | 'af' | 'zu' {
@@ -88,6 +72,32 @@ function addressPrompt(lang: 'en' | 'af' | 'zu', field?: AddressCollectField): s
   if (field === 'suburb') return uiString(lang, 'addressSuburbPrompt');
   if (field === 'city') return uiString(lang, 'addressCityPrompt');
   return uiString(lang, 'addressPostalPrompt');
+}
+
+function productStepPrompt(lang: 'en' | 'af' | 'zu', state: OnboardingState, step: ProductCollectStep): string {
+  const svc = isServiceOffering(state);
+  switch (step) {
+    case 'intro':
+      return uiString(lang, svc ? 'productsIntroServicesPrompt' : 'productsIntroPrompt');
+    case 'name':
+      return uiString(lang, svc ? 'productsNameServicesPrompt' : 'productsNamePrompt');
+    case 'price':
+      return uiString(lang, 'productsPricePrompt');
+    case 'description':
+      return uiString(lang, 'productsDescriptionPrompt');
+    case 'description_confirm': {
+      const draft = state.productDraft?.descriptionDraft || '';
+      return `${uiString(lang, 'productsDescriptionConfirmPrompt')}\n\n${draft}`;
+    }
+    case 'photo':
+      return uiString(lang, 'productsPhotoPrompt');
+    case 'stock':
+      return uiString(lang, 'productsStockPrompt');
+    case 'after_item':
+      return uiString(lang, 'productsAfterItemPrompt');
+    default:
+      return uiString(lang, 'productsIntroPrompt');
+  }
 }
 
 function typedIntentReply(
@@ -293,7 +303,6 @@ export function runScriptedOnboardingTurn(
         };
       }
       next.description = next.whatYouSell;
-      next.products = suggestProducts(next.whatYouSell);
       const langAfterSell = scriptedLang(next);
       return advance('address', uiString(langAfterSell, 'addressIntroPrompt'));
     }
@@ -499,69 +508,121 @@ export function runScriptedOnboardingTurn(
               ? 'bold'
               : 'modern';
       next.layout = pick as StoreLayoutId;
-      const draft = next.products[0];
-      return advance(
-        'products',
-        `I suggested a product: **${draft?.name}** — ${draft?.description} at R${draft?.price}. Keep it or edit?`
-      );
+      next.productCollectStep = 'intro';
+      next.phase = 'products';
+      const layoutLang = scriptedLang(next);
+      const introOpts = onboardingOptionsForPhase('products', next);
+      return {
+        assistantMessage: productStepPrompt(layoutLang, next, 'intro'),
+        quickReplies: introOpts.options,
+        state: next,
+      };
     }
     case 'products': {
-      const text = normalizedInput || rawInput;
-      const current = next.products.find((p) => !p.confirmed) || next.products[0];
-      if (!current) {
-        return advance('review', 'No products yet — you can add more on the review screen.');
+      const langCode = scriptedLang(next);
+      if (next.productCollectStep === undefined && next.products.length === 0 && !next.productsSkipped) {
+        next.productCollectStep = 'intro';
       }
-      if (/^yes\b/i.test(text) || /^ok\b/i.test(text) || /add another later/i.test(text)) {
-        current.confirmed = true;
-      } else if (/^edit/i.test(text)) {
-        const opts = onboardingOptionsForPhase('products', next);
-        return {
-          assistantMessage: appendOptionsToMessage(
-            `Edit **${current.name}**: send name, description, price.`,
-            'products',
-            next
-          ),
-          quickReplies: opts.options,
-          state: next,
-        };
-      } else if (text) {
-        const price = parsePrice(text);
-        const parts = text.split(/[-–—,]/).map((s) => s.trim());
-        current.name = parts[0] || current.name;
-        if (parts[1]) current.description = parts[1];
-        if (price) current.price = price;
-        current.confirmed = true;
-      } else {
-        const opts = onboardingOptionsForPhase('products', next);
-        return {
-          assistantMessage: appendOptionsToMessage(
-            `Product: **${current.name}** at R${current.price}.`,
-            'products',
-            next
-          ),
-          quickReplies: opts.options,
-          state: next,
-        };
+      let step = next.productCollectStep || 'intro';
+      const draft = draftProductFromState(next);
+
+      if (rawInput) {
+        const intent = interpretQuickReply(rawInput, 'products', next);
+        const val = intent.kind === 'value' ? intent.value : '';
+
+        if (val === '__products_later__' || isAddLaterIntent(rawInput)) {
+          if (step === 'intro' && next.products.length === 0) {
+            next.productsSkipped = true;
+          }
+          next.productCollectStep = undefined;
+          next.productDraft = undefined;
+          next.aboutContent = next.description;
+          return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
+        }
+
+        if (val === '__products_another__' || isAddAnotherProductIntent(rawInput)) {
+          next.productDraft = {};
+          next.productCollectStep = 'name';
+          step = 'name';
+        } else if (val === '__products_use_draft__' || isUseDraftDescriptionIntent(rawInput)) {
+          draft.description = draft.descriptionDraft || draft.description;
+          next.productDraft = draft;
+          next.productCollectStep = 'photo';
+          step = 'photo';
+        } else if (val === '__skip_optional__') {
+          if (step === 'photo') {
+            next.productCollectStep = 'stock';
+            step = 'stock';
+          } else if (step === 'stock') {
+            const saved = finalizeDraftAsProduct(draft);
+            if (saved) next.products.push(saved);
+            next.productDraft = undefined;
+            next.productCollectStep = 'after_item';
+            step = 'after_item';
+          }
+        } else if (step === 'intro' && rawInput.trim()) {
+          draft.name = rawInput.trim();
+          next.productDraft = draft;
+          next.productCollectStep = 'price';
+          step = 'price';
+        } else if (step === 'name' && rawInput.trim()) {
+          draft.name = rawInput.trim();
+          next.productDraft = draft;
+          next.productCollectStep = 'price';
+          step = 'price';
+        } else if (step === 'price') {
+          const price = parsePrice(rawInput);
+          if (!price) {
+            return {
+              assistantMessage: uiString(langCode, 'productsPricePrompt'),
+              quickReplies: [],
+              state: next,
+            };
+          }
+          draft.price = price;
+          next.productDraft = draft;
+          next.productCollectStep = 'description';
+          step = 'description';
+        } else if (step === 'description' && rawInput.trim()) {
+          draft.ownerDescriptionInput = rawInput.trim();
+          const base = buildDescriptionDraft(next, draft.name || 'Item');
+          draft.descriptionDraft = `${base}\n\nYou wrote: ${rawInput.trim()}`;
+          next.productDraft = draft;
+          next.productCollectStep = 'description_confirm';
+          step = 'description_confirm';
+        } else if (step === 'description_confirm' && rawInput.trim()) {
+          draft.description = rawInput.trim();
+          next.productDraft = draft;
+          next.productCollectStep = 'photo';
+          step = 'photo';
+        } else if (step === 'photo') {
+          if (rawInput.startsWith('data:image')) {
+            draft.imageDataUrl = rawInput;
+          }
+          next.productDraft = draft;
+          next.productCollectStep = 'stock';
+          step = 'stock';
+        } else if (step === 'stock' && rawInput.trim()) {
+          draft.stockNote = rawInput.trim();
+          const saved = finalizeDraftAsProduct(draft);
+          if (saved) next.products.push(saved);
+          next.productDraft = undefined;
+          next.productCollectStep = 'after_item';
+          step = 'after_item';
+        }
       }
-      const pending = next.products.filter((p) => !p.confirmed);
-      if (pending.length > 0) {
-        const p = pending[0];
-        const opts = onboardingOptionsForPhase('products', next);
-        return {
-          assistantMessage: appendOptionsToMessage(
-            `Next product: **${p.name}** (${p.description}) at R${p.price}.`,
-            'products',
-            next
-          ),
-          state: next,
-          quickReplies: opts.options,
-        };
+
+      if (isProductsPhaseComplete(next) && next.products.length > 0) {
+        next.aboutContent = next.description;
+        return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
       }
-      next.aboutContent = next.description;
-      return advance(
-        'review',
-        "You're all set! Open the review panel, tweak anything, then launch."
-      );
+
+      const opts = onboardingOptionsForPhase('products', next);
+      return {
+        assistantMessage: productStepPrompt(langCode, next, step),
+        quickReplies: opts.options,
+        state: next,
+      };
     }
   case 'review': {
       if (/go to review/i.test(rawInput)) {

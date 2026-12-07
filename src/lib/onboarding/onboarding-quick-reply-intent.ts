@@ -126,5 +126,21 @@ export function interpretQuickReply(
     return { kind: 'value', value: t };
   }
 
+  if (phase === 'products') {
+    if (/add products later/i.test(t) || t === '__products_later__') {
+      return { kind: 'value', value: '__products_later__' };
+    }
+    if (/add another product/i.test(t) || t === '__products_another__') {
+      return { kind: 'value', value: '__products_another__' };
+    }
+    if (/^use this description$/i.test(t) || t === '__products_use_draft__') {
+      return { kind: 'value', value: '__products_use_draft__' };
+    }
+    if (/^\s*skip\b/i.test(t)) {
+      return { kind: 'value', value: '__skip_optional__' };
+    }
+    return { kind: 'value', value: t };
+  }
+
   return { kind: 'value', value: t };
 }

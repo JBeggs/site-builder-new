@@ -18,7 +18,8 @@
     "test:onboarding-email": "npx tsx --test src/lib/onboarding/onboarding-email-step.test.ts",
     "test:onboarding-address": "npx tsx --test src/lib/onboarding/onboarding-address-step.test.ts",
     "test:onboarding-contact": "npx tsx --test src/lib/onboarding/onboarding-contact-step.test.ts",
-    "test:onboarding-quick-replies": "npx tsx --test src/lib/onboarding/onboarding-quick-reply-policy.test.ts"
+    "test:onboarding-quick-replies": "npx tsx --test src/lib/onboarding/onboarding-quick-reply-policy.test.ts",
+    "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

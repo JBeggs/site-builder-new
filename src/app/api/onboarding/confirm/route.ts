@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { commitSiteConfigToRepo, provisionBackendFromOnboarding } from '@/lib/server/site-publish';
@@ -135,12 +136,13 @@ export async function PATCH(request: Request) {
 
     const category = await serverCreateCategory(owner.accessToken, owner.companyId, 'Shop');
     const productRefs: { id: string; slug: string }[] = [];
-    for (const p of body.state.products) {
+    const publishProducts = ownerProductsForPublish(body.state);
+    for (const p of publishProducts) {
       const created = await serverCreateProduct(owner.accessToken, owner.companyId, {
         name: p.name,
         description: p.description,
         price: p.price,
-        image: 'https://placehold.co/800x800/png?text=Product',
+        image: company.logo_url || '',
         category: category.id,
       });
       productRefs.push({ id: created.id, slug: created.slug });

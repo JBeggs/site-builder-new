@@ -52,7 +52,20 @@ type UiKey =
   | 'socialFacebookIntent'
   | 'socialInstagramIntent'
   | 'socialSkipOption'
-  | 'socialUrlPrompt';
+  | 'socialUrlPrompt'
+  | 'productsIntroPrompt'
+  | 'productsIntroServicesPrompt'
+  | 'productsNamePrompt'
+  | 'productsNameServicesPrompt'
+  | 'productsPricePrompt'
+  | 'productsDescriptionPrompt'
+  | 'productsDescriptionConfirmPrompt'
+  | 'productsPhotoPrompt'
+  | 'productsStockPrompt'
+  | 'productsAfterItemPrompt'
+  | 'productsAddLater'
+  | 'productsAddAnother'
+  | 'productsUseDraftDescription';
 
 const en: Record<UiKey, string> = {
   startOver: 'Start over',
@@ -102,6 +115,24 @@ const en: Record<UiKey, string> = {
   socialFacebookIntent: 'Add Facebook link',
   socialInstagramIntent: 'Add Instagram link',
   socialUrlPrompt: 'Paste the full link (starting with https://).',
+  productsIntroPrompt:
+    "Add what you sell to your shop. Type a product name below, or tap I'll add products later.",
+  productsIntroServicesPrompt:
+    "Add a service or booking to your site. Type the service name below, or tap I'll add products later.",
+  productsNamePrompt: 'What is this product called?',
+  productsNameServicesPrompt: 'What is this service or package called?',
+  productsPricePrompt: 'What is the price in ZAR (numbers only, e.g. 199 or 199.50)?',
+  productsDescriptionPrompt: 'Describe it in your own words (a few sentences).',
+  productsDescriptionConfirmPrompt:
+    'Here is a draft description based only on what you typed. Edit in chat or tap Use this description.',
+  productsPhotoPrompt:
+    'Optional: paste a product photo message if your chat supports image upload, or tap Skip.',
+  productsStockPrompt:
+    'Optional: note stock quantity or variants (e.g. Size S/M/L), or tap Skip.',
+  productsAfterItemPrompt: 'Product saved. Add another product or finish setup.',
+  productsAddLater: "I'll add products later",
+  productsAddAnother: 'Add another product',
+  productsUseDraftDescription: 'Use this description',
   moreLanguagesNeedAi:
     'More languages work fully when AI_API_KEY is set (e.g. free Google Gemini). Continuing in English for now.',
   accountEmailPrompt: 'What email should we use for your owner account?',

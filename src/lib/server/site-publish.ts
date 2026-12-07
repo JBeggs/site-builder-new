@@ -15,6 +15,7 @@ import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import { loadSiteConfigFromDisk } from './load-site-config';
 import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
+import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { BackendApiError } from './backend-api-error';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
@@ -79,12 +80,12 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
 
   const categoryId = await ensureShopCategory(accessToken, companyId, state.categoryId);
   const productRefs: { id: string; slug: string }[] = [...(state.productRefs || [])];
-  const products = state.products.filter((p) => p.confirmed || p.name);
+  const products = ownerProductsForPublish(state);
 
   if (productRefs.length < products.length) {
     for (let i = productRefs.length; i < products.length; i += 1) {
       const draft = products[i];
-      let imageUrl = 'https://placehold.co/800x800/png?text=Product';
+      let imageUrl = company.logo_url || '';
       if (draft.imageDataUrl?.startsWith('data:image')) {
         const parsed = dataUrlToBuffer(draft.imageDataUrl);
         if (parsed) {

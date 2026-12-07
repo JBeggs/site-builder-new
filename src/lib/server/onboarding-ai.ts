@@ -56,7 +56,11 @@ export async function runOnboardingAiTurn(params: {
     return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
   }
 
-  if (resolved.phase === 'account_password' || resolved.phase === 'account_email') {
+  if (
+    resolved.phase === 'account_password' ||
+    resolved.phase === 'account_email' ||
+    resolved.phase === 'products'
+  ) {
     return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
   }
 
@@ -78,7 +82,7 @@ export async function runOnboardingAiTurn(params: {
 - Quick-reply choices are shown as separate UI chips/cards — do NOT duplicate them as bullets in your message and do NOT say "What can I do here?".
 - NEVER invent example emails, phone numbers, street addresses, business names, URLs, or prices as suggestions or quick-reply labels. Only intents (Skip, Online only, layout names, etc.) or the user's real data already in state JSON may appear as choices — the app builds buttons.
 - Keep replies short; ask one clear question when collecting a field.
-- Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout, products.
+- Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout. Products are collected separately in chat — NEVER invent or suggest product names, prices, or descriptions.
 Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
 
     const { content, toolCalls } = await chatCompletion({

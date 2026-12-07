@@ -7,6 +7,11 @@ import {
   ONLINE_ONLY_ADDRESS_OPTION,
 } from './onboarding-address';
 import { ownerEmailContactLabel } from './onboarding-quick-reply-policy';
+import {
+  PRODUCTS_ADD_ANOTHER_OPTION,
+  PRODUCTS_ADD_LATER_OPTION,
+  PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
+} from './onboarding-products';
 
 /** Shown only in the quick-options chrome — never in assistant bubbles. */
 export const OPTIONS_HINT_EN = 'Tap an option or type below';
@@ -55,8 +60,6 @@ export const SITE_FEATURE_OPTIONS = [
 export const SOCIAL_SKIP_OPTION = 'Skip for now';
 export const SOCIAL_FACEBOOK_INTENT = 'Add Facebook link';
 export const SOCIAL_INSTAGRAM_INTENT = 'Add Instagram link';
-
-export const PRODUCT_OPTIONS = ['Yes, keep this product', 'Edit product details', 'Add another later'];
 
 export const REVIEW_OPTIONS = ['Jump to review panel', 'Keep chatting'];
 
@@ -157,12 +160,27 @@ export function onboardingOptionsForPhase(
         options: [...LAYOUT_OPTIONS],
         variant: 'cards',
       };
-    case 'products':
+    case 'products': {
+      const step = state.productCollectStep || 'intro';
+      const options: string[] = [];
+      if (step === 'intro' || step === 'after_item') {
+        options.push(uiString(state.chatLanguage, 'productsAddLater'));
+      }
+      if (step === 'after_item') {
+        options.push(uiString(state.chatLanguage, 'productsAddAnother'));
+      }
+      if (step === 'description_confirm') {
+        options.push(uiString(state.chatLanguage, 'productsUseDraftDescription'));
+      }
+      if (step === 'photo' || step === 'stock') {
+        options.push(uiString(state.chatLanguage, 'contactSkipOption'));
+      }
       return {
         hint: optionsHint(state),
-        options: [...PRODUCT_OPTIONS],
+        options,
         variant: 'chips',
       };
+    }
     case 'review':
       return {
         hint: optionsHint(state),
@@ -195,9 +213,9 @@ export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPh
   if (t === SOCIAL_SKIP_OPTION || t === 'Skip logo for now') return 'skip';
   if (t === SOCIAL_FACEBOOK_INTENT) return '__social_facebook__';
   if (t === SOCIAL_INSTAGRAM_INTENT) return '__social_instagram__';
-  if (t === 'Yes, keep this product') return 'yes';
-  if (t === 'Edit product details') return 'edit my product';
-  if (t === 'Add another later') return 'yes';
+  if (t === PRODUCTS_ADD_LATER_OPTION || /add products later/i.test(t)) return '__products_later__';
+  if (t === PRODUCTS_ADD_ANOTHER_OPTION) return '__products_another__';
+  if (t === PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION) return '__products_use_draft__';
   if (t === 'Jump to review panel') return 'go to review';
   if (LANGUAGE_OPTIONS.some((l) => l.label === t)) return t;
   return t;
