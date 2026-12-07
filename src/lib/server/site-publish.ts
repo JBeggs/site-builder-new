@@ -31,7 +31,10 @@ import {
   serverEnsureNewsCategories,
 } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
-import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+import {
+  commerceSettingsForBillingPlan,
+  integrationsForBillingPlan,
+} from '@/lib/commerce/plan-commerce';
 import type { AiPlanId } from '@/config/ai-allowances';
 import {
   paymentPreferenceTaskTitle,
@@ -112,6 +115,11 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   const products = ownerProductsForPublish(state);
 
   if (productRefs.length < products.length) {
+    const { billingPlanIdForOwnerCatalog } = await import('./product-limit-context');
+    const { throwIfCannotAddProducts } = await import('@/lib/commerce/product-limits');
+    const planId = await billingPlanIdForOwnerCatalog();
+    const adding = products.length - productRefs.length;
+    throwIfCannotAddProducts(planId, productRefs.length, adding);
     for (let i = productRefs.length; i < products.length; i += 1) {
       const draft = products[i];
       let imageUrl = company.logo_url || '';
@@ -232,13 +240,22 @@ export async function commitSiteConfigToRepo(params: {
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
-    commerce: commerceSettingsForBillingPlan(billingPlanId, existingConfig?.commerce),
+    featureConsent: params.state.featureConsent,
+    commerce: commerceSettingsForBillingPlan(
+      billingPlanId,
+      existingConfig?.commerce,
+      params.state.featureConsent
+    ),
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
       ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),
     }),
     analytics: existingConfig?.analytics,
-    integrations: existingConfig?.integrations,
+    integrations: integrationsForBillingPlan(
+      billingPlanId,
+      existingConfig?.integrations,
+      params.state.featureConsent
+    ),
   });
 
   parseSiteConfig(config);

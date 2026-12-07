@@ -9,12 +9,14 @@ export function ProductPurchaseCta({
   product,
   brandColor,
   onlineCheckoutEnabled,
+  enquiriesEnabled,
   contactPhone,
   contactEmail,
 }: {
   product: Product;
   brandColor: string;
   onlineCheckoutEnabled: boolean;
+  enquiriesEnabled: boolean;
   contactPhone?: string;
   contactEmail?: string;
 }) {
@@ -43,6 +45,14 @@ export function ProductPurchaseCta({
       >
         {added ? 'Added to cart' : 'Add to cart'}
       </Button>
+    );
+  }
+
+  if (!enquiriesEnabled) {
+    return (
+      <p className="mt-8 text-sm text-[var(--muted)]">
+        The site owner has not enabled enquiry buttons yet. Visit the contact page or check back later.
+      </p>
     );
   }
 

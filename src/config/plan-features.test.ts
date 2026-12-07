@@ -27,5 +27,6 @@ describe('plan feature gates', () => {
     assert.ok(paymentProvidersForPlan('start').includes('payfast'));
     assert.equal(PLAN_FEATURES.free.maxProducts, 10);
     assert.equal(PLAN_FEATURES.grow.maxProducts, 300);
+    assert.equal(PLAN_FEATURES.business.maxSites, 1);
   });
 });

@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Loader2, Mail, MapPin, Phone, ShoppingBag } from 'lucide-react';
 import { StorefrontFrame } from '@/components/storefront/storefront-frame';
 import { ContactForm } from '@/components/storefront/contact-form';
-import { mergeIntegrationsSettings } from '@/lib/site-config-commerce';
+import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
+import { resolveIntegrationsForSite } from '@/lib/commerce/resolve-storefront';
 import { publicApi } from '@/lib/api';
 import type { SiteConfig, StoreLayoutId } from '@/lib/site-config';
 import type { Category, Product } from '@/lib/types';
@@ -65,7 +66,10 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const integrations = mergeIntegrationsSettings(config.integrations);
+  const integrations = resolveIntegrationsForSite(config);
+  const contactFormOn = featureConsentAccepted(config, 'storefront_contact_form');
+  const bookingsOn =
+    featureConsentAccepted(config, 'calcom_bookings') && Boolean(integrations.calcomUrl);
 
   useEffect(() => {
     if (!slug) {
@@ -221,8 +225,8 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {config.contact.addressLine}
               </p>
             )}
-            <ContactForm brandColor={brandColor} />
-            {integrations.calcomUrl ? (
+            {contactFormOn && <ContactForm brandColor={brandColor} />}
+            {bookingsOn ? (
               <div className="pt-6">
                 <h3 className="text-lg font-semibold text-[var(--foreground)]">Book a time</h3>
                 <iframe

@@ -34,6 +34,16 @@ export async function applyOwnerChangeSet(params: {
   );
 
   const productRefs = [...existing.productRefs];
+  const creates = (params.changeSet.products || []).filter((p) => p.action === 'create');
+  if (creates.length > 0) {
+    const { billingPlanIdForOwnerCatalog, ownerProductCount } = await import(
+      './product-limit-context'
+    );
+    const { throwIfCannotAddProducts } = await import('@/lib/commerce/product-limits');
+    const planId = await billingPlanIdForOwnerCatalog();
+    const count = await ownerProductCount(params.accessToken, params.companyId);
+    throwIfCannotAddProducts(planId, count, creates.length);
+  }
   for (const p of params.changeSet.products || []) {
     if (p.action === 'create') {
       const created = await serverCreateProduct(params.accessToken, params.companyId, {

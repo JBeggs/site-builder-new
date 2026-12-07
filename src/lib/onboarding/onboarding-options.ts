@@ -230,6 +230,12 @@ export function onboardingOptionsForPhase(
         options: [...PAYMENT_PROVIDER_OPTIONS],
         variant: 'chips',
       };
+    case 'feature_consent':
+      return {
+        hint: 'Yes turns it on. No or Skip leaves it off.',
+        options: ['Yes', 'No', 'Skip'],
+        variant: 'chips',
+      };
     default:
       return { hint: optionsHint(state), options: [], variant: 'chips' };
   }

@@ -99,7 +99,7 @@ function stepInSection(state: OnboardingState, section: OnboardingProgressSectio
     if (phase === 'news_coverage') return 3 + CONTEXT_FIELD_ORDER.length;
     if (phase === 'news_sections') return 4 + CONTEXT_FIELD_ORDER.length;
     if (phase === 'news_editors') return 5 + CONTEXT_FIELD_ORDER.length;
-    if (['address', 'contact', 'brand_colors', 'logo', 'layout', 'page_content', 'products', 'review', 'complete'].includes(phase)) {
+    if (['address', 'contact', 'brand_colors', 'logo', 'layout', 'page_content', 'products', 'feature_consent', 'review', 'complete'].includes(phase)) {
       return stepsInSection(state, section);
     }
   }

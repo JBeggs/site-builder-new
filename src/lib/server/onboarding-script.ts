@@ -58,6 +58,12 @@ import {
 } from '@/lib/onboarding/onboarding-address';
 import { isContactComplete, isUseOwnerEmailContactIntent } from '@/lib/onboarding/onboarding-contact';
 import {
+  beginFeatureConsentIntro,
+  nextFeatureConsentPrompt,
+  parseFeatureConsentReply,
+} from '@/lib/commerce/feature-consent';
+import { featureConsentPromptForState } from '@/lib/i18n/feature-consent-copy';
+import {
   buildDescriptionDraft,
   draftProductFromState,
   finalizeDraftAsProduct,
@@ -66,6 +72,7 @@ import {
   isProductsPhaseComplete,
   isServiceOffering,
   isUseDraftDescriptionIntent,
+  onboardingProductLimitMessage,
 } from '@/lib/onboarding/onboarding-products';
 import {
   applyNewsBusinessSelection,
@@ -103,6 +110,33 @@ function parsePrice(text: string): string | null {
 
 function scriptedLang(state: OnboardingState): ScriptedChatLang {
   return asScriptedChatLang(state.chatLanguage);
+}
+
+function beginFeatureConsentMessage(state: OnboardingState): string {
+  const id = nextFeatureConsentPrompt(state);
+  if (!id) return beginFeatureConsentIntro();
+  return `${beginFeatureConsentIntro()}\n\n${featureConsentAssistantMessage(state, id)}`;
+}
+
+function featureConsentAssistantMessage(
+  state: OnboardingState,
+  id: NonNullable<ReturnType<typeof nextFeatureConsentPrompt>>
+): string {
+  return featureConsentPromptForState(scriptedLang(state), id);
+}
+
+function advanceToAnswerReview(
+  advance: (
+    phase: OnboardingState['phase'],
+    assistantMessage: string,
+    quickReplies?: string[]
+  ) => { assistantMessage: string; state: OnboardingState; quickReplies?: string[] },
+  message: string
+) {
+  return advance(
+    'answer_review',
+    `${message}\n\nNext we'll **check your answers** for typos and mistakes before the final review.`
+  );
 }
 
 function addressPrompt(lang: ScriptedChatLang, field?: AddressCollectField): string {
@@ -160,7 +194,7 @@ function afterLayoutContentPhase(
     const msg = summary
       ? `${summary}\n\nNewsroom setup is ready — open the review panel and launch when you are happy.`
       : 'Newsroom setup is ready — open the review panel and launch when you are happy.';
-    return advance('review', msg);
+    return advance('feature_consent', `${msg}\n\n${beginFeatureConsentMessage(next)}`);
   }
   next.productCollectStep = 'intro';
   next.phase = 'products';
@@ -954,7 +988,7 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = undefined;
           next.productDraft = undefined;
           next.aboutContent = next.description;
-          return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
+          return advance('feature_consent', beginFeatureConsentMessage(next));
         }
 
         if (val === '__products_another__' || isAddAnotherProductIntent(rawInput)) {
@@ -971,6 +1005,14 @@ export function runScriptedOnboardingTurn(
             next.productCollectStep = 'stock';
             step = 'stock';
           } else if (step === 'stock') {
+            const limitMsg = onboardingProductLimitMessage(next);
+            if (limitMsg) {
+              return {
+                assistantMessage: limitMsg,
+                quickReplies: [],
+                state: next,
+              };
+            }
             const saved = finalizeDraftAsProduct(draft);
             if (saved) next.products.push(saved);
             next.productDraft = undefined;
@@ -1021,6 +1063,14 @@ export function runScriptedOnboardingTurn(
           step = 'stock';
         } else if (step === 'stock' && rawInput.trim()) {
           draft.stockNote = rawInput.trim();
+          const limitMsg = onboardingProductLimitMessage(next);
+          if (limitMsg) {
+            return {
+              assistantMessage: limitMsg,
+              quickReplies: [],
+              state: next,
+            };
+          }
           const saved = finalizeDraftAsProduct(draft);
           if (saved) next.products.push(saved);
           next.productDraft = undefined;
@@ -1035,13 +1085,76 @@ export function runScriptedOnboardingTurn(
         const msg = summary
           ? `${summary}\n\nYou're all set! Open the review panel, tweak anything, then launch.`
           : "You're all set! Open the review panel, tweak anything, then launch.";
-        return advance('review', msg);
+        return advance('feature_consent', beginFeatureConsentMessage(next));
       }
 
       const opts = onboardingOptionsForPhase('products', next);
       return {
         assistantMessage: productStepPrompt(langCode, next, step),
         quickReplies: opts.options,
+        state: next,
+      };
+    }
+    case 'feature_consent': {
+      const featureId = nextFeatureConsentPrompt(next);
+      if (!featureId) {
+        if (
+          next.featureConsent?.custom_domain === true &&
+          !next.requestedCustomDomain
+        ) {
+          return advance(
+            'custom_domain_name',
+            'You chose a custom domain — what domain name should we use?'
+          );
+        }
+        if (
+          next.featureConsent?.online_card_checkout === true &&
+          !next.paymentProviderChoice
+        ) {
+          return advance(
+            'payments_providers',
+            paymentsProviderPrompt()
+          );
+        }
+        return advanceToAnswerReview(
+          advance,
+          'Thanks — your feature choices are saved.'
+        );
+      }
+      const answer = parseFeatureConsentReply(normalizedInput || rawInput);
+      if (answer === null) {
+        return {
+          assistantMessage: featureConsentAssistantMessage(next, featureId),
+          quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
+          state: next,
+        };
+      }
+      next.featureConsent = { ...(next.featureConsent || {}), [featureId]: answer };
+      const followUp = nextFeatureConsentPrompt(next);
+      if (!followUp) {
+        if (
+          next.featureConsent.custom_domain === true &&
+          !next.requestedCustomDomain
+        ) {
+          return advance(
+            'custom_domain_name',
+            answer
+              ? 'Got it — saved your choices so far. What domain name should we use?'
+              : 'Saved. What domain name should we use for your custom domain?'
+          );
+        }
+        return advanceToAnswerReview(
+          advance,
+          answer
+            ? 'Saved — that was the last feature question.'
+            : 'No problem — skipped the last feature question.'
+        );
+      }
+      return {
+        assistantMessage: answer
+          ? `Saved. ${featureConsentAssistantMessage(next, followUp)}`
+          : featureConsentAssistantMessage(next, followUp),
+        quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
         state: next,
       };
     }
@@ -1057,12 +1170,20 @@ export function runScriptedOnboardingTurn(
         };
       }
       const summary = formatPaidExtrasSummary(next);
-      return advance(
-        'review',
+      return advanceToAnswerReview(
+        advance,
         summary
           ? `${summary}\n\nWe'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
           : `We'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
       );
+    }
+    case 'answer_review': {
+      return {
+        assistantMessage:
+          'Open **Check my answers** on screen to review suggested fixes, then continue to the final review panel.',
+        quickReplies: ['Continue to review'],
+        state: next,
+      };
     }
     case 'payments_providers': {
       const text = (normalizedInput || rawInput).toLowerCase();
@@ -1085,11 +1206,11 @@ export function runScriptedOnboardingTurn(
         };
       }
       const summary = formatPaidExtrasSummary(next);
-      return advance(
-        'review',
+      return advanceToAnswerReview(
+        advance,
         summary
           ? `${summary}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).`
-          : "Noted — we'll configure payments after launch. Back to review when you're ready."
+          : "Noted — we'll configure payments after launch."
       );
     }
     case 'review': {

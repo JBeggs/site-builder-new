@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
+import { FEATURE_CONSENT_CATALOG } from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import type { StoreLayoutId } from '@/lib/site-config';
@@ -98,6 +99,27 @@ export function OnboardingReviewPanel({
                 <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
                 <Field label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
                 <Field label="Phone" value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
+              </ReviewSection>
+
+              <ReviewSection title="Feature choices">
+                <ul className="space-y-1 text-sm">
+                  {FEATURE_CONSENT_CATALOG.filter((f) => {
+                    if (f.commerceOnly && state.siteMode === 'news') return false;
+                    if (f.newsOnly && state.siteMode !== 'news') return false;
+                    return true;
+                  }).map((f) => {
+                    const accepted = state.featureConsent?.[f.id] === true;
+                    const answered = state.featureConsent?.[f.id] !== undefined;
+                    return (
+                      <li key={f.id} className="flex justify-between gap-2">
+                        <span>{f.label}</span>
+                        <span className={accepted ? 'text-emerald-600' : 'text-[var(--muted)]'}>
+                          {!answered ? 'Not asked' : accepted ? 'On' : 'Off'}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </ReviewSection>
 
               <ReviewSection title="Plan & payments">
