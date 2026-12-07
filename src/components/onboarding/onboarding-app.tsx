@@ -27,6 +27,11 @@ import {
   seedOpeningMessages,
 } from '@/lib/onboarding/opening-turn';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
+import {
+  normalizeOnboardingQuickReply,
+  onboardingOptionsForPhase,
+} from '@/lib/onboarding/onboarding-options';
 import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 
@@ -92,6 +97,17 @@ export function OnboardingApp() {
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
 
+  const phaseOptions = useMemo(
+    () => onboardingOptionsForPhase(state.phase, state),
+    [state]
+  );
+
+  const visibleOptions = useMemo(() => {
+    const labels =
+      quickReplies.length > 0 ? quickReplies : phaseOptions.options;
+    return labels.map((label) => ({ label }));
+  }, [phaseOptions.options, quickReplies]);
+
   const updateState = useCallback(
     (next: OnboardingState) => {
       setState(next);
@@ -120,12 +136,20 @@ export function OnboardingApp() {
 
   const sendChat = useCallback(
     async (text: string) => {
-      if (!text.trim() || loading) return;
+      const trimmed = text.trim();
+      if (!trimmed || loading) return;
+      if (/go to review/i.test(trimmed)) {
+        goToScreen('review');
+        return;
+      }
+      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
+      const outbound = normalized !== '' ? normalized : trimmed;
+      if (!outbound) return;
       setError(null);
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
-        content: text.trim(),
+        content: outbound,
         createdAt: Date.now(),
       };
       const nextMessages = [...messages, userMsg];
@@ -151,7 +175,10 @@ export function OnboardingApp() {
         const nextScreen: Screen = data.state.phase === 'review' ? 'review' : screen;
         setState(data.state);
         setMessages(withAssistant);
-        setQuickReplies(data.quickReplies || []);
+        const nextOpts = onboardingOptionsForPhase(data.state.phase, data.state);
+        setQuickReplies(
+          data.quickReplies?.length ? data.quickReplies : nextOpts.options
+        );
         setLastAssistantText(data.assistantMessage);
         setScreen(nextScreen);
         saveOnboardingProgress({
@@ -165,7 +192,7 @@ export function OnboardingApp() {
         setLoading(false);
       }
     },
-    [loading, messages, screen, state]
+    [goToScreen, loading, messages, screen, state]
   );
 
   useEffect(() => {
@@ -440,20 +467,16 @@ export function OnboardingApp() {
               )}
               <div ref={bottomRef} />
             </div>
-            {quickReplies.length > 0 && (
-              <div className="flex flex-wrap gap-2 px-4 pb-2">
-                {quickReplies.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => sendChat(q)}
-                    className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs hover:bg-[var(--accent-soft)]"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-            )}
+            <ChatQuickOptions
+              hint={phaseOptions.hint}
+              options={visibleOptions}
+              variant={phaseOptions.variant}
+              disabled={loading || launching}
+              onPick={(msg) => void sendChat(msg)}
+              resolveMessage={(label) =>
+                normalizeOnboardingQuickReply(label, state.phase) || label
+              }
+            />
             <form
               className="flex gap-2 border-t p-4"
               onSubmit={(e) => {

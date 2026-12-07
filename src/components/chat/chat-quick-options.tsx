@@ -1,0 +1,82 @@
+'use client';
+
+import { cn } from '@/lib/utils';
+
+export type QuickOption = {
+  label: string;
+  description?: string;
+};
+
+type ChatQuickOptionsProps = {
+  hint: string;
+  options: QuickOption[];
+  variant?: 'chips' | 'cards';
+  onPick: (message: string) => void;
+  disabled?: boolean;
+  /** Maps display label to message sent (defaults to label) */
+  resolveMessage?: (label: string) => string;
+};
+
+export function ChatQuickOptions({
+  hint,
+  options,
+  variant = 'chips',
+  onPick,
+  disabled,
+  resolveMessage,
+}: ChatQuickOptionsProps) {
+  if (!options.length) return null;
+
+  const send = (label: string) => {
+    const msg = resolveMessage ? resolveMessage(label) : label;
+    if (msg) onPick(msg);
+  };
+
+  return (
+    <div className="space-y-2 border-t border-[var(--border)] px-4 py-3">
+      <p className="text-xs font-medium text-[var(--muted)]">{hint}</p>
+      {variant === 'cards' ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {options.map((opt, i) => (
+            <button
+              key={`${opt.label}-${opt.description || ''}-${i}`}
+              type="button"
+              disabled={disabled}
+              onClick={() => send(opt.label)}
+              className={cn(
+                'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left text-sm transition-colors',
+                'hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]',
+                'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
+                disabled && 'pointer-events-none opacity-50'
+              )}
+            >
+              <span className="font-medium text-[var(--foreground)]">{opt.label}</span>
+              {opt.description && (
+                <span className="mt-0.5 block text-xs text-[var(--muted)]">{opt.description}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {options.map((opt, i) => (
+            <button
+              key={`${opt.label}-${i}`}
+              type="button"
+              disabled={disabled}
+              onClick={() => send(opt.label)}
+              className={cn(
+                'rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium',
+                'text-[var(--foreground)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]',
+                'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
+                disabled && 'pointer-events-none opacity-50'
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

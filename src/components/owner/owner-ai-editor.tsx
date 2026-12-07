@@ -6,10 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
+import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import type { OwnerChangeSet } from '@/lib/server/owner-change-schema';
+import {
+  OWNER_OPTIONS_HINT,
+  OWNER_QUICK_ACTIONS,
+} from '@/lib/owner/owner-editor-options';
 import { auth } from '@/lib/api';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
+
+type QuickReply = { label: string; description?: string; message: string };
 
 export function OwnerAiEditor({
   language = 'en',
@@ -27,6 +34,21 @@ export function OwnerAiEditor({
   const [deploying, setDeploying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastAssistant, setLastAssistant] = useState<string | undefined>();
+  const [hint, setHint] = useState(OWNER_OPTIONS_HINT);
+  const [quickReplies, setQuickReplies] = useState<QuickReply[]>(
+    OWNER_QUICK_ACTIONS.map((a) => ({
+      label: a.label,
+      description: a.description,
+      message: a.message,
+    }))
+  );
+
+  const ownerOptionLabel = (a: QuickReply) =>
+    a.description ? `${a.label} — ${a.description}` : a.label;
+
+  const resolveOwnerPick = (displayLabel: string) =>
+    quickReplies.find((a) => ownerOptionLabel(a) === displayLabel)?.message ||
+    displayLabel;
 
   const headers = useCallback(() => {
     const tokens = auth.getTokens();
@@ -37,9 +59,8 @@ export function OwnerAiEditor({
     return h;
   }, []);
 
-  const send = async () => {
-    if (!input.trim() || loading) return;
-    const userMsg = input.trim();
+  const runMessage = async (userMsg: string) => {
+    if (!userMsg.trim() || loading) return;
     setInput('');
     setError(null);
     setChangeSet(null);
@@ -58,12 +79,16 @@ export function OwnerAiEditor({
       setLastAssistant(data.reply);
       setPreviewReply(data.reply);
       setChangeSet(data.changeSet);
+      if (data.hint) setHint(data.hint);
+      if (data.quickReplies?.length) setQuickReplies(data.quickReplies);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     } finally {
       setLoading(false);
     }
   };
+
+  const send = () => void runMessage(input.trim());
 
   const apply = async () => {
     if (!changeSet) return;
@@ -100,66 +125,89 @@ export function OwnerAiEditor({
   }
 
   return (
-    <Card className="mx-auto max-w-3xl">
+    <Card className="mx-auto max-w-3xl overflow-hidden">
       <CardHeader>
         <CardTitle className="text-lg">AI site editor</CardTitle>
-        <p className="text-sm text-gray-600">
-          Ask in plain language to update copy, colours, layout, products, or blog posts. Site data is saved in English.
+        <p className="text-sm text-[var(--muted)]">
+          Update copy, colours, layout, products, or blog posts. Saved site data stays in English.
         </p>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border bg-gray-50 p-3 text-sm">
-          {messages.length === 0 && (
-            <p className="text-gray-500">Try: &quot;Set brand colour to #059669&quot; or &quot;Add blog post: Summer sale: Big discounts this week&quot;</p>
-          )}
-          {messages.map((m, i) => (
-            <p key={i} className={m.role === 'user' ? 'text-right text-indigo-700' : 'text-gray-800'}>
-              {m.content}
-            </p>
-          ))}
-        </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-        >
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Describe the change…"
-            disabled={loading || deploying}
-          />
-          <VoiceChatControls
-            languageCode={language}
-            onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
-            speakEnabled={speak}
-            onSpeakEnabledChange={setSpeak}
-            lastAssistantText={lastAssistant}
-          />
-          <Button type="submit" disabled={loading || !input.trim()}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
-        </form>
-        {changeSet && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
-            <p className="font-medium text-amber-900">Preview — {changeSet.summary}</p>
-            <pre className="mt-2 max-h-40 overflow-auto text-xs text-amber-950">
-              {JSON.stringify(changeSet, null, 2)}
-            </pre>
-            <div className="mt-3 flex gap-2">
-              <Button onClick={apply} disabled={deploying}>
-                {deploying ? 'Deploying…' : 'Apply & deploy'}
-              </Button>
-              <Button variant="outline" onClick={() => setChangeSet(null)}>
-                Cancel
-              </Button>
-            </div>
+      <CardContent className="space-y-0 p-0">
+        <ChatQuickOptions
+          hint={hint}
+          options={quickReplies.map((a) => ({
+            label: ownerOptionLabel(a),
+          }))}
+          variant="cards"
+          disabled={loading || deploying}
+          onPick={(msg) => void runMessage(msg)}
+          resolveMessage={resolveOwnerPick}
+        />
+        <div className="space-y-4 px-6 pb-6">
+          <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/30 p-3 text-sm">
+            {messages.length === 0 && (
+              <p className="text-[var(--muted)]">{OWNER_OPTIONS_HINT}</p>
+            )}
+            {messages.map((m, i) => (
+              <p
+                key={i}
+                className={
+                  m.role === 'user'
+                    ? 'text-right text-[var(--accent)]'
+                    : 'text-[var(--foreground)]'
+                }
+              >
+                {m.content}
+              </p>
+            ))}
           </div>
-        )}
-        {previewReply && !changeSet && <p className="text-sm text-gray-600">{previewReply}</p>}
-        {error && <p className="text-sm text-red-600">{error}</p>}
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Or type your own request…"
+              disabled={loading || deploying}
+            />
+            <VoiceChatControls
+              languageCode={language}
+              onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+              speakEnabled={speak}
+              onSpeakEnabledChange={setSpeak}
+              lastAssistantText={lastAssistant}
+            />
+            <Button type="submit" disabled={loading || !input.trim()}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </form>
+          {changeSet && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm dark:bg-amber-950/40">
+              <p className="font-medium text-amber-900 dark:text-amber-100">
+                Preview — {changeSet.summary}
+              </p>
+              <pre className="mt-2 max-h-40 overflow-auto text-xs text-amber-950 dark:text-amber-50">
+                {JSON.stringify(changeSet, null, 2)}
+              </pre>
+              <div className="mt-3 flex gap-2">
+                <Button onClick={apply} disabled={deploying}>
+                  {deploying ? 'Deploying…' : 'Apply & deploy'}
+                </Button>
+                <Button variant="outline" onClick={() => setChangeSet(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+          {previewReply && !changeSet && (
+            <p className="text-sm text-[var(--muted)]">{previewReply}</p>
+          )}
+          {error && <p className="text-sm text-red-600">{error}</p>}
+        </div>
       </CardContent>
     </Card>
   );
@@ -167,23 +215,28 @@ export function OwnerAiEditor({
 
 function OwnerAiEditorDemoPreview() {
   return (
-    <Card className="mx-auto max-w-3xl">
+    <Card className="mx-auto max-w-3xl overflow-hidden">
       <CardHeader>
         <CardTitle className="text-lg">AI site editor</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-gray-600">Try: Set brand colour to #059669</p>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
-          <p className="font-medium text-amber-900">Preview — Set brand colour to #059669</p>
-          <pre className="mt-2 text-xs text-amber-950">{`{
-  "summary": "Set brand colour to #059669",
-  "siteConfig": { "brandColor": "#059669" }
-}`}</pre>
-          <div className="mt-3 flex gap-2">
-            <Button type="button">Apply & deploy</Button>
-            <Button type="button" variant="outline">
-              Cancel
-            </Button>
+      <CardContent className="space-y-0 p-0">
+        <ChatQuickOptions
+          hint={OWNER_OPTIONS_HINT}
+          options={OWNER_QUICK_ACTIONS.map((a) => ({
+            label: a.description ? `${a.label} — ${a.description}` : a.label,
+          }))}
+          variant="cards"
+          onPick={() => {}}
+        />
+        <div className="space-y-4 px-6 pb-6">
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+            <p className="font-medium">Preview — Set brand colour to #059669</p>
+            <div className="mt-3 flex gap-2">
+              <Button type="button">Apply & deploy</Button>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </div>
           </div>
         </div>
       </CardContent>

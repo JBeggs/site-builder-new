@@ -1,6 +1,7 @@
 import { aiConfigured, chatCompletion } from './ai-client';
 import { ownerChangeSetSchema, type OwnerChangeSet } from './owner-change-schema';
 import type { SiteConfig } from '@/lib/site-config';
+import { OWNER_OPTIONS_HINT, OWNER_QUICK_ACTIONS, OWNER_NO_AI_HINT } from '@/lib/owner/owner-editor-options';
 
 function scriptedOwnerChange(message: string): OwnerChangeSet | null {
   const lower = message.toLowerCase();
@@ -60,24 +61,40 @@ export async function proposeOwnerChanges(params: {
   language: string;
   config: SiteConfig;
   history: { role: 'user' | 'assistant'; content: string }[];
-}): Promise<{ reply: string; changeSet: OwnerChangeSet | null }> {
+}): Promise<{
+  reply: string;
+  changeSet: OwnerChangeSet | null;
+  hint: string;
+  quickReplies: { label: string; description?: string; message: string }[];
+}> {
+  const quickReplies = OWNER_QUICK_ACTIONS.map((a) => ({
+    label: a.label,
+    description: a.description,
+    message: a.message,
+  }));
+
   const scripted = scriptedOwnerChange(params.message);
   if (scripted) {
     return {
-      reply: `Proposed: ${scripted.summary}. Review below and click Apply or Cancel.`,
+      reply: `Proposed: ${scripted.summary}. Review below and click Apply or Cancel.\n\n${OWNER_OPTIONS_HINT}`,
       changeSet: ownerChangeSetSchema.parse(scripted),
+      hint: OWNER_OPTIONS_HINT,
+      quickReplies,
     };
   }
 
   if (!aiConfigured()) {
+    const list = OWNER_QUICK_ACTIONS.map((a) => `• ${a.label}: ${a.description}`).join('\n');
     return {
-      reply:
-        'No AI key configured. Try commands like: "Set brand colour to #2563EB", "Update about: We are a bakery", "Add product: Croissant, Buttery pastry, 35", or "Add blog post: Welcome: Hello world".',
+      reply: `${OWNER_NO_AI_HINT}\n\n${OWNER_OPTIONS_HINT}\n${list}`,
       changeSet: null,
+      hint: OWNER_OPTIONS_HINT,
+      quickReplies,
     };
   }
 
-  const system = `You are a site editor for a small business storefront. The owner writes in ${params.language}; reply in that language. All stored site fields MUST be English (translate). Return JSON only:
+  const actionList = OWNER_QUICK_ACTIONS.map((a) => `• ${a.label} — ${a.description}`).join('\n');
+  const system = `You are a site editor for a small business storefront. The owner writes in ${params.language}; reply in that language. All stored site fields MUST be English (translate). Always list what the owner can do next (colours, layout modern/classic/minimal/bold, about, hero, products, blog posts). Include "${OWNER_OPTIONS_HINT}" in replies. Available actions:\n${actionList}\nReturn JSON only:
 {"reply":"string in owner language","changeSet":null or object matching schema with English text for siteConfig/company/products/articles.}
 Current site-config: ${JSON.stringify(params.config)}`;
 
@@ -94,8 +111,11 @@ Current site-config: ${JSON.stringify(params.config)}`;
   const changeSet = parsed.changeSet
     ? ownerChangeSetSchema.parse(parsed.changeSet)
     : null;
+  const reply = parsed.reply || 'Here is a suggested update.';
   return {
-    reply: parsed.reply || 'Here is a suggested update.',
+    reply: reply.includes('What can I do here') ? reply : `${reply}\n\n${OWNER_OPTIONS_HINT}`,
     changeSet,
+    hint: OWNER_OPTIONS_HINT,
+    quickReplies,
   };
 }
