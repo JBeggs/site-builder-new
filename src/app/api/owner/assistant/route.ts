@@ -3,6 +3,14 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { proposeOwnerChanges } from '@/lib/server/owner-ai';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { aiConfigured } from '@/lib/server/ai-client';
+import {
+  aiAllowanceResponse,
+  isAiAllowanceError,
+  ownerAiAuth,
+  refundReservedAiEdit,
+  reserveOwnerAiEdit,
+} from '@/lib/server/ai-usage-guard';
 
 export async function POST(request: Request) {
   try {
@@ -19,14 +27,27 @@ export async function POST(request: Request) {
       language?: string;
       history?: { role: 'user' | 'assistant'; content: string }[];
     };
+    const auth = ownerAiAuth(owner);
+    const meterGemini = aiConfigured();
     const result = await proposeOwnerChanges({
       message: body.message,
       language: body.language || config.preferredLanguage || 'en',
       config,
       history: body.history || [],
+      onBeforeGemini: meterGemini
+        ? async () => reserveOwnerAiEdit(auth, 'owner_assistant')
+        : undefined,
+      onGeminiFailed: meterGemini
+        ? async (consumptionId, backendCommitted) =>
+            refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted)
+        : undefined,
     });
-    return NextResponse.json(result);
+    const { metered: _m, ...payload } = result;
+    return NextResponse.json(payload);
   } catch (err) {
+    if (isAiAllowanceError(err)) {
+      return aiAllowanceResponse(err);
+    }
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }

@@ -19,7 +19,7 @@ export default async function BlogPostPage({
   if (!post) notFound();
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <header className="border-b px-4 py-4">
         <div className="mx-auto max-w-3xl">
           <Link href="/blog" style={{ color: config.brandColor }}>

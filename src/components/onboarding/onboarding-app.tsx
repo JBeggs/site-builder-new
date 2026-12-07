@@ -26,6 +26,14 @@ import {
   languageQuickReplyLabels,
   seedOpeningMessages,
 } from '@/lib/onboarding/opening-turn';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
+import {
+  normalizeOnboardingQuickReply,
+  onboardingOptionsForPhase,
+} from '@/lib/onboarding/onboarding-options';
+import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
+import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -84,9 +92,21 @@ export function OnboardingApp() {
     progressDemoActive() ? 1234567890 : null
   );
   const bottomRef = useRef<HTMLDivElement>(null);
+  const hydratedServer = useRef(false);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
+
+  const phaseOptions = useMemo(
+    () => onboardingOptionsForPhase(state.phase, state),
+    [state]
+  );
+
+  const visibleOptions = useMemo(() => {
+    const labels =
+      quickReplies.length > 0 ? quickReplies : phaseOptions.options;
+    return labels.map((label) => ({ label }));
+  }, [phaseOptions.options, quickReplies]);
 
   const updateState = useCallback(
     (next: OnboardingState) => {
@@ -116,12 +136,20 @@ export function OnboardingApp() {
 
   const sendChat = useCallback(
     async (text: string) => {
-      if (!text.trim() || loading) return;
+      const trimmed = text.trim();
+      if (!trimmed || loading) return;
+      if (/go to review/i.test(trimmed)) {
+        goToScreen('review');
+        return;
+      }
+      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
+      const outbound = normalized !== '' ? normalized : trimmed;
+      if (!outbound) return;
       setError(null);
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
-        content: text.trim(),
+        content: outbound,
         createdAt: Date.now(),
       };
       const nextMessages = [...messages, userMsg];
@@ -136,6 +164,12 @@ export function OnboardingApp() {
           body: JSON.stringify({ messages: nextMessages, state }),
         });
         const data = await res.json();
+        if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
+          throw new Error(
+            data.upgradeHint ||
+              'AI allowance used up for this month. Buy credits or upgrade your plan to continue.'
+          );
+        }
         if (!res.ok) throw new Error(data.error || 'Chat failed');
         const assistantMsg: ChatMessage = {
           id: uid(),
@@ -147,7 +181,10 @@ export function OnboardingApp() {
         const nextScreen: Screen = data.state.phase === 'review' ? 'review' : screen;
         setState(data.state);
         setMessages(withAssistant);
-        setQuickReplies(data.quickReplies || []);
+        const nextOpts = onboardingOptionsForPhase(data.state.phase, data.state);
+        setQuickReplies(
+          data.quickReplies?.length ? data.quickReplies : nextOpts.options
+        );
         setLastAssistantText(data.assistantMessage);
         setScreen(nextScreen);
         saveOnboardingProgress({
@@ -161,8 +198,56 @@ export function OnboardingApp() {
         setLoading(false);
       }
     },
-    [loading, messages, screen, state]
+    [goToScreen, loading, messages, screen, state]
   );
+
+  useEffect(() => {
+    if (progressDemoActive() || hydratedServer.current) return;
+    hydratedServer.current = true;
+    (async () => {
+      try {
+        const tokens = auth.getTokens();
+        const companyId = localStorage.getItem('company_id');
+        const headers: Record<string, string> = {};
+        if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+        if (companyId) headers['X-Company-Id'] = companyId;
+        const res = await fetch('/api/onboarding/progress', { headers });
+        const data = await res.json();
+        if (data.configured || !data.draft?.state) return;
+        const merged = resolvePhaseFromAnswers(
+          mergeOnboardingStates(state, data.draft.state)
+        );
+        setState(merged);
+        if (data.draft.messages?.length) setMessages(data.draft.messages);
+        if (data.draft.screen) setScreen(data.draft.screen);
+        saveOnboardingProgress({
+          state: merged,
+          messages: data.draft.messages?.length ? data.draft.messages : messages,
+          screen: data.draft.screen || screen,
+        });
+      } catch {
+        // local progress only
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
+
+  useEffect(() => {
+    if (progressDemoActive()) return;
+    const handle = window.setTimeout(() => {
+      const tokens = auth.getTokens();
+      const companyId = localStorage.getItem('company_id');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) headers['X-Company-Id'] = companyId;
+      void fetch('/api/onboarding/progress', {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ state, messages, screen }),
+      });
+    }, 1200);
+    return () => window.clearTimeout(handle);
+  }, [messages, screen, state]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -348,7 +433,7 @@ export function OnboardingApp() {
     <OnboardingShell>
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="flex h-[min(80vh,760px)] flex-col overflow-hidden">
-          <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-white">
+          <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[var(--accent-soft)] to-[var(--surface)]">
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1">
                 <CardTitle className="flex items-center gap-2 text-lg">
@@ -357,9 +442,12 @@ export function OnboardingApp() {
                 </CardTitle>
                 <p className="text-sm text-gray-600">{uiString(chatLang, 'assistantSubtitle')}</p>
               </div>
-              <Button type="button" variant="ghost" size="sm" className="shrink-0 text-xs" onClick={startOver}>
-                {uiString(chatLang, 'startOver')}
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <ThemeToggle />
+                <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={startOver}>
+                  {uiString(chatLang, 'startOver')}
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-3 overflow-hidden p-0">
@@ -370,8 +458,8 @@ export function OnboardingApp() {
                   className={cn(
                     'max-w-[85%] rounded-2xl px-4 py-2 text-sm',
                     m.role === 'assistant'
-                      ? 'bg-gray-100 text-gray-900'
-                      : 'ml-auto bg-indigo-600 text-white'
+                      ? 'bg-[var(--accent-soft)] text-[var(--foreground)]'
+                      : 'ml-auto bg-[var(--accent)] text-white dark:text-slate-950'
                   )}
                 >
                   <p className="whitespace-pre-wrap">{m.content.replace(/\*\*/g, '')}</p>
@@ -385,20 +473,16 @@ export function OnboardingApp() {
               )}
               <div ref={bottomRef} />
             </div>
-            {quickReplies.length > 0 && (
-              <div className="flex flex-wrap gap-2 px-4 pb-2">
-                {quickReplies.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => sendChat(q)}
-                    className="rounded-full border px-3 py-1 text-xs hover:bg-gray-50"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-            )}
+            <ChatQuickOptions
+              hint={phaseOptions.hint}
+              options={visibleOptions}
+              variant={phaseOptions.variant}
+              disabled={loading || launching}
+              onPick={(msg) => void sendChat(msg)}
+              resolveMessage={(label) =>
+                normalizeOnboardingQuickReply(label, state.phase) || label
+              }
+            />
             <form
               className="flex gap-2 border-t p-4"
               onSubmit={(e) => {
@@ -637,7 +721,7 @@ function StepDot({ state }: { state: string }) {
 
 function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white px-4 py-8">
+    <div className="min-h-screen bg-[var(--background)] px-4 py-8">
       {children}
     </div>
   );

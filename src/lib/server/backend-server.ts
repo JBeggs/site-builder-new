@@ -274,20 +274,24 @@ export async function serverCreateArticle(
 
 export async function serverListPublishedArticles(companyId: string) {
   if (mockApiEnabled()) return mockBackend.listArticles();
-  const res = await fetch(
-    `${API_BASE_URL}/news/articles/?status=published`,
-    { headers: { 'X-Company-Id': companyId }, next: { revalidate: 30 } }
-  );
-  if (!res.ok) return [];
-  const data = await res.json();
-  const list = Array.isArray(data) ? data : data.results || [];
-  return list as {
+  const { normalizeApiList } = await import('./normalize-api-list');
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/news/articles/?status=published`,
+      { headers: { 'X-Company-Id': companyId }, next: { revalidate: 3600 } }
+    );
+    if (!res.ok) return [];
+    const data: unknown = await res.json().catch(() => null);
+    return normalizeApiList<{
     id: string;
     slug: string;
     title: string;
     excerpt?: string;
     published_at?: string;
-  }[];
+    }>(data);
+  } catch {
+    return [];
+  }
 }
 
 export { BackendApiError };

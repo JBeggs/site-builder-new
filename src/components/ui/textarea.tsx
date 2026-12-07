@@ -14,7 +14,10 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={textareaId} className="mb-1.5 block text-sm font-medium text-gray-700">
+          <label
+            htmlFor={textareaId}
+            className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
+          >
             {label}
           </label>
         )}
@@ -26,8 +29,8 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             'focus:outline-none focus:ring-2 focus:ring-offset-0',
             error
               ? 'border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500'
-              : 'border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500',
-            props.disabled && 'bg-gray-50 cursor-not-allowed',
+              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-[var(--ring)]',
+            props.disabled && 'cursor-not-allowed opacity-60',
             className
           )}
           aria-invalid={error ? 'true' : 'false'}

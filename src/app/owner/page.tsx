@@ -4,14 +4,18 @@ import { OwnerPageClient } from './owner-page-client';
 export default async function OwnerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ demo?: string }>;
+  searchParams: Promise<{ demo?: string; mockOwner?: string }>;
 }) {
   const config = await loadSiteConfigFromDisk();
-  const demo = (await searchParams).demo === 'owner-editor';
+  const sp = await searchParams;
+  const demo = sp.demo === 'owner-editor';
+  const mockOwner = sp.mockOwner === '1';
   return (
     <OwnerPageClient
+      config={config}
       language={config?.preferredLanguage || 'en'}
       demoEditor={demo}
+      mockOwner={mockOwner}
     />
   );
 }

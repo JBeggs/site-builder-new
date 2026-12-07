@@ -3,15 +3,37 @@ import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { ownerChangeSetSchema } from '@/lib/server/owner-change-schema';
 import { applyOwnerChangeSet } from '@/lib/server/owner-apply';
+import { aiConfigured } from '@/lib/server/ai-client';
+import {
+  aiAllowanceResponse,
+  isAiAllowanceError,
+  ownerAiAuth,
+  refundReservedAiEdit,
+  reserveOwnerAiEdit,
+} from '@/lib/server/ai-usage-guard';
 
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
+  let consumptionId: string | undefined;
+  let backendCommitted: boolean | undefined;
+  let authCompanyId: string | undefined;
+  let auth: ReturnType<typeof ownerAiAuth> | undefined;
+
   try {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
       return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
     }
+    auth = ownerAiAuth(owner);
+    authCompanyId = auth.companyId;
+
+    if (aiConfigured()) {
+      const reserved = await reserveOwnerAiEdit(auth, 'owner_apply');
+      consumptionId = reserved.consumptionId;
+      backendCommitted = reserved.backendCommitted;
+    }
+
     const body = (await request.json()) as { changeSet: unknown };
     const changeSet = ownerChangeSetSchema.parse(body.changeSet);
     const result = await applyOwnerChangeSet({
@@ -21,6 +43,14 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
+    if (consumptionId && authCompanyId) {
+      await refundReservedAiEdit(authCompanyId, auth, consumptionId, backendCommitted).catch(
+        () => undefined
+      );
+    }
+    if (isAiAllowanceError(err)) {
+      return aiAllowanceResponse(err);
+    }
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }

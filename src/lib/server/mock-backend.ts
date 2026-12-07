@@ -1,5 +1,8 @@
 import { randomUUID } from 'crypto';
 import { BackendApiError } from './backend-api-error';
+import type { CheckoutPayload, ContactLead, StoreCart, StoreOrder } from '@/lib/store/cart-types';
+import type { CompanyAiUsage } from './ai-usage-types';
+import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
 
 const mockCompany = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -30,6 +33,18 @@ let mockProducts: {
 
 let categoryId = '00000000-0000-4000-8000-000000000201';
 const registeredEmails = new Set<string>();
+
+let mockCart: StoreCart = {
+  lines: [],
+  subtotal: '0.00',
+  shipping: '0.00',
+  total: '0.00',
+  currency: 'ZAR',
+};
+
+let mockOrders: StoreOrder[] = [];
+let mockLeads: ContactLead[] = [];
+let mockAiUsage: Record<string, CompanyAiUsage> = {};
 
 export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
@@ -203,5 +218,123 @@ export const mockBackend = {
     mockProducts = [];
     registeredEmails.clear();
     this.articles = [];
+    mockCart = { lines: [], subtotal: '0.00', shipping: '0.00', total: '0.00', currency: 'ZAR' };
+    mockOrders = [];
+    mockLeads = [];
+    mockAiUsage = {};
+  },
+
+  aiUsageStore() {
+    return mockAiUsage;
+  },
+
+  aiUsageReplace(data: Record<string, CompanyAiUsage>) {
+    mockAiUsage = data;
+  },
+
+  /** QA / screenshots */
+  aiUsageSeed(companyId: string, patch: Partial<CompanyAiUsage>) {
+    const periodKey = `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, '0')}`;
+    const prev = mockAiUsage[companyId];
+    mockAiUsage[companyId] = {
+      companyId,
+      planId: prev?.planId ?? DEFAULT_AI_PLAN_ID,
+      periodKey: prev?.periodKey ?? periodKey,
+      monthlyUsed: prev?.monthlyUsed ?? 0,
+      creditBalance: prev?.creditBalance ?? 0,
+      ...patch,
+    };
+    return mockAiUsage[companyId];
+  },
+
+  storeGetCart() {
+    return mockCart;
+  },
+
+  storeSetCart(cart: StoreCart) {
+    mockCart = cart;
+    return mockCart;
+  },
+
+  storeCreateOrder(input: CheckoutPayload & { cart: StoreCart; shippingZar: number }) {
+    const id = randomUUID();
+    const order: StoreOrder = {
+      id,
+      orderNumber: `MOCK-${1000 + mockOrders.length + 1}`,
+      status: input.paymentMethod === 'cash' ? 'paid' : 'pending',
+      paymentStatus: input.paymentMethod === 'cash' ? 'completed' : 'pending',
+      paymentMethod: input.paymentMethod,
+      total: input.cart.total,
+      customerEmail: input.customer.email,
+      customerName: `${input.customer.firstName} ${input.customer.lastName}`,
+      createdAt: new Date().toISOString(),
+      deliveryMethod: input.deliveryMethod,
+    };
+    mockOrders.unshift(order);
+    const result: {
+      order: StoreOrder;
+      yocoCheckoutUrl?: string;
+      payfastForm?: Record<string, string>;
+    } = { order };
+    if (input.paymentMethod === 'yoco') {
+      result.yocoCheckoutUrl = `https://c.yoco.com/checkout/mock/${order.id}`;
+    }
+    if (input.paymentMethod === 'payfast') {
+      result.payfastForm = {
+        merchant_id: process.env.PAYFAST_MERCHANT_ID || '10000100',
+        merchant_key: process.env.PAYFAST_MERCHANT_KEY || '46f0cd694581a',
+        amount: order.total,
+        item_name: `Mock order ${order.orderNumber}`,
+        return_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/checkout/success`,
+        notify_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/api/store/payfast/notify`,
+        m_payment_id: order.id,
+        email_address: order.customerEmail,
+        name_first: input.customer.firstName,
+        name_last: input.customer.lastName,
+        signature: 'mock-signature',
+      };
+    }
+    mockCart = { lines: [], subtotal: '0.00', shipping: '0.00', total: '0.00', currency: 'ZAR' };
+    return result;
+  },
+
+  storeListOrders() {
+    return mockOrders;
+  },
+
+  storeMarkOrderPaid(orderId: string) {
+    const order = mockOrders.find((o) => o.id === orderId);
+    if (order) {
+      order.status = 'paid';
+      order.paymentStatus = 'completed';
+    }
+  },
+
+  storeSubmitContact(payload: Record<string, string>) {
+    const id = randomUUID();
+    mockLeads.unshift({
+      id,
+      createdAt: new Date().toISOString(),
+      payload,
+      source: 'site-builder',
+    });
+    return { id };
+  },
+
+  storeListLeads() {
+    return mockLeads;
+  },
+
+  storeNewsletterSubscribe(email: string) {
+    if (!registeredEmails.has(email)) registeredEmails.add(email);
+  },
+
+  storeAnalyticsStats() {
+    return {
+      visits7d: 128,
+      orders7d: mockOrders.filter((o) => Date.now() - Date.parse(o.createdAt) < 7 * 86400000)
+        .length,
+      leads7d: mockLeads.length,
+    };
   },
 };

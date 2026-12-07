@@ -13,6 +13,12 @@ import {
 } from '@/lib/onboarding/opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { aiConfigured } from './ai-client';
+import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
+import {
+  appendOptionsToMessage,
+  onboardingOptionsForPhase,
+  normalizeOnboardingQuickReply,
+} from '@/lib/onboarding/onboarding-options';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
   modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
@@ -68,15 +74,21 @@ export function runScriptedOnboardingTurn(
   state: OnboardingState = emptyOnboardingState()
 ): { assistantMessage: string; state: OnboardingState; quickReplies?: string[] } {
   const input = lastUserMessage(messages);
-  const next = { ...state, products: [...state.products] };
+  const next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
 
   if (!messages.length && next.phase === 'language') {
+    const opts = onboardingOptionsForPhase('language', next);
     return {
-      assistantMessage: ONBOARDING_LANGUAGE_PROMPT,
-      quickReplies: languageQuickReplyLabels(),
+      assistantMessage: appendOptionsToMessage(ONBOARDING_LANGUAGE_PROMPT, 'language', next),
+      quickReplies: opts.options,
       state: next,
     };
   }
+
+  const rawInput = input;
+  const normalizedInput = input
+    ? normalizeOnboardingQuickReply(input, next.phase)
+    : input;
 
   const advance = (
     phase: OnboardingState['phase'],
@@ -84,7 +96,16 @@ export function runScriptedOnboardingTurn(
     quickReplies?: string[]
   ) => {
     next.phase = phase;
-    return { assistantMessage, state: next, quickReplies };
+    const opts = onboardingOptionsForPhase(phase, next);
+    return {
+      assistantMessage: appendOptionsToMessage(
+        assistantMessage,
+        phase,
+        next
+      ),
+      state: next,
+      quickReplies: quickReplies ?? opts.options,
+    };
   };
 
   switch (next.phase) {
@@ -128,136 +149,226 @@ export function runScriptedOnboardingTurn(
         "Hi! I'm your site setup assistant. I'll ask one question at a time. First, what's your email address and a password you'd like to use for your owner account? (You can put them on one line like: you@company.com / MySecurePass1)",
       );
     case 'account': {
-      const emailMatch = input.match(/[\w.+-]+@[\w.-]+\.\w+/);
-      const passMatch = input.split(/[/,]/).map((s) => s.trim()).filter(Boolean);
+      const text = normalizedInput || rawInput;
+      if (/^continue$/i.test(text) && next.email && next.password) {
+        return advance('company_name', 'What is your company or shop name?');
+      }
+      const emailMatch = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
+      const passMatch = text.split(/[/,]/).map((s) => s.trim()).filter(Boolean);
       if (emailMatch) next.email = emailMatch[0];
       if (passMatch.length >= 2) next.password = passMatch[1];
       if (!next.email || !next.password) {
+        const opts = onboardingOptionsForPhase('account', next);
         return {
-          assistantMessage:
-            'I need both an email and a password. Example: jane@acme.co.za / MySecurePass1',
+          assistantMessage: appendOptionsToMessage(
+            'I need both an email and a password on one line.',
+            'account',
+            next
+          ),
+          quickReplies: opts.options,
           state: next,
         };
       }
-      return advance('company_name', `Great! What is your company or shop name?`);
+      return advance('company_name', 'Great! What is your company or shop name?');
     }
-    case 'company_name':
-      next.companyName = input || 'My Company';
-      return advance(
-        'what_you_sell',
-        `Love it — ${next.companyName}. In one sentence, what do you sell or offer?`
-      );
-    case 'what_you_sell':
-      next.whatYouSell = input;
-      next.description = input;
-      next.products = suggestProducts(input);
-      return advance(
-        'address',
-        'Where are you based? (Street, city, country is enough.)'
-      );
-    case 'address':
-      next.addressLine = input;
-      return advance(
-        'contact',
-        'What contact email and phone should customers see? (e.g. hello@shop.com, +27 11 123 4567)'
-      );
-    case 'contact': {
-      const email = input.match(/[\w.+-]+@[\w.-]+\.\w+/);
-      const phone = input.match(/\+?\d[\d\s()-]{7,}/);
-      if (email) next.contactEmail = email[0];
-      if (phone) next.contactPhone = phone[0].trim();
-      if (!next.contactEmail) next.contactEmail = next.email;
-      return advance(
-        'social',
-        'Any social links? Paste Facebook, Instagram, or type "skip".'
-      );
-    }
-    case 'social':
-      if (!/^\s*skip/i.test(input)) {
-        next.social = {
-          ...(input.match(/facebook\.com/i) ? { facebook: input } : {}),
-          ...(input.match(/instagram\.com/i) ? { instagram: input } : {}),
-          ...(input.match(/linkedin\.com/i) ? { linkedin: input } : {}),
+    case 'company_name': {
+      const text = (normalizedInput || rawInput).trim();
+      if (!text || /^type my own name$/i.test(text)) {
+        const opts = onboardingOptionsForPhase('company_name', next);
+        return {
+          assistantMessage: appendOptionsToMessage('What is your company or shop name?', 'company_name', next),
+          quickReplies: opts.options,
+          state: next,
         };
       }
+      next.companyName = text;
       return advance(
-        'brand_colors',
-        'Pick a brand colour as hex (e.g. #2563EB) or describe it (blue, green, warm orange).',
-        ['#2563EB', '#059669', '#D97706', '#7C3AED']
-      );
-    case 'brand_colors': {
-      const hex = input.match(/#[0-9A-Fa-f]{6}/);
-      if (hex) next.brandColor = hex[0];
-      else if (/green/i.test(input)) next.brandColor = '#059669';
-      else if (/orange|warm/i.test(input)) next.brandColor = '#D97706';
-      else if (/purple/i.test(input)) next.brandColor = '#7C3AED';
-      else next.brandColor = '#2563EB';
-      next.secondaryColor = '#111827';
-      return advance(
-        'logo',
-        'Optional: paste or describe your logo, or type "skip" for now.'
+        'what_you_sell',
+        `Love it — ${next.companyName}. What type of business is this?`
       );
     }
-    case 'logo':
-      if (!/^\s*skip/i.test(input) && input.startsWith('data:image')) {
-        next.logoDataUrl = input;
+    case 'what_you_sell': {
+      const text = (normalizedInput || rawInput).trim();
+      if (!text) {
+        const opts = onboardingOptionsForPhase('what_you_sell', next);
+        return {
+          assistantMessage: appendOptionsToMessage('What do you sell or offer?', 'what_you_sell', next),
+          quickReplies: opts.options,
+          state: next,
+        };
       }
-      next.layoutOptionsOffered = ['modern', 'classic', 'minimal'];
+      next.whatYouSell = text;
+      next.description = text;
+      next.products = suggestProducts(text);
+      return advance('address', 'Where are you based?');
+    }
+    case 'address': {
+      const text = (normalizedInput || rawInput).trim();
+      if (!text) {
+        const opts = onboardingOptionsForPhase('address', next);
+        return {
+          assistantMessage: appendOptionsToMessage('Where are you based?', 'address', next),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
+      next.addressLine = text;
+      return advance('contact', 'What contact email and phone should customers see?');
+    }
+    case 'contact': {
+      const text = normalizedInput || rawInput;
+      if (/use owner email/i.test(text)) {
+        next.contactEmail = next.email;
+      } else {
+        const email = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
+        const phone = text.match(/\+?\d[\d\s()-]{7,}/);
+        if (email) next.contactEmail = email[0];
+        if (phone) next.contactPhone = phone[0].trim();
+      }
+      if (!next.contactEmail) next.contactEmail = next.email;
+      return advance('social', 'Any social links to show on your site?');
+    }
+    case 'social': {
+      const text = normalizedInput || rawInput;
+      if (!/^\s*skip/i.test(text) && text) {
+        next.social = {
+          ...(text.match(/facebook\.com/i) ? { facebook: text } : {}),
+          ...(text.match(/instagram\.com/i) ? { instagram: text } : {}),
+          ...(text.match(/linkedin\.com/i) ? { linkedin: text } : {}),
+        };
+      }
+      return advance('brand_colors', 'Pick a brand colour for your storefront.');
+    }
+    case 'brand_colors': {
+      const text = normalizedInput || rawInput;
+      const hex = text.match(/#[0-9A-Fa-f]{6}/);
+      if (hex) next.brandColor = hex[0];
+      else if (/green/i.test(text)) next.brandColor = '#059669';
+      else if (/orange|amber|warm/i.test(text)) next.brandColor = '#D97706';
+      else if (/purple/i.test(text)) next.brandColor = '#7C3AED';
+      else if (/rose|red/i.test(text)) next.brandColor = '#E11D48';
+      else if (/indigo|blue/i.test(text)) next.brandColor = '#4F46E5';
+      else if (!text || /custom/i.test(text)) {
+        const opts = onboardingOptionsForPhase('brand_colors', next);
+        return {
+          assistantMessage: appendOptionsToMessage('Pick a brand colour.', 'brand_colors', next),
+          quickReplies: opts.options,
+          state: next,
+        };
+      } else next.brandColor = '#4F46E5';
+      next.secondaryColor = '#111827';
+      return advance('logo', 'Logo optional — skip or describe for now.');
+    }
+    case 'logo': {
+      const text = normalizedInput || rawInput;
+      if (!/^\s*skip/i.test(text) && text?.startsWith('data:image')) {
+        next.logoDataUrl = text;
+      }
+      next.layoutOptionsOffered = ['modern', 'classic', 'minimal', 'bold'];
       return advance(
         'layout',
-        `Choose a layout:\n1) ${LAYOUT_BLURBS.modern}\n2) ${LAYOUT_BLURBS.classic}\n3) ${LAYOUT_BLURBS.minimal}\nReply with 1, 2, or 3 (or the layout name).`,
-        ['1', '2', '3', 'modern', 'classic', 'minimal']
+        `Choose a layout:\n${LAYOUT_BLURBS.modern}\n${LAYOUT_BLURBS.classic}\n${LAYOUT_BLURBS.minimal}\n${LAYOUT_BLURBS.bold}`
       );
+    }
     case 'layout': {
+      const text = (normalizedInput || rawInput).toLowerCase();
       const pick =
-        input === '2' || /classic/i.test(input)
+        text === '2' || /classic/.test(text)
           ? 'classic'
-          : input === '3' || /minimal/i.test(input)
+          : text === '3' || /minimal/.test(text)
             ? 'minimal'
-            : 'modern';
+            : /bold/.test(text)
+              ? 'bold'
+              : 'modern';
       next.layout = pick as StoreLayoutId;
       const draft = next.products[0];
       return advance(
         'products',
-        `I suggested a product: **${draft?.name}** — ${draft?.description} at R${draft?.price}. Reply "yes" to keep it, or send name, description, and price to replace it.`
+        `I suggested a product: **${draft?.name}** — ${draft?.description} at R${draft?.price}. Keep it or edit?`
       );
     }
     case 'products': {
+      const text = normalizedInput || rawInput;
       const current = next.products.find((p) => !p.confirmed) || next.products[0];
       if (!current) {
-        return advance('review', 'No products yet — we can add them on the review screen.');
+        return advance('review', 'No products yet — you can add more on the review screen.');
       }
-      if (/^yes\b/i.test(input) || /^ok\b/i.test(input)) {
+      if (/^yes\b/i.test(text) || /^ok\b/i.test(text) || /add another later/i.test(text)) {
         current.confirmed = true;
-      } else {
-        const price = parsePrice(input);
-        const parts = input.split(/[-–—,]/).map((s) => s.trim());
+      } else if (/^edit/i.test(text)) {
+        const opts = onboardingOptionsForPhase('products', next);
+        return {
+          assistantMessage: appendOptionsToMessage(
+            `Edit **${current.name}**: send name, description, price.`,
+            'products',
+            next
+          ),
+          quickReplies: opts.options,
+          state: next,
+        };
+      } else if (text) {
+        const price = parsePrice(text);
+        const parts = text.split(/[-–—,]/).map((s) => s.trim());
         current.name = parts[0] || current.name;
         if (parts[1]) current.description = parts[1];
         if (price) current.price = price;
         current.confirmed = true;
+      } else {
+        const opts = onboardingOptionsForPhase('products', next);
+        return {
+          assistantMessage: appendOptionsToMessage(
+            `Product: **${current.name}** at R${current.price}.`,
+            'products',
+            next
+          ),
+          quickReplies: opts.options,
+          state: next,
+        };
       }
       const pending = next.products.filter((p) => !p.confirmed);
       if (pending.length > 0) {
         const p = pending[0];
+        const opts = onboardingOptionsForPhase('products', next);
         return {
-          assistantMessage: `Next product: **${p.name}** (${p.description}) at R${p.price}. "yes" or edit?`,
+          assistantMessage: appendOptionsToMessage(
+            `Next product: **${p.name}** (${p.description}) at R${p.price}.`,
+            'products',
+            next
+          ),
           state: next,
-          quickReplies: ['yes'],
+          quickReplies: opts.options,
         };
       }
       next.aboutContent = next.description;
       return advance(
         'review',
-        "You're all set for review! Open the review panel on the right, tweak anything, then press **Launch my site** when you're happy."
+        "You're all set! Open the review panel, tweak anything, then launch."
       );
     }
-  case 'review':
+  case 'review': {
+      if (/go to review/i.test(rawInput)) {
+        const opts = onboardingOptionsForPhase('review', next);
+        return {
+          assistantMessage: appendOptionsToMessage(
+            'Use the review panel on the right, then launch when ready.',
+            'review',
+            next
+          ),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
+      const opts = onboardingOptionsForPhase('review', next);
       return {
-        assistantMessage:
-          'Use the review panel to edit details, then click **Launch my site** to register, create products, and deploy.',
+        assistantMessage: appendOptionsToMessage(
+          'Use the review panel to edit details, then click **Launch my site**.',
+          'review',
+          next
+        ),
+        quickReplies: opts.options,
         state: next,
       };
+    }
     default:
       return {
         assistantMessage: 'Tell me what you would like to change.',

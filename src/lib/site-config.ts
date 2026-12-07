@@ -37,6 +37,10 @@ export function buildSiteConfig(input: {
   deployId?: string;
   preferredLanguage?: string;
   preferredLanguageLabel?: string;
+  commerce?: SiteConfig['commerce'];
+  seo?: SiteConfig['seo'];
+  analytics?: SiteConfig['analytics'];
+  integrations?: SiteConfig['integrations'];
 }): SiteConfig {
   const addressParts = [
     input.company.address_street,
@@ -69,6 +73,10 @@ export function buildSiteConfig(input: {
     deployId: input.deployId,
     preferredLanguage: input.preferredLanguage,
     preferredLanguageLabel: input.preferredLanguageLabel,
+    commerce: input.commerce,
+    seo: input.seo,
+    analytics: input.analytics,
+    integrations: input.integrations,
   };
 }
 
