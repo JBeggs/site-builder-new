@@ -13,6 +13,7 @@ import {
   OWNER_QUICK_ACTIONS,
 } from '@/lib/owner/owner-editor-options';
 import { auth } from '@/lib/api';
+import { AiAllowanceBanner } from '@/components/owner/ai-allowance-banner';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -35,6 +36,12 @@ export function OwnerAiEditor({
   const [error, setError] = useState<string | null>(null);
   const [lastAssistant, setLastAssistant] = useState<string | undefined>();
   const [hint, setHint] = useState(OWNER_OPTIONS_HINT);
+  const [allowanceBlock, setAllowanceBlock] = useState<{
+    monthlyLimit: number;
+    monthlyUsed: number;
+    creditBalance: number;
+    upgradeHint?: string;
+  } | null>(null);
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>(
     OWNER_QUICK_ACTIONS.map((a) => ({
       label: a.label,
@@ -74,7 +81,17 @@ export function OwnerAiEditor({
         body: JSON.stringify({ message: userMsg, language, history: messages }),
       });
       const data = await res.json();
+      if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
+        setAllowanceBlock({
+          monthlyLimit: data.usage.monthlyLimit,
+          monthlyUsed: data.usage.monthlyUsed,
+          creditBalance: data.usage.creditBalance,
+          upgradeHint: data.upgradeHint,
+        });
+        return;
+      }
       if (!res.ok) throw new Error(data.error || 'Request failed');
+      setAllowanceBlock(null);
       setMessages([...nextHistory, { role: 'assistant', content: data.reply }]);
       setLastAssistant(data.reply);
       setPreviewReply(data.reply);
@@ -101,6 +118,15 @@ export function OwnerAiEditor({
         body: JSON.stringify({ changeSet }),
       });
       const data = await res.json();
+      if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
+        setAllowanceBlock({
+          monthlyLimit: data.usage.monthlyLimit,
+          monthlyUsed: data.usage.monthlyUsed,
+          creditBalance: data.usage.creditBalance,
+          upgradeHint: data.upgradeHint,
+        });
+        return;
+      }
       if (!res.ok) throw new Error(data.error || 'Apply failed');
       const version = data.configVersion;
       for (let i = 0; i < 40; i += 1) {
@@ -133,6 +159,11 @@ export function OwnerAiEditor({
         </p>
       </CardHeader>
       <CardContent className="space-y-0 p-0">
+        {allowanceBlock && (
+          <div className="px-4 pt-4">
+            <AiAllowanceBanner usage={allowanceBlock} />
+          </div>
+        )}
         <ChatQuickOptions
           hint={hint}
           options={quickReplies.map((a) => ({

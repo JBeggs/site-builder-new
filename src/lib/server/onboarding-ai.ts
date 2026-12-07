@@ -38,9 +38,14 @@ const UPDATE_STATE_TOOL = {
 export async function runOnboardingAiTurn(params: {
   messages: ChatMessage[];
   state: OnboardingState;
-}): Promise<{ assistantMessage: string; state: OnboardingState; quickReplies?: string[] }> {
+}): Promise<{
+  assistantMessage: string;
+  state: OnboardingState;
+  quickReplies?: string[];
+  usedAi: boolean;
+}> {
   if (!aiConfigured()) {
-    return runScriptedOnboardingTurn(params.messages, params.state);
+    return { ...runScriptedOnboardingTurn(params.messages, params.state), usedAi: false };
   }
 
   const lang = params.state.chatLanguage || 'en';
@@ -78,8 +83,9 @@ Current state JSON: ${JSON.stringify(params.state)}`;
       assistantMessage: appendOptionsToMessage(base, phase, state),
       state,
       quickReplies: opts.options,
+      usedAi: true,
     };
   } catch {
-    return runScriptedOnboardingTurn(params.messages, params.state);
+    return { ...runScriptedOnboardingTurn(params.messages, params.state), usedAi: false };
   }
 }

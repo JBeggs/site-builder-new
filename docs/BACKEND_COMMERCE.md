@@ -51,6 +51,32 @@ This site-builder storefront reuses **JBeggs/3pillars-backend** APIs where they 
 | `BREVO_*` / `MAILCHIMP_*` | Free-tier newsletter providers |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URLs (sitemap, PayFast return URLs) |
 
+## AI allowances & credits (site-builder)
+
+Today usage is stored in **`data/ai-usage.json`** on the site-builder host (or in-memory when `MOCK_API`). Plans and pack prices live in **`src/config/ai-allowances.ts`**.
+
+### Required 3pillars backend fields (recommended)
+
+Add to **company** (or `EcommerceCompany` / tenant settings):
+
+| Field | Type | Purpose |
+|-------|------|---------|
+| `ai_plan_id` | enum `free\|start\|grow\|business` | Monthly allowance tier |
+| `ai_period_key` | `YYYY-MM` | Billing month for reset |
+| `ai_monthly_used` | int | Edits consumed this month |
+| `ai_credit_balance` | int | Top-up credits (never expire) |
+
+**APIs:**
+
+- `GET /api/v1/companies/me/ai-usage/` — owner JWT + `X-Company-Id`
+- `POST /api/v1/companies/me/ai-usage/consume/` — atomic decrement (monthly then credits); 402 when empty
+- `POST /api/v1/billing/ai-credits/checkout/` — PayFast/Yoco for credit packs; webhook adds `ai_credit_balance`
+- `POST /api/v1/billing/ai-plan/checkout/` — plan upgrade subscriptions (optional)
+
+Onboarding before company exists: keep session cookie metering in site-builder or add `POST /api/v1/onboarding/ai-usage/consume/` keyed by signed session token.
+
+Site-builder will switch from file store to these endpoints when available (`AI_USAGE_BACKEND=true`).
+
 ## Courier Guy
 
 When `commerce.courierGuyRates` is enabled in owner settings, checkout shows a note and will call backend quote endpoints once public cart sessions work. Waybills remain backend-owned (`pudo-shipments`, courier webhooks).

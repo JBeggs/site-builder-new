@@ -3,12 +3,22 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { proposeOwnerChanges } from '@/lib/server/owner-ai';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { aiConfigured } from '@/lib/server/ai-client';
+import {
+  aiAllowanceResponse,
+  assertCanUseAiEdit,
+  isAiAllowanceError,
+  recordAiEdit,
+} from '@/lib/server/ai-usage-guard';
 
 export async function POST(request: Request) {
   try {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
       return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
+    }
+    if (aiConfigured()) {
+      await assertCanUseAiEdit(owner.companyId);
     }
     const config = await loadSiteConfigFromDisk();
     if (!config) {
@@ -25,8 +35,15 @@ export async function POST(request: Request) {
       config,
       history: body.history || [],
     });
-    return NextResponse.json(result);
+    if (aiConfigured() && result.metered) {
+      await recordAiEdit(owner.companyId);
+    }
+    const { metered: _m, ...payload } = result;
+    return NextResponse.json(payload);
   } catch (err) {
+    if (isAiAllowanceError(err)) {
+      return aiAllowanceResponse(err);
+    }
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }

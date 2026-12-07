@@ -1,4 +1,16 @@
 {
-  "version": 1,
-  "configured": false
+  "version": 1796626200974,
+  "configured": true,
+  "companyId": "00000000-0000-4000-8000-000000000101",
+  "companySlug": "demo-bakery",
+  "layout": "modern",
+  "brandColor": "#6366f1",
+  "logoUrl": "",
+  "name": "Sunrise Bakery",
+  "description": "Demo store",
+  "contact": {
+    "email": "hello@test.com"
+  },
+  "productRefs": [],
+  "publishedAt": "2026-12-07T06:50:00.974Z"
 }

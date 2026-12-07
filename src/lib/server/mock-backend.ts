@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
 import { BackendApiError } from './backend-api-error';
 import type { CheckoutPayload, ContactLead, StoreCart, StoreOrder } from '@/lib/store/cart-types';
+import type { CompanyAiUsage } from './ai-usage-store';
+import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
 
 const mockCompany = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -42,6 +44,7 @@ let mockCart: StoreCart = {
 
 let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
+let mockAiUsage: Record<string, CompanyAiUsage> = {};
 
 export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
@@ -218,6 +221,30 @@ export const mockBackend = {
     mockCart = { lines: [], subtotal: '0.00', shipping: '0.00', total: '0.00', currency: 'ZAR' };
     mockOrders = [];
     mockLeads = [];
+    mockAiUsage = {};
+  },
+
+  aiUsageStore() {
+    return mockAiUsage;
+  },
+
+  aiUsageReplace(data: Record<string, CompanyAiUsage>) {
+    mockAiUsage = data;
+  },
+
+  /** QA / screenshots */
+  aiUsageSeed(companyId: string, patch: Partial<CompanyAiUsage>) {
+    const periodKey = `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, '0')}`;
+    const prev = mockAiUsage[companyId];
+    mockAiUsage[companyId] = {
+      companyId,
+      planId: prev?.planId ?? DEFAULT_AI_PLAN_ID,
+      periodKey: prev?.periodKey ?? periodKey,
+      monthlyUsed: prev?.monthlyUsed ?? 0,
+      creditBalance: prev?.creditBalance ?? 0,
+      ...patch,
+    };
+    return mockAiUsage[companyId];
   },
 
   storeGetCart() {

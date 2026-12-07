@@ -164,6 +164,12 @@ export function OnboardingApp() {
           body: JSON.stringify({ messages: nextMessages, state }),
         });
         const data = await res.json();
+        if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
+          throw new Error(
+            data.upgradeHint ||
+              'AI allowance used up for this month. Buy credits or upgrade your plan to continue.'
+          );
+        }
         if (!res.ok) throw new Error(data.error || 'Chat failed');
         const assistantMsg: ChatMessage = {
           id: uid(),

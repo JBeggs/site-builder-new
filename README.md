@@ -79,6 +79,14 @@ node scripts/commerce-screenshots.mjs
 
 Commerce, SEO, and owner panels are documented in [`docs/BACKEND_COMMERCE.md`](docs/BACKEND_COMMERCE.md) (what the 3pillars backend already exposes vs gaps).
 
+### AI allowances & credits
+
+Plans and credit pack prices are configured in [`src/config/ai-allowances.ts`](src/config/ai-allowances.ts). When `AI_API_KEY` is set, owner **generate** (Gemini) and **apply** actions and onboarding AI turns count against the company’s monthly allowance; credits are consumed after monthly quota. Usage is stored server-side in `data/ai-usage.json` until 3pillars company fields ship.
+
+```bash
+node scripts/ai-usage-screenshots.mjs
+```
+
 Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 
 ## Publish flow

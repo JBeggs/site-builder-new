@@ -4,7 +4,7 @@ import { OwnerPageClient } from './owner-page-client';
 export default async function OwnerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ demo?: string }>;
+  searchParams: Promise<{ demo?: string; mockOwner?: string }>;
 }) {
   const config = await loadSiteConfigFromDisk();
   const sp = await searchParams;

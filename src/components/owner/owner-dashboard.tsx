@@ -19,6 +19,7 @@ import {
   OwnerSettingsPanel,
   OwnerStatsCard,
 } from '@/components/owner/owner-commerce-panels';
+import { AiUsageWidget } from '@/components/owner/ai-usage-widget';
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -147,6 +148,7 @@ export function OwnerDashboard({
                 <p className="text-sm text-amber-600 dark:text-amber-400">{loadError}</p>
               )}
               <OverviewCards overview={overview} config={config} />
+              <AiUsageWidget />
               <OwnerStatsCard />
             </>
           )}

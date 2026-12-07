@@ -66,6 +66,7 @@ export async function proposeOwnerChanges(params: {
   changeSet: OwnerChangeSet | null;
   hint: string;
   quickReplies: { label: string; description?: string; message: string }[];
+  metered: boolean;
 }> {
   const quickReplies = OWNER_QUICK_ACTIONS.map((a) => ({
     label: a.label,
@@ -80,6 +81,7 @@ export async function proposeOwnerChanges(params: {
       changeSet: ownerChangeSetSchema.parse(scripted),
       hint: OWNER_OPTIONS_HINT,
       quickReplies,
+      metered: false,
     };
   }
 
@@ -90,6 +92,7 @@ export async function proposeOwnerChanges(params: {
       changeSet: null,
       hint: OWNER_OPTIONS_HINT,
       quickReplies,
+      metered: false,
     };
   }
 
@@ -117,5 +120,6 @@ Current site-config: ${JSON.stringify(params.config)}`;
     changeSet,
     hint: OWNER_OPTIONS_HINT,
     quickReplies,
+    metered: true,
   };
 }
