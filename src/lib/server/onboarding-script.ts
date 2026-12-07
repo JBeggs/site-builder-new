@@ -67,13 +67,18 @@ import {
   buildDescriptionDraft,
   draftProductFromState,
   finalizeDraftAsProduct,
-  isAddAnotherProductIntent,
-  isAddLaterIntent,
   isProductsPhaseComplete,
   isServiceOffering,
-  isUseDraftDescriptionIntent,
   onboardingProductLimitMessage,
 } from '@/lib/onboarding/onboarding-products';
+import {
+  isAddAnotherProductIntent,
+  isAddLaterIntent,
+  isUseDraftDescriptionIntent,
+  isOnboardingSkipIntent,
+  isPageContentSkipIntent,
+  isPageContentWriteIntent,
+} from '@/lib/onboarding/onboarding-intent-resolve';
 import {
   applyNewsBusinessSelection,
   isNewsSite,
@@ -474,7 +479,7 @@ export function runScriptedOnboardingTurn(
         };
       }
       if (slotInput && field) {
-        if (field === 'social' && !/^\s*skip\b/i.test(slotInput)) {
+        if (field === 'social' && !isOnboardingSkipIntent(slotInput, next.chatLanguage)) {
           const url = parseHttpUrlInput(slotInput);
           if (!url.ok) {
             return {
@@ -723,7 +728,7 @@ export function runScriptedOnboardingTurn(
           state: next,
         };
       }
-      if (/^\s*skip\b/i.test(text) || text === 'skip') {
+      if (isOnboardingSkipIntent(text, next.chatLanguage) || text === 'skip') {
         next.socialAwaitingLink = undefined;
         return advance('brand_colors', assistantMessage(langCode, 'pickBrandColourStorefront'));
       }
@@ -841,7 +846,7 @@ export function runScriptedOnboardingTurn(
           };
         }
 
-        if (val === '__branding_skip__' || /^\s*skip/i.test(rawInput)) {
+        if (val === '__branding_skip__' || isOnboardingSkipIntent(rawInput, next.chatLanguage)) {
           if (step.startsWith('banner') || step === 'banner_intro') {
             return goLayout();
           }
@@ -935,10 +940,11 @@ export function runScriptedOnboardingTurn(
         };
       }
       const text = (slotInput || rawInput).trim();
-      if (text === PAGE_CONTENT_WRITE || /write it for me/i.test(text)) {
+      const langPage = next.chatLanguage;
+      if (isPageContentWriteIntent(text, langPage)) {
         next = applyPageHeroDraft(next, key);
         next.pageContentCollect = nextPageContentKey(next) || undefined;
-      } else if (text === PAGE_CONTENT_SKIP || /^\s*skip\b/i.test(text)) {
+      } else if (isPageContentSkipIntent(text, langPage)) {
         next.pageContentSkipped = { ...next.pageContentSkipped, [key]: true };
         next.pageContentCollect = nextPageContentKey(next) || undefined;
       } else if (text) {
@@ -983,7 +989,7 @@ export function runScriptedOnboardingTurn(
         const intent = interpretQuickReply(rawInput, 'products', next);
         const val = intent.kind === 'value' ? intent.value : '';
 
-        if (val === '__products_later__' || isAddLaterIntent(rawInput)) {
+        if (val === '__products_later__' || isAddLaterIntent(rawInput, next.chatLanguage)) {
           if (step === 'intro' && next.products.length === 0) {
             next.productsSkipped = true;
           }
@@ -993,11 +999,14 @@ export function runScriptedOnboardingTurn(
           return advance('feature_consent', beginFeatureConsentMessage(next));
         }
 
-        if (val === '__products_another__' || isAddAnotherProductIntent(rawInput)) {
+        if (val === '__products_another__' || isAddAnotherProductIntent(rawInput, next.chatLanguage)) {
           next.productDraft = {};
           next.productCollectStep = 'name';
           step = 'name';
-        } else if (val === '__products_use_draft__' || isUseDraftDescriptionIntent(rawInput)) {
+        } else if (
+          val === '__products_use_draft__' ||
+          isUseDraftDescriptionIntent(rawInput, next.chatLanguage)
+        ) {
           draft.description = draft.descriptionDraft || draft.description;
           next.productDraft = draft;
           next.productCollectStep = 'photo';

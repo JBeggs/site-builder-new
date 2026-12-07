@@ -60,20 +60,6 @@ export function activeProductStep(state: OnboardingState): ProductCollectStep {
   return state.productCollectStep || 'intro';
 }
 
-export function isAddLaterIntent(text: string): boolean {
-  return /add products later/i.test(text.trim()) || text.trim() === PRODUCTS_ADD_LATER_OPTION;
-}
-
-export function isAddAnotherProductIntent(text: string): boolean {
-  return /add another product/i.test(text.trim()) || text.trim() === PRODUCTS_ADD_ANOTHER_OPTION;
-}
-
-export function isUseDraftDescriptionIntent(text: string): boolean {
-  return (
-    /^use this description$/i.test(text.trim()) ||
-    text.trim() === PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION
-  );
-}
 
 /** Owner-entered products only — used at publish time. */
 export function ownerProductsForPublish(state: OnboardingState): DraftProduct[] {

@@ -1,14 +1,24 @@
 import type { OnboardingPhase, OnboardingState } from './types';
-import {
-  isAddressSkipIntent,
-  isOnlineOnlyAddressIntent,
-  ONLINE_ONLY_ADDRESS_OPTION,
-} from './onboarding-address';
+import { ADDRESS_SKIP_OPTION, ONLINE_ONLY_ADDRESS_OPTION } from './onboarding-address';
 import {
   parseEmailInput,
   parseHttpUrlInput,
   parseSaPhoneInput,
 } from './onboarding-field-validation';
+import {
+  resolveOnboardingIntentText,
+  isOnboardingSkipIntent,
+  isOnlineOnlyAddressIntent,
+  isAddressSkipIntent,
+  isContactSkipIntent,
+} from './onboarding-intent-resolve';
+import {
+  PRODUCTS_ADD_ANOTHER_OPTION,
+  PRODUCTS_ADD_LATER_OPTION,
+  PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
+} from './onboarding-products';
+import { PAGE_CONTENT_WRITE, PAGE_CONTENT_SKIP } from './onboarding-page-content';
+import { SOCIAL_SKIP_OPTION } from './onboarding-option-lists';
 
 export const EXAMPLE_OWNER_EMAIL = 'hello@myshop.co.za';
 
@@ -47,9 +57,10 @@ export function isExampleOwnerEmail(email: string): boolean {
 export function interpretQuickReply(
   label: string,
   phase: OnboardingPhase,
-  _state: OnboardingState
+  state: OnboardingState
 ): QuickReplyIntent {
-  const t = label.trim();
+  const lang = state.chatLanguage;
+  const t = resolveOnboardingIntentText(label, phase, lang);
   const lower = norm(t);
 
   if (phase === 'account_email') {
@@ -59,12 +70,12 @@ export function interpretQuickReply(
     if (lower === norm(EXAMPLE_OWNER_EMAIL)) {
       return { kind: 'example_email' };
     }
-    const parsed = parseEmailInput(t);
+    const parsed = parseEmailInput(label.trim());
     if (parsed.ok && isExampleOwnerEmail(parsed.value)) {
       return { kind: 'example_email' };
     }
     if (parsed.ok) return { kind: 'value', value: parsed.value };
-    if (t.length > 0) return { kind: 'invalid', reason: 'email' };
+    if (label.trim().length > 0) return { kind: 'invalid', reason: 'email' };
     return { kind: 'ask_typed', reason: 'email' };
   }
 
@@ -72,22 +83,25 @@ export function interpretQuickReply(
     if (!t || /^type my (own )?name$/i.test(t) || /^type my company name$/i.test(t)) {
       return { kind: 'ask_typed', reason: 'company' };
     }
-    return { kind: 'value', value: t };
+    return { kind: 'value', value: label.trim() };
   }
 
   if (phase === 'address') {
-    if (isOnlineOnlyAddressIntent(t) || t === ONLINE_ONLY_ADDRESS_OPTION) {
+    if (isOnlineOnlyAddressIntent(label, lang) || t === ONLINE_ONLY_ADDRESS_OPTION) {
       return { kind: 'value', value: '__online_only__' };
     }
-    const field = _state.addressCollectField;
-    if (isAddressSkipIntent(t) && (field === 'suburb' || field === 'postal')) {
+    const field = state.addressCollectField;
+    if (
+      (isAddressSkipIntent(label, lang) || t === ADDRESS_SKIP_OPTION) &&
+      (field === 'suburb' || field === 'postal')
+    ) {
       return { kind: 'value', value: '__skip_field__' };
     }
-    return { kind: 'value', value: t };
+    return { kind: 'value', value: label.trim() };
   }
 
   if (phase === 'what_you_sell') {
-    if (/^other \(type yours\)$/i.test(t)) {
+    if (t === 'Other (type yours)') {
       return { kind: 'ask_typed', reason: 'business' };
     }
     return { kind: 'value', value: t };
@@ -97,24 +111,24 @@ export function interpretQuickReply(
     if (/^use owner email/i.test(t) || t === '__use_owner_email__') {
       return { kind: 'value', value: '__use_owner_email__' };
     }
-    if (/^\s*skip\b/i.test(t) || t === '__contact_skip__') {
+    if (isContactSkipIntent(label, lang) || t === '__contact_skip__') {
       return { kind: 'value', value: '__contact_skip__' };
     }
-    const contactEmail = parseEmailInput(t);
+    const contactEmail = parseEmailInput(label.trim());
     if (contactEmail.ok && isExampleOwnerEmail(contactEmail.value)) {
       return { kind: 'ask_typed', reason: 'email' };
     }
     if (contactEmail.ok) return { kind: 'value', value: contactEmail.value };
-    const phone = parseSaPhoneInput(t);
+    const phone = parseSaPhoneInput(label.trim());
     if (phone.ok) return { kind: 'value', value: phone.value };
-    if (t.length > 0) {
-      return { kind: 'invalid', reason: t.includes('@') ? 'email' : 'phone' };
+    if (label.trim().length > 0) {
+      return { kind: 'invalid', reason: label.includes('@') ? 'email' : 'phone' };
     }
-    return { kind: 'value', value: t };
+    return { kind: 'value', value: label.trim() };
   }
 
   if (phase === 'social') {
-    if (/^\s*skip\b/i.test(t) || /^skip for now$/i.test(t)) {
+    if (isOnboardingSkipIntent(label, lang) || t === SOCIAL_SKIP_OPTION || t === 'skip') {
       return { kind: 'value', value: 'skip' };
     }
     if (/facebook/i.test(t) || t === '__social_facebook__') {
@@ -123,55 +137,71 @@ export function interpretQuickReply(
     if (/instagram/i.test(t) || t === '__social_instagram__') {
       return { kind: 'ask_typed', reason: 'social' };
     }
-    if (t.length > 0) {
-      const url = parseHttpUrlInput(t);
+    if (label.trim().length > 0) {
+      const url = parseHttpUrlInput(label.trim());
       if (url.ok) return { kind: 'value', value: url.value };
       return { kind: 'invalid', reason: 'url' };
     }
-    return { kind: 'value', value: t };
+    return { kind: 'value', value: label.trim() };
   }
 
   if (phase === 'brand_colors') {
-    if (/custom \(type hex\)/i.test(t)) {
+    if (t === 'Custom (type hex)') {
       return { kind: 'ask_typed', reason: 'hex' };
     }
     return { kind: 'value', value: t };
   }
 
   if (phase === 'logo') {
-    if (/generate logo with ai/i.test(t) || t === '__gen_logo__') {
+    if (t === '__gen_logo__' || t === 'Generate logo with AI') {
       return { kind: 'value', value: '__gen_logo__' };
     }
-    if (/generate banner with ai/i.test(t) || t === '__gen_banner__') {
+    if (t === '__gen_banner__' || t === 'Generate banner with AI') {
       return { kind: 'value', value: '__gen_banner__' };
     }
-    if (/upload my logo/i.test(t) || t === '__upload_logo__') {
+    if (t === '__upload_logo__' || t === 'Upload my logo') {
       return { kind: 'value', value: '__upload_logo__' };
     }
-    if (/upload my banner/i.test(t) || t === '__upload_banner__') {
+    if (t === '__upload_banner__' || t === 'Upload my banner') {
       return { kind: 'value', value: '__upload_banner__' };
     }
-    if (/skip logo/i.test(t) || /skip banner/i.test(t) || t === 'skip') {
+    if (
+      t === '__branding_skip__' ||
+      t === 'skip' ||
+      t === 'Skip logo for now' ||
+      t === 'Skip banner for now' ||
+      isOnboardingSkipIntent(label, lang)
+    ) {
       return { kind: 'value', value: '__branding_skip__' };
     }
-    return { kind: 'value', value: t };
+    return { kind: 'value', value: label.trim() };
   }
 
   if (phase === 'products') {
-    if (/add products later/i.test(t) || t === '__products_later__') {
+    if (t === '__products_later__' || t === PRODUCTS_ADD_LATER_OPTION) {
       return { kind: 'value', value: '__products_later__' };
     }
-    if (/add another product/i.test(t) || t === '__products_another__') {
+    if (t === '__products_another__' || t === PRODUCTS_ADD_ANOTHER_OPTION) {
       return { kind: 'value', value: '__products_another__' };
     }
-    if (/^use this description$/i.test(t) || t === '__products_use_draft__') {
+    if (t === '__products_use_draft__' || t === PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION) {
       return { kind: 'value', value: '__products_use_draft__' };
     }
-    if (/^\s*skip\b/i.test(t)) {
+    if (isOnboardingSkipIntent(label, lang) || t === '__skip_optional__') {
       return { kind: 'value', value: '__skip_optional__' };
     }
-    return { kind: 'value', value: t };
+    return { kind: 'value', value: label.trim() };
   }
 
-  return { kind: 'value', value: t };
+  if (phase === 'page_content') {
+    if (t === PAGE_CONTENT_WRITE) {
+      return { kind: 'value', value: PAGE_CONTENT_WRITE };
+    }
+    if (t === PAGE_CONTENT_SKIP || isOnboardingSkipIntent(label, lang)) {
+      return { kind: 'value', value: PAGE_CONTENT_SKIP };
+    }
+    return { kind: 'value', value: label.trim() };
+  }
+
+  return { kind: 'value', value: t || label.trim() };
 }

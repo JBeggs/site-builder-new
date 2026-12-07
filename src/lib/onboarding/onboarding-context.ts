@@ -1,5 +1,6 @@
 import type { OnboardingState } from './types';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { isOnboardingSkipIntent } from './onboarding-intent-resolve';
 
 export type ContextCollectField =
   | 'target_customers'
@@ -115,7 +116,7 @@ export function applyContextInput(
 ): OnboardingState {
   const next = { ...state, contextSkipped: { ...state.contextSkipped } };
   const text = raw.trim();
-  if (/^\s*skip\b/i.test(text) || text === CONTEXT_SKIP) {
+  if (isOnboardingSkipIntent(text, state.chatLanguage) || text === CONTEXT_SKIP) {
     next.contextSkipped = { ...next.contextSkipped, [field]: true };
     return next;
   }
