@@ -6,8 +6,25 @@ import { PublishAuthError } from '@/lib/server/publish-auth';
 export async function POST(request: Request) {
   try {
     const guard = await assertCanMutateSite(request);
+    if (guard.isFirstSetup) {
+      const confirmUrl = new URL('/api/onboarding/confirm', request.url);
+      const post = new Request(confirmUrl, {
+        method: 'POST',
+        headers: request.headers,
+        body: await request.text(),
+      });
+      const { POST } = await import('../onboarding/confirm/route');
+      return POST(post);
+    }
     if (!guard.owner) {
-      return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
+      return NextResponse.json(
+        {
+          error:
+            "You're signed in as a different account. Sign out to launch this site as its owner.",
+          code: 'wrong_account_signed_in',
+        },
+        { status: 403 }
+      );
     }
     const body = await request.json();
     const confirmUrl = new URL('/api/onboarding/confirm', request.url);

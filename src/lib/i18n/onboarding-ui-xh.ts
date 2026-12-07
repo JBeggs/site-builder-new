@@ -25,6 +25,11 @@ export const xh: Record<UiKey, string> = {
   brandColor: 'Umbala welogo',
   layout: 'Umqondiso welekhodi',
   launch: 'Qalisa isayithi yam',
+  launchWrongAccount:
+    'Ungene ngemvume ye-akhawunti ehlukile. Phuma ukuze uqalise le sayithi njengomnikazi wayo.',
+  launchSignOut: 'Phuma',
+  launchOwnerSignInRequired:
+    'Le sayithi sele ikhona. Ngena njengomnikazi wesayithi ukuze upapashe utshintsho lwakho.',
   backToChat: 'Buyela encokweni',
   jumpReview: 'Yiya kophononongo',
   collectedDetails: 'Iinkcukacha eziqokeleiweyo',

@@ -17,6 +17,7 @@ import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import { clearOnboardingDraft } from '@/lib/server/onboarding-draft-store';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
+import { WRONG_ACCOUNT_LAUNCH_CODE } from '@/lib/server/onboarding-launch-mode';
 
 export const maxDuration = 300;
 
@@ -144,12 +145,28 @@ export async function POST(request: Request) {
   }
 }
 
+function wrongAccountLaunchResponse() {
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "You're signed in as a different account. Sign out to launch this site as its owner.",
+      code: WRONG_ACCOUNT_LAUNCH_CODE,
+    },
+    { status: 403 }
+  );
+}
+
 /** Owner re-publish after edits */
 export async function PATCH(request: Request) {
   try {
-    const { owner } = await assertCanMutateSite(request);
+    const guard = await assertCanMutateSite(request);
+    if (guard.isFirstSetup) {
+      return POST(request);
+    }
+    const { owner } = guard;
     if (!owner) {
-      return NextResponse.json({ success: false, error: 'Owner authentication required' }, { status: 401 });
+      return wrongAccountLaunchResponse();
     }
     const body = (await request.json()) as { state: OnboardingState };
     const company = await serverGetCompany(owner.accessToken, owner.companyId);
@@ -221,6 +238,9 @@ export async function PATCH(request: Request) {
       );
     }
     if (err instanceof PublishAuthError) {
+      if (err.status === 403 || err.status === 401) {
+        return wrongAccountLaunchResponse();
+      }
       return NextResponse.json({ success: false, error: err.message }, { status: err.status });
     }
     if (err instanceof BackendApiError) {

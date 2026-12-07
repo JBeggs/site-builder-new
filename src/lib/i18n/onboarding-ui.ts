@@ -23,6 +23,9 @@ export type UiKey =
   | 'brandColor'
   | 'layout'
   | 'launch'
+  | 'launchWrongAccount'
+  | 'launchSignOut'
+  | 'launchOwnerSignInRequired'
   | 'backToChat'
   | 'jumpReview'
   | 'collectedDetails'
@@ -193,6 +196,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandColor',
   'layout',
   'launch',
+  'launchWrongAccount',
+  'launchSignOut',
+  'launchOwnerSignInRequired',
   'backToChat',
   'jumpReview',
   'collectedDetails',
@@ -366,6 +372,11 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandColor: 'Brand colour',
   layout: 'Layout',
   launch: 'Launch my site',
+  launchWrongAccount:
+    "You're signed in as a different account. Sign out to launch this site as its owner.",
+  launchSignOut: 'Sign out',
+  launchOwnerSignInRequired:
+    'This site already exists. Sign in as the site owner to publish your changes.',
   backToChat: 'Back to chat',
   jumpReview: 'Jump to review',
   collectedDetails: 'Collected details',
@@ -558,6 +569,11 @@ const af: Record<UiKey, string> = {
   brandColor: 'Handelsmerk kleur',
   layout: 'Uitleg',
   launch: 'Begin my werf',
+  launchWrongAccount:
+    'Jy is as ’n ander rekening aangemeld. Meld af om hierdie werf as die eienaar te begin.',
+  launchSignOut: 'Meld af',
+  launchOwnerSignInRequired:
+    'Hierdie werf bestaan reeds. Meld as die werfeienaar aan om jou veranderinge te publiseer.',
   backToChat: 'Terug na klets',
   jumpReview: 'Gaan na hersiening',
   collectedDetails: 'Versamelde besonderhede',
@@ -748,6 +764,11 @@ const zu: Record<UiKey, string> = {
   brandColor: 'Umbala womkhiqizo',
   layout: 'Ukuhlelwa',
   launch: 'Qalisa isayithi yami',
+  launchWrongAccount:
+    'Ungene ngemvume ye-akhawunti ehlukile. Phuma ukuze uqalise le sayithi njengomnikazi wayo.',
+  launchSignOut: 'Phuma',
+  launchOwnerSignInRequired:
+    'Le sayithi isivele ikhona. Ngena njengomnikazi wesayithi ukuze ushintshe lokho okushicilelwe.',
   backToChat: 'Buyela ekuxoxeni',
   jumpReview: 'Yiya ekubuyekezeni',
   collectedDetails: 'Imininingwane eqoqiwe',

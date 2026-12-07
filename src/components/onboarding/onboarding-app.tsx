@@ -67,6 +67,7 @@ import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review
 import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
 import { useOnboardingChatScroll } from '@/lib/onboarding/use-onboarding-chat-scroll';
+import { onboardingLaunchRequestPlan } from '@/lib/onboarding/onboarding-launch-client';
 
 type Screen = OnboardingScreen;
 
@@ -595,19 +596,56 @@ export function OnboardingApp() {
     try {
       const tokens = auth.getTokens();
       const companyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
-      const isOwnerRepublish = Boolean(tokens?.access && companyId);
+      const hasStoredSession = Boolean(tokens?.access && companyId);
+
+      const probeHeaders: Record<string, string> = {};
+      if (tokens?.access) probeHeaders.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) probeHeaders['X-Company-Id'] = companyId;
+
+      const modeRes = await fetch('/api/onboarding/launch-mode', { headers: probeHeaders });
+      const modeData = (await modeRes.json()) as { launchMode?: string; code?: string };
+      const launchMode =
+        modeData.launchMode === 'owner_republish'
+          ? 'owner_republish'
+          : modeData.launchMode === 'wrong_account'
+            ? 'wrong_account'
+            : modeData.launchMode === 'owner_sign_in_required'
+              ? 'owner_sign_in_required'
+              : 'first_setup';
+
+      const plan = onboardingLaunchRequestPlan(launchMode, hasStoredSession);
+
+      if (plan.blocked) {
+        const code = plan.errorCode || modeData.code || 'launch_blocked';
+        const message =
+          code === 'wrong_account_signed_in'
+            ? uiString(chatLang, 'launchWrongAccount')
+            : code === 'owner_sign_in_required'
+              ? uiString(chatLang, 'launchOwnerSignInRequired')
+              : 'Launch is not available with the current sign-in.';
+        setError(message);
+        setLaunchErrorCode(code);
+        setScreen('review');
+        return;
+      }
+
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
-      if (companyId) headers['X-Company-Id'] = companyId;
+      if (plan.attachSessionHeaders) {
+        if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+        if (companyId) headers['X-Company-Id'] = companyId;
+      }
 
       const res = await fetch('/api/onboarding/confirm', {
-        method: isOwnerRepublish ? 'PATCH' : 'POST',
+        method: plan.method,
         headers,
         body: JSON.stringify({ state }),
       });
       const data = await res.json();
       if (!res.ok || data.success === false) {
-        const message = data.error || data.message || 'Launch failed';
+        let message = data.error || data.message || 'Launch failed';
+        if (data.code === 'wrong_account_signed_in') {
+          message = uiString(chatLang, 'launchWrongAccount');
+        }
         if (data.state) {
           setState((prev) => ({ ...prev, ...data.state }));
           saveOnboardingProgress({
@@ -683,6 +721,12 @@ export function OnboardingApp() {
           onLaunch={launch}
           launching={launching}
           error={error}
+          launchErrorCode={launchErrorCode}
+          onSignOut={() => {
+            auth.logout();
+            setLaunchErrorCode(null);
+            setError(null);
+          }}
           previewLayout={previewLayout}
           previewPrimary={previewColours?.primary}
           previewAccent={previewColours?.accent}
@@ -755,6 +799,22 @@ export function OnboardingApp() {
               <Button className="w-full" onClick={launch} disabled={launching}>
                 I was approved — retry launch
               </Button>
+            )}
+            {launchErrorCode === 'wrong_account_signed_in' && (
+              <div className="flex flex-col gap-2">
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    auth.logout();
+                    setLaunchErrorCode(null);
+                    setError(null);
+                    goToScreen('review');
+                  }}
+                >
+                  {uiString(chatLang, 'launchSignOut')}
+                </Button>
+              </div>
             )}
           </CardContent>
         </Card>
