@@ -3,6 +3,8 @@ const GITHUB_API = 'https://api.github.com';
 export type CommitFile = {
   path: string;
   content: string;
+  /** Defaults to utf-8 text; use base64 for binary images. */
+  encoding?: 'utf-8' | 'base64';
 };
 
 function parseRepo(): { owner: string; repo: string } {
@@ -59,14 +61,15 @@ async function createBranch(branchName: string, fromSha: string): Promise<void> 
   });
 }
 
-async function createBlob(contentUtf8: string): Promise<string> {
+async function createBlob(content: string, encoding: 'utf-8' | 'base64' = 'utf-8'): Promise<string> {
   const { owner, repo } = parseRepo();
+  const payload =
+    encoding === 'base64'
+      ? { content, encoding: 'base64' }
+      : { content: Buffer.from(content, 'utf8').toString('base64'), encoding: 'base64' };
   const result = await gh<{ sha: string }>(`/repos/${owner}/${repo}/git/blobs`, {
     method: 'POST',
-    body: JSON.stringify({
-      content: Buffer.from(contentUtf8, 'utf8').toString('base64'),
-      encoding: 'base64',
-    }),
+    body: JSON.stringify(payload),
   });
   return result.sha;
 }
@@ -80,7 +83,7 @@ async function commitFilesOnBranch(
   const { owner, repo } = parseRepo();
   const treeEntries: { path: string; mode: string; type: 'blob'; sha: string }[] = [];
   for (const file of files) {
-    const blobSha = await createBlob(file.content);
+    const blobSha = await createBlob(file.content, file.encoding || 'utf-8');
     treeEntries.push({ path: file.path, mode: '100644', type: 'blob', sha: blobSha });
   }
   const parentCommit = await gh<{ tree: { sha: string } }>(
