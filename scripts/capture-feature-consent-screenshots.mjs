@@ -77,7 +77,6 @@ const reviewState = {
   phase: 'review',
   featureConsent: {
     whatsapp_email_enquiries: true,
-    builder_subdomain_branding: false,
     ai_assisted_edits: true,
     online_card_checkout: false,
     newsletter_signup: true,

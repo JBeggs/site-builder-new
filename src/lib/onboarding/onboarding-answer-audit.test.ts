@@ -25,7 +25,6 @@ function baseState(): OnboardingState {
     },
     featureConsent: {
       whatsapp_email_enquiries: true,
-      builder_subdomain_branding: false,
       ai_assisted_edits: false,
       online_card_checkout: true,
       custom_domain: false,

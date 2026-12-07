@@ -10,7 +10,6 @@ export type PlanFeatureSet = {
   priceZarMonthly: number;
   maxSites: number;
   maxProducts: number;
-  subdomainWithBuilderBranding: boolean;
   customDomain: boolean;
   onlineCheckout: boolean;
   /** Start includes both; owner enables either or both after our team configures merchants. */
@@ -28,7 +27,6 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     priceZarMonthly: 0,
     maxSites: 1,
     maxProducts: 10,
-    subdomainWithBuilderBranding: true,
     customDomain: false,
     onlineCheckout: false,
     yocoIncluded: false,
@@ -42,7 +40,6 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     priceZarMonthly: AI_PLANS.start.priceZar,
     maxSites: 1,
     maxProducts: 50,
-    subdomainWithBuilderBranding: false,
     customDomain: true,
     onlineCheckout: true,
     yocoIncluded: true,
@@ -56,7 +53,6 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     priceZarMonthly: AI_PLANS.grow.priceZar,
     maxSites: 1,
     maxProducts: 300,
-    subdomainWithBuilderBranding: false,
     customDomain: true,
     onlineCheckout: true,
     yocoIncluded: true,
@@ -70,7 +66,6 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     priceZarMonthly: AI_PLANS.business.priceZar,
     maxSites: 1,
     maxProducts: 2000,
-    subdomainWithBuilderBranding: false,
     customDomain: true,
     onlineCheckout: true,
     yocoIncluded: true,
@@ -84,7 +79,6 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     priceZarMonthly: AI_PLANS.news.priceZar,
     maxSites: 1,
     maxProducts: 500,
-    subdomainWithBuilderBranding: false,
     customDomain: true,
     onlineCheckout: true,
     yocoIncluded: true,

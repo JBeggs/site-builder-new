@@ -20,6 +20,7 @@ Operational notes from shipping onboarding, commerce, and storefront auth. Read 
 
 ## Deploy & environment
 
+- **Free plan URL:** Free-tier sites go live on the **Vercel deployment hostname** (e.g. `*.vercel.app`) for the single linked project — not a separate per-owner subdomain product. Do **not** promise footer “Powered by 3Pillars” branding; it is not implemented and is not an onboarding consent item.
 - **Vercel preview URLs** are often behind **Deployment Protection** — automated browsers and webhooks may get login pages, not the app. Test on production URL or disable protection for the test project.
 - **`MOCK_API` / `NEXT_PUBLIC_MOCK_API`:** Must be **off** in production. Mocks are for local QA and `npm run` screenshot scripts only.
 - **`AI_USAGE_BACKEND=true`:** Points owner AI allowance counters at 3pillars (`GET/PATCH` company AI usage). Keep in sync with backend PR #11 contract.

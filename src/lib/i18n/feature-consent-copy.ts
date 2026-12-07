@@ -9,11 +9,6 @@ const EN: Record<FeatureConsentId, Copy> = {
     body: 'Shoppers add items to a cart and send the order to you by WhatsApp or email at checkout, instead of paying online. Good for Free sites and quotes.',
     planNote: 'Included on Free.',
   },
-  builder_subdomain_branding: {
-    title: 'Builder branding on your subdomain',
-    body: 'Your site lives on a subdomain with a small “Powered by 3Pillars” line in the footer.',
-    planNote: 'Free plan default subdomain.',
-  },
   ai_assisted_edits: {
     title: 'AI-assisted edits',
     body: 'Use AI in your owner dashboard to update copy, colours, and content within your monthly allowance.',
@@ -26,7 +21,7 @@ const EN: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Custom domain',
-    body: 'Use your own domain name instead of the default subdomain. We handle DNS with your host after launch.',
+    body: 'Use your own domain name instead of the free your-site.vercel.app address. Our team helps with DNS after launch.',
     planNote: 'Requires Start plan or higher.',
   },
   newsletter_signup: {
@@ -62,11 +57,6 @@ const AF: Record<FeatureConsentId, Copy> = {
     body: 'Kopers voeg items by ’n mandjie en stuur die bestelling per WhatsApp of e-pos by checkout, in plaas van aanlyn te betaal. Goed vir Gratis werwe en kwotasies.',
     planNote: 'Ingesluit op Gratis.',
   },
-  builder_subdomain_branding: {
-    title: 'Bouer-handelsmerk op jou subdomein',
-    body: 'Jou werf leef op ’n subdomein met ’n klein “Aangedryf deur 3Pillars”-reël in die voetnoot.',
-    planNote: 'Gratis plan se verstek subdomein.',
-  },
   ai_assisted_edits: {
     title: 'KI-ondersteunde wysigings',
     body: 'Gebruik KI in jou eienaardashboard om teks, kleure en inhoud binne jou maandelikse toelaag op te dateer.',
@@ -79,7 +69,7 @@ const AF: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Pasgemaakte domein',
-    body: 'Gebruik jou eie domeinnaam in plaas van die verstek subdomein. Ons hanteer DNS met jou host na lansering.',
+    body: 'Gebruik jou eie domeinnaam in plaas van die gratis your-site.vercel.app-adres. Ons span help met DNS na lansering.',
     planNote: 'Vereis Begin-plan of hoër.',
   },
   newsletter_signup: {
@@ -115,11 +105,6 @@ const ZU: Record<FeatureConsentId, Copy> = {
     body: 'Abathengi engeza izinto ekalishini bese bathumela i-oda nge-WhatsApp noma i-imeyili e-checkout, esikhundleni sokukhokha ku-inthanethi. Kuhle kumasayithi Amahhala nezicazo.',
     planNote: 'Kufakiwe ku-Mahhala.',
   },
-  builder_subdomain_branding: {
-    title: 'Uphawu lwakhiwo kwi-subdomain yakho',
-    body: 'Isayithi yakho isendaweni ye-subdomain enomugqa omncane “Inikwe amandla yi-3Pillars” ezansi.',
-    planNote: 'I-subdomain evamile yeplani Yamahhala.',
-  },
   ai_assisted_edits: {
     title: 'Ukulungiswa kusizwa yi-AI',
     body: 'Sebenzisa i-AI kwideshibhodi yakho ukuze ubuyekeze umbhalo, imibala nokuqukethwe ngaphakathi komkhawulo wanyanga zonke.',
@@ -132,7 +117,7 @@ const ZU: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Isizinda esikhethekile',
-    body: 'Sebenzisa igama lesizinda sakho esikhundleni se-subdomain evamile. Sibheke i-DNS nehost yakho ngemuva kokuphuma.',
+    body: 'Sebenzisa igama lesizinda sakho esikhundleni sekheli lemahhala le-your-site.vercel.app. Ithimu lethu lisiza ne-DNS ngemuva kokuphuma.',
     planNote: 'Idinga iplani ye-Start noma ephakeme.',
   },
   newsletter_signup: {
@@ -168,11 +153,6 @@ const XH: Record<FeatureConsentId, Copy> = {
     body: 'Abathengi bongeza izinto ekalishini kwaye bathumele i-odolo nge-WhatsApp okanye i-imeyile kwi-checkout, endaweni yokuhlawula ku-intanethi. Ilungile kwiisayithi zasimahla nezicelo.',
     planNote: 'Ifakwe kwiplani yasimahla.',
   },
-  builder_subdomain_branding: {
-    title: 'Uphawu lwakhiwo kwi-subdomain yakho',
-    body: 'Isayithi yakho ihlala kwi-subdomain enomgceni omncinci “Inikwe amandla yi-3Pillars” efooter.',
-    planNote: 'I-subdomain emiselweyo yeplani yasimahla.',
-  },
   ai_assisted_edits: {
     title: 'Uhlengahlengiso oluxhaswa yi-AI',
     body: 'Sebenzisa i-AI kwideshibhodi yomnini ukuhlaziya umbhalo, imibala nokuqukethwe ngaphakathi komda wanyanga.',
@@ -185,7 +165,7 @@ const XH: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Isizinda esikhethekileyo',
-    body: 'Sebenzisa igama lesizinda lakho endaweni ye-subdomain emiselweyo. Sijongana ne-DNS nomphathi wakho emva kokupapasha.',
+    body: 'Sebenzisa igama lesizinda lakho endaweni yedilesi yasimahla ye-your-site.vercel.app. Iqela lethu liza kunceda nge-DNS emva kokupapasha.',
     planNote: 'Ifuna iplani ye-Start okanye ephezulu.',
   },
   newsletter_signup: {

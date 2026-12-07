@@ -13,6 +13,11 @@ describe('onboarding pricing plan cards', () => {
     assert.match(lead, /Free to build and launch/i);
     assert.equal(plans.length, 5);
     assert.ok(plans[0].title.includes('R0'));
+    assert.ok(plans[0].lines.some((l) => /vercel\.app/i.test(l)));
+    assert.ok(
+      plans[1].lines.some((l) => /custom domain|replaces the free/i.test(l)),
+      'Start plan should describe custom domain replacing free Vercel URL'
+    );
     assert.ok(plans[0].lines.some((l) => l.includes(String(PLAN_FEATURES.free.maxProducts))));
     assert.ok(plans[0].lines.some((l) => l.includes(String(AI_PLANS.free.monthlyEdits))));
     assert.ok(plans[3].title.includes(String(AI_PLANS.business.priceZar)));

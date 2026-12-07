@@ -111,7 +111,7 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     priceZarMonthly: start.priceZarMonthly,
     planId: 'start',
     configured: true,
-    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free uses your subdomain with builder branding).`,
+    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free sites use a your-site.vercel.app address until then).`,
   },
   newsletter_booking: {
     id: 'newsletter_booking',

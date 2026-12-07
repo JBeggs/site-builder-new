@@ -15,7 +15,6 @@ import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export const FEATURE_CONSENT_IDS = [
   'whatsapp_email_enquiries',
-  'builder_subdomain_branding',
   'ai_assisted_edits',
   'online_card_checkout',
   'custom_domain',
@@ -44,11 +43,6 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
     label: 'WhatsApp & email enquiries',
     minPlan: 'free',
     commerceOnly: true,
-  },
-  {
-    id: 'builder_subdomain_branding',
-    label: '3Pillars branding on your subdomain',
-    minPlan: 'free',
   },
   {
     id: 'ai_assisted_edits',

@@ -23,7 +23,6 @@ const enquiryCfg = {
   },
   featureConsent: {
     whatsapp_email_enquiries: true,
-    builder_subdomain_branding: true,
   },
 };
 writeFileSync(cfgPath, `${JSON.stringify(enquiryCfg, null, 2)}\n`);

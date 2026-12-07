@@ -50,7 +50,6 @@ export function StorefrontFrame({
   const cartOn = storefrontCartEnabled(commerce);
   const showNewsletter =
     featureConsentAccepted(config, 'newsletter_signup') && footerVariant !== 'minimal';
-  const showBuilderCredit = featureConsentAccepted(config, 'builder_subdomain_branding');
   const navLink = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -129,10 +128,7 @@ export function StorefrontFrame({
           )}
         >
           <div className="space-y-2 text-sm text-[var(--muted)]">
-            <p>
-              © {config.name}.
-              {showBuilderCredit ? ' Powered by 3Pillars.' : null}
-            </p>
+            <p>© {config.name}.</p>
             <StorefrontBuiltInFooterAuth />
           </div>
           {showNewsletter && (

@@ -24,6 +24,6 @@ describe('onboarding feature consent', () => {
       ...state,
       featureConsent: { whatsapp_email_enquiries: true },
     };
-    assert.equal(nextFeatureConsentPrompt(updated), 'builder_subdomain_branding');
+    assert.equal(nextFeatureConsentPrompt(updated), 'ai_assisted_edits');
   });
 });
