@@ -35,6 +35,8 @@ export function buildSiteConfig(input: {
   productRefs: { id: string; slug: string }[];
   categoryId?: string;
   deployId?: string;
+  preferredLanguage?: string;
+  preferredLanguageLabel?: string;
 }): SiteConfig {
   const addressParts = [
     input.company.address_street,
@@ -65,6 +67,8 @@ export function buildSiteConfig(input: {
     categoryId: input.categoryId,
     publishedAt: new Date().toISOString(),
     deployId: input.deployId,
+    preferredLanguage: input.preferredLanguage,
+    preferredLanguageLabel: input.preferredLanguageLabel,
   };
 }
 

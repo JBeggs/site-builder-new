@@ -116,8 +116,7 @@ export async function authenticateOnboardingOwner(
         status: 403,
         code: 'pending_approval',
         userMessage:
-          reg.message ||
-          'Your account is pending approval. You will be notified once approved, then you can launch again.',
+          'Account is waiting for admin approval — approve it, then press Launch again.',
         data: reg,
       });
     }

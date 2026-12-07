@@ -3,6 +3,8 @@ import {
   patchProbeIndicatesManagePermission,
   unwrapApiData,
 } from './publish-auth-logic';
+import { mockApiEnabled } from './mock-backend';
+import { loadSiteConfigFromDisk } from './load-site-config';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -56,6 +58,24 @@ export async function assertCanPublish(request: Request): Promise<{
     throw new PublishAuthError('Authentication required', 401);
   }
   const accessToken = authorization.slice('Bearer '.length);
+
+  if (mockApiEnabled() && accessToken === 'mock-access') {
+    const config = await loadSiteConfigFromDisk();
+    if (config && config.companyId === companyId) {
+      return {
+        companyId,
+        accessToken,
+        company: {
+          id: config.companyId,
+          slug: config.companySlug,
+          name: config.name,
+          email: config.contact.email || 'owner@example.com',
+          description: config.description,
+          brand_color: config.brandColor,
+        },
+      };
+    }
+  }
 
   const meRes = await backendFetch(accessToken, companyId, '/v1/companies/me/');
   if (meRes.status === 401) {

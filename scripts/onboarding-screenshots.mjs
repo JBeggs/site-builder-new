@@ -27,6 +27,8 @@ const storefrontConfig = {
     { id: '00000000-0000-4000-8000-000000000201', slug: 'sourdough-loaf' },
     { id: '00000000-0000-4000-8000-000000000202', slug: 'butter-croissant' },
   ],
+  preferredLanguage: 'af',
+  preferredLanguageLabel: 'Afrikaans',
   publishedAt: new Date().toISOString(),
 };
 
@@ -46,16 +48,17 @@ async function run() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  await page.getByRole('button', { name: 'Afrikaans' }).click();
   await page.waitForTimeout(1500);
-  await snap(page, 'onboarding-chat.png');
+  await snap(page, 'onboarding-afrikaans-language.png');
 
-  await page.getByRole('button', { name: /jump to review/i }).click();
+  await snap(page, 'onboarding-mic-button.png');
+
+  await page.getByRole('button', { name: /gaan na hersiening|jump to review/i }).click();
   await page.waitForTimeout(500);
-  await snap(page, 'onboarding-review.png');
+  await snap(page, 'onboarding-review-afrikaans.png');
 
-  await page.evaluate(() => {
-    window.__forceProgress = true;
-  });
   await page.goto(`${BASE}/?demo=progress`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
   await snap(page, 'onboarding-progress.png');
@@ -68,6 +71,10 @@ async function run() {
   await page.goto(`${BASE}/shop?t=${Date.now()}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
   await snap(page, 'storefront-home.png');
+
+  await page.goto(`${BASE}/owner?demo=owner-editor`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  await snap(page, 'owner-ai-editor-preview.png');
 
   await browser.close();
 }

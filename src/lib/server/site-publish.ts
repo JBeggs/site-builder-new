@@ -118,6 +118,8 @@ export async function commitSiteConfigToRepo(params: {
   company: Awaited<ReturnType<typeof serverGetCompany>>;
   categoryId: string;
   productRefs: { id: string; slug: string }[];
+  preferredLanguage?: string;
+  preferredLanguageLabel?: string;
 }): Promise<{ configVersion: number; commitSha: string; steps: PublishStep[] }> {
   const steps: PublishStep[] = [
     { id: 'backend', label: 'Backend setup', state: 'done' },
@@ -138,6 +140,8 @@ export async function commitSiteConfigToRepo(params: {
     productRefs: params.productRefs,
     categoryId: params.categoryId,
     deployId,
+    preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
+    preferredLanguageLabel: params.preferredLanguageLabel,
   });
 
   parseSiteConfig(config);

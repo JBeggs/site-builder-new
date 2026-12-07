@@ -7,9 +7,29 @@ Self-updating company website on **Next.js App Router + TypeScript + Tailwind**,
 | Mode | When | Home page |
 |------|------|-----------|
 | **Onboarding** | No `site-config.json`, or `"configured": false` | AI chat wizard (summary panel, review, launch) |
-| **Site** | Valid `site-config.json` with `"configured": true` | Public storefront (home, shop, product, about, contact) |
+| **Site** | Valid `site-config.json` with `"configured": true` | Public storefront (home, shop, product, about, contact, blog) |
 
-Owners can sign in at `/owner` to edit and redeploy (same GitHub commit flow).
+Owners can sign in at `/owner` for the **AI chat editor** (preview → Apply → API + GitHub publish) or the full setup wizard.
+
+### Free AI setup (Google Gemini)
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) (free tier quotas apply).
+2. Set on Vercel:
+
+```bash
+AI_API_KEY=your_gemini_key
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+AI_MODEL=gemini-2.0-flash
+```
+
+Without `AI_API_KEY`, onboarding uses a **scripted** flow in English, Afrikaans, and isiZulu (other chat languages need the key). The owner editor uses form-like commands in that case.
+
+### Onboarding language & voice
+
+- First step: pick chat language (quick replies). Review labels follow the language where static translations exist.
+- **Stored** company/product/copy data stays **English** (AI translates answers server-side).
+- Optional `preferredLanguage` / `preferredLanguageLabel` in `site-config.json` for a note on the storefront/blog.
+- Mic button uses the browser **Web Speech API** (Chrome/Edge); optional speak-reply via `speechSynthesis`.
 
 ## Vercel environment variables
 
@@ -20,10 +40,11 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `NEXT_PUBLIC_API_URL` | Yes | `https://3pillars.pythonanywhere.com/api` |
 | `GITHUB_TOKEN` | Yes (prod) | PAT with **Contents: Read and write** on `JBeggs/site-builder-new` only |
 | `GITHUB_REPO` | Yes | `JBeggs/site-builder-new` |
-| `AI_API_KEY` | No | OpenAI-compatible API key for server-side onboarding chat |
-| `AI_BASE_URL` | No | Default `https://api.openai.com/v1` |
-| `AI_MODEL` | No | Default `gpt-4o-mini` |
+| `AI_API_KEY` | No | OpenAI-compatible key for onboarding chat, bilingual translation (UI language → English storage), and `/owner` AI editor |
+| `AI_BASE_URL` | No | Default `https://api.openai.com/v1`. **Free tier:** Google Gemini OpenAI-compatible endpoint: `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `AI_MODEL` | No | Default `gemini-2.0-flash` (works with Gemini endpoint above). OpenAI example: `gpt-4o-mini` |
 | `ONBOARDING_SECRET` | No | If set, first-time `/api/onboarding/confirm` requires header `X-Onboarding-Secret` |
+| `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
 | `MOCK_API` | No | `true` — mock 3pillars backend (local QA) |
 | `NEXT_PUBLIC_MOCK_API` | No | `true` — mock public product lists in the browser |
 

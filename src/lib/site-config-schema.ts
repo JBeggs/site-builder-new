@@ -39,6 +39,8 @@ export const siteConfigSchema = z.object({
   categoryId: z.string().uuid().optional(),
   publishedAt: z.string().datetime().optional(),
   deployId: z.string().optional(),
+  preferredLanguage: z.string().max(20).optional(),
+  preferredLanguageLabel: z.string().max(80).optional(),
 });
 
 export type SiteConfigParsed = z.infer<typeof siteConfigSchema>;

@@ -53,6 +53,16 @@ export const mockBackend = {
         userMessage: 'Username already exists',
       });
     }
+    if (scenario() === 'pending_approval') {
+      registeredEmails.add(email);
+      return {
+        message: 'Registered (mock) — pending approval',
+        user: { id: 1, email, is_owner: true },
+        company: mockCompany,
+        email_verification_required: false,
+        pending_approval: true,
+      };
+    }
     if (scenario() === 'verify_required') {
       registeredEmails.add(email);
       return {
@@ -64,13 +74,15 @@ export const mockBackend = {
       };
     }
     registeredEmails.add(email);
+    const autoApprove = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
     return {
       message: 'Registered (mock)',
       user: { id: 1, email, is_owner: true },
       company: mockCompany,
-      email_verification_required: false,
-      access: 'mock-access',
-      refresh: 'mock-refresh',
+      email_verification_required: !autoApprove,
+      pending_approval: false,
+      access: autoApprove ? 'mock-access' : undefined,
+      refresh: autoApprove ? 'mock-refresh' : undefined,
     };
   },
   checkRegistrationEmail(email: string) {
@@ -116,6 +128,15 @@ export const mockBackend = {
     categoryId = randomUUID();
     return { id: categoryId, slug: name.toLowerCase().replace(/\s+/g, '-'), name };
   },
+  async patchProduct(
+    productId: string,
+    patch: Partial<{ name: string; description: string; price: string }>
+  ) {
+    const product = mockProducts.find((p) => p.id === productId);
+    if (!product) throw new Error('Product not found');
+    Object.assign(product, patch);
+    return product;
+  },
   async createProduct(data: {
     name: string;
     description: string;
@@ -147,8 +168,40 @@ export const mockBackend = {
     if (slug !== mockCompany.slug) return [];
     return [{ id: categoryId, slug: 'shop', name: 'Shop' }];
   },
+  articles: [] as {
+    id: string;
+    slug: string;
+    title: string;
+    excerpt?: string;
+    content: string;
+    status: string;
+  }[],
+
+  async createArticle(body: {
+    title: string;
+    content: string;
+    excerpt?: string;
+    status: string;
+  }) {
+    const row = {
+      id: randomUUID(),
+      slug: body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      title: body.title,
+      excerpt: body.excerpt,
+      content: body.content,
+      status: body.status,
+    };
+    this.articles.push(row);
+    return row;
+  },
+
+  listArticles() {
+    return this.articles.filter((a) => a.status === 'published');
+  },
+
   resetForTests() {
     mockProducts = [];
     registeredEmails.clear();
+    this.articles = [];
   },
 };
