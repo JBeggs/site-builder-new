@@ -153,6 +153,14 @@ export interface OnboardingState {
   brandColor?: string;
   secondaryColor?: string;
   selectedPaletteId?: string;
+  brandColorUndo?: { primary: string; accent: string; paletteId?: string };
+  brandColorsConfirmed?: boolean;
+  layoutUndo?: {
+    layout: StoreLayoutId;
+    headerVariant: HeaderVariantId;
+    footerVariant: FooterVariantId;
+  };
+  layoutConfirmed?: boolean;
   pageContent?: SitePageContent;
   pageContentCollect?: PageContentKey;
   pageContentSkipped?: Partial<Record<PageContentKey, boolean>>;

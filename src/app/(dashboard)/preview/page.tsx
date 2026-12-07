@@ -256,7 +256,6 @@ export default function PreviewPage() {
           <p className="text-sm text-gray-500">
             &copy; {new Date().getFullYear()} {company?.name || 'Your Store'}. All rights reserved.
           </p>
-          <p className="mt-2 text-xs text-gray-400">Powered by 3Pillars</p>
         </div>
       </footer>
     </div>

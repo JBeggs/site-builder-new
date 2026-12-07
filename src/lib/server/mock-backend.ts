@@ -87,6 +87,22 @@ let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
 let mockAiUsage: Record<string, CompanyAiUsage> = {};
 
+function ensureMockStorefrontCatalog() {
+  if (!mockApiEnabled() || mockProducts.length > 0) return;
+  mockProducts.push({
+    id: '00000000-0000-4000-8000-000000000301',
+    slug: 'sourdough-loaf',
+    name: 'Sourdough Loaf',
+    description: 'Fresh daily loaf.',
+    price: '45.00',
+    image: 'https://placehold.co/600x600/png?text=Bread',
+    category: 'shop',
+    status: 'active',
+    in_stock: true,
+    featured: false,
+  });
+}
+
 type MockCustomer = {
   id: string;
   email: string;
@@ -231,6 +247,7 @@ export const mockBackend = {
   },
   async publicProducts(slug: string) {
     if (slug !== mockCompany.slug) return [];
+    ensureMockStorefrontCatalog();
     return mockProducts;
   },
 
@@ -342,6 +359,7 @@ export const mockBackend = {
   },
 
   storefrontAddItem(token: string, productId: string, quantity: number) {
+    ensureMockStorefrontCatalog();
     const product = mockProducts.find((p) => p.id === productId);
     if (!product) throw new Error('Product not found');
     const cart = mockCartForToken(token);

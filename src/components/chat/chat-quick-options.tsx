@@ -45,7 +45,9 @@ export function ChatQuickOptions({
 
   return (
     <div className={cn('space-y-2 border-t border-[var(--border)]/70 px-4 py-3', className)}>
-      <p className="text-xs font-medium text-[var(--muted)]">{hint}</p>
+      {hint ? (
+        <p className="text-xs font-medium text-[var(--muted)]">{hint}</p>
+      ) : null}
       {variant === 'cards' ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {options.map((opt, i) => (

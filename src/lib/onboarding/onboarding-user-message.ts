@@ -1,5 +1,52 @@
 import type { OnboardingPhase } from './types';
 import { normalizeOnboardingQuickReply } from './onboarding-options';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import {
+  ADDRESS_SKIP_OPTION,
+  ONLINE_ONLY_ADDRESS_OPTION,
+} from './onboarding-address';
+import {
+  PRODUCTS_ADD_ANOTHER_OPTION,
+  PRODUCTS_ADD_LATER_OPTION,
+  PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
+} from './onboarding-products';
+import {
+  applyBrandColorsFromMessage,
+  formatBrandColorsChatLabel,
+  BRAND_COLORS_CONTINUE,
+  BRAND_COLORS_UNDO,
+  LAYOUT_CONTINUE,
+  LAYOUT_UNDO,
+} from './brand-colors-protocol';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+
+/** Internal quick-reply tokens must never appear in user-visible chat. */
+export const INTERNAL_QUICK_REPLY_TOKEN_RE = /^__[\w]+__$/;
+
+export const INTERNAL_QUICK_REPLY_TOKENS = [
+  '__gen_logo__',
+  '__gen_banner__',
+  '__upload_logo__',
+  '__upload_banner__',
+  '__branding_skip__',
+  '__use_owner_email__',
+  '__contact_skip__',
+  '__social_facebook__',
+  '__social_instagram__',
+  '__products_later__',
+  '__products_another__',
+  '__products_use_draft__',
+  '__skip_optional__',
+  '__online_only__',
+  '__skip_field__',
+  '__pay_yoco__',
+  '__pay_payfast__',
+  '__pay_both__',
+  '__pay_later__',
+  '__feature_yes__',
+  '__feature_no__',
+  '__feature_skip__',
+] as const;
 
 const OUTBOUND_LABELS: Record<string, string> = {
   __gen_logo__: 'Generate logo with AI',
@@ -9,29 +56,110 @@ const OUTBOUND_LABELS: Record<string, string> = {
   __branding_skip__: 'Skip',
   __use_owner_email__: 'Use owner email',
   __contact_skip__: 'Skip',
-  __social_facebook__: 'Facebook',
-  __social_instagram__: 'Instagram',
-  __products_later__: 'Add products later',
-  __products_another__: 'Add another product',
-  __products_use_draft__: 'Use draft description',
+  __social_facebook__: 'Add Facebook link',
+  __social_instagram__: 'Add Instagram link',
+  __products_later__: PRODUCTS_ADD_LATER_OPTION,
+  __products_another__: PRODUCTS_ADD_ANOTHER_OPTION,
+  __products_use_draft__: PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
+  __skip_optional__: 'Skip',
+  __online_only__: ONLINE_ONLY_ADDRESS_OPTION,
+  __skip_field__: ADDRESS_SKIP_OPTION,
   __pay_yoco__: 'Yoco',
   __pay_payfast__: 'PayFast',
   __pay_both__: 'Both Yoco and PayFast',
   __pay_later__: 'Decide later',
+  __feature_yes__: 'Yes',
+  __feature_no__: 'No',
+  __feature_skip__: 'Skip',
   skip: 'Skip',
 };
 
+export function isInternalQuickReplyToken(text: string): boolean {
+  return INTERNAL_QUICK_REPLY_TOKEN_RE.test(text.trim());
+}
+
+/** Map internal token → localized friendly label (defaults to English canonical). */
+export function displayInternalQuickReplyToken(
+  token: string,
+  chatLanguage?: string
+): string {
+  const key = token.trim();
+  const english = OUTBOUND_LABELS[key];
+  if (!english) return key;
+  return localizeOnboardingOption(english, chatLanguage);
+}
+
 /** Text shown in the user chat bubble (never internal quick-reply tokens). */
-export function userMessageDisplayText(raw: string, phase: OnboardingPhase): string {
+export function userMessageDisplayText(
+  raw: string,
+  phase: OnboardingPhase,
+  chatLanguage?: string
+): string {
   const trimmed = raw.trim();
   if (!trimmed) return trimmed;
 
-  const normalized = normalizeOnboardingQuickReply(trimmed, phase);
-  if (normalized && normalized !== trimmed) {
+  if (trimmed === BRAND_COLORS_UNDO) {
+    return uiString(chatLanguage, 'undoColours');
+  }
+  if (trimmed === BRAND_COLORS_CONTINUE) {
+    return uiString(chatLanguage, 'continueToLogo');
+  }
+  if (trimmed === LAYOUT_UNDO) {
+    return uiString(chatLanguage, 'undoLayout');
+  }
+  if (trimmed === LAYOUT_CONTINUE) {
+    return uiString(chatLanguage, 'continueToPages');
+  }
+
+  const colorPatch = applyBrandColorsFromMessage(trimmed, {
+    phase: 'brand_colors',
+    products: [],
+  });
+  if (colorPatch?.brandColor) {
+    return formatBrandColorsChatLabel(
+      colorPatch.brandColor,
+      colorPatch.secondaryColor || '#818CF8',
+      colorPatch.selectedPaletteId
+    );
+  }
+
+  if (/^layout:[a-z]+/i.test(trimmed)) {
+    const id = trimmed.match(/^layout:([a-z]+)/i)?.[1];
+    return id
+      ? `${uiString(chatLanguage, 'layoutChosen')}: ${id}`
+      : uiString(chatLanguage, 'useThisLayout');
+  }
+
+  if (isInternalQuickReplyToken(trimmed)) {
+    return displayInternalQuickReplyToken(trimmed, chatLanguage);
+  }
+
+  const normalized = normalizeOnboardingQuickReply(trimmed, phase, chatLanguage);
+  if (normalized && isInternalQuickReplyToken(normalized)) {
+    return displayInternalQuickReplyToken(normalized, chatLanguage);
+  }
+
+  if (normalized && normalized !== trimmed && !isInternalQuickReplyToken(normalized)) {
     return trimmed;
   }
 
-  return OUTBOUND_LABELS[trimmed] ?? OUTBOUND_LABELS[normalized] ?? trimmed;
+  const english = OUTBOUND_LABELS[trimmed] ?? OUTBOUND_LABELS[normalized];
+  if (english) return localizeOnboardingOption(english, chatLanguage);
+
+  return localizeOnboardingOption(trimmed, chatLanguage);
+}
+
+/** Render-time guard for stored/restored user messages. */
+export function displayUserChatContent(
+  raw: string,
+  chatLanguage?: string,
+  phase: OnboardingPhase = 'language'
+): string {
+  if (!raw) return raw;
+  if (isInternalQuickReplyToken(raw.trim())) {
+    return displayInternalQuickReplyToken(raw, chatLanguage);
+  }
+  return userMessageDisplayText(raw, phase, chatLanguage);
 }
 
 export function logoAllowanceExceededMessage(params: {

@@ -1,5 +1,7 @@
 'use client';
 
+import { Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
   FOOTER_VARIANTS,
   HEADER_VARIANTS,
@@ -7,78 +9,115 @@ import {
 } from '@/config/store-layout-catalog';
 import type { FooterVariantId, HeaderVariantId, StoreLayoutId } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 import { cn } from '@/lib/utils';
 
 export function OnboardingLayoutPicker({
   state,
   disabled,
-  onApply,
+  lang,
+  onConfirm,
+  onLivePreview,
 }: {
   state: OnboardingState;
   disabled?: boolean;
-  onApply: (payload: {
+  lang: string;
+  onConfirm: (payload: {
     layout: StoreLayoutId;
     headerVariant: HeaderVariantId;
     footerVariant: FooterVariantId;
     message: string;
   }) => void;
+  onLivePreview?: (payload: {
+    layout: StoreLayoutId;
+    headerVariant: HeaderVariantId;
+    footerVariant: FooterVariantId;
+  }) => void;
 }) {
-  const layout = state.layout || 'modern';
-  const headerVariant = state.headerVariant || 'balanced';
-  const footerVariant = state.footerVariant || 'standard';
+  const [layout, setLayout] = useState<StoreLayoutId>(state.layout || 'modern');
+  const [headerVariant, setHeaderVariant] = useState<HeaderVariantId>(
+    state.headerVariant || 'balanced'
+  );
+  const [footerVariant, setFooterVariant] = useState<FooterVariantId>(
+    state.footerVariant || 'standard'
+  );
   const brand = state.brandColor || '#4F46E5';
 
-  const apply = (
-    nextLayout: StoreLayoutId,
-    nextHeader: HeaderVariantId,
-    nextFooter: FooterVariantId
-  ) => {
-    onApply({
-      layout: nextLayout,
-      headerVariant: nextHeader,
-      footerVariant: nextFooter,
-      message: `layout:${nextLayout};header=${nextHeader};footer=${nextFooter}`,
+  useEffect(() => {
+    setLayout(state.layout || 'modern');
+    setHeaderVariant(state.headerVariant || 'balanced');
+    setFooterVariant(state.footerVariant || 'standard');
+  }, [state.layout, state.headerVariant, state.footerVariant]);
+
+  useEffect(() => {
+    onLivePreview?.({ layout, headerVariant, footerVariant });
+  }, [layout, headerVariant, footerVariant, onLivePreview]);
+
+  const confirm = () => {
+    onConfirm({
+      layout,
+      headerVariant,
+      footerVariant,
+      message: `layout:${layout};header=${headerVariant};footer=${footerVariant}`,
     });
   };
 
   return (
     <div className="mx-4 mb-2 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-        Homepage layout
+        {uiString(lang, 'layoutPickerTitle')}
       </p>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        {HOMEPAGE_LAYOUTS.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            disabled={disabled}
-            onClick={() => apply(entry.id, headerVariant, footerVariant)}
-            className={cn(
-              'rounded-lg border p-2 text-left transition hover:shadow-md',
-              layout === entry.id ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-[var(--border)]'
-            )}
-          >
-            <LayoutThumb entryId={entry.id} brand={brand} preview={entry.preview} />
-            <span className="mt-1 block text-[11px] font-semibold">{entry.label}</span>
-            <span className="text-[10px] text-[var(--muted)] line-clamp-2">{entry.blurb}</span>
-          </button>
-        ))}
+        {HOMEPAGE_LAYOUTS.map((entry) => {
+          const selected = layout === entry.id;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => setLayout(entry.id)}
+              className={cn(
+                'relative rounded-lg border p-2 text-left transition hover:shadow-md',
+                selected ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-[var(--border)]'
+              )}
+            >
+              {selected && (
+                <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white shadow">
+                  <Check className="h-3 w-3" />
+                </span>
+              )}
+              <LayoutThumb entryId={entry.id} brand={brand} preview={entry.preview} />
+              <span className="mt-1 block text-[11px] font-semibold">{entry.label}</span>
+              <span className="text-[10px] text-[var(--muted)] line-clamp-2">{entry.blurb}</span>
+            </button>
+          );
+        })}
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <VariantPick
-          label="Header"
+          label={uiString(lang, 'layoutHeaderLabel')}
           value={headerVariant}
           options={HEADER_VARIANTS}
           disabled={disabled}
-          onChange={(v) => apply(layout, v as HeaderVariantId, footerVariant)}
+          onChange={(v) => setHeaderVariant(v as HeaderVariantId)}
         />
         <VariantPick
-          label="Footer"
+          label={uiString(lang, 'layoutFooterLabel')}
           value={footerVariant}
           options={FOOTER_VARIANTS}
           disabled={disabled}
-          onChange={(v) => apply(layout, headerVariant, v as FooterVariantId)}
+          onChange={(v) => setFooterVariant(v as FooterVariantId)}
         />
+      </div>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          disabled={disabled}
+          className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+          onClick={confirm}
+        >
+          {uiString(lang, 'useThisLayout')}
+        </button>
       </div>
     </div>
   );
@@ -139,7 +178,7 @@ function LayoutThumb({
       {preview.hero === 'split' ? (
         <div className="grid h-10 grid-cols-2 gap-1">
           <div className="rounded bg-[var(--muted)]/20" />
-          <div className="rounded" style={{ backgroundColor: brand + '55' }} />
+          <div className="rounded" style={{ backgroundColor: `${brand}55` }} />
         </div>
       ) : (
         <div
@@ -148,7 +187,7 @@ function LayoutThumb({
             preview.hero === 'left' ? 'ml-0 mr-6' : 'mx-2',
             entryId === 'bold' ? 'h-6' : 'h-4'
           )}
-          style={{ backgroundColor: brand + '66' }}
+          style={{ backgroundColor: `${brand}66` }}
         />
       )}
       <div

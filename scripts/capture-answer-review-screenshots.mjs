@@ -72,7 +72,6 @@ const state = {
   },
   featureConsent: {
     whatsapp_email_enquiries: true,
-    builder_subdomain_branding: false,
     custom_domain: false,
     online_card_checkout: false,
     newsletter_signup: false,

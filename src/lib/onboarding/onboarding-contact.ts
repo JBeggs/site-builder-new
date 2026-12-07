@@ -15,6 +15,13 @@ export function isUseOwnerEmailContactIntent(text: string, ownerEmail?: string):
   return /^use owner email/i.test(text.trim());
 }
 
-export function isContactSkipIntent(text: string): boolean {
-  return /^\s*skip\b/i.test(text.trim());
+import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import { normalizeOnboardingQuickReply } from './onboarding-options';
+
+export function isContactSkipIntent(text: string, chatLanguage?: string): boolean {
+  const trimmed = text.trim();
+  const normalized = normalizeOnboardingQuickReply(trimmed, 'contact', chatLanguage);
+  if (normalized === '__contact_skip__') return true;
+  const canonical = canonicalizeOnboardingOption(trimmed, chatLanguage);
+  return canonical === 'Skip' || /^\s*skip\b/i.test(trimmed);
 }

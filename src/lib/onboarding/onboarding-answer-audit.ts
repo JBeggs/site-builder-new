@@ -132,15 +132,6 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
         reason: 'Without enquiries, Free-tier visitors may have no way to contact you about products.',
       });
     }
-    if (consent.newsletter_signup) {
-      push(fixes, {
-        field: 'featureConsent.newsletter_signup',
-        fieldLabel: 'Newsletter sign-up',
-        currentValue: 'Accepted (newsletter)',
-        suggestedValue: 'Off until Grow plan',
-        reason: 'Newsletter on the storefront needs Grow plan or higher — it will stay hidden on Free until you upgrade.',
-      });
-    }
   }
 
   return fixes;

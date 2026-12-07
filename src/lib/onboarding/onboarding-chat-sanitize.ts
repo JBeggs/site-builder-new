@@ -2,6 +2,9 @@ import type { ChatMessage, OnboardingState } from './types';
 import { ONBOARDING_LANGUAGE_PROMPT, seedOpeningMessages } from './opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { stripOnboardingHintFromBubble } from './onboarding-options';
+import { displayUserChatContent } from './onboarding-user-message';
+import { isOnboardingProtocolMessage } from './brand-colors-protocol';
+import type { OnboardingPhase } from './types';
 
 /** Legacy copy removed from scripted flow — scrub from AI/history. */
 const LEGACY_PASSWORD_PROMPT =
@@ -57,7 +60,10 @@ function isLegacyIntro(content: string): boolean {
 }
 
 /** One client-side opening; drop duplicate language intros and legacy password greets. */
-export function normalizeOnboardingMessages(messages: ChatMessage[]): ChatMessage[] {
+export function normalizeOnboardingMessages(
+  messages: ChatMessage[],
+  opts?: { chatLanguage?: string; phase?: OnboardingPhase }
+): ChatMessage[] {
   const seed = seedOpeningMessages();
   let out: ChatMessage[] = [];
   let sawOpening = false;
@@ -83,7 +89,16 @@ export function normalizeOnboardingMessages(messages: ChatMessage[]): ChatMessag
       const content = stripOnboardingHintFromBubble(m.content);
       out.push(content === m.content ? m : { ...m, content });
     } else {
-      out.push(m);
+      if (isOnboardingProtocolMessage(m.content)) {
+        out.push(m);
+        continue;
+      }
+      const content = displayUserChatContent(
+        m.content,
+        opts?.chatLanguage,
+        opts?.phase
+      );
+      out.push(content === m.content ? m : { ...m, content });
     }
   }
 

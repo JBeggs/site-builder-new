@@ -25,17 +25,19 @@
     "test:onboarding-news": "npx tsx --test src/lib/onboarding/onboarding-news.test.ts",
     "test:plan-features": "npx tsx --test src/config/plan-features.test.ts",
     "test:product-limits": "npx tsx --test src/lib/commerce/product-limits.test.ts src/lib/onboarding/onboarding-product-limits.test.ts src/lib/server/product-limit-enforcement.test.ts",
-    "test:feature-consent": "npx tsx --test src/lib/commerce/feature-consent.test.ts src/lib/onboarding/onboarding-feature-consent.test.ts",
-    "test:answer-review": "npx tsx --test src/lib/onboarding/onboarding-answer-audit.test.ts src/lib/onboarding/apply-answer-fix.test.ts",
+    "test:feature-consent": "npx tsx --test src/lib/commerce/feature-consent.test.ts src/lib/onboarding/onboarding-feature-consent.test.ts src/lib/store/order-enquiry-message.test.ts src/lib/store/storefront-cart-policy.test.ts",
+    "test:answer-review": "npx tsx --test src/lib/onboarding/onboarding-answer-audit.test.ts src/lib/onboarding/apply-answer-fix.test.ts src/lib/server/onboarding-answer-review.test.ts src/lib/onboarding/onboarding-review-tabs.test.ts",
     "test:platform-change-requests": "npx tsx --test src/lib/server/platform-change-request-store.test.ts src/lib/server/platform-admin-auth.test.ts src/app/api/platform/change-requests/route.test.ts",
+    "test:auth-email": "npx tsx --test src/lib/auth/validate-email.test.ts",
     "test:admin-tasks": "npx tsx --test src/lib/server/admin-task-request.test.ts",
     "test:onboarding-reset": "npx tsx --test src/lib/onboarding/onboarding-reset.test.ts",
     "test:site-reset": "npx tsx --test src/lib/server/site-reset.test.ts",
     "test:chat-composer": "npx tsx --test src/lib/chat/chat-composer.test.ts",
-    "test:onboarding-allowance": "npx tsx --test src/lib/onboarding/onboarding-chat-allowance.test.ts src/lib/onboarding/onboarding-user-message.test.ts src/lib/server/onboarding-ai-usage.test.ts",
+    "test:onboarding-allowance": "npx tsx --test src/lib/onboarding/onboarding-chat-allowance.test.ts src/lib/onboarding/onboarding-user-message.test.ts src/lib/onboarding/onboarding-internal-tokens.test.ts src/lib/server/onboarding-ai-usage.test.ts",
     "test:ai-usage-ring": "npx tsx --test src/lib/ai/ai-usage-display.test.ts src/lib/ai/ai-usage-api.test.ts",
     "test:onboarding-copy": "npx tsx --test src/lib/onboarding/onboarding-user-facing-copy.test.ts src/lib/onboarding/onboarding-slot-input.test.ts src/lib/onboarding/onboarding-languages.test.ts",
-    "test:onboarding-design": "npx tsx --test src/lib/onboarding/onboarding-design.test.ts src/lib/color/contrast.test.ts"
+    "test:onboarding-options-i18n": "npx tsx --test src/lib/i18n/onboarding-option-translations.test.ts src/lib/i18n/onboarding-assistant-messages.test.ts src/lib/i18n/onboarding-contact-hints.test.ts src/lib/onboarding/onboarding-intent-i18n.test.ts src/lib/onboarding/onboarding-no-type-options.test.ts",
+    "test:onboarding-design": "npx tsx --test src/lib/onboarding/onboarding-design.test.ts src/lib/onboarding/brand-colors-protocol.test.ts src/lib/color/contrast.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

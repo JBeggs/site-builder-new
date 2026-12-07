@@ -1,5 +1,6 @@
 import type { OnboardingState } from './types';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { isOnboardingSkipIntent } from './onboarding-intent-resolve';
 
 export type ContextCollectField =
   | 'target_customers'
@@ -25,7 +26,7 @@ export const CONTEXT_FIELD_ORDER: ContextCollectField[] = [
 export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang): string {
   const en: Record<ContextCollectField, string> = {
     target_customers:
-      'Who are your ideal customers? (e.g. families in Durban, small businesses, tourists)',
+      'Who are your ideal customers? (describe them in your own words)',
     tone: 'How should your brand sound? (friendly, premium, playful, professional — or describe)',
     usp: 'What makes you different from competitors? (your unique selling points)',
     service_area: 'Where do you serve customers? (suburbs, cities, online nationwide, etc.)',
@@ -115,7 +116,7 @@ export function applyContextInput(
 ): OnboardingState {
   const next = { ...state, contextSkipped: { ...state.contextSkipped } };
   const text = raw.trim();
-  if (/^\s*skip\b/i.test(text) || text === CONTEXT_SKIP) {
+  if (isOnboardingSkipIntent(text, state.chatLanguage) || text === CONTEXT_SKIP) {
     next.contextSkipped = { ...next.contextSkipped, [field]: true };
     return next;
   }

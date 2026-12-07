@@ -25,7 +25,6 @@ function baseState(): OnboardingState {
     },
     featureConsent: {
       whatsapp_email_enquiries: true,
-      builder_subdomain_branding: false,
       ai_assisted_edits: false,
       online_card_checkout: true,
       custom_domain: false,
@@ -44,8 +43,8 @@ test('ruleBasedAnswerFixes flags password-like company name and bad email', () =
   assert.ok(fixes.some((f) => f.field === 'contactPhone'));
 });
 
-test('ruleBasedAnswerFixes flags missing shop intro and newsletter on free tier', () => {
+test('ruleBasedAnswerFixes flags missing shop intro on commerce sites', () => {
   const fixes = ruleBasedAnswerFixes(baseState());
   assert.ok(fixes.some((f) => f.field === 'pageContent.shop'));
-  assert.ok(fixes.some((f) => f.field === 'featureConsent.newsletter_signup'));
+  assert.ok(!fixes.some((f) => f.field === 'featureConsent.newsletter_signup'));
 });

@@ -107,9 +107,9 @@ export async function createOrder(
   if (!settings.onlineCheckoutEnabled) {
     throw new BackendApiError({
       status: 403,
-      code: 'checkout_requires_start_plan',
+      code: 'online_payment_disabled',
       userMessage:
-        'Online checkout needs the Start plan. Use WhatsApp or contact enquiries on your Free site, or upgrade to Start (R99/month).',
+        'Online payment is not available on this site. Send your order via WhatsApp or email from checkout instead.',
     });
   }
 

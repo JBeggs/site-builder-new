@@ -4,6 +4,9 @@ import { runScriptedOnboardingTurn } from './onboarding-script';
 import { localizeScriptedTurnResult } from './onboarding-ai-i18n';
 import { aiConfigured, chatCompletion } from './ai-client';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
+import { isScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { assistantMessage } from '@/lib/i18n/onboarding-assistant-copy';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import {
   appendOptionsToMessage,
   onboardingOptionsForPhase,
@@ -66,6 +69,10 @@ export async function runOnboardingAiTurn(params: {
     return scripted();
   }
 
+  if (isScriptedChatLang(resolved.chatLanguage)) {
+    return scripted();
+  }
+
   if (
     resolved.phase === 'account_password' ||
     resolved.phase === 'account_email' ||
@@ -119,7 +126,9 @@ Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
 
     const phase = state.phase;
     const opts = onboardingOptionsForPhase(phase, state);
-    let base = content || 'Thanks — pick one of the options below or type your own answer.';
+    const fallbackLang = asScriptedChatLang(resolved.chatLanguage);
+    let base =
+      content || assistantMessage(fallbackLang, 'aiThanksPickOption');
     if (messageAsksForPassword(base) || /site setup assistant/i.test(base)) {
       return localizeScriptedTurnResult({
         ...runScriptedOnboardingTurn(params.messages, state),

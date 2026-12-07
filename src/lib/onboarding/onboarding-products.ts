@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
-import { assertCanAddProducts } from '@/lib/commerce/product-limits';
+import { assertCanAddProducts, buildProductLimitSnapshot } from '@/lib/commerce/product-limits';
+import { productLimitUserMessageLocalized } from '@/lib/i18n/onboarding-assistant-copy';
 import type { DraftProduct, OnboardingState, ProductCollectStep } from './types';
 
 export const PRODUCTS_ADD_LATER_OPTION = "I'll add products later";
@@ -59,20 +60,6 @@ export function activeProductStep(state: OnboardingState): ProductCollectStep {
   return state.productCollectStep || 'intro';
 }
 
-export function isAddLaterIntent(text: string): boolean {
-  return /add products later/i.test(text.trim()) || text.trim() === PRODUCTS_ADD_LATER_OPTION;
-}
-
-export function isAddAnotherProductIntent(text: string): boolean {
-  return /add another product/i.test(text.trim()) || text.trim() === PRODUCTS_ADD_ANOTHER_OPTION;
-}
-
-export function isUseDraftDescriptionIntent(text: string): boolean {
-  return (
-    /^use this description$/i.test(text.trim()) ||
-    text.trim() === PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION
-  );
-}
 
 /** Owner-entered products only — used at publish time. */
 export function ownerProductsForPublish(state: OnboardingState): DraftProduct[] {
@@ -83,5 +70,12 @@ export function ownerProductsForPublish(state: OnboardingState): DraftProduct[] 
 export function onboardingProductLimitMessage(state: OnboardingState): string | null {
   const count = state.products.filter((p) => p.confirmed && p.name?.trim()).length;
   const block = assertCanAddProducts('free', count, 1);
-  return block?.message ?? null;
+  if (!block) return null;
+  const snapshot = buildProductLimitSnapshot('free', count);
+  const upgradeLimit = block.upgradeLimit;
+  const upgrade =
+    block.upgradePlanId && upgradeLimit !== undefined
+      ? { id: block.upgradePlanId, limit: upgradeLimit }
+      : undefined;
+  return productLimitUserMessageLocalized(state.chatLanguage, snapshot, upgrade);
 }

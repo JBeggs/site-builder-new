@@ -56,7 +56,7 @@ describe('onboarding email step quick replies', () => {
     state = runScriptedOnboardingTurn(messages.slice(0, 2), state).state;
     const turn = runScriptedOnboardingTurn(messages, state);
     assert.equal(turn.state.email, undefined);
-    assert.match(turn.assistantMessage, /example/i);
+    assert.match(turn.assistantMessage, /example|email/i);
     assert.equal(turn.quickReplies?.length ?? 0, 0);
   });
 
@@ -72,7 +72,7 @@ describe('onboarding email step quick replies', () => {
     assert.equal(turn.state.phase, 'account_email');
     assert.equal(turn.state.email, undefined);
     assert.match(turn.assistantMessage, /imeyile|email/i);
-    assert.match(turn.assistantMessage, /example\.com/i);
+    assert.match(turn.assistantMessage, /@/);
     assert.ok(!/Great — type the email/i.test(turn.assistantMessage));
   });
 

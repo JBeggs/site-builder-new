@@ -65,13 +65,23 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
   if (next.social === undefined && phase === 'social') {
     // social optional — only stay on social if we never left it empty-handed
   }
-  if (!next.brandColor) {
+  if (!next.brandColor || !next.brandColorsConfirmed) {
     jump('brand_colors');
     return { ...next, phase };
   }
-  if (!next.layout) {
+  if (phase === 'brand_colors' && next.brandColorsConfirmed) {
+    return { ...next, phase: 'brand_colors' };
+  }
+  if (next.brandingStep || phase === 'logo') {
+    jump('logo');
+    return { ...next, phase };
+  }
+  if (!next.layout || !next.layoutConfirmed) {
     jump('layout');
     return { ...next, phase };
+  }
+  if (phase === 'layout' && next.layoutConfirmed) {
+    return { ...next, phase: 'layout' };
   }
   if (!isPageContentComplete(next)) {
     jump('page_content');

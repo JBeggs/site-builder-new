@@ -111,15 +111,15 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     priceZarMonthly: start.priceZarMonthly,
     planId: 'start',
     configured: true,
-    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free uses your subdomain with builder branding).`,
+    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free sites use a your-site.vercel.app address until then).`,
   },
   newsletter_booking: {
     id: 'newsletter_booking',
-    label: 'Newsletter, bookings & Courier Guy',
+    label: 'Cal.com bookings & Courier Guy',
     priceZarMonthly: grow.priceZarMonthly,
     planId: 'grow',
     configured: true,
-    gentleMention: `Newsletter signup, Cal.com bookings, and Courier Guy shipping are on Grow — R${grow.priceZarMonthly}/month (up to ${grow.maxProducts} products). Totally fine to launch on Free and add these later.`,
+    gentleMention: `Newsletter sign-up is on every plan when you opt in during setup. Cal.com bookings and Courier Guy shipping need Grow — R${grow.priceZarMonthly}/month (up to ${grow.maxProducts} products).`,
   },
   site_reset_after_launch: {
     id: 'site_reset_after_launch',

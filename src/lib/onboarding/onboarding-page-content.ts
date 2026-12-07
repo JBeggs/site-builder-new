@@ -1,5 +1,6 @@
 import type { OnboardingState, PageHeroContent, PageContentKey } from './types';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
 export const PAGE_CONTENT_WRITE = 'Write it for me';
@@ -28,22 +29,28 @@ export function pageContentPrompt(key: PageContentKey, lang: ScriptedChatLang): 
     contact: 'Contact page',
     shop: 'Products / shop page',
   };
-  const en = `Set the **${labels[key]}** title, hero heading, and intro. Type your own, tap **${PAGE_CONTENT_WRITE}** (free — we draft from what you told us, no AI edit), or **${PAGE_CONTENT_SKIP}**.`;
-  if (lang === 'af') {
-    return `Stel die **${labels[key]}** titel, helde-opskrif en inleiding. Tik jou eie, of kies **${PAGE_CONTENT_WRITE}** (gratis) of **${PAGE_CONTENT_SKIP}**.`;
-  }
-  if (lang === 'zu') {
-    return `Setha **${labels[key]}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **${PAGE_CONTENT_WRITE}** (mahhala) noma **${PAGE_CONTENT_SKIP}**.`;
-  }
-  if (lang === 'xh') {
-    const xhLabels: Record<PageContentKey, string> = {
+  const write = localizeOnboardingOption(PAGE_CONTENT_WRITE, lang);
+  const skip = localizeOnboardingOption(PAGE_CONTENT_SKIP, lang);
+  const pageLabels: Record<ScriptedChatLang, Record<PageContentKey, string>> = {
+    en: labels,
+    af: { about: 'Oor-ons-bladsy', contact: 'Kontakblad', shop: 'Produkte / winkelbladsy' },
+    zu: { about: 'Ikhasi mayelana', contact: 'Ikhasi lokuxhumana', shop: 'Imikhiqizo / isitolo' },
+    xh: {
       about: 'Iphepha leNkcazo',
       contact: 'Iphepha loNxulumano',
       shop: 'Iphepha leMikhiqizo / evenkile',
-    };
-    return `Misela **${xhLabels[key]}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **${PAGE_CONTENT_WRITE}** (simahla) okanye **${PAGE_CONTENT_SKIP}**.`;
-  }
-  return en;
+    },
+  };
+  const body: Record<ScriptedChatLang, string> = {
+    en: `Set the **{page}** title, hero heading, and intro. Type your own, tap **{write}** (free — we draft from what you told us, no AI edit), or **{skip}**.`,
+    af: `Stel die **{page}** titel, helde-opskrif en inleiding. Tik jou eie, of kies **{write}** (gratis) of **{skip}**.`,
+    zu: `Setha **{page}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **{write}** (mahhala) noma **{skip}**.`,
+    xh: `Misela **{page}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **{write}** (simahla) okanye **{skip}**.`,
+  };
+  return body[lang]
+    .replace('{page}', pageLabels[lang][key])
+    .replace('{write}', write)
+    .replace('{skip}', skip);
 }
 
 function businessName(state: OnboardingState): string {

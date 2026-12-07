@@ -9,10 +9,12 @@ import {
 import { mergeCommerceSettings, mergeIntegrationsSettings } from '@/lib/site-config-commerce';
 import { isNewsSite } from '@/lib/onboarding/onboarding-news';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import { featureConsentIntro } from '@/lib/i18n/feature-consent-copy';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export const FEATURE_CONSENT_IDS = [
   'whatsapp_email_enquiries',
-  'builder_subdomain_branding',
   'ai_assisted_edits',
   'online_card_checkout',
   'custom_domain',
@@ -43,11 +45,6 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
     commerceOnly: true,
   },
   {
-    id: 'builder_subdomain_branding',
-    label: '3Pillars branding on your subdomain',
-    minPlan: 'free',
-  },
-  {
     id: 'ai_assisted_edits',
     label: 'AI-assisted site edits in your dashboard',
     minPlan: 'free',
@@ -66,7 +63,7 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
   {
     id: 'newsletter_signup',
     label: 'Newsletter sign-up in your storefront footer',
-    minPlan: 'grow',
+    minPlan: 'free',
     commerceOnly: true,
   },
   {
@@ -127,12 +124,16 @@ export function isFeatureConsentPhaseComplete(state: OnboardingState): boolean {
   return nextFeatureConsentPrompt(state) === null;
 }
 
-export function beginFeatureConsentIntro(): string {
-  return 'Before we wrap up, I will ask about each optional feature in plain language. Nothing turns on unless you tap Yes. Skip or No means leave it off.';
+export function beginFeatureConsentIntro(lang: ScriptedChatLang = 'en'): string {
+  return featureConsentIntro(lang);
 }
 
-export function parseFeatureConsentReply(text: string): boolean | null {
-  const t = text.trim().toLowerCase();
+export function parseFeatureConsentReply(
+  text: string,
+  chatLanguage?: string
+): boolean | null {
+  const canonical = canonicalizeOnboardingOption(text.trim(), chatLanguage);
+  const t = canonical.toLowerCase();
   if (t === 'yes' || t === '__feature_yes__') return true;
   if (t === 'no' || t === 'skip' || t === '__feature_no__' || t === '__feature_skip__') return false;
   return null;
@@ -166,12 +167,14 @@ export function commerceFromFeatureConsent(
   const base = mergeCommerceSettings(existing);
   const checkoutOk =
     consent.online_card_checkout === true && checkoutEnabledForPlan(billingPlanId);
+  const enquiriesOk = consent.whatsapp_email_enquiries === true;
   const providers = checkoutOk ? paymentProvidersForPlan(billingPlanId) : (['cash'] as const);
   const courierOk =
     consent.courier_guy_shipping === true && planFeatures(billingPlanId).courierGuyShipping;
   return mergeCommerceSettings({
     ...base,
     onlineCheckoutEnabled: checkoutOk,
+    whatsappEmailEnquiriesEnabled: enquiriesOk,
     paymentProviders: [...providers],
     courierGuyRates: courierOk,
   });

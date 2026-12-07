@@ -12,6 +12,7 @@ describe('onboarding user message display', () => {
       'Generate logo with AI'
     );
     assert.equal(userMessageDisplayText('__gen_logo__', 'logo'), 'Generate logo with AI');
+    assert.equal(userMessageDisplayText('__gen_logo__', 'logo', 'af'), 'Genereer logo met KI');
     assert.equal(userMessageDisplayText('Skip', 'logo'), 'Skip');
     assert.equal(userMessageDisplayText('skip', 'logo'), 'Skip');
   });

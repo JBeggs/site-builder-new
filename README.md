@@ -13,6 +13,8 @@ Self-updating company website on **Next.js App Router + TypeScript + Tailwind**,
 
 Owners can sign in at `/owner` for the **AI chat editor** (preview → Apply → API + GitHub publish) or the full setup wizard.
 
+**Free plan hosting:** Launched Free sites are served from the linked Vercel project's deployment URL (for example `your-site.vercel.app`). There is no optional “Powered by 3Pillars” footer or builder branding toggle. **Start** and higher plans can add a **custom domain** (via owner consent and admin DNS task) that replaces that default address.
+
 ### Free AI setup (Google Gemini)
 
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) (free tier quotas apply).

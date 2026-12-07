@@ -30,6 +30,16 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
   return next;
 }
 
+export function applySingleAnswerFix(
+  state: OnboardingState,
+  proposal: AnswerFixProposal
+): OnboardingState {
+  if (!proposal.suggestedValue && !proposal.field.startsWith('pageContent')) {
+    return state;
+  }
+  return setByPath(state, proposal.field, proposal.suggestedValue);
+}
+
 export function applyAcceptedAnswerFixes(
   state: OnboardingState,
   proposals: AnswerFixProposal[],

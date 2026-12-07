@@ -29,6 +29,25 @@ export type UiKey =
   | 'assistantTitle'
   | 'assistantSubtitle'
   | 'inputPlaceholder'
+  | 'placeholderOwnerEmail'
+  | 'placeholderCompanyName'
+  | 'placeholderContextAnswer'
+  | 'placeholderAddressStreet'
+  | 'placeholderAddressSuburb'
+  | 'placeholderAddressCity'
+  | 'placeholderAddressPostal'
+  | 'placeholderContactEmail'
+  | 'placeholderContactPhone'
+  | 'placeholderSocialUrl'
+  | 'placeholderProductName'
+  | 'placeholderProductPrice'
+  | 'placeholderProductDescription'
+  | 'placeholderProductStock'
+  | 'placeholderProductPhoto'
+  | 'placeholderPageContent'
+  | 'placeholderCustomDomain'
+  | 'placeholderNewsFreeText'
+  | 'placeholderBrandHex'
   | 'moreLanguagesNeedAi'
   | 'accountEmailPrompt'
   | 'accountPasswordPrompt'
@@ -77,7 +96,80 @@ export type UiKey =
   | 'productsAfterItemPrompt'
   | 'productsAddLater'
   | 'productsAddAnother'
-  | 'productsUseDraftDescription';
+  | 'productsUseDraftDescription'
+  | 'checkMyAnswers'
+  | 'answerReviewIntro'
+  | 'answerReviewReviewing'
+  | 'answerReviewNoIssues'
+  | 'answerReviewContinue'
+  | 'answerReviewAccept'
+  | 'answerReviewReject'
+  | 'answerReviewAcceptAll'
+  | 'answerReviewCurrent'
+  | 'answerReviewSuggested'
+  | 'answerReviewAiPartialNote'
+  | 'answerReviewUnavailable'
+  | 'answerReviewTryAgain'
+  | 'featureConsentHint'
+  | 'accountPasswordFieldHint'
+  | 'reviewSectionBusiness'
+  | 'reviewSectionBrand'
+  | 'reviewSectionPages'
+  | 'reviewSectionLocation'
+  | 'reviewSectionFeatures'
+  | 'reviewTabBusiness'
+  | 'reviewTabBrand'
+  | 'reviewTabContact'
+  | 'reviewTabPages'
+  | 'reviewTabProducts'
+  | 'reviewTabFeatures'
+  | 'reviewTabPlan'
+  | 'reviewSave'
+  | 'reviewSaved'
+  | 'reviewShowPreview'
+  | 'reviewHidePreview'
+  | 'reviewLivePreview'
+  | 'reviewApplySuggestion'
+  | 'reviewPageTitle'
+  | 'reviewHeroHeading'
+  | 'reviewPageIntro'
+  | 'reviewPageAbout'
+  | 'reviewPageContact'
+  | 'reviewPageShop'
+  | 'reviewProductsEmpty'
+  | 'reviewIdealCustomers'
+  | 'reviewTone'
+  | 'reviewUnique'
+  | 'reviewServiceArea'
+  | 'reviewHours'
+  | 'reviewPrimaryCta'
+  | 'reviewPhone'
+  | 'featureStatusOn'
+  | 'featureStatusOff'
+  | 'featureStatusNotAsked'
+  | 'productsSummary'
+  | 'brandColoursTitle'
+  | 'brandColoursFromLogo'
+  | 'customColoursShow'
+  | 'customColoursHide'
+  | 'brandPrimaryLabel'
+  | 'brandAccentLabel'
+  | 'brandContrastPrefix'
+  | 'brandContrastOk'
+  | 'brandContrastLow'
+  | 'useTheseColours'
+  | 'brandColoursChosen'
+  | 'changeColours'
+  | 'undoColours'
+  | 'continueToLogo'
+  | 'layoutPickerTitle'
+  | 'layoutHeaderLabel'
+  | 'layoutFooterLabel'
+  | 'useThisLayout'
+  | 'layoutChosen'
+  | 'changeLayout'
+  | 'undoLayout'
+  | 'continueToPages';
 
 export const ONBOARDING_UI_KEYS: UiKey[] = [
   'startOver',
@@ -106,6 +198,25 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'assistantTitle',
   'assistantSubtitle',
   'inputPlaceholder',
+  'placeholderOwnerEmail',
+  'placeholderCompanyName',
+  'placeholderContextAnswer',
+  'placeholderAddressStreet',
+  'placeholderAddressSuburb',
+  'placeholderAddressCity',
+  'placeholderAddressPostal',
+  'placeholderContactEmail',
+  'placeholderContactPhone',
+  'placeholderSocialUrl',
+  'placeholderProductName',
+  'placeholderProductPrice',
+  'placeholderProductDescription',
+  'placeholderProductStock',
+  'placeholderProductPhoto',
+  'placeholderPageContent',
+  'placeholderCustomDomain',
+  'placeholderNewsFreeText',
+  'placeholderBrandHex',
   'moreLanguagesNeedAi',
   'accountEmailPrompt',
   'accountPasswordPrompt',
@@ -155,6 +266,79 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'productsAddLater',
   'productsAddAnother',
   'productsUseDraftDescription',
+  'checkMyAnswers',
+  'answerReviewIntro',
+  'answerReviewReviewing',
+  'answerReviewNoIssues',
+  'answerReviewContinue',
+  'answerReviewAccept',
+  'answerReviewReject',
+  'answerReviewAcceptAll',
+  'answerReviewCurrent',
+  'answerReviewSuggested',
+  'answerReviewAiPartialNote',
+  'answerReviewUnavailable',
+  'answerReviewTryAgain',
+  'featureConsentHint',
+  'accountPasswordFieldHint',
+  'reviewSectionBusiness',
+  'reviewSectionBrand',
+  'reviewSectionPages',
+  'reviewSectionLocation',
+  'reviewSectionFeatures',
+  'reviewTabBusiness',
+  'reviewTabBrand',
+  'reviewTabContact',
+  'reviewTabPages',
+  'reviewTabProducts',
+  'reviewTabFeatures',
+  'reviewTabPlan',
+  'reviewSave',
+  'reviewSaved',
+  'reviewShowPreview',
+  'reviewHidePreview',
+  'reviewLivePreview',
+  'reviewApplySuggestion',
+  'reviewPageTitle',
+  'reviewHeroHeading',
+  'reviewPageIntro',
+  'reviewPageAbout',
+  'reviewPageContact',
+  'reviewPageShop',
+  'reviewProductsEmpty',
+  'reviewIdealCustomers',
+  'reviewTone',
+  'reviewUnique',
+  'reviewServiceArea',
+  'reviewHours',
+  'reviewPrimaryCta',
+  'reviewPhone',
+  'featureStatusOn',
+  'featureStatusOff',
+  'featureStatusNotAsked',
+  'productsSummary',
+  'brandColoursTitle',
+  'brandColoursFromLogo',
+  'customColoursShow',
+  'customColoursHide',
+  'brandPrimaryLabel',
+  'brandAccentLabel',
+  'brandContrastPrefix',
+  'brandContrastOk',
+  'brandContrastLow',
+  'useTheseColours',
+  'brandColoursChosen',
+  'changeColours',
+  'undoColours',
+  'continueToLogo',
+  'layoutPickerTitle',
+  'layoutHeaderLabel',
+  'layoutFooterLabel',
+  'useThisLayout',
+  'layoutChosen',
+  'changeLayout',
+  'undoLayout',
+  'continueToPages',
 ];
 
 export const ONBOARDING_UI_EN: Record<UiKey, string> = {
@@ -186,16 +370,35 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   assistantTitle: 'Site setup assistant',
   assistantSubtitle: 'Answer one question at a time — I will reply in your chosen language.',
   inputPlaceholder: 'Type your answer…',
+  placeholderOwnerEmail: 'you@yourbusiness.co.za',
+  placeholderCompanyName: 'Your company name',
+  placeholderContextAnswer: 'Your answer…',
+  placeholderAddressStreet: 'Street and number',
+  placeholderAddressSuburb: 'Suburb',
+  placeholderAddressCity: 'City or town',
+  placeholderAddressPostal: 'Postal code',
+  placeholderContactEmail: 'customers@yourbusiness.co.za',
+  placeholderContactPhone: '0XX XXX XXXX',
+  placeholderSocialUrl: 'https://…',
+  placeholderProductName: 'Product or service name',
+  placeholderProductPrice: '199.00',
+  placeholderProductDescription: 'Describe it in a few sentences…',
+  placeholderProductStock: 'Optional stock or variants',
+  placeholderProductPhoto: 'Paste image URL or skip below',
+  placeholderPageContent: 'Heading | intro | call to action',
+  placeholderCustomDomain: 'www.yourbusiness.co.za',
+  placeholderNewsFreeText: 'Your answer…',
+  placeholderBrandHex: '#4F46E5',
   quickOptionsHint: 'Tap an option or type below',
   ownerEmailTypePrompt: 'Great — type the email address you want for your owner account.',
   ownerEmailExampleTap:
     'That button is just an example. Type the real email address you want to use.',
   ownerEmailInvalid:
-    "That doesn't look like an email address. Please type one like name@example.com.",
+    "That doesn't look like an email address. Use your address with @ and a domain (e.g. you@yourbusiness.co.za).",
   contactPhoneInvalid:
-    "That doesn't look like a South African phone number. Try 082 123 4567 or +27 82 123 4567.",
+    "That doesn't look like a South African phone number. Use a 10-digit number starting with 0, or start with +27.",
   socialUrlInvalid:
-    "That doesn't look like a web link. Please paste a full URL like https://example.com/page.",
+    "That doesn't look like a web link. Paste a full URL starting with https://.",
   companyNameTypePrompt: 'What is your company or shop name? Type it below.',
   businessTypeTypePrompt: 'Tell me what you sell or offer in your own words.',
   brandColorTypePrompt: 'Type a brand colour as hex, e.g. #4F46E5',
@@ -249,6 +452,82 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'Voice typing needs Chrome or Edge. You can still type your answer.',
   micRecordNoTranscribe:
     'Recorded audio, but this browser cannot transcribe speech. Please type your answer.',
+  checkMyAnswers: 'Check my answers',
+  answerReviewIntro:
+    'We suggest fixes only — nothing changes until you accept them. This uses the same free setup AI as onboarding chat (not your monthly owner AI edits).',
+  answerReviewReviewing: 'Reviewing your answers…',
+  answerReviewNoIssues: 'No issues found — you can continue to review.',
+  answerReviewContinue: 'Continue to review',
+  answerReviewAccept: 'Accept',
+  answerReviewReject: 'Reject',
+  answerReviewAcceptAll: 'Accept all',
+  answerReviewCurrent: 'Current',
+  answerReviewSuggested: 'Suggested',
+  answerReviewAiPartialNote:
+    'Automated checks are shown below. Extra AI suggestions could not run — you can still continue.',
+  answerReviewUnavailable:
+    'We could not run the answer check right now. You can try again or continue to review.',
+  answerReviewTryAgain: 'Try again',
+  featureConsentHint: 'Yes turns it on. No or Skip leaves it off.',
+  accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
+  reviewSectionBusiness: 'Business',
+  reviewSectionBrand: 'Brand',
+  reviewSectionPages: 'Pages',
+  reviewSectionLocation: 'Location & contact',
+  reviewSectionFeatures: 'Feature choices',
+  reviewTabBusiness: 'Business',
+  reviewTabBrand: 'Brand',
+  reviewTabContact: 'Contact',
+  reviewTabPages: 'Pages',
+  reviewTabProducts: 'Products',
+  reviewTabFeatures: 'Features',
+  reviewTabPlan: 'Plan',
+  reviewSave: 'Save',
+  reviewSaved: 'Saved',
+  reviewShowPreview: 'Show preview',
+  reviewHidePreview: 'Hide preview',
+  reviewLivePreview: 'Live preview',
+  reviewApplySuggestion: 'Apply suggestion',
+  reviewPageTitle: 'Page title',
+  reviewHeroHeading: 'Header',
+  reviewPageIntro: 'Description',
+  reviewPageAbout: 'About page',
+  reviewPageContact: 'Contact page',
+  reviewPageShop: 'Products page',
+  reviewProductsEmpty: 'No products yet — you can add them later or go back to chat.',
+  reviewIdealCustomers: 'Ideal customers',
+  reviewTone: 'Tone of voice',
+  reviewUnique: 'What makes you unique',
+  reviewServiceArea: 'Service area',
+  reviewHours: 'Hours',
+  reviewPrimaryCta: 'Main call to action',
+  reviewPhone: 'Phone',
+  featureStatusOn: 'On',
+  featureStatusOff: 'Off',
+  featureStatusNotAsked: 'Not asked',
+  productsSummary: 'Products',
+  brandColoursTitle: 'Brand colours',
+  brandColoursFromLogo: 'From your logo',
+  customColoursShow: 'Custom colours',
+  customColoursHide: 'Hide custom colours',
+  brandPrimaryLabel: 'Primary',
+  brandAccentLabel: 'Accent',
+  brandContrastPrefix: 'Contrast on white:',
+  brandContrastOk: '(OK)',
+  brandContrastLow: '(low)',
+  useTheseColours: 'Use these colours',
+  brandColoursChosen: 'Chosen colours',
+  changeColours: 'Change',
+  undoColours: 'Undo',
+  continueToLogo: 'Continue to logo',
+  layoutPickerTitle: 'Homepage layout',
+  layoutHeaderLabel: 'Header',
+  layoutFooterLabel: 'Footer',
+  useThisLayout: 'Use this layout',
+  layoutChosen: 'Chosen layout',
+  changeLayout: 'Change',
+  undoLayout: 'Undo',
+  continueToPages: 'Continue to page content',
 };
 
 const en = ONBOARDING_UI_EN;
@@ -282,6 +561,25 @@ const af: Record<UiKey, string> = {
   assistantTitle: 'Werf-opstel assistent',
   assistantSubtitle: 'Beantwoord een vraag op \'n slag — ek antwoord in Afrikaans.',
   inputPlaceholder: 'Tik jou antwoord…',
+  placeholderOwnerEmail: 'jy@joubesigheid.co.za',
+  placeholderCompanyName: 'Jou maatskappy se naam',
+  placeholderContextAnswer: 'Jou antwoord…',
+  placeholderAddressStreet: 'Straat en nommer',
+  placeholderAddressSuburb: 'Voorstad',
+  placeholderAddressCity: 'Stad of dorp',
+  placeholderAddressPostal: 'Poskode',
+  placeholderContactEmail: 'kliënte@joubesigheid.co.za',
+  placeholderContactPhone: '0XX XXX XXXX',
+  placeholderSocialUrl: 'https://…',
+  placeholderProductName: 'Produk- of diensnaam',
+  placeholderProductPrice: '199.00',
+  placeholderProductDescription: 'Beskryf dit in \'n paar sinne…',
+  placeholderProductStock: 'Opsioneel voorraad of variante',
+  placeholderProductPhoto: 'Plak beeld-URL of slaan hieronder oor',
+  placeholderPageContent: 'Opskrif | inleiding | oproep tot aksie',
+  placeholderCustomDomain: 'www.joubesigheid.co.za',
+  placeholderNewsFreeText: 'Jou antwoord…',
+  placeholderBrandHex: '#4F46E5',
   accountEmailPrompt: 'Watter e-pos vir jou eienaarsrekening?',
   accountPasswordPrompt: 'Kies \'n wagwoord hieronder — dit verskyn nie in die kletsgeskiedenis nie.',
   passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
@@ -292,11 +590,11 @@ const af: Record<UiKey, string> = {
   ownerEmailExampleTap:
     'Daardie knoppie is net \'n voorbeeld. Tik die regte e-posadres wat jy wil gebruik.',
   ownerEmailInvalid:
-    'Dit lyk nie soos \'n e-posadres nie. Tik een soos naam@example.com.',
+    'Dit lyk nie soos \'n e-posadres nie. Gebruik jou adres met @ en \'n domein (bv. jy@joubesigheid.co.za).',
   contactPhoneInvalid:
-    'Dit lyk nie soos \'n SA-foonnommer nie. Probeer 082 123 4567 of +27 82 123 4567.',
+    'Dit lyk nie soos \'n SA-foonnommer nie. Gebruik 10 syfers wat met 0 begin, of begin met +27.',
   socialUrlInvalid:
-    'Dit lyk nie soos \'n webskakel nie. Plak \'n volledige URL soos https://example.com/bladsy.',
+    'Dit lyk nie soos \'n webskakel nie. Plak \'n volledige URL wat met https:// begin.',
   companyNameTypePrompt: 'Wat is jou maatskappy- of winkelnaam? Tik dit hieronder.',
   businessTypeTypePrompt: 'Vertel in jou eie woorde wat jy verkoop of aanbied.',
   brandColorTypePrompt: 'Tik \'n handelsmerk kleur as hex, bv. #4F46E5',
@@ -345,6 +643,82 @@ const af: Record<UiKey, string> = {
     'Stemtik benodig Chrome of Edge. Jy kan steeds jou antwoord tik.',
   micRecordNoTranscribe:
     'Klank is opgeneem, maar hierdie blaaier kan nie spraak transkribeer nie. Tik asseblief jou antwoord.',
+  checkMyAnswers: 'Gaan jou antwoorde na',
+  answerReviewIntro:
+    'Ons stel slegs regstellings voor — niks verander totdat jy aanvaar nie. Dieselfde gratis opstel-KI as die klets (nie jou maandelikse eienaars-KI-redigeringe nie).',
+  answerReviewReviewing: 'Jou antwoorde word nagegaan…',
+  answerReviewNoIssues: 'Geen probleme gevind nie — jy kan voortgaan na hersiening.',
+  answerReviewContinue: 'Gaan voort na hersiening',
+  answerReviewAccept: 'Aanvaar',
+  answerReviewReject: 'Verwerp',
+  answerReviewAcceptAll: 'Aanvaar alles',
+  answerReviewCurrent: 'Huidige',
+  answerReviewSuggested: 'Voorgestelde',
+  answerReviewAiPartialNote:
+    'Outomatiese kontroles word hieronder gewys. Ekstra KI-voorstelle kon nie loop nie — jy kan steeds voortgaan.',
+  answerReviewUnavailable:
+    'Ons kon nie nou die antwoord-nagaan loop nie. Probeer weer of gaan voort na hersiening.',
+  answerReviewTryAgain: 'Probeer weer',
+  featureConsentHint: 'Ja skakel dit aan. Nee of Slaan oor laat dit af.',
+  accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
+  reviewSectionBusiness: 'Besigheid',
+  reviewSectionBrand: 'Handelsmerk',
+  reviewSectionPages: 'Bladsye',
+  reviewSectionLocation: 'Ligging & kontak',
+  reviewSectionFeatures: 'Kenmerk-keuses',
+  reviewTabBusiness: 'Besigheid',
+  reviewTabBrand: 'Handelsmerk',
+  reviewTabContact: 'Kontak',
+  reviewTabPages: 'Bladsye',
+  reviewTabProducts: 'Produkte',
+  reviewTabFeatures: 'Kenmerke',
+  reviewTabPlan: 'Plan',
+  reviewSave: 'Stoor',
+  reviewSaved: 'Gestoor',
+  reviewShowPreview: 'Wys voorskou',
+  reviewHidePreview: 'Versteek voorskou',
+  reviewLivePreview: 'Lewendige voorskou',
+  reviewApplySuggestion: 'Pas voorstel toe',
+  reviewPageTitle: 'Bladtitel',
+  reviewHeroHeading: 'Opskrif',
+  reviewPageIntro: 'Beskrywing',
+  reviewPageAbout: 'Oor-ons-bladsy',
+  reviewPageContact: 'Kontakbladsy',
+  reviewPageShop: 'Produkte-bladsy',
+  reviewProductsEmpty: 'Nog geen produkte nie — voeg later by of gaan terug na klets.',
+  reviewIdealCustomers: 'Ideale kliënte',
+  reviewTone: 'Toon van stem',
+  reviewUnique: 'Wat maak jou uniek',
+  reviewServiceArea: 'Diensgebied',
+  reviewHours: 'Ure',
+  reviewPrimaryCta: 'Hoof aksie',
+  reviewPhone: 'Foon',
+  featureStatusOn: 'Aan',
+  featureStatusOff: 'Af',
+  featureStatusNotAsked: 'Nie gevra nie',
+  productsSummary: 'Produkte',
+  brandColoursTitle: 'Handelsmerk-kleure',
+  brandColoursFromLogo: 'Van jou logo',
+  customColoursShow: 'Pasgemaakte kleure',
+  customColoursHide: 'Versteek pasgemaakte kleure',
+  brandPrimaryLabel: 'Primêr',
+  brandAccentLabel: 'Aksent',
+  brandContrastPrefix: 'Kontras op wit:',
+  brandContrastOk: '(OK)',
+  brandContrastLow: '(laag)',
+  useTheseColours: 'Gebruik hierdie kleure',
+  brandColoursChosen: 'Gekose kleure',
+  changeColours: 'Verander',
+  undoColours: 'Ontdoen',
+  continueToLogo: 'Gaan voort na logo',
+  layoutPickerTitle: 'Tuisblad-uitleg',
+  layoutHeaderLabel: 'Kop',
+  layoutFooterLabel: 'Voetskrif',
+  useThisLayout: 'Gebruik hierdie uitleg',
+  layoutChosen: 'Gekose uitleg',
+  changeLayout: 'Verander',
+  undoLayout: 'Ontdoen',
+  continueToPages: 'Gaan voort na bladsy-inhoud',
 };
 
 const zu: Record<UiKey, string> = {
@@ -376,6 +750,25 @@ const zu: Record<UiKey, string> = {
   assistantTitle: 'Umsizi wokwakha isayithi',
   assistantSubtitle: 'Phendula umbuzo owodwa — ngizophendula ngesiZulu.',
   inputPlaceholder: 'Thayipha impendulo…',
+  placeholderOwnerEmail: 'wena@ibhizinisi.co.za',
+  placeholderCompanyName: 'Igama lenkampani yakho',
+  placeholderContextAnswer: 'Impendulo yakho…',
+  placeholderAddressStreet: 'Umgwaqo nenombolo',
+  placeholderAddressSuburb: 'Isigodi',
+  placeholderAddressCity: 'Idolobha noma idolobhana',
+  placeholderAddressPostal: 'Ikhodi yeposi',
+  placeholderContactEmail: 'amakhasimende@ibhizinisi.co.za',
+  placeholderContactPhone: '0XX XXX XXXX',
+  placeholderSocialUrl: 'https://…',
+  placeholderProductName: 'Igama lomkhiqizo noma insizakalo',
+  placeholderProductPrice: '199.00',
+  placeholderProductDescription: 'Chaza ngemisho embalwa…',
+  placeholderProductStock: 'Okungakhethwa — isitoko noma izinhlobo',
+  placeholderProductPhoto: 'Namathisela i-URL yesithombe noma yeqa ngezansi',
+  placeholderPageContent: 'Isihloko | isingeniso | isimemo',
+  placeholderCustomDomain: 'www.ibhizinisi.co.za',
+  placeholderNewsFreeText: 'Impendulo yakho…',
+  placeholderBrandHex: '#4F46E5',
   accountEmailPrompt: 'Iliphi i-imeyili yomninimboni?',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezansi — ayibonakali kumlolongo wencoko.',
   passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',
@@ -386,11 +779,11 @@ const zu: Record<UiKey, string> = {
   ownerEmailExampleTap:
     'Lelo qhuba ayisibonelo kuphela. Thayipha ikheli le-imeyili elinyani oyifunayo.',
   ownerEmailInvalid:
-    'Akubonakali njenge-imeyili. Sicela uthayiphe njenge-gama@example.com.',
+    'Akubonakali njenge-imeyili. Sebenzisa ikheli lakho eline-@ nedomeyni (isb. wena@ibhizinisi.co.za).',
   contactPhoneInvalid:
-    'Akubonakali njengenombolo yefoni eNingizimu Afrika. Zama u-082 123 4567 noma u-+27 82 123 4567.',
+    'Akubonakali njengenombolo yefoni eNingizimu Afrika. Sebenzisa izinombolo eziyi-10 eziqala ngo-0, noma uqale ngo-+27.',
   socialUrlInvalid:
-    'Akubonakali njengesixhumanisi sewebhu. Namathisela i-URL ephelele njenge-https://example.com/page.',
+    'Akubonakali njengesixhumanisi sewebhu. Namathisela i-URL ephelele eqala ngo-https://.',
   companyNameTypePrompt: 'Liyini igama lenkampani noma esitolo sakho? Thayipha ngezansi.',
   businessTypeTypePrompt: 'Ngitshele ngamagama akho okuthengisayo noma okunikezayo.',
   brandColorTypePrompt: 'Thayipha umbala wemkhiqizo njenge-hex, isb. #4F46E5',
@@ -439,6 +832,82 @@ const zu: Record<UiKey, string> = {
     'Ukuthayipha ngezwi kudinga i-Chrome noma i-Edge. Usengathayipha impendulo yakho.',
   micRecordNoTranscribe:
     'Sirekhode umsindo, kodwa lesesiphequluli asikwazi ukuguqula inkulumo. Sicela uthayiphe impendulo yakho.',
+  checkMyAnswers: 'Hlola izimpendulo zami',
+  answerReviewIntro:
+    'Siphakamisa ukulungisa kuphela — akukho okushintsha size uvumele. I-AI yokusetha yamahhala efana nekuxoxa (hhayi ama-edits akho anyangeni).',
+  answerReviewReviewing: 'Ihlola izimpendulo zakho…',
+  answerReviewNoIssues: 'Akukho zinkinga — ungaqhubeka nokubuyekeza.',
+  answerReviewContinue: 'Qhubeka nokubuyekeza',
+  answerReviewAccept: 'Yamukela',
+  answerReviewReject: 'Yenqaba',
+  answerReviewAcceptAll: 'Yamukela konke',
+  answerReviewCurrent: 'Okwamanje',
+  answerReviewSuggested: 'Okuphakanyisiwe',
+  answerReviewAiPartialNote:
+    'Izihlolo ezenzakalelayo zivezwa ngezansi. Iziphakamiso ze-AI ezingeziwe azikwazanga ukusebenza — usengaqhubeka.',
+  answerReviewUnavailable:
+    'Asikwazanga ukuhlola izimpendulo manje. Zama futhi noma qhubeka nokubuyekeza.',
+  answerReviewTryAgain: 'Zama futhi',
+  featureConsentHint: 'Yebo ivula. Cha noma Yeqa kuyishiya icishiwe.',
+  accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
+  reviewSectionBusiness: 'Ibhizinisi',
+  reviewSectionBrand: 'Ibhrendi',
+  reviewSectionPages: 'Amakhasi',
+  reviewSectionLocation: 'Indawo nokuxhumana',
+  reviewSectionFeatures: 'Izinketho zezici',
+  reviewTabBusiness: 'Ibhizinisi',
+  reviewTabBrand: 'Uphawu',
+  reviewTabContact: 'Oxhumana nabo',
+  reviewTabPages: 'Amakhasi',
+  reviewTabProducts: 'Imikhiqizo',
+  reviewTabFeatures: 'Izici',
+  reviewTabPlan: 'Iplani',
+  reviewSave: 'Londoloza',
+  reviewSaved: 'Kulondoloziwe',
+  reviewShowPreview: 'Bonisa ukubuka kuqala',
+  reviewHidePreview: 'Fihla ukubuka kuqala',
+  reviewLivePreview: 'Ukubuka kuqala bukhoma',
+  reviewApplySuggestion: 'Sebenzisa isiphakamiso',
+  reviewPageTitle: 'Isihloko sekhasi',
+  reviewHeroHeading: 'Isihloko',
+  reviewPageIntro: 'Incazelo',
+  reviewPageAbout: 'Ikhasi Mayelana',
+  reviewPageContact: 'Ikhasi lokuxhumana',
+  reviewPageShop: 'Ikhasi lemikhiqizo',
+  reviewProductsEmpty: 'Ayikho imikhiqizo okwamanje — ungayengeza kamuva noma ubuyele ekuxoxeni.',
+  reviewIdealCustomers: 'Amakhasimende afanele',
+  reviewTone: 'Itoni lezwi',
+  reviewUnique: 'Okwenza uhlukile',
+  reviewServiceArea: 'Indawo yesevisi',
+  reviewHours: 'Amahora',
+  reviewPrimaryCta: 'Isenzo esiyinhloko',
+  reviewPhone: 'Ifoni',
+  featureStatusOn: 'Vuliwe',
+  featureStatusOff: 'Valiwe',
+  featureStatusNotAsked: 'Akubuzwanga',
+  productsSummary: 'Imikhiqizo',
+  brandColoursTitle: 'Imibala yebhrendi',
+  brandColoursFromLogo: 'Kusuka kulo logo wakho',
+  customColoursShow: 'Imibala yangokwezifiso',
+  customColoursHide: 'Fihla imibala yangokwezifiso',
+  brandPrimaryLabel: 'Eyisiqalo',
+  brandAccentLabel: 'Igcizelela',
+  brandContrastPrefix: 'Ukungqabana kubomvu:',
+  brandContrastOk: '(KULUNGILE)',
+  brandContrastLow: '(phansi)',
+  useTheseColours: 'Sebenzisa le mibala',
+  brandColoursChosen: 'Imibala ekhethiwe',
+  changeColours: 'Shintsha',
+  undoColours: 'Buyisela',
+  continueToLogo: 'Qhubeka ku-logo',
+  layoutPickerTitle: 'Ukuhlelwa kwekhasi lasekhaya',
+  layoutHeaderLabel: 'Inhloko',
+  layoutFooterLabel: 'Umqulu',
+  useThisLayout: 'Sebenzisa lokhu kuhlelwa',
+  layoutChosen: 'Ukuhlelwa okukhethiwe',
+  changeLayout: 'Shintsha',
+  undoLayout: 'Buyisela',
+  continueToPages: 'Qhubeka kokuqukethwe kwekhasi',
 };
 
 const scriptedTables: Record<ScriptedChatLang, Record<UiKey, string>> = {

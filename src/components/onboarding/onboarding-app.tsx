@@ -11,6 +11,7 @@ import {
   type OnboardingState,
 } from '@/lib/onboarding/types';
 import { cn } from '@/lib/utils';
+import type { StoreLayoutId } from '@/lib/site-config';
 import { auth } from '@/lib/api';
 import {
   loadOnboardingProgress,
@@ -40,16 +41,28 @@ import {
   normalizeOnboardingQuickReply,
   onboardingOptionsForPhase,
 } from '@/lib/onboarding/onboarding-options';
+import { onboardingInputPlaceholder } from '@/lib/onboarding/onboarding-input-placeholder';
 import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-progress-header';
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
+import {
+  BrandColorsConfirmationBar,
+  LayoutConfirmationBar,
+} from '@/components/onboarding/onboarding-design-confirmation-bar';
+import {
+  BRAND_COLORS_CONTINUE,
+  BRAND_COLORS_UNDO,
+  LAYOUT_CONTINUE,
+  LAYOUT_UNDO,
+} from '@/lib/onboarding/brand-colors-protocol';
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
 import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
@@ -86,7 +99,10 @@ function bootstrapFromLocal() {
     products: initial.state.products || [],
   };
   const gated = ensureLanguageFirst(merged, initial.messages || []);
-  const messages = normalizeOnboardingMessages(gated.messages);
+  const messages = normalizeOnboardingMessages(gated.messages, {
+    chatLanguage: merged.chatLanguage,
+    phase: merged.phase,
+  });
   return {
     screen: (initial.screen && initial.screen !== 'progress' ? initial.screen : 'chat') as Screen,
     messages,
@@ -130,12 +146,53 @@ export function OnboardingApp() {
   const hydratedServer = useRef(false);
   const brandFileRef = useRef<HTMLInputElement>(null);
   const sendChatInFlight = useRef(false);
+  const [previewColours, setPreviewColours] = useState<{ primary: string; accent: string } | null>(
+    null
+  );
+  const [previewLayout, setPreviewLayout] = useState<StoreLayoutId | null>(null);
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewSavedFlash, setReviewSavedFlash] = useState(false);
+
+  const handleColourPreview = useCallback((primary: string, accent: string) => {
+    setPreviewColours((prev) =>
+      prev?.primary === primary && prev?.accent === accent ? prev : { primary, accent }
+    );
+  }, []);
+
+  const handleLayoutPreview = useCallback((layout: StoreLayoutId) => {
+    setPreviewLayout((prev) => (prev === layout ? prev : layout));
+  }, []);
+
+  const saveReviewProgress = useCallback(async () => {
+    setReviewSaving(true);
+    saveOnboardingProgress({ state, messages, screen: 'review' });
+    try {
+      const tokens = auth.getTokens();
+      const companyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) headers['X-Company-Id'] = companyId;
+      await fetch('/api/onboarding/progress', {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ state, messages, screen: 'review' }),
+      });
+      setReviewSavedFlash(true);
+      window.setTimeout(() => setReviewSavedFlash(false), 2500);
+    } finally {
+      setReviewSaving(false);
+    }
+  }, [messages, state]);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
 
   const phaseOptions = useMemo(
     () => onboardingOptionsForPhase(state.phase, state),
+    [state]
+  );
+  const composerPlaceholder = useMemo(
+    () => onboardingInputPlaceholder(state),
     [state]
   );
 
@@ -187,13 +244,18 @@ export function OnboardingApp() {
   }, [chatLang]);
 
   const postChatTurn = useCallback(
-    async (nextMessages: ChatMessage[], nextState: OnboardingState) => {
+    async (
+      apiMessages: ChatMessage[],
+      nextState: OnboardingState,
+      displayMessages?: ChatMessage[]
+    ) => {
+      const uiMessages = displayMessages ?? apiMessages;
       setLoading(true);
       try {
         const res = await fetch('/api/onboarding/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: nextMessages, state: nextState }),
+          body: JSON.stringify({ messages: apiMessages, state: nextState }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Chat failed');
@@ -206,7 +268,7 @@ export function OnboardingApp() {
           pricingPlans: data.pricingPlans,
           pricingPlansLead: data.pricingPlansLead,
         };
-        const withAssistant = [...nextMessages, assistantMsg];
+        const withAssistant = [...uiMessages, assistantMsg];
         const nextScreen: Screen =
           data.state.phase === 'review'
             ? 'review'
@@ -248,13 +310,13 @@ export function OnboardingApp() {
         goToScreen(state.answerReview?.completed ? 'review' : 'answer_review');
         return;
       }
-      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
+      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase, state.chatLanguage);
       const outbound = normalized !== '' ? normalized : trimmed;
       if (!outbound) return;
       setError(null);
       sendChatInFlight.current = true;
       setLoading(true);
-      const displayContent = userMessageDisplayText(trimmed, state.phase);
+      const displayContent = userMessageDisplayText(trimmed, state.phase, state.chatLanguage);
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
@@ -269,7 +331,7 @@ export function OnboardingApp() {
         const scriptedMessages = nextMessages.map((m) =>
           m.id === userMsg.id ? { ...m, content: outbound } : m
         );
-        await postChatTurn(scriptedMessages, state);
+        await postChatTurn(scriptedMessages, state, nextMessages);
       } finally {
         sendChatInFlight.current = false;
       }
@@ -342,7 +404,12 @@ export function OnboardingApp() {
         const draftMessages = data.draft.messages?.length ? data.draft.messages : messages;
         const gated = ensureLanguageFirst(merged, draftMessages);
         setState(gated.state);
-        setMessages(normalizeOnboardingMessages(gated.messages));
+        setMessages(
+          normalizeOnboardingMessages(gated.messages, {
+            chatLanguage: gated.state.chatLanguage,
+            phase: gated.state.phase,
+          })
+        );
         if (gated.quickReplies) setQuickReplies(gated.quickReplies);
         if (data.draft.screen && !mustChooseLanguageFirst(gated.state)) {
           setScreen(data.draft.screen);
@@ -480,11 +547,11 @@ export function OnboardingApp() {
       { label: uiString(chatLang, 'companyName'), value: state.companyName },
       { label: uiString(chatLang, 'whatYouSell'), value: state.whatYouSell },
       { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail || state.email },
-      { label: 'Phone', value: state.contactPhone },
+      { label: uiString(chatLang, 'reviewPhone'), value: state.contactPhone },
       { label: uiString(chatLang, 'address'), value: state.addressLine },
       { label: uiString(chatLang, 'brandColor'), value: state.brandColor },
       { label: uiString(chatLang, 'layout'), value: state.layout },
-      { label: 'Products', value: String(state.products.length) },
+      { label: uiString(chatLang, 'productsSummary'), value: String(state.products.length) },
     ],
     [chatLang, state]
   );
@@ -584,6 +651,30 @@ export function OnboardingApp() {
     return (
       <OnboardingShell>
         <div className="mx-auto h-[min(85vh,780px)] max-w-6xl animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)]" />
+      </OnboardingShell>
+    );
+  }
+
+  if (screen === 'review') {
+    return (
+      <OnboardingShell>
+        <OnboardingReviewPanel
+          lang={chatLang}
+          state={state}
+          onChange={updateState}
+          onBack={() =>
+            goToScreen(state.answerReview?.completed ? 'chat' : 'answer_review')
+          }
+          onSave={() => void saveReviewProgress()}
+          saving={reviewSaving}
+          saveFlash={reviewSavedFlash}
+          onLaunch={launch}
+          launching={launching}
+          error={error}
+          previewLayout={previewLayout}
+          previewPrimary={previewColours?.primary}
+          previewAccent={previewColours?.accent}
+        />
       </OnboardingShell>
     );
   }
@@ -703,19 +794,49 @@ export function OnboardingApp() {
                 loading={loading}
                 bottomRef={bottomRef}
                 chatLanguage={chatLang}
+                phase={state.phase}
               />
-              {state.phase === 'brand_colors' && (
+              {state.phase === 'brand_colors' && !state.brandColorsConfirmed && (
                 <OnboardingColorPicker
                   state={state}
+                  lang={chatLang}
                   disabled={loading || launching}
-                  onApply={({ message }) => void sendChat(message)}
+                  onLivePreview={handleColourPreview}
+                  onConfirm={({ message }) => void sendChat(message)}
                 />
               )}
-              {state.phase === 'layout' && (
+              {state.phase === 'brand_colors' && state.brandColorsConfirmed && (
+                <BrandColorsConfirmationBar
+                  lang={chatLang}
+                  primary={state.brandColor || '#4F46E5'}
+                  accent={state.secondaryColor || '#818CF8'}
+                  canUndo={Boolean(state.brandColorUndo)}
+                  disabled={loading || launching}
+                  onChange={() =>
+                    setState((s) => ({ ...s, brandColorsConfirmed: false }))
+                  }
+                  onUndo={() => void sendChat(BRAND_COLORS_UNDO)}
+                  onContinue={() => void sendChat(BRAND_COLORS_CONTINUE)}
+                />
+              )}
+              {state.phase === 'layout' && !state.layoutConfirmed && (
                 <OnboardingLayoutPicker
                   state={state}
+                  lang={chatLang}
                   disabled={loading || launching}
-                  onApply={({ message }) => void sendChat(message)}
+                  onLivePreview={({ layout }) => handleLayoutPreview(layout)}
+                  onConfirm={({ message }) => void sendChat(message)}
+                />
+              )}
+              {state.phase === 'layout' && state.layoutConfirmed && state.layout && (
+                <LayoutConfirmationBar
+                  lang={chatLang}
+                  layout={state.layout}
+                  canUndo={Boolean(state.layoutUndo)}
+                  disabled={loading || launching}
+                  onChange={() => setState((s) => ({ ...s, layoutConfirmed: false }))}
+                  onUndo={() => void sendChat(LAYOUT_UNDO)}
+                  onContinue={() => void sendChat(LAYOUT_CONTINUE)}
                 />
               )}
               {state.brandingStep === 'logo_pick' &&
@@ -769,7 +890,8 @@ export function OnboardingApp() {
               className="border-t-0 bg-[var(--surface)]/60"
               disabled={loading || launching}
               onPick={(label) => {
-                if (label === 'Upload my logo' || label === 'Upload my banner') {
+                const canonical = canonicalizeOnboardingOption(label, chatLang);
+                if (canonical === 'Upload my logo' || canonical === 'Upload my banner') {
                   brandFileRef.current?.click();
                   return;
                 }
@@ -814,7 +936,7 @@ export function OnboardingApp() {
                   void sendChat(msg);
                 }}
                 disabled={loading || launching || state.phase === 'account_password'}
-                placeholder={uiString(chatLang, 'inputPlaceholder')}
+                placeholder={composerPlaceholder}
                 language={chatLang}
                 ariaLabel="Send message"
                 trailing={
@@ -865,18 +987,14 @@ export function OnboardingApp() {
               ))}
             </CardContent>
           </Card>
-          {state.layout && (
+          {(state.layout || previewLayout) && (
             <OnboardingSidebarPreview
-              layout={state.layout}
-              primary={state.brandColor || '#4F46E5'}
-              accent={state.secondaryColor}
+              layout={previewLayout || state.layout || 'modern'}
+              primary={
+                previewColours?.primary || state.brandColor || '#4F46E5'
+              }
+              accent={previewColours?.accent || state.secondaryColor}
             />
-          )}
-          {screen === 'review' && (
-            <Button className="w-full gap-2" onClick={launch} disabled={launching}>
-              <Rocket className="h-4 w-4" />
-              {uiString(chatLang, 'launch')}
-            </Button>
           )}
           {state.phase !== 'review' && state.phase !== 'answer_review' && (
             <Button
@@ -888,7 +1006,7 @@ export function OnboardingApp() {
             >
               {state.answerReview?.completed
                 ? uiString(chatLang, 'jumpReview')
-                : 'Check my answers'}
+                : uiString(chatLang, 'checkMyAnswers')}
             </Button>
           )}
         </div>
@@ -904,17 +1022,6 @@ export function OnboardingApp() {
         />
       )}
 
-      {screen === 'review' && (
-        <OnboardingReviewPanel
-          lang={chatLang}
-          state={state}
-          onChange={updateState}
-          onBack={() => goToScreen(state.answerReview?.completed ? 'chat' : 'answer_review')}
-          onLaunch={launch}
-          launching={launching}
-          error={error}
-        />
-      )}
     </OnboardingShell>
   );
 }

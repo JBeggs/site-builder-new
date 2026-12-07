@@ -136,10 +136,10 @@ export function applyAddressInput(
   return mergeDefined(next, parseAddressBlob(text));
 }
 
-export function isOnlineOnlyAddressIntent(text: string): boolean {
+export function isOnlineOnlyAddressIntent(text: string, _chatLanguage?: string): boolean {
   return /online only/i.test(text.trim());
 }
 
-export function isAddressSkipIntent(text: string): boolean {
+export function isAddressSkipIntent(text: string, _chatLanguage?: string): boolean {
   return /^\s*skip\b/i.test(text.trim());
 }

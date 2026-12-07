@@ -9,6 +9,8 @@ import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-revie
 import { applyAcceptedAnswerFixes } from '@/lib/onboarding/apply-answer-fix';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 
+type ReviewAiStatus = 'none' | 'ok' | 'failed';
+
 export function OnboardingAnswerReviewPanel({
   lang,
   state,
@@ -23,24 +25,37 @@ export function OnboardingAnswerReviewPanel({
   onBack: () => void;
 }) {
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [fatal, setFatal] = useState(false);
+  const [aiStatus, setAiStatus] = useState<ReviewAiStatus>('none');
   const [proposals, setProposals] = useState<AnswerFixProposal[]>([]);
   const [decisions, setDecisions] = useState<Record<string, 'accepted' | 'rejected'>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFatal(false);
+    setAiStatus('none');
     try {
       const res = await fetch('/api/onboarding/answer-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not run review');
-      setProposals(data.proposals || []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Review failed');
+      const data = (await res.json()) as {
+        proposals?: AnswerFixProposal[];
+        aiStatus?: ReviewAiStatus;
+        errorCode?: string;
+      };
+      if (data.proposals) {
+        setProposals(data.proposals);
+        setAiStatus(data.aiStatus ?? 'none');
+        setFatal(false);
+        return;
+      }
+      setProposals([]);
+      setFatal(true);
+    } catch {
+      setProposals([]);
+      setFatal(true);
     } finally {
       setLoading(false);
     }
@@ -62,6 +77,15 @@ export function OnboardingAnswerReviewPanel({
     setDecisions(next);
   };
 
+  const skipToReview = () => {
+    onChange({
+      ...state,
+      answerReview: { proposals: [], decisions: {}, completed: true },
+      phase: 'review',
+    });
+    onContinue();
+  };
+
   const applyAndContinue = () => {
     const updated = applyAcceptedAnswerFixes(state, proposals, decisions);
     onChange({
@@ -76,21 +100,25 @@ export function OnboardingAnswerReviewPanel({
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/40 backdrop-blur-sm p-4 pt-16">
       <Card className="mx-auto max-w-3xl border-[var(--border)] shadow-xl">
         <CardHeader>
-          <CardTitle className="text-xl">Check my answers</CardTitle>
-          <p className="text-sm text-[var(--muted)]">
-            We suggest fixes only — nothing changes until you accept them. This uses the same free
-            setup AI as onboarding chat (not your monthly owner AI edits).
-          </p>
+          <CardTitle className="text-xl">{uiString(lang, 'checkMyAnswers')}</CardTitle>
+          <p className="text-sm text-[var(--muted)]">{uiString(lang, 'answerReviewIntro')}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           {loading && (
             <p className="flex items-center gap-2 text-sm text-[var(--muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" /> Reviewing your answers…
+              <Loader2 className="h-4 w-4 animate-spin" /> {uiString(lang, 'answerReviewReviewing')}
             </p>
           )}
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {!loading && !error && proposals.length === 0 && (
-            <p className="text-sm text-emerald-700">No issues found — you can continue to review.</p>
+          {!loading && fatal && (
+            <p className="text-sm text-amber-800 dark:text-amber-200">
+              {uiString(lang, 'answerReviewUnavailable')}
+            </p>
+          )}
+          {!loading && !fatal && aiStatus === 'failed' && (
+            <p className="text-sm text-[var(--muted)]">{uiString(lang, 'answerReviewAiPartialNote')}</p>
+          )}
+          {!loading && !fatal && proposals.length === 0 && (
+            <p className="text-sm text-emerald-700">{uiString(lang, 'answerReviewNoIssues')}</p>
           )}
           {!loading &&
             proposals.map((p) => (
@@ -102,11 +130,15 @@ export function OnboardingAnswerReviewPanel({
                 <p className="mt-1 text-[var(--muted)]">{p.reason}</p>
                 <dl className="mt-2 grid gap-1 sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs uppercase text-[var(--muted)]">Current</dt>
+                    <dt className="text-xs uppercase text-[var(--muted)]">
+                      {uiString(lang, 'answerReviewCurrent')}
+                    </dt>
                     <dd className="break-all">{p.currentValue || '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase text-[var(--muted)]">Suggested</dt>
+                    <dt className="text-xs uppercase text-[var(--muted)]">
+                      {uiString(lang, 'answerReviewSuggested')}
+                    </dt>
                     <dd className="break-all">{p.suggestedValue || '—'}</dd>
                   </div>
                 </dl>
@@ -117,7 +149,7 @@ export function OnboardingAnswerReviewPanel({
                     variant={decisions[p.id] === 'accepted' ? 'primary' : 'outline'}
                     onClick={() => decide(p.id, 'accepted')}
                   >
-                    <Check className="mr-1 h-3 w-3" /> Accept
+                    <Check className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewAccept')}
                   </Button>
                   <Button
                     type="button"
@@ -125,7 +157,7 @@ export function OnboardingAnswerReviewPanel({
                     variant={decisions[p.id] === 'rejected' ? 'primary' : 'outline'}
                     onClick={() => decide(p.id, 'rejected')}
                   >
-                    <X className="mr-1 h-3 w-3" /> Reject
+                    <X className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewReject')}
                   </Button>
                 </div>
               </div>
@@ -134,28 +166,28 @@ export function OnboardingAnswerReviewPanel({
             <Button variant="outline" onClick={onBack}>
               {uiString(lang, 'backToChat')}
             </Button>
-            {proposals.length > 0 && (
+            {!loading && fatal && (
+              <Button type="button" variant="outline" onClick={() => void load()}>
+                {uiString(lang, 'answerReviewTryAgain')}
+              </Button>
+            )}
+            {proposals.length > 0 && !fatal && (
               <Button type="button" variant="outline" onClick={acceptAll}>
-                Accept all
+                {uiString(lang, 'answerReviewAcceptAll')}
               </Button>
             )}
             <Button
               type="button"
               disabled={loading}
               onClick={() => {
-                if (proposals.length === 0) {
-                  onChange({
-                    ...state,
-                    answerReview: { proposals: [], decisions: {}, completed: true },
-                    phase: 'review',
-                  });
-                  onContinue();
+                if (proposals.length === 0 || fatal) {
+                  skipToReview();
                   return;
                 }
                 applyAndContinue();
               }}
             >
-              Continue to review
+              {uiString(lang, 'answerReviewContinue')}
             </Button>
           </div>
         </CardContent>

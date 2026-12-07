@@ -4,18 +4,22 @@ import { Loader2 } from 'lucide-react';
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { OnboardingPricingPlanCards } from '@/components/onboarding/onboarding-pricing-plan-cards';
 import { cn } from '@/lib/utils';
+import { displayUserChatContent } from '@/lib/onboarding/onboarding-user-message';
+import type { OnboardingPhase } from '@/lib/onboarding/types';
 
 export function OnboardingChatMessageList({
   messages,
   loading,
   bottomRef,
   chatLanguage,
+  phase,
   className,
 }: {
   messages: ChatMessage[];
   loading: boolean;
   bottomRef: React.RefObject<HTMLDivElement | null>;
   chatLanguage?: string;
+  phase?: OnboardingPhase;
   /** When nested in a parent scroll container, omit overflow here. */
   className?: string;
 }) {
@@ -27,6 +31,7 @@ export function OnboardingChatMessageList({
           role={m.role}
           message={m}
           chatLanguage={chatLanguage}
+          phase={phase}
         />
       ))}
       {loading && (
@@ -52,13 +57,18 @@ function MessageBubble({
   role,
   message,
   chatLanguage,
+  phase,
 }: {
   role: string;
   message: ChatMessage;
   chatLanguage?: string;
+  phase?: OnboardingPhase;
 }) {
   const isUser = role === 'user';
-  const paragraphs = formatAssistantParagraphs(message.content);
+  const visibleContent = isUser
+    ? displayUserChatContent(message.content, chatLanguage, phase)
+    : message.content;
+  const paragraphs = formatAssistantParagraphs(visibleContent);
   return (
     <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
       <div

@@ -1,33 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
-import { emptyOnboardingState, type ChatMessage, type OnboardingState } from './types';
+import type { ChatMessage } from './types';
 import { PRODUCTS_ADD_LATER_OPTION } from './onboarding-products';
+import { stateAtProductsPhase } from './onboarding-test-fixtures';
 
 function userMsg(content: string): ChatMessage {
   return { id: `u-${content.length}`, role: 'user', content, createdAt: Date.now() };
 }
 
-const atProducts = (): OnboardingState => ({
-  ...emptyOnboardingState(),
-  chatLanguage: 'en',
-  phase: 'products',
-  email: 'o@test.com',
-  password: 'x',
-  companyName: 'Shop',
-  whatYouSell: 'Handmade goods',
-  addressLine: 'Online only',
-  contactEmail: 'o@test.com',
-  contactPhoneSkipped: true,
-  brandColor: '#4F46E5',
-  layout: 'modern',
-  productCollectStep: 'intro',
-  products: [],
-});
-
 describe('onboarding products — no suggested defaults', () => {
   it('entering products phase does not seed Starter Bundle or any product', () => {
-    const state = atProducts();
+    const state = stateAtProductsPhase();
     const turn = runScriptedOnboardingTurn([], state);
     assert.equal(turn.state.products.length, 0);
     assert.ok(!turn.assistantMessage.includes('Starter Bundle'));
@@ -35,14 +19,14 @@ describe('onboarding products — no suggested defaults', () => {
   });
 
   it('add products later skips without creating placeholder products', () => {
-    const turn = runScriptedOnboardingTurn([userMsg(PRODUCTS_ADD_LATER_OPTION)], atProducts());
+    const turn = runScriptedOnboardingTurn([userMsg(PRODUCTS_ADD_LATER_OPTION)], stateAtProductsPhase());
     assert.equal(turn.state.products.length, 0);
     assert.equal(turn.state.productsSkipped, true);
-    assert.equal(turn.state.phase, 'review');
+    assert.equal(turn.state.phase, 'feature_consent');
   });
 
   it('owner-entered product is stored only after full guided input', () => {
-    let state = atProducts();
+    let state = stateAtProductsPhase();
     const steps = [
       userMsg('Lantern Mug'),
       userMsg('120'),
