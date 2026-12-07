@@ -13,7 +13,12 @@
     "test:ai-usage": "npx tsx --test src/lib/server/ai-usage-backend.test.ts",
     "test:normalize-api": "npx tsx --test src/lib/server/normalize-api-list.test.ts",
     "test:storefront-template": "npx tsx --test src/lib/storefront/storefront-template.test.ts",
-    "test:storefront-api": "npx tsx --test src/lib/server/storefront-public-api.test.ts"
+    "test:storefront-api": "npx tsx --test src/lib/server/storefront-public-api.test.ts",
+    "test:onboarding-greeting": "npx tsx --test src/lib/onboarding/onboarding-greeting.test.ts",
+    "test:onboarding-email": "npx tsx --test src/lib/onboarding/onboarding-email-step.test.ts",
+    "test:onboarding-address": "npx tsx --test src/lib/onboarding/onboarding-address-step.test.ts",
+    "test:onboarding-contact": "npx tsx --test src/lib/onboarding/onboarding-contact-step.test.ts",
+    "test:onboarding-quick-replies": "npx tsx --test src/lib/onboarding/onboarding-quick-reply-policy.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

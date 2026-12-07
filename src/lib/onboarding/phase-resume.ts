@@ -1,4 +1,6 @@
 import type { OnboardingPhase, OnboardingState } from './types';
+import { isAddressComplete } from './onboarding-address';
+import { isContactComplete } from './onboarding-contact';
 
 /** Move phase forward for fields already collected so we never re-ask. */
 export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState {
@@ -29,11 +31,11 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('what_you_sell');
     return { ...next, phase };
   }
-  if (!next.addressLine) {
+  if (!isAddressComplete(next)) {
     jump('address');
     return { ...next, phase };
   }
-  if (!next.contactEmail && !next.contactPhone) {
+  if (!isContactComplete(next)) {
     jump('contact');
     return { ...next, phase };
   }

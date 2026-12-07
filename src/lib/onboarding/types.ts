@@ -16,6 +16,18 @@ export type OnboardingPhase =
   | 'review'
   | 'complete';
 
+export type AddressCollectField = 'street' | 'suburb' | 'city' | 'postal';
+
+export interface OnboardingAddressParts {
+  street?: string;
+  suburb?: string;
+  city?: string;
+  postalCode?: string;
+  onlineOnly?: boolean;
+  suburbSkipped?: boolean;
+  postalSkipped?: boolean;
+}
+
 export interface DraftProduct {
   localId: string;
   name: string;
@@ -49,6 +61,12 @@ export interface OnboardingState {
   description?: string;
   whatYouSell?: string;
   addressLine?: string;
+  addressParts?: OnboardingAddressParts;
+  addressCollectField?: AddressCollectField;
+  contactCollectField?: 'email' | 'phone';
+  contactPhoneSkipped?: boolean;
+  contactStepSkipped?: boolean;
+  socialAwaitingLink?: 'facebook' | 'instagram';
   contactEmail?: string;
   contactPhone?: string;
   social?: OnboardingSocialLinks;

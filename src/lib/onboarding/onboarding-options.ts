@@ -1,9 +1,19 @@
 import type { OnboardingPhase, OnboardingState } from './types';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
 import { languageQuickReplyLabels } from './opening-turn';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+import {
+  ADDRESS_SKIP_OPTION,
+  ONLINE_ONLY_ADDRESS_OPTION,
+} from './onboarding-address';
+import { ownerEmailContactLabel } from './onboarding-quick-reply-policy';
 
-export const OPTIONS_HINT_EN =
-  'What can I do here? Tap an option below or type your own answer.';
+/** Shown only in the quick-options chrome — never in assistant bubbles. */
+export const OPTIONS_HINT_EN = 'Tap an option or type below';
+
+function optionsHint(state: OnboardingState): string {
+  return uiString(state.chatLanguage, 'quickOptionsHint');
+}
 
 export const BUSINESS_TYPE_OPTIONS = [
   'Bakery & food',
@@ -42,7 +52,9 @@ export const SITE_FEATURE_OPTIONS = [
   'All of the above',
 ] as const;
 
-export const SOCIAL_OPTIONS = ['Skip for now', 'Add Facebook link', 'Add Instagram link'] as const;
+export const SOCIAL_SKIP_OPTION = 'Skip for now';
+export const SOCIAL_FACEBOOK_INTENT = 'Add Facebook link';
+export const SOCIAL_INSTAGRAM_INTENT = 'Add Instagram link';
 
 export const PRODUCT_OPTIONS = ['Yes, keep this product', 'Edit product details', 'Add another later'];
 
@@ -61,14 +73,14 @@ export function onboardingOptionsForPhase(
   switch (phase) {
     case 'language':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: languageQuickReplyLabels(),
         variant: 'chips',
       };
     case 'account_email':
       return {
-        hint: OPTIONS_HINT_EN,
-        options: ['hello@myshop.co.za', 'Use a Gmail I check daily'],
+        hint: optionsHint(state),
+        options: [uiString(state.chatLanguage, 'useGmailIntentLabel')],
         variant: 'chips',
       };
     case 'account_password':
@@ -79,85 +91,97 @@ export function onboardingOptionsForPhase(
       };
     case 'company_name':
       return {
-        hint: OPTIONS_HINT_EN,
-        options: ['Sunrise Bakery', 'Cape Crafts Co.', 'Urban Fix Services', 'Type my own name'],
+        hint: optionsHint(state),
+        options: [uiString(state.chatLanguage, 'typeCompanyNameIntentLabel')],
         variant: 'chips',
       };
     case 'what_you_sell':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: [...BUSINESS_TYPE_OPTIONS],
         variant: 'cards',
       };
-    case 'address':
+    case 'address': {
+      const field = state.addressCollectField;
+      const options: string[] = [ONLINE_ONLY_ADDRESS_OPTION];
+      if (field === 'suburb' || field === 'postal') {
+        options.unshift(ADDRESS_SKIP_OPTION);
+      }
       return {
-        hint: OPTIONS_HINT_EN,
-        options: [
-          '12 Main Rd, Cape Town, ZA',
-          '45 Church St, Johannesburg, ZA',
-          'Online only — no street address',
-        ],
+        hint: optionsHint(state),
+        options,
         variant: 'chips',
       };
-    case 'contact':
+    }
+    case 'contact': {
+      const options: string[] = [];
+      if (state.contactCollectField === 'phone') {
+        options.push(uiString(state.chatLanguage, 'contactSkipOption'));
+      } else {
+        if (state.email && !state.contactEmail?.trim()) {
+          options.push(ownerEmailContactLabel(state.email));
+        }
+        options.push(uiString(state.chatLanguage, 'contactSkipOption'));
+      }
       return {
-        hint: OPTIONS_HINT_EN,
-        options: [
-          state.email ? `Email: ${state.email}` : 'hello@myshop.co.za',
-          '+27 11 555 0100',
-          'Use owner email for contact',
-        ],
+        hint: optionsHint(state),
+        options,
         variant: 'chips',
       };
+    }
     case 'social':
       return {
-        hint: OPTIONS_HINT_EN,
-        options: [...SOCIAL_OPTIONS],
+        hint: optionsHint(state),
+        options: [
+          uiString(state.chatLanguage, 'socialSkipOption'),
+          uiString(state.chatLanguage, 'socialFacebookIntent'),
+          uiString(state.chatLanguage, 'socialInstagramIntent'),
+        ],
         variant: 'chips',
       };
     case 'brand_colors':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: [...BRAND_COLOR_OPTIONS],
         variant: 'cards',
       };
     case 'logo':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: ['Skip logo for now', 'Describe my logo in text'],
         variant: 'chips',
       };
     case 'layout':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: [...LAYOUT_OPTIONS],
         variant: 'cards',
       };
     case 'products':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: [...PRODUCT_OPTIONS],
         variant: 'chips',
       };
     case 'review':
       return {
-        hint: OPTIONS_HINT_EN,
+        hint: optionsHint(state),
         options: [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
         variant: 'cards',
       };
     default:
-      return { hint: OPTIONS_HINT_EN, options: [], variant: 'chips' };
+      return { hint: optionsHint(state), options: [], variant: 'chips' };
   }
 }
 
 /** Map UI option labels to values the scripted flow understands. */
 export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPhase): string {
   const t = label.trim();
-  if (t === 'Type my own name' || t === 'Continue') return '';
-  if (t === 'Use owner email for contact' && phase === 'contact') {
-    return 'use owner email';
-  }
-  if (t.startsWith('Email: ')) return t.replace('Email: ', '');
+  if (t === 'Type my own name' || /^type my company name$/i.test(t) || t === 'Continue') return '';
+  if (t === ONLINE_ONLY_ADDRESS_OPTION) return ONLINE_ONLY_ADDRESS_OPTION;
+  if (t === ADDRESS_SKIP_OPTION) return ADDRESS_SKIP_OPTION;
+  if (/^use owner email/i.test(t) && phase === 'contact') return '__use_owner_email__';
+  if ((t === 'Skip' || t === SOCIAL_SKIP_OPTION) && phase === 'contact') return '__contact_skip__';
   if (t === 'Modern layout') return 'modern';
   if (t === 'Classic layout') return 'classic';
   if (t === 'Minimal layout') return 'minimal';
@@ -168,9 +192,9 @@ export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPh
   if (t.startsWith('Purple')) return '#7C3AED';
   if (t.startsWith('Rose')) return '#E11D48';
   if (t === 'Custom (type hex)') return '';
-  if (t === 'Skip for now' || t === 'Skip logo for now') return 'skip';
-  if (t === 'Add Facebook link') return 'https://facebook.com/myshop';
-  if (t === 'Add Instagram link') return 'https://instagram.com/myshop';
+  if (t === SOCIAL_SKIP_OPTION || t === 'Skip logo for now') return 'skip';
+  if (t === SOCIAL_FACEBOOK_INTENT) return '__social_facebook__';
+  if (t === SOCIAL_INSTAGRAM_INTENT) return '__social_instagram__';
   if (t === 'Yes, keep this product') return 'yes';
   if (t === 'Edit product details') return 'edit my product';
   if (t === 'Add another later') return 'yes';
@@ -179,10 +203,16 @@ export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPh
   return t;
 }
 
-export function appendOptionsToMessage(message: string, phase: OnboardingPhase, state: OnboardingState): string {
-  const { hint, options } = onboardingOptionsForPhase(phase, state);
-  if (!options.length) return message;
-  if (message.includes('What can I do here')) return message;
-  const list = options.map((o) => `• ${o}`).join('\n');
-  return `${message}\n\n${hint}\n${list}`;
+const LEGACY_HINT_IN_BUBBLE =
+  /What can I do here\? Tap an option below or type your own answer\.?/gi;
+
+/** Options render in the quick-reply UI — do not duplicate hint or bullets in chat bubbles. */
+export function appendOptionsToMessage(message: string, _phase?: OnboardingPhase, _state?: OnboardingState): string {
+  return stripOnboardingHintFromBubble(message);
+}
+
+export function stripOnboardingHintFromBubble(message: string): string {
+  let text = message.replace(LEGACY_HINT_IN_BUBBLE, '').trim();
+  text = text.replace(/\n{3,}/g, '\n\n');
+  return text;
 }
