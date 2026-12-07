@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import type { OwnerChangeSet } from '@/lib/server/owner-change-schema';
@@ -105,7 +105,7 @@ export function OwnerAiEditor({
     }
   };
 
-  const send = () => void runMessage(input.trim());
+  const send = (message: string) => void runMessage(message);
 
   const apply = async () => {
     if (!changeSet) return;
@@ -184,39 +184,40 @@ export function OwnerAiEditor({
                 key={i}
                 className={
                   m.role === 'user'
-                    ? 'text-right text-[var(--accent)]'
-                    : 'text-[var(--foreground)]'
+                    ? 'whitespace-pre-wrap text-right text-[var(--accent)]'
+                    : 'whitespace-pre-wrap text-[var(--foreground)]'
                 }
               >
                 {m.content}
               </p>
             ))}
           </div>
-          <form
-            className="relative flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send();
-            }}
-          >
-            <Input
-              wrapperClassName="min-w-0 flex-1"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Or type your own request…"
-              disabled={loading || deploying}
-            />
-            <VoiceChatControls
-              languageCode={language}
-              onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
-              speakEnabled={speak}
-              onSpeakEnabledChange={setSpeak}
-              lastAssistantText={lastAssistant}
-            />
-            <Button type="submit" disabled={loading || !input.trim()}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </form>
+          <BuilderChatComposer
+            value={input}
+            onChange={setInput}
+            onSend={send}
+            disabled={loading || deploying}
+            placeholder="Or type your own request…"
+            language={language}
+            trailing={
+              <>
+                <VoiceChatControls
+                  languageCode={language}
+                  onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+                  speakEnabled={speak}
+                  onSpeakEnabledChange={setSpeak}
+                  lastAssistantText={lastAssistant}
+                />
+                <Button type="submit" disabled={loading || !input.trim()}>
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              </>
+            }
+          />
           {changeSet && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm dark:bg-amber-950/40">
               <p className="font-medium text-amber-900 dark:text-amber-100">

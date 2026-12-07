@@ -30,6 +30,7 @@ import {
   seedOpeningMessages,
 } from '@/lib/onboarding/opening-turn';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import {
   normalizeOnboardingQuickReply,
@@ -716,53 +717,58 @@ export function OnboardingApp() {
                 </Button>
               </div>
             )}
-            <form
-              className="relative flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-center"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendChat(input);
-              }}
-            >
+            <div className="border-t p-4">
               {!siteLaunched && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="shrink-0 sm:hidden"
+                  className="mb-2 shrink-0 sm:hidden"
                   title={uiString(chatLang, 'startOverHint')}
                   onClick={() => void startOver()}
                 >
                   {uiString(chatLang, 'startOver')}
                 </Button>
               )}
-              <Input
-                wrapperClassName="min-w-0 flex-1"
+              <BuilderChatComposer
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={uiString(chatLang, 'inputPlaceholder')}
+                onChange={setInput}
+                onSend={(msg) => {
+                  setInput('');
+                  void sendChat(msg);
+                }}
                 disabled={loading || launching || state.phase === 'account_password'}
+                placeholder={uiString(chatLang, 'inputPlaceholder')}
+                language={chatLang}
+                ariaLabel="Send message"
+                trailing={
+                  <>
+                    <VoiceChatControls
+                      languageCode={state.chatLanguage || 'en'}
+                      customLocale={state.chatLanguageCustom}
+                      unavailableHint={uiString(
+                        state.chatLanguage || 'en',
+                        'micUnavailableTooltip'
+                      )}
+                      onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+                      speakEnabled={speakEnabled}
+                      onSpeakEnabledChange={setSpeakEnabled}
+                      lastAssistantText={lastAssistantText}
+                    />
+                    <Button
+                      type="submit"
+                      className="shrink-0"
+                      disabled={
+                        loading || !input.trim() || state.phase === 'account_password'
+                      }
+                      aria-label="Send message"
+                    >
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </>
+                }
               />
-              <VoiceChatControls
-                languageCode={state.chatLanguage || 'en'}
-                customLocale={state.chatLanguageCustom}
-                unavailableHint={uiString(
-                  state.chatLanguage || 'en',
-                  'micUnavailableTooltip'
-                )}
-                onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
-                speakEnabled={speakEnabled}
-                onSpeakEnabledChange={setSpeakEnabled}
-                lastAssistantText={lastAssistantText}
-              />
-              <Button
-                type="submit"
-                className="shrink-0"
-                disabled={loading || !input.trim() || state.phase === 'account_password'}
-                aria-label="Send message"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </form>
+            </div>
             {error && <p className="px-4 pb-3 text-sm text-red-600">{error}</p>}
           </CardContent>
         </Card>

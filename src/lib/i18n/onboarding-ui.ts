@@ -9,6 +9,7 @@ type UiKey =
   | 'resetConfirmDialog'
   | 'resetPendingMessage'
   | 'resetRemoveProducts'
+  | 'shiftEnterNewLine'
   | 'reviewTitle'
   | 'reviewSubtitle'
   | 'ownerEmail'
@@ -85,6 +86,7 @@ const en: Record<UiKey, string> = {
     'Reset your site for R{fee} once-off? We will rebuild setup from scratch. Your account, company, plan, and domain are kept.',
   resetPendingMessage: "Reset requested — we'll confirm payment and reset your site.",
   resetRemoveProducts: 'Also remove my products',
+  shiftEnterNewLine: 'Shift+Enter for a new line',
   reviewTitle: 'Final review',
   reviewSubtitle: 'Edit anything before we publish. Saved data is stored in English for your live site.',
   ownerEmail: 'Owner account email',
@@ -173,6 +175,7 @@ const af: Partial<Record<UiKey, string>> = {
     'Herstel jou werf vir R{fee} eensmalig? Ons begin die opstel van voor af. Rekening, maatskappy, plan en domein bly.',
   resetPendingMessage: 'Herstel aangevra — ons bevestig betaling en herstel jou werf.',
   resetRemoveProducts: 'Verwyder ook my produkte',
+  shiftEnterNewLine: 'Shift+Enter vir \'n nuwe reël',
   reviewTitle: 'Laaste hersiening',
   reviewSubtitle: 'Wysig enige iets voor ons publiseer. Data word in Engels vir jou werf gestoor.',
   ownerEmail: 'Eienaars e-pos',
@@ -208,6 +211,7 @@ const zu: Partial<Record<UiKey, string>> = {
     'Setha kabusha isayithi ngama-R{fee} eyodwa? Siqala ukusetha kabusha. I-akhawunti, inkampani, iphlan nomkhondo kuyahlala.',
   resetPendingMessage: 'Ukusetha kabusha kuceliwe — sizoqinisekisa inkokhelo nokusetha kabusha.',
   resetRemoveProducts: 'Susa nemikhiqizo yami',
+  shiftEnterNewLine: 'Shift+Enter umugqa omusha',
   reviewTitle: 'Ukubuyekeza kokugcina',
   reviewSubtitle: 'Hlela ngaphambi kokushicilela. Idatha igcinwa ngesiNgisi kwisayithi.',
   ownerEmail: 'I-imeyili yomninimboni',
