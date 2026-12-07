@@ -13,8 +13,12 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('language');
     return { ...next, phase };
   }
-  if (!next.email || !next.password) {
-    jump('account');
+  if (!next.email) {
+    jump('account_email');
+    return { ...next, phase };
+  }
+  if (!next.password) {
+    jump('account_password');
     return { ...next, phase };
   }
   if (!next.companyName) {

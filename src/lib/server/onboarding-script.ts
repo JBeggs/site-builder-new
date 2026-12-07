@@ -138,38 +138,41 @@ export function runScriptedOnboardingTurn(
         };
       }
       const langCode = SCRIPTED_CHAT_LANGS.has(lang) ? lang : 'en';
-      return advance(
-        'account',
-        `${uiString(langCode, 'assistantSubtitle')} ${uiString(langCode, 'ownerEmail')}? (email / password)`
-      );
+      return advance('account_email', uiString(langCode, 'accountEmailPrompt'));
     }
-    case 'greeting':
-      return advance(
-        'account',
-        "Hi! I'm your site setup assistant. I'll ask one question at a time. First, what's your email address and a password you'd like to use for your owner account? (You can put them on one line like: you@company.com / MySecurePass1)",
-      );
-    case 'account': {
-      const text = normalizedInput || rawInput;
-      if (/^continue$/i.test(text) && next.email && next.password) {
-        return advance('company_name', 'What is your company or shop name?');
-      }
+    case 'account_email': {
+      const text = (normalizedInput || rawInput).trim();
       const emailMatch = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
-      const passMatch = text.split(/[/,]/).map((s) => s.trim()).filter(Boolean);
       if (emailMatch) next.email = emailMatch[0];
-      if (passMatch.length >= 2) next.password = passMatch[1];
-      if (!next.email || !next.password) {
-        const opts = onboardingOptionsForPhase('account', next);
+      if (!next.email) {
+        const opts = onboardingOptionsForPhase('account_email', next);
+        const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
         return {
           assistantMessage: appendOptionsToMessage(
-            'I need both an email and a password on one line.',
-            'account',
+            uiString(langCode, 'accountEmailPrompt'),
+            'account_email',
             next
           ),
           quickReplies: opts.options,
           state: next,
         };
       }
-      return advance('company_name', 'Great! What is your company or shop name?');
+      const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
+      return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+    }
+    case 'account_password': {
+      const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
+      if (next.password) {
+        return advance(
+          'company_name',
+          `${uiString(langCode, 'passwordSaved')}. What is your company or shop name?`
+        );
+      }
+      return {
+        assistantMessage: uiString(langCode, 'accountPasswordPrompt'),
+        quickReplies: [],
+        state: next,
+      };
     }
     case 'company_name': {
       const text = (normalizedInput || rawInput).trim();

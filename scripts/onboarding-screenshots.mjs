@@ -49,11 +49,11 @@ async function run() {
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2000);
+  await snap(page, 'onboarding-language-step-mic.png');
+
   await page.getByRole('button', { name: 'Afrikaans' }).click();
   await page.waitForTimeout(1500);
   await snap(page, 'onboarding-afrikaans-language.png');
-
-  await snap(page, 'onboarding-mic-button.png');
 
   await page.getByRole('button', { name: /gaan na hersiening|jump to review/i }).click();
   await page.waitForTimeout(500);

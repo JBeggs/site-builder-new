@@ -34,6 +34,7 @@ import {
 } from '@/lib/onboarding/onboarding-options';
 import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
+import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -53,25 +54,42 @@ function restoredProgress() {
   return loadOnboardingProgress();
 }
 
-export function OnboardingApp() {
+function bootstrapFromLocal() {
   const initial = restoredProgress();
+  if (!initial?.state) {
+    return {
+      screen: 'chat' as Screen,
+      messages: seedOpeningMessages(),
+      state: emptyOnboardingState(),
+      quickReplies: languageQuickReplyLabels(),
+    };
+  }
+  const merged = {
+    ...emptyOnboardingState(),
+    ...initial.state,
+    products: initial.state.products || [],
+  };
+  const gated = ensureLanguageFirst(merged, initial.messages || []);
+  return {
+    screen: (initial.screen && initial.screen !== 'progress' ? initial.screen : 'chat') as Screen,
+    messages: gated.messages,
+    state: gated.state,
+    quickReplies: gated.quickReplies ?? (initial.messages?.length ? [] : languageQuickReplyLabels()),
+  };
+}
+
+export function OnboardingApp() {
+  const boot = bootstrapFromLocal();
   const [screen, setScreen] = useState<Screen>(() => {
     if (progressDemoActive()) return 'progress';
-    const s = initial?.screen;
-    return s && s !== 'progress' ? s : 'chat';
+    return boot.screen;
   });
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    initial?.messages?.length ? initial.messages : seedOpeningMessages()
-  );
-  const [state, setState] = useState<OnboardingState>(() => {
-    if (!initial?.state) return emptyOnboardingState();
-    return { ...emptyOnboardingState(), ...initial.state, products: initial.state.products || [] };
-  });
+  const [messages, setMessages] = useState<ChatMessage[]>(() => boot.messages);
+  const [state, setState] = useState<OnboardingState>(() => boot.state);
   const [launchErrorCode, setLaunchErrorCode] = useState<string | null>(null);
   const [input, setInput] = useState('');
-  const [quickReplies, setQuickReplies] = useState<string[]>(() =>
-    initial?.messages?.length ? [] : languageQuickReplyLabels()
-  );
+  const [quickReplies, setQuickReplies] = useState<string[]>(() => boot.quickReplies);
+  const [passwordDraft, setPasswordDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [progressSteps, setProgressSteps] = useState<
@@ -134,34 +152,14 @@ export function OnboardingApp() {
     setLaunchErrorCode(null);
   }, []);
 
-  const sendChat = useCallback(
-    async (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed || loading) return;
-      if (/go to review/i.test(trimmed)) {
-        goToScreen('review');
-        return;
-      }
-      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
-      const outbound = normalized !== '' ? normalized : trimmed;
-      if (!outbound) return;
-      setError(null);
-      const userMsg: ChatMessage = {
-        id: uid(),
-        role: 'user',
-        content: outbound,
-        createdAt: Date.now(),
-      };
-      const nextMessages = [...messages, userMsg];
-      setMessages(nextMessages);
-      saveOnboardingProgress({ state, messages: nextMessages, screen });
-      setInput('');
+  const postChatTurn = useCallback(
+    async (nextMessages: ChatMessage[], nextState: OnboardingState) => {
       setLoading(true);
       try {
         const res = await fetch('/api/onboarding/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: nextMessages, state }),
+          body: JSON.stringify({ messages: nextMessages, state: nextState }),
         });
         const data = await res.json();
         if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
@@ -198,8 +196,64 @@ export function OnboardingApp() {
         setLoading(false);
       }
     },
-    [goToScreen, loading, messages, screen, state]
+    [screen]
   );
+
+  const sendChat = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || loading) return;
+      if (state.phase === 'account_password') {
+        setError(uiString(chatLang, 'accountPasswordPrompt'));
+        return;
+      }
+      if (/go to review/i.test(trimmed)) {
+        goToScreen('review');
+        return;
+      }
+      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
+      const outbound = normalized !== '' ? normalized : trimmed;
+      if (!outbound) return;
+      setError(null);
+      const userMsg: ChatMessage = {
+        id: uid(),
+        role: 'user',
+        content: outbound,
+        createdAt: Date.now(),
+      };
+      const nextMessages = [...messages, userMsg];
+      setMessages(nextMessages);
+      saveOnboardingProgress({ state, messages: nextMessages, screen });
+      setInput('');
+      await postChatTurn(nextMessages, state);
+    },
+    [chatLang, goToScreen, loading, messages, postChatTurn, state]
+  );
+
+  const submitPassword = useCallback(async () => {
+    const pw = passwordDraft.trim();
+    if (!pw || pw.length < 8 || loading) {
+      setError('Use at least 8 characters for your password.');
+      return;
+    }
+    setError(null);
+    const userMsg: ChatMessage = {
+      id: uid(),
+      role: 'user',
+      content: uiString(chatLang, 'passwordSaved'),
+      createdAt: Date.now(),
+    };
+    const nextMessages = [...messages, userMsg];
+    const nextState = resolvePhaseFromAnswers({
+      ...state,
+      password: pw,
+      phase: 'account_password',
+    });
+    setMessages(nextMessages);
+    setPasswordDraft('');
+    saveOnboardingProgress({ state: nextState, messages: nextMessages, screen });
+    await postChatTurn(nextMessages, nextState);
+  }, [chatLang, loading, messages, passwordDraft, postChatTurn, screen, state]);
 
   useEffect(() => {
     if (progressDemoActive() || hydratedServer.current) return;
@@ -217,12 +271,17 @@ export function OnboardingApp() {
         const merged = resolvePhaseFromAnswers(
           mergeOnboardingStates(state, data.draft.state)
         );
-        setState(merged);
-        if (data.draft.messages?.length) setMessages(data.draft.messages);
-        if (data.draft.screen) setScreen(data.draft.screen);
+        const draftMessages = data.draft.messages?.length ? data.draft.messages : messages;
+        const gated = ensureLanguageFirst(merged, draftMessages);
+        setState(gated.state);
+        setMessages(gated.messages);
+        if (gated.quickReplies) setQuickReplies(gated.quickReplies);
+        if (data.draft.screen && !mustChooseLanguageFirst(gated.state)) {
+          setScreen(data.draft.screen);
+        }
         saveOnboardingProgress({
-          state: merged,
-          messages: data.draft.messages?.length ? data.draft.messages : messages,
+          state: gated.state,
+          messages: gated.messages,
           screen: data.draft.screen || screen,
         });
       } catch {
@@ -483,28 +542,61 @@ export function OnboardingApp() {
                 normalizeOnboardingQuickReply(label, state.phase) || label
               }
             />
+            {state.phase === 'account_password' && (
+              <div className="flex flex-col gap-2 border-t px-4 pt-3 sm:flex-row sm:items-center">
+                <p className="text-xs text-gray-600 sm:flex-1">
+                  {uiString(chatLang, 'accountPasswordPrompt')}
+                </p>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  className="sm:max-w-xs"
+                  value={passwordDraft}
+                  onChange={(e) => setPasswordDraft(e.target.value)}
+                  placeholder={uiString(chatLang, 'passwordFieldPlaceholder')}
+                  disabled={loading || launching}
+                />
+                <Button
+                  type="button"
+                  disabled={loading || passwordDraft.length < 8}
+                  onClick={() => void submitPassword()}
+                >
+                  {uiString(chatLang, 'savePassword')}
+                </Button>
+              </div>
+            )}
             <form
-              className="flex gap-2 border-t p-4"
+              className="relative flex items-center gap-2 border-t p-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 sendChat(input);
               }}
             >
               <Input
+                wrapperClassName="min-w-0 flex-1"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={uiString(chatLang, 'inputPlaceholder')}
-                disabled={loading || launching}
+                disabled={loading || launching || state.phase === 'account_password'}
               />
               <VoiceChatControls
                 languageCode={state.chatLanguage || 'en'}
                 customLocale={state.chatLanguageCustom}
+                unavailableHint={uiString(
+                  state.chatLanguage || 'en',
+                  'micUnavailableTooltip'
+                )}
                 onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
                 speakEnabled={speakEnabled}
                 onSpeakEnabledChange={setSpeakEnabled}
                 lastAssistantText={lastAssistantText}
               />
-              <Button type="submit" disabled={loading || !input.trim()}>
+              <Button
+                type="submit"
+                className="shrink-0"
+                disabled={loading || !input.trim() || state.phase === 'account_password'}
+                aria-label="Send message"
+              >
                 <Send className="h-4 w-4" />
               </Button>
             </form>
