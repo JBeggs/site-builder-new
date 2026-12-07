@@ -16,6 +16,7 @@ import { BackendApiError } from '@/lib/server/backend-api-error';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import { clearOnboardingDraft } from '@/lib/server/onboarding-draft-store';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
+import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 
 export const maxDuration = 300;
 
@@ -69,6 +70,19 @@ export async function POST(request: Request) {
     if (!body.state?.companyName) {
       return NextResponse.json(
         { success: false, error: 'Incomplete onboarding state', code: 'validation_error' },
+        { status: 400 }
+      );
+    }
+    if (
+      isFeatureConsentPhaseComplete(body.state) &&
+      !body.state.answerReview?.completed
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Complete “Check my answers” before launch.',
+          code: 'answer_review_required',
+        },
         { status: 400 }
       );
     }

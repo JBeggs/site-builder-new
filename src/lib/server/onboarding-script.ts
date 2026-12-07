@@ -125,6 +125,20 @@ function featureConsentAssistantMessage(
   return featureConsentPromptForState(scriptedLang(state), id);
 }
 
+function advanceToAnswerReview(
+  advance: (
+    phase: OnboardingState['phase'],
+    assistantMessage: string,
+    quickReplies?: string[]
+  ) => { assistantMessage: string; state: OnboardingState; quickReplies?: string[] },
+  message: string
+) {
+  return advance(
+    'answer_review',
+    `${message}\n\nNext we'll **check your answers** for typos and mistakes before the final review.`
+  );
+}
+
 function addressPrompt(lang: ScriptedChatLang, field?: AddressCollectField): string {
   if (!field) return uiString(lang, 'addressIntroPrompt');
   if (field === 'street') return uiString(lang, 'addressStreetPrompt');
@@ -1102,9 +1116,9 @@ export function runScriptedOnboardingTurn(
             paymentsProviderPrompt()
           );
         }
-        return advance(
-          'review',
-          'Thanks — your feature choices are saved. Open review to check everything, then launch.'
+        return advanceToAnswerReview(
+          advance,
+          'Thanks — your feature choices are saved.'
         );
       }
       const answer = parseFeatureConsentReply(normalizedInput || rawInput);
@@ -1129,11 +1143,11 @@ export function runScriptedOnboardingTurn(
               : 'Saved. What domain name should we use for your custom domain?'
           );
         }
-        return advance(
-          'review',
+        return advanceToAnswerReview(
+          advance,
           answer
-            ? 'Saved. Next feature… actually you are done — open review when ready.'
-            : 'No problem — skipped. Open review when you are ready to launch.'
+            ? 'Saved — that was the last feature question.'
+            : 'No problem — skipped the last feature question.'
         );
       }
       return {
@@ -1156,12 +1170,20 @@ export function runScriptedOnboardingTurn(
         };
       }
       const summary = formatPaidExtrasSummary(next);
-      return advance(
-        'review',
+      return advanceToAnswerReview(
+        advance,
         summary
           ? `${summary}\n\nWe'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
           : `We'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
       );
+    }
+    case 'answer_review': {
+      return {
+        assistantMessage:
+          'Open **Check my answers** on screen to review suggested fixes, then continue to the final review panel.',
+        quickReplies: ['Continue to review'],
+        state: next,
+      };
     }
     case 'payments_providers': {
       const text = (normalizedInput || rawInput).toLowerCase();
@@ -1184,11 +1206,11 @@ export function runScriptedOnboardingTurn(
         };
       }
       const summary = formatPaidExtrasSummary(next);
-      return advance(
-        'review',
+      return advanceToAnswerReview(
+        advance,
         summary
           ? `${summary}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).`
-          : "Noted — we'll configure payments after launch. Back to review when you're ready."
+          : "Noted — we'll configure payments after launch."
       );
     }
     case 'review': {

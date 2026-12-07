@@ -2,7 +2,7 @@ import type { ChatMessage, OnboardingState } from './types';
 
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 
-export type OnboardingScreen = 'chat' | 'review' | 'progress';
+export type OnboardingScreen = 'chat' | 'answer_review' | 'review' | 'progress';
 
 export type OnboardingPersisted = {
   version: 1;

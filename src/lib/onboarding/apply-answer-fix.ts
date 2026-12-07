@@ -1,0 +1,45 @@
+import type { OnboardingState } from './types';
+import type { AnswerFixProposal } from './onboarding-answer-review-types';
+
+function setByPath(state: OnboardingState, field: string, value: string): OnboardingState {
+  const next = {
+    ...state,
+    products: [...(state.products || [])],
+    social: { ...(state.social || {}) },
+  };
+  if (field === 'companyName') next.companyName = value;
+  else if (field === 'email') next.email = value;
+  else if (field === 'contactEmail') next.contactEmail = value;
+  else if (field === 'contactPhone') next.contactPhone = value;
+  else if (field.startsWith('social.')) {
+    const key = field.split('.')[1] as keyof NonNullable<OnboardingState['social']>;
+    if (value) next.social = { ...next.social, [key]: value };
+    else if (next.social) delete next.social[key];
+  } else if (field.startsWith('pageContent.')) {
+    const pageKey = field.split('.')[1] as 'about' | 'contact' | 'shop';
+    const existing = next.pageContent?.[pageKey] || {};
+    try {
+      const parsed = JSON.parse(value) as typeof existing;
+      next.pageContent = { ...next.pageContent, [pageKey]: parsed };
+    } catch {
+      /* skip malformed */
+    }
+  } else if (field === 'featureConsent.newsletter_signup') {
+    next.featureConsent = { ...next.featureConsent, newsletter_signup: false };
+  }
+  return next;
+}
+
+export function applyAcceptedAnswerFixes(
+  state: OnboardingState,
+  proposals: AnswerFixProposal[],
+  decisions: Record<string, 'accepted' | 'rejected'>
+): OnboardingState {
+  let next = state;
+  for (const p of proposals) {
+    if (decisions[p.id] !== 'accepted') continue;
+    if (!p.suggestedValue && !p.field.startsWith('pageContent')) continue;
+    next = setByPath(next, p.field, p.suggestedValue);
+  }
+  return next;
+}

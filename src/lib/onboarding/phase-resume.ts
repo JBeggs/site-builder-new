@@ -85,6 +85,10 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('feature_consent');
     return { ...next, phase };
   }
+  if (!next.answerReview?.completed && phase !== 'answer_review') {
+    jump('answer_review');
+    return { ...next, phase };
+  }
   if (phase !== 'complete' && phase !== 'review') {
     jump('review');
   }

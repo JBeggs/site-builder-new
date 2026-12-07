@@ -1,0 +1,165 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Check, Loader2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { OnboardingState } from '@/lib/onboarding/types';
+import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-review-types';
+import { applyAcceptedAnswerFixes } from '@/lib/onboarding/apply-answer-fix';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+
+export function OnboardingAnswerReviewPanel({
+  lang,
+  state,
+  onChange,
+  onContinue,
+  onBack,
+}: {
+  lang: string;
+  state: OnboardingState;
+  onChange: (s: OnboardingState) => void;
+  onContinue: () => void;
+  onBack: () => void;
+}) {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [proposals, setProposals] = useState<AnswerFixProposal[]>([]);
+  const [decisions, setDecisions] = useState<Record<string, 'accepted' | 'rejected'>>({});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/onboarding/answer-review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ state }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not run review');
+      setProposals(data.proposals || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Review failed');
+    } finally {
+      setLoading(false);
+    }
+  }, [state]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const decide = (id: string, decision: 'accepted' | 'rejected') => {
+    setDecisions((d) => ({ ...d, [id]: decision }));
+  };
+
+  const acceptAll = () => {
+    const next: Record<string, 'accepted' | 'rejected'> = {};
+    proposals.forEach((p) => {
+      next[p.id] = 'accepted';
+    });
+    setDecisions(next);
+  };
+
+  const applyAndContinue = () => {
+    const updated = applyAcceptedAnswerFixes(state, proposals, decisions);
+    onChange({
+      ...updated,
+      answerReview: { proposals, decisions, completed: true },
+      phase: 'review',
+    });
+    onContinue();
+  };
+
+  return (
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-black/40 backdrop-blur-sm p-4 pt-16">
+      <Card className="mx-auto max-w-3xl border-[var(--border)] shadow-xl">
+        <CardHeader>
+          <CardTitle className="text-xl">Check my answers</CardTitle>
+          <p className="text-sm text-[var(--muted)]">
+            We suggest fixes only — nothing changes until you accept them. This uses the same free
+            setup AI as onboarding chat (not your monthly owner AI edits).
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {loading && (
+            <p className="flex items-center gap-2 text-sm text-[var(--muted)]">
+              <Loader2 className="h-4 w-4 animate-spin" /> Reviewing your answers…
+            </p>
+          )}
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          {!loading && !error && proposals.length === 0 && (
+            <p className="text-sm text-emerald-700">No issues found — you can continue to review.</p>
+          )}
+          {!loading &&
+            proposals.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm"
+              >
+                <p className="font-medium">{p.fieldLabel}</p>
+                <p className="mt-1 text-[var(--muted)]">{p.reason}</p>
+                <dl className="mt-2 grid gap-1 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs uppercase text-[var(--muted)]">Current</dt>
+                    <dd className="break-all">{p.currentValue || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase text-[var(--muted)]">Suggested</dt>
+                    <dd className="break-all">{p.suggestedValue || '—'}</dd>
+                  </div>
+                </dl>
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={decisions[p.id] === 'accepted' ? 'primary' : 'outline'}
+                    onClick={() => decide(p.id, 'accepted')}
+                  >
+                    <Check className="mr-1 h-3 w-3" /> Accept
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={decisions[p.id] === 'rejected' ? 'primary' : 'outline'}
+                    onClick={() => decide(p.id, 'rejected')}
+                  >
+                    <X className="mr-1 h-3 w-3" /> Reject
+                  </Button>
+                </div>
+              </div>
+            ))}
+          <div className="flex flex-wrap gap-3 border-t pt-4">
+            <Button variant="outline" onClick={onBack}>
+              {uiString(lang, 'backToChat')}
+            </Button>
+            {proposals.length > 0 && (
+              <Button type="button" variant="outline" onClick={acceptAll}>
+                Accept all
+              </Button>
+            )}
+            <Button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                if (proposals.length === 0) {
+                  onChange({
+                    ...state,
+                    answerReview: { proposals: [], decisions: {}, completed: true },
+                    phase: 'review',
+                  });
+                  onContinue();
+                  return;
+                }
+                applyAndContinue();
+              }}
+            >
+              Continue to review
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

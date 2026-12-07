@@ -51,6 +51,7 @@ import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-ch
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
+import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
 
 type Screen = OnboardingScreen;
@@ -206,7 +207,12 @@ export function OnboardingApp() {
           pricingPlansLead: data.pricingPlansLead,
         };
         const withAssistant = [...nextMessages, assistantMsg];
-        const nextScreen: Screen = data.state.phase === 'review' ? 'review' : screen;
+        const nextScreen: Screen =
+          data.state.phase === 'review'
+            ? 'review'
+            : data.state.phase === 'answer_review'
+              ? 'answer_review'
+              : screen;
         setState(data.state);
         setMessages(withAssistant);
         const nextOpts = onboardingOptionsForPhase(data.state.phase, data.state);
@@ -239,7 +245,7 @@ export function OnboardingApp() {
         return;
       }
       if (/go to review/i.test(trimmed)) {
-        goToScreen('review');
+        goToScreen(state.answerReview?.completed ? 'review' : 'answer_review');
         return;
       }
       const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
@@ -872,24 +878,38 @@ export function OnboardingApp() {
               {uiString(chatLang, 'launch')}
             </Button>
           )}
-          {state.phase !== 'review' && (
+          {state.phase !== 'review' && state.phase !== 'answer_review' && (
             <Button
               type="button"
               className="w-full border-0 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500"
-              onClick={() => goToScreen('review')}
+              onClick={() =>
+                goToScreen(state.answerReview?.completed ? 'review' : 'answer_review')
+              }
             >
-              {uiString(chatLang, 'jumpReview')}
+              {state.answerReview?.completed
+                ? uiString(chatLang, 'jumpReview')
+                : 'Check my answers'}
             </Button>
           )}
         </div>
       </div>
+
+      {screen === 'answer_review' && (
+        <OnboardingAnswerReviewPanel
+          lang={chatLang}
+          state={state}
+          onChange={updateState}
+          onContinue={() => goToScreen('review')}
+          onBack={() => goToScreen('chat')}
+        />
+      )}
 
       {screen === 'review' && (
         <OnboardingReviewPanel
           lang={chatLang}
           state={state}
           onChange={updateState}
-          onBack={() => goToScreen('chat')}
+          onBack={() => goToScreen(state.answerReview?.completed ? 'chat' : 'answer_review')}
           onLaunch={launch}
           launching={launching}
           error={error}

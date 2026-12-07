@@ -34,6 +34,7 @@ export type OnboardingPhase =
   | 'page_content'
   | 'products'
   | 'feature_consent'
+  | 'answer_review'
   | 'review'
   | 'complete';
 
@@ -174,6 +175,7 @@ export interface OnboardingState {
   productRefs?: { id: string; slug: string }[];
   /** Owner Yes/No per feature — undefined means not asked yet; only `true` is acceptance. */
   featureConsent?: import('@/lib/commerce/feature-consent').FeatureConsentMap;
+  answerReview?: import('./onboarding-answer-review-types').AnswerReviewState;
 }
 
 export const emptyOnboardingState = (): OnboardingState => ({

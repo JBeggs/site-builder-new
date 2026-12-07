@@ -26,6 +26,8 @@
     "test:plan-features": "npx tsx --test src/config/plan-features.test.ts",
     "test:product-limits": "npx tsx --test src/lib/commerce/product-limits.test.ts src/lib/onboarding/onboarding-product-limits.test.ts src/lib/server/product-limit-enforcement.test.ts",
     "test:feature-consent": "npx tsx --test src/lib/commerce/feature-consent.test.ts src/lib/onboarding/onboarding-feature-consent.test.ts",
+    "test:answer-review": "npx tsx --test src/lib/onboarding/onboarding-answer-audit.test.ts src/lib/onboarding/apply-answer-fix.test.ts",
+    "test:platform-change-requests": "npx tsx --test src/lib/server/platform-change-request-store.test.ts",
     "test:admin-tasks": "npx tsx --test src/lib/server/admin-task-request.test.ts",
     "test:onboarding-reset": "npx tsx --test src/lib/onboarding/onboarding-reset.test.ts",
     "test:site-reset": "npx tsx --test src/lib/server/site-reset.test.ts",
