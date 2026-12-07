@@ -13,6 +13,7 @@ import {
 } from './backend-server';
 import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
+import { mergeSeoSettings } from '@/lib/site-config-commerce';
 import { loadSiteConfigFromDisk } from './load-site-config';
 import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
@@ -134,6 +135,21 @@ export async function commitSiteConfigToRepo(params: {
   const existingConfig = await loadSiteConfigFromDisk();
   // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
   // committing site-config.json only switches the tenant on — redeploy picks up new template code.
+  let seoOg: string | undefined;
+  if (params.state.bannerDataUrl?.startsWith('data:image')) {
+    const parsed = dataUrlToBuffer(params.state.bannerDataUrl);
+    if (parsed) {
+      const media = await serverUploadMedia(
+        params.accessToken,
+        params.companyId,
+        parsed.bytes,
+        `banner.${parsed.mime.split('/')[1] || 'png'}`,
+        parsed.mime
+      );
+      seoOg = media.file_url;
+    }
+  }
+
   const config = buildSiteConfig({
     company: params.company,
     layout: params.state.layout || 'modern',
@@ -148,7 +164,10 @@ export async function commitSiteConfigToRepo(params: {
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
     commerce: existingConfig?.commerce,
-    seo: existingConfig?.seo,
+    seo: mergeSeoSettings({
+      ...existingConfig?.seo,
+      ...(seoOg ? { ogImageUrl: seoOg } : {}),
+    }),
     analytics: existingConfig?.analytics,
     integrations: existingConfig?.integrations,
   });

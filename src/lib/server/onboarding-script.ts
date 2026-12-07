@@ -38,6 +38,13 @@ import {
   isServiceOffering,
   isUseDraftDescriptionIntent,
 } from '@/lib/onboarding/onboarding-products';
+import {
+  appendPricingIntroOnce,
+  formatPaidExtrasSummary,
+  imageGenerationPricingNote,
+  recordPaidExtra,
+  reviewFeatureToPricingId,
+} from '@/lib/onboarding/onboarding-pricing';
 import type { ProductCollectStep } from '@/lib/onboarding/types';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
@@ -214,7 +221,9 @@ export function runScriptedOnboardingTurn(
         };
       }
       const langCode = SCRIPTED_CHAT_LANGS.has(lang) ? lang : 'en';
-      return advance('account_email', uiString(langCode, 'accountEmailPrompt'));
+      const turned = advance('account_email', uiString(langCode, 'accountEmailPrompt'));
+      const withIntro = appendPricingIntroOnce(turned.assistantMessage, turned.state);
+      return { ...turned, assistantMessage: withIntro.text, state: withIntro.state };
     }
     case 'account_email': {
       const langCode = scriptedLang(next);
@@ -480,22 +489,117 @@ export function runScriptedOnboardingTurn(
         };
       } else if (!next.brandColor) next.brandColor = '#4F46E5';
       next.secondaryColor = '#111827';
-      return advance('logo', 'Logo optional — skip or describe for now.');
+      if (!next.brandingStep) next.brandingStep = 'logo_intro';
+      return {
+        assistantMessage:
+          'Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.',
+        quickReplies: onboardingOptionsForPhase('logo', next).options,
+        state: { ...next, phase: 'logo' },
+      };
     }
     case 'logo': {
+      const langCode = scriptedLang(next);
+      if (!next.brandingStep) next.brandingStep = 'logo_intro';
+      const step = next.brandingStep;
+      let pricingNote = '';
+
+      const goLayout = () => {
+        next.brandingStep = undefined;
+        next.generatedLogoCandidates = undefined;
+        next.generatedBannerCandidates = undefined;
+        next.layoutOptionsOffered = ['modern', 'classic', 'minimal', 'bold'];
+        return advance(
+          'layout',
+          `Choose a layout:\n${LAYOUT_BLURBS.modern}\n${LAYOUT_BLURBS.classic}\n${LAYOUT_BLURBS.minimal}\n${LAYOUT_BLURBS.bold}`
+        );
+      };
+
+      const startBanner = () => {
+        next.brandingStep = 'banner_intro';
+        const opts = onboardingOptionsForPhase('logo', next);
+        return {
+          assistantMessage:
+            'Homepage banner (optional): upload, generate with AI, or skip. Generated images use your free monthly AI allowance.',
+          quickReplies: opts.options,
+          state: next,
+        };
+      };
+
       if (rawInput) {
-        const followUp = typedIntentReply(rawInput, 'logo', next);
-        if (followUp) return followUp;
+        const intent = interpretQuickReply(rawInput, 'logo', next);
+        const val = intent.kind === 'value' ? intent.value : '';
+
+        if (val === '__gen_logo__' || val === '__gen_banner__') {
+          const kind = val === '__gen_banner__' ? 'banner' : 'logo';
+          const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
+          Object.assign(next, withExtra);
+          next.pendingImageGeneration = kind;
+          pricingNote = `\n\n${imageGenerationPricingNote()}`;
+          return {
+            assistantMessage: `Creating ${kind} options…${pricingNote}`,
+            quickReplies: [],
+            state: next,
+          };
+        }
+
+        if (val === '__branding_skip__' || /^\s*skip/i.test(rawInput)) {
+          if (step.startsWith('banner') || step === 'banner_intro') {
+            return goLayout();
+          }
+          return startBanner();
+        }
+
+        if (val === '__upload_logo__' || val === '__upload_banner__') {
+          return {
+            assistantMessage:
+              'Use the upload button below the chat to choose an image file from your device.',
+            quickReplies: [],
+            state: next,
+          };
+        }
+
+        if (rawInput.startsWith('data:image')) {
+          if (step.startsWith('banner') || next.brandingStep === 'banner_pick') {
+            next.bannerDataUrl = rawInput;
+            return goLayout();
+          }
+          next.logoDataUrl = rawInput;
+          next.generatedLogoCandidates = undefined;
+          return startBanner();
+        }
+
+        if (step === 'logo_pick' && next.generatedLogoCandidates?.includes(rawInput)) {
+          next.logoDataUrl = rawInput;
+          next.generatedLogoCandidates = undefined;
+          return startBanner();
+        }
+        if (step === 'banner_pick' && next.generatedBannerCandidates?.includes(rawInput)) {
+          next.bannerDataUrl = rawInput;
+          next.generatedBannerCandidates = undefined;
+          return goLayout();
+        }
       }
-      const text = normalizedInput || rawInput;
-      if (!/^\s*skip/i.test(text) && text?.startsWith('data:image')) {
-        next.logoDataUrl = text;
+
+      if (next.imageGenerationFallback) {
+        next.imageGenerationFallback = false;
+        return {
+          assistantMessage:
+            'AI image generation is not available right now — upload an image or skip this step.',
+          quickReplies: onboardingOptionsForPhase('logo', next).options,
+          state: next,
+        };
       }
-      next.layoutOptionsOffered = ['modern', 'classic', 'minimal', 'bold'];
-      return advance(
-        'layout',
-        `Choose a layout:\n${LAYOUT_BLURBS.modern}\n${LAYOUT_BLURBS.classic}\n${LAYOUT_BLURBS.minimal}\n${LAYOUT_BLURBS.bold}`
-      );
+
+      const opts = onboardingOptionsForPhase('logo', next);
+      const introMsg =
+        step === 'banner_intro'
+          ? 'Homepage banner (optional): upload, generate with AI, or skip.'
+          : 'Logo — upload, generate with AI (uses one AI edit), or skip.';
+      return {
+        assistantMessage: introMsg,
+        quickReplies: opts.options,
+        state: next,
+      };
     }
     case 'layout': {
       const text = (normalizedInput || rawInput).toLowerCase();
@@ -612,9 +716,13 @@ export function runScriptedOnboardingTurn(
         }
       }
 
-      if (isProductsPhaseComplete(next) && next.products.length > 0) {
+      if (isProductsPhaseComplete(next) && (next.products.length > 0 || next.productsSkipped)) {
         next.aboutContent = next.description;
-        return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
+        const summary = formatPaidExtrasSummary(next);
+        const msg = summary
+          ? `${summary}\n\nYou're all set! Open the review panel, tweak anything, then launch.`
+          : "You're all set! Open the review panel, tweak anything, then launch.";
+        return advance('review', msg);
       }
 
       const opts = onboardingOptionsForPhase('products', next);
@@ -625,6 +733,21 @@ export function runScriptedOnboardingTurn(
       };
     }
   case 'review': {
+      if (rawInput) {
+        const featureId = reviewFeatureToPricingId(rawInput);
+        if (featureId) {
+          const { state: withExtra, mention } = recordPaidExtra(next, featureId);
+          next.paidExtrasSelections = withExtra.paidExtrasSelections;
+          if (mention) {
+            const summary = formatPaidExtrasSummary(next);
+            return {
+              assistantMessage: `${mention}${summary ? `\n\n${summary}` : ''}`,
+              quickReplies: onboardingOptionsForPhase('review', next).options,
+              state: next,
+            };
+          }
+        }
+      }
       if (/go to review/i.test(rawInput)) {
         const opts = onboardingOptionsForPhase('review', next);
         return {
