@@ -22,7 +22,11 @@
 
 # misc
 .DS_Store
+/data/
 /data/ai-usage.json
+/site-config.json
+/onboarding-draft.json
+/content/
 *.pem
 
 # debug
