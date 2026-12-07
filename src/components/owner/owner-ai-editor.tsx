@@ -14,6 +14,7 @@ import {
 } from '@/lib/owner/owner-editor-options';
 import { auth } from '@/lib/api';
 import { AiAllowanceBanner } from '@/components/owner/ai-allowance-banner';
+import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -160,10 +161,15 @@ export function OwnerAiEditor({
   return (
     <Card className="mx-auto max-w-3xl overflow-hidden">
       <CardHeader>
-        <CardTitle className="text-lg">AI site editor</CardTitle>
-        <p className="text-sm text-[var(--muted)]">
-          Update copy, colours, layout, products, or blog posts. Saved site data stays in English.
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-lg">AI site editor</CardTitle>
+            <p className="text-sm text-[var(--muted)]">
+              Update copy, colours, layout, products, or blog posts. Saved site data stays in English.
+            </p>
+          </div>
+          <AiUsageRingLive language={language} size="sm" ownerHeaders={headers} className="shrink-0" />
+        </div>
       </CardHeader>
       <CardContent className="space-y-0 p-0">
         {allowanceBlock && (
