@@ -14,6 +14,7 @@ Operational notes from shipping onboarding, commerce, and storefront auth. Read 
 - **Language-first gate:** Chat language must be chosen before scripted/AI turns. Old `localStorage` onboarding transcripts may predate the gate — sanitize/resume via `language-gate.ts` and `onboarding-chat-sanitize.ts`.
 - **Passwords:** Never echo passwords in chat or duplicate password prompts. Use masked fields (`account_password` phase) and `onboarding-chat-sanitize` to scrub legacy copy.
 - **Single greeting:** Dedupe opening messages so resume does not replay “Welcome” / password instructions (`test:onboarding-greeting`).
+- **Brand images (logo + hero banner):** On launch, commit uploaded or AI-generated images into the **site GitHub repo** (same `GITHUB_TOKEN` / `publishFilesToMainRepo` flow as `site-config.json`), under `public/images/brand/logo.<ext>` and `public/images/brand/hero-banner.<ext>` (Riverside Herald pattern: static assets on `main`, served by Vercel). Set `site-config.json` `logoUrl` to `/images/brand/logo.<ext>` and `seo.ogImageUrl` to `/images/brand/hero-banner.<ext>` — not backend media URLs. See `src/lib/server/brand-assets-repo.ts`.
 
 ## Deploy & environment
 

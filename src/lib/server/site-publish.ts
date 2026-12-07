@@ -13,10 +13,12 @@ import {
 } from './backend-server';
 import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
+import { mergeSeoSettings } from '@/lib/site-config-commerce';
 import { loadSiteConfigFromDisk } from './load-site-config';
 import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { BackendApiError } from './backend-api-error';
+import { brandAssetsForRepoCommit } from './brand-assets-repo';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -61,20 +63,7 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
     if (city) patch.address_city = city;
   }
 
-  if (state.logoDataUrl) {
-    const parsed = dataUrlToBuffer(state.logoDataUrl);
-    if (parsed) {
-      const media = await serverUploadMedia(
-        accessToken,
-        companyId,
-        parsed.bytes,
-        parsed.name,
-        parsed.mime
-      );
-      patch.logo_id = media.id;
-    }
-  }
-
+  // Logo is committed to the site repo under public/images/brand/ at publish time.
   await serverPatchCompany(accessToken, companyId, patch);
   company = await serverGetCompany(accessToken, companyId);
 
@@ -134,8 +123,14 @@ export async function commitSiteConfigToRepo(params: {
   const existingConfig = await loadSiteConfigFromDisk();
   // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
   // committing site-config.json only switches the tenant on — redeploy picks up new template code.
+  const brandAssets = await brandAssetsForRepoCommit(params.state);
+  const companyForSite = {
+    ...params.company,
+    logo_url: brandAssets.logoPublicPath || params.company.logo_url || '',
+  };
+
   const config = buildSiteConfig({
-    company: params.company,
+    company: companyForSite,
     layout: params.state.layout || 'modern',
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,
@@ -148,7 +143,10 @@ export async function commitSiteConfigToRepo(params: {
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
     commerce: existingConfig?.commerce,
-    seo: existingConfig?.seo,
+    seo: mergeSeoSettings({
+      ...existingConfig?.seo,
+      ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),
+    }),
     analytics: existingConfig?.analytics,
     integrations: existingConfig?.integrations,
   });
@@ -172,6 +170,7 @@ export async function commitSiteConfigToRepo(params: {
         files: [
           { path: 'site-config.json', content: configJson },
           { path: 'content/about.md', content: aboutMd },
+          ...brandAssets.files,
         ],
       });
       commitSha = published.commitSha;

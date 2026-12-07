@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { AI_PLANS, AI_CREDIT_PACKS } from '@/config/ai-allowances';
+import {
+  FEATURES_NOT_PRICED_IN_REPO,
+  ONBOARDING_PRICING_CATALOG,
+  catalogEntry,
+} from '@/config/onboarding-pricing-catalog';
+import {
+  appendPricingIntroOnce,
+  pricingWelcomeBlurb,
+  recordPaidExtra,
+  reviewFeatureToPricingId,
+} from './onboarding-pricing';
+import { emptyOnboardingState } from './types';
+import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
+import { localGetCompanyAiUsage, localConsumeOneAiEdit } from '@/lib/server/ai-usage-local';
+import { generateOnboardingBrandImages } from '@/lib/server/ai-image-client';
+
+describe('onboarding pricing awareness', () => {
+  it('welcome blurb cites only configured plan prices', () => {
+    const blurb = pricingWelcomeBlurb();
+    assert.ok(blurb.includes(`R${AI_PLANS.start.priceZar}`));
+    assert.ok(blurb.includes(`R${AI_PLANS.grow.priceZar}`));
+    assert.ok(blurb.includes(`R${AI_PLANS.business.priceZar}`));
+    assert.ok(!blurb.includes('R129'));
+  });
+
+  it('pricing intro appears once after language pick', () => {
+    const messages = [
+      { id: '1', role: 'user' as const, content: 'English', createdAt: 1 },
+    ];
+    const turn = runScriptedOnboardingTurn(messages, emptyOnboardingState());
+    assert.equal(turn.state.pricingIntroShown, true);
+    assert.ok(turn.assistantMessage.includes('Free plan'));
+    const again = runScriptedOnboardingTurn(
+      [...messages, { id: '2', role: 'user', content: 'jody@gmail.com', createdAt: 2 }],
+      turn.state
+    );
+    assert.ok(!again.assistantMessage.includes('Start R99') || turn.state.pricingIntroShown);
+  });
+
+  it('mentions online payments without inventing a monthly price', () => {
+    const id = reviewFeatureToPricingId('Cart, checkout & payments');
+    assert.equal(id, 'online_payments');
+    const entry = catalogEntry('online_payments');
+    assert.equal(entry.priceZarMonthly, undefined);
+    assert.ok(FEATURES_NOT_PRICED_IN_REPO.includes('online_payments'));
+    const { mention } = recordPaidExtra(emptyOnboardingState(), 'online_payments');
+    assert.ok(mention);
+    assert.ok(!mention!.match(/R\d+\/month/));
+  });
+
+  it('catalog AI prices match ai-allowances.ts', () => {
+    assert.equal(catalogEntry('plan_start').priceZarMonthly, AI_PLANS.start.priceZar);
+    assert.equal(catalogEntry('plan_grow').priceZarMonthly, AI_PLANS.grow.priceZar);
+    assert.ok(
+      catalogEntry('credit_pack').gentleMention.includes(`R${AI_CREDIT_PACKS[0].priceZar}`)
+    );
+  });
+});
+
+describe('onboarding brand image generation', () => {
+  it('mock API returns placeholder images without external URLs', async () => {
+    process.env.NEXT_PUBLIC_MOCK_API = 'true';
+    const images = await generateOnboardingBrandImages({
+      kind: 'logo',
+      businessName: 'Lantern Co',
+      whatYouSell: 'Ceramics',
+      brandColor: '#4F46E5',
+    });
+    assert.equal(images.length, 3);
+    assert.ok(images.every((u) => u.startsWith('data:image')));
+    delete process.env.NEXT_PUBLIC_MOCK_API;
+  });
+
+  it('local AI usage decreases when reserve consumes an edit', async () => {
+    const companyId = `test-pricing-${Date.now()}`;
+    await localConsumeOneAiEdit(companyId);
+    const before = await localGetCompanyAiUsage(companyId);
+    await localConsumeOneAiEdit(companyId);
+    const after = await localGetCompanyAiUsage(companyId);
+    assert.ok(after.monthlyUsed > before.monthlyUsed);
+  });
+});

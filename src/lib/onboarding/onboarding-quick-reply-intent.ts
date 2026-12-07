@@ -120,8 +120,20 @@ export function interpretQuickReply(
   }
 
   if (phase === 'logo') {
-    if (/describe my logo/i.test(t)) {
-      return { kind: 'ask_typed', reason: 'logo' };
+    if (/generate logo with ai/i.test(t) || t === '__gen_logo__') {
+      return { kind: 'value', value: '__gen_logo__' };
+    }
+    if (/generate banner with ai/i.test(t) || t === '__gen_banner__') {
+      return { kind: 'value', value: '__gen_banner__' };
+    }
+    if (/upload my logo/i.test(t) || t === '__upload_logo__') {
+      return { kind: 'value', value: '__upload_logo__' };
+    }
+    if (/upload my banner/i.test(t) || t === '__upload_banner__') {
+      return { kind: 'value', value: '__upload_banner__' };
+    }
+    if (/skip logo/i.test(t) || /skip banner/i.test(t) || t === 'skip') {
+      return { kind: 'value', value: '__branding_skip__' };
     }
     return { kind: 'value', value: t };
   }

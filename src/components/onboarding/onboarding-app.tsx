@@ -36,6 +36,8 @@ import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
+import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -113,6 +115,7 @@ export function OnboardingApp() {
   );
   const bottomRef = useRef<HTMLDivElement>(null);
   const hydratedServer = useRef(false);
+  const brandFileRef = useRef<HTMLInputElement>(null);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
@@ -313,6 +316,72 @@ export function OnboardingApp() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  useEffect(() => {
+    const pending = state.pendingImageGeneration;
+    if (!pending || loading) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/onboarding/generate-images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: pending, state }),
+        });
+        const data = await res.json();
+        if (cancelled) return;
+        if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
+          throw new Error(data.upgradeHint || 'AI allowance used up.');
+        }
+        const assistantText = data.fallback
+          ? `Could not generate images: ${data.error || 'model unavailable'}. Upload or skip instead.`
+          : `Pick a ${pending} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
+        const assistantMsg: ChatMessage = {
+          id: uid(),
+          role: 'assistant',
+          content: assistantText,
+          createdAt: Date.now(),
+        };
+        const withAssistant = [...messages, assistantMsg];
+        const nextState = data.state || { ...state, pendingImageGeneration: undefined };
+        setState(nextState);
+        setMessages(withAssistant);
+        setQuickReplies(onboardingOptionsForPhase(nextState.phase, nextState).options);
+        saveOnboardingProgress({ state: nextState, messages: withAssistant, screen });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Image generation failed');
+        setState((s) => ({ ...s, pendingImageGeneration: undefined }));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [state.pendingImageGeneration]); // eslint-disable-line react-hooks/exhaustive-deps -- trigger once per pending flag
+
+  const regenerateBrandImages = useCallback(
+    async (kind: 'logo' | 'banner') => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch('/api/onboarding/generate-images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind, state }),
+        });
+        const data = await res.json();
+        if (!res.ok && !data.fallback) throw new Error(data.error || 'Generation failed');
+        if (data.state) setState(data.state);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Regenerate failed');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [state]
+  );
 
   const summary = useMemo(
     () => [
@@ -539,11 +608,53 @@ export function OnboardingApp() {
               options={visibleOptions}
               variant={phaseOptions.variant}
               disabled={loading || launching}
-              onPick={(msg) => void sendChat(msg)}
+              onPick={(msg) => {
+                if (msg === 'Upload my logo' || msg === 'Upload my banner') {
+                  brandFileRef.current?.click();
+                  return;
+                }
+                void sendChat(msg);
+              }}
               resolveMessage={(label) =>
                 normalizeOnboardingQuickReply(label, state.phase) || label
               }
             />
+            <input
+              ref={brandFileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const result = typeof reader.result === 'string' ? reader.result : '';
+                  if (result) void sendChat(result);
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+              }}
+            />
+            {state.brandingStep === 'logo_pick' && (state.generatedLogoCandidates?.length ?? 0) > 0 && (
+              <OnboardingBrandImagePicker
+                title="Pick a logo"
+                images={state.generatedLogoCandidates!}
+                disabled={loading}
+                onPick={(src) => void sendChat(src)}
+                onRegenerate={() => void regenerateBrandImages('logo')}
+              />
+            )}
+            {state.brandingStep === 'banner_pick' &&
+              (state.generatedBannerCandidates?.length ?? 0) > 0 && (
+                <OnboardingBrandImagePicker
+                  title="Pick a homepage banner"
+                  images={state.generatedBannerCandidates!}
+                  disabled={loading}
+                  onPick={(src) => void sendChat(src)}
+                  onRegenerate={() => void regenerateBrandImages('banner')}
+                />
+              )}
             {state.phase === 'account_password' && (
               <div className="flex flex-col gap-2 border-t px-4 pt-3 sm:flex-row sm:items-center">
                 <p className="text-xs text-gray-600 sm:flex-1">
@@ -757,6 +868,11 @@ function ReviewPanel({
             ))}
           </select>
         </label>
+        {formatPaidExtrasSummary(state) && (
+          <div className="sm:col-span-2 whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950">
+            {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}
+          </div>
+        )}
         <div className="sm:col-span-2 flex gap-3">
           <Button variant="outline" onClick={onBack}>
             {uiString(lang, 'backToChat')}

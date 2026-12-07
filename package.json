@@ -19,7 +19,9 @@
     "test:onboarding-address": "npx tsx --test src/lib/onboarding/onboarding-address-step.test.ts",
     "test:onboarding-contact": "npx tsx --test src/lib/onboarding/onboarding-contact-step.test.ts",
     "test:onboarding-quick-replies": "npx tsx --test src/lib/onboarding/onboarding-quick-reply-policy.test.ts",
-    "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts"
+    "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts",
+    "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts",
+    "test:brand-assets": "npx tsx --test src/lib/server/brand-assets-repo.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

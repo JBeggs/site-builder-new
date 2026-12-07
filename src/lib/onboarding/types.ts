@@ -90,6 +90,19 @@ export interface OnboardingState {
   contactPhoneSkipped?: boolean;
   contactStepSkipped?: boolean;
   socialAwaitingLink?: 'facebook' | 'instagram';
+  pricingIntroShown?: boolean;
+  paidExtrasSelections?: {
+    featureId: string;
+    label: string;
+    priceZarMonthly?: number;
+    planId?: string;
+  }[];
+  brandingStep?: 'logo_intro' | 'logo_pick' | 'banner_intro' | 'banner_pick';
+  generatedLogoCandidates?: string[];
+  generatedBannerCandidates?: string[];
+  bannerDataUrl?: string;
+  pendingImageGeneration?: 'logo' | 'banner';
+  imageGenerationFallback?: boolean;
   contactEmail?: string;
   contactPhone?: string;
   social?: OnboardingSocialLinks;

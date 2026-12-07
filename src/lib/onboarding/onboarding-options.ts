@@ -148,12 +148,24 @@ export function onboardingOptionsForPhase(
         options: [...BRAND_COLOR_OPTIONS],
         variant: 'cards',
       };
-    case 'logo':
+    case 'logo': {
+      const step = state.brandingStep || 'logo_intro';
+      const isBanner = step.startsWith('banner');
+      const options: string[] = [];
+      if (step === 'logo_pick' || step === 'banner_pick') {
+        options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
+        options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
+      } else {
+        options.push(isBanner ? 'Upload my banner' : 'Upload my logo');
+        options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
+        options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
+      }
       return {
         hint: optionsHint(state),
-        options: ['Skip logo for now', 'Describe my logo in text'],
+        options,
         variant: 'chips',
       };
+    }
     case 'layout':
       return {
         hint: optionsHint(state),
@@ -210,7 +222,11 @@ export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPh
   if (t.startsWith('Purple')) return '#7C3AED';
   if (t.startsWith('Rose')) return '#E11D48';
   if (t === 'Custom (type hex)') return '';
-  if (t === SOCIAL_SKIP_OPTION || t === 'Skip logo for now') return 'skip';
+  if (t === SOCIAL_SKIP_OPTION || t === 'Skip logo for now' || t === 'Skip banner for now') return 'skip';
+  if (t === 'Generate logo with AI') return '__gen_logo__';
+  if (t === 'Generate banner with AI') return '__gen_banner__';
+  if (t === 'Upload my logo') return '__upload_logo__';
+  if (t === 'Upload my banner') return '__upload_banner__';
   if (t === SOCIAL_FACEBOOK_INTENT) return '__social_facebook__';
   if (t === SOCIAL_INSTAGRAM_INTENT) return '__social_instagram__';
   if (t === PRODUCTS_ADD_LATER_OPTION || /add products later/i.test(t)) return '__products_later__';

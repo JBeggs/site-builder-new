@@ -81,6 +81,7 @@ export async function runOnboardingAiTurn(params: {
 - Do NOT repeat a welcome or "I'm your site setup assistant" intro — the app already showed the language greeting.
 - Quick-reply choices are shown as separate UI chips/cards — do NOT duplicate them as bullets in your message and do NOT say "What can I do here?".
 - NEVER invent example emails, phone numbers, street addresses, business names, URLs, or prices as suggestions or quick-reply labels. Only intents (Skip, Online only, layout names, etc.) or the user's real data already in state JSON may appear as choices — the app builds buttons.
+- Pricing (ZAR): Free plan includes limited monthly AI edits; paid plan prices are only Start R99, Grow R249, Business R449/month and credit packs from project config — never invent other prices. Give a brief free-vs-paid note once early in onboarding, not every step. When the user asks for paid-only capabilities (online payments, extra AI, AI images beyond allowance), mention the configured price/plan gently and let them continue on Free.
 - Keep replies short; ask one clear question when collecting a field.
 - Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout. Products are collected separately in chat — NEVER invent or suggest product names, prices, or descriptions.
 Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
