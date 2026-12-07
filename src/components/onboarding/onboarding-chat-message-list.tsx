@@ -45,8 +45,8 @@ function MessageBubble({ role, content }: { role: string; content: string }) {
         className={cn(
           'max-w-[min(85%,28rem)] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
           isUser
-            ? 'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]'
-            : 'border border-indigo-100/80 bg-gradient-to-br from-indigo-50/90 to-white/90 text-[var(--foreground)] dark:border-indigo-900/50 dark:from-indigo-950/40 dark:to-[var(--surface)]'
+            ? 'border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100'
+            : 'border border-indigo-100/90 bg-gradient-to-br from-indigo-50 via-white to-slate-50 text-[var(--foreground)] shadow-sm dark:border-indigo-900/40 dark:from-indigo-950/50 dark:via-[var(--surface)] dark:to-slate-950/40'
         )}
       >
         <p className="whitespace-pre-wrap">{content.replace(/\*\*/g, '')}</p>

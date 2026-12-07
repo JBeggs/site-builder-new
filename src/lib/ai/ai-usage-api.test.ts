@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 describe('/api/ai/usage', () => {
   it('route returns gracefully without throwing', () => {
     const src = readFileSync('src/app/api/ai/usage/route.ts', 'utf8');
-    assert.ok(src.includes('available: false'));
+    assert.ok(src.includes('defaultOnboardingAiUsage'));
     assert.ok(!src.includes('status: 401'));
   });
 

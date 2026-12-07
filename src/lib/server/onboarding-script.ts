@@ -566,7 +566,7 @@ export function runScriptedOnboardingTurn(
 
       if (isContactComplete(next)) {
         next.contactCollectField = undefined;
-        return advance('social', 'Any social links to show on your site?');
+        return advance('brand_colors', 'Pick brand colours using the palette picker below.');
       }
 
       const opts = onboardingOptionsForPhase('contact', next);

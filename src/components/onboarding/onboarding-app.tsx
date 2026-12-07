@@ -10,7 +10,6 @@ import {
   type ChatMessage,
   type OnboardingState,
 } from '@/lib/onboarding/types';
-import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
 import {
@@ -52,6 +51,7 @@ import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-ch
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
+import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
 
 type Screen = OnboardingScreen;
 
@@ -95,16 +95,15 @@ function bootstrapFromLocal() {
 }
 
 export function OnboardingApp() {
-  const boot = bootstrapFromLocal();
-  const [screen, setScreen] = useState<Screen>(() => {
-    if (progressDemoActive()) return 'progress';
-    return boot.screen;
-  });
-  const [messages, setMessages] = useState<ChatMessage[]>(() => boot.messages);
-  const [state, setState] = useState<OnboardingState>(() => boot.state);
+  const [clientReady, setClientReady] = useState(false);
+  const [screen, setScreen] = useState<Screen>(() =>
+    progressDemoActive() ? 'progress' : 'chat'
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>(() => seedOpeningMessages());
+  const [state, setState] = useState<OnboardingState>(() => emptyOnboardingState());
   const [launchErrorCode, setLaunchErrorCode] = useState<string | null>(null);
   const [input, setInput] = useState('');
-  const [quickReplies, setQuickReplies] = useState<string[]>(() => boot.quickReplies);
+  const [quickReplies, setQuickReplies] = useState<string[]>(() => languageQuickReplyLabels());
   const [passwordDraft, setPasswordDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [launching, setLaunching] = useState(false);
@@ -295,7 +294,24 @@ export function OnboardingApp() {
   }, [chatLang, loading, messages, passwordDraft, postChatTurn, screen, state]);
 
   useEffect(() => {
-    if (progressDemoActive() || hydratedServer.current) return;
+    if (!clientReady) {
+      if (!progressDemoActive()) {
+        const boot = bootstrapFromLocal();
+        setScreen(boot.screen);
+        setMessages(boot.messages);
+        setState(boot.state);
+        setQuickReplies(boot.quickReplies);
+      }
+      setClientReady(true);
+    }
+  }, [clientReady]);
+
+  useEffect(() => {
+    if (!clientReady || progressDemoActive() || hydratedServer.current) return;
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('e2e') === '1') {
+      hydratedServer.current = true;
+      return;
+    }
     hydratedServer.current = true;
     (async () => {
       try {
@@ -555,6 +571,14 @@ export function OnboardingApp() {
     }
   };
 
+  if (!clientReady && !progressDemoActive()) {
+    return (
+      <OnboardingShell>
+        <div className="mx-auto h-[min(85vh,780px)] max-w-6xl animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)]" />
+      </OnboardingShell>
+    );
+  }
+
   if (screen === 'progress') {
     return (
       <OnboardingShell>
@@ -683,6 +707,7 @@ export function OnboardingApp() {
               hint={phaseOptions.hint}
               options={visibleOptions}
               variant={phaseOptions.variant}
+              className="border-t-0 bg-[var(--surface)]/60"
               disabled={loading || launching}
               onPick={(label) => {
                 if (label === 'Upload my logo' || label === 'Upload my banner') {
@@ -751,7 +776,7 @@ export function OnboardingApp() {
                 </Button>
               </div>
             )}
-            <div className="border-t p-4">
+            <div className="border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-4 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)]">
               {!siteLaunched && (
                 <Button
                   type="button"
@@ -824,7 +849,11 @@ export function OnboardingApp() {
             </CardContent>
           </Card>
           {state.layout && (
-            <LayoutPreview layout={state.layout} color={state.brandColor || '#2563EB'} />
+            <OnboardingSidebarPreview
+              layout={state.layout}
+              primary={state.brandColor || '#4F46E5'}
+              accent={state.secondaryColor}
+            />
           )}
           {screen === 'review' && (
             <Button className="w-full gap-2" onClick={launch} disabled={launching}>
@@ -834,8 +863,8 @@ export function OnboardingApp() {
           )}
           {state.phase !== 'review' && (
             <Button
-              variant="outline"
-              className="w-full border-[var(--border)] shadow-sm"
+              type="button"
+              className="w-full border-0 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500"
               onClick={() => goToScreen('review')}
             >
               {uiString(chatLang, 'jumpReview')}
@@ -856,41 +885,6 @@ export function OnboardingApp() {
         />
       )}
     </OnboardingShell>
-  );
-}
-
-function LayoutPreview({ layout, color }: { layout: StoreLayoutId; color: string }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Layout preview</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div
-          className={cn(
-            'rounded-xl border p-3',
-            layout === 'minimal' && 'rounded-none',
-            layout === 'bold' && 'shadow-lg'
-          )}
-        >
-          <div className="mb-2 h-8 rounded-md" style={{ backgroundColor: color }} />
-          <div
-            className={cn(
-              'grid gap-2',
-              layout === 'classic' || layout === 'grid'
-                ? 'grid-cols-4'
-                : layout === 'minimal'
-                  ? 'grid-cols-2'
-                  : 'grid-cols-3'
-            )}
-          >
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-10 rounded bg-gray-100" />
-            ))}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

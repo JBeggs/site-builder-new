@@ -111,7 +111,7 @@ export interface OnboardingState {
   contextCollectField?: string;
   contextSkipped?: Partial<
     Record<
-      'target_customers' | 'tone' | 'usp' | 'service_area' | 'hours' | 'cta',
+      'target_customers' | 'tone' | 'usp' | 'service_area' | 'hours' | 'social' | 'cta',
       boolean
     >
   >;

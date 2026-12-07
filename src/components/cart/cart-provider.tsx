@@ -43,6 +43,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const res = await cartFetch('/api/store/cart');
       const data = await res.json();
       if (res.ok) setCart(data.cart);
+    } catch {
+      // Onboarding / pre-launch — commerce tenant may not exist yet.
+      setCart(emptyCart);
     } finally {
       setLoading(false);
     }

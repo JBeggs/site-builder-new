@@ -11,9 +11,12 @@ export function OnboardingProgressHeader({
   state: OnboardingState;
   language: string;
 }) {
-  const { step, total, sectionLabel, sectionIndex, sectionTotal } =
+  const { sectionLabel, sectionIndex, sectionTotal, stepInSection, stepsInSection } =
     onboardingProgressForPhase(state);
-  const pct = Math.min(100, Math.round((step / Math.max(total, 1)) * 100));
+  const pct = Math.min(
+    100,
+    Math.round((stepInSection / Math.max(stepsInSection, 1)) * 100)
+  );
 
   return (
     <div className="space-y-2 border-b border-[var(--border)] bg-[var(--surface)]/80 px-4 py-3 backdrop-blur-sm">
@@ -26,7 +29,8 @@ export function OnboardingProgressHeader({
           </span>
         </span>
         <span>
-          {language === 'af' ? 'Stap' : language === 'zu' ? 'Isinyathelo' : 'Step'} {step} / {total}
+          {language === 'af' ? 'Stap' : language === 'zu' ? 'Isinyathelo' : 'Step'} {stepInSection} /{' '}
+          {stepsInSection}
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
