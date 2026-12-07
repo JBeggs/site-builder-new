@@ -151,6 +151,12 @@ export function OnboardingApp() {
     null
   );
   const [previewLayout, setPreviewLayout] = useState<StoreLayoutId | null>(null);
+  const [previewHeaderVariant, setPreviewHeaderVariant] = useState<
+    import('@/lib/site-config').HeaderVariantId | null
+  >(null);
+  const [previewFooterVariant, setPreviewFooterVariant] = useState<
+    import('@/lib/site-config').FooterVariantId | null
+  >(null);
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewSavedFlash, setReviewSavedFlash] = useState(false);
 
@@ -160,9 +166,18 @@ export function OnboardingApp() {
     );
   }, []);
 
-  const handleLayoutPreview = useCallback((layout: StoreLayoutId) => {
-    setPreviewLayout((prev) => (prev === layout ? prev : layout));
-  }, []);
+  const handleLayoutLivePreview = useCallback(
+    (payload: {
+      layout: StoreLayoutId;
+      headerVariant: import('@/lib/site-config').HeaderVariantId;
+      footerVariant: import('@/lib/site-config').FooterVariantId;
+    }) => {
+      setPreviewLayout((prev) => (prev === payload.layout ? prev : payload.layout));
+      setPreviewHeaderVariant(payload.headerVariant);
+      setPreviewFooterVariant(payload.footerVariant);
+    },
+    []
+  );
 
   const saveReviewProgress = useCallback(async () => {
     setReviewSaving(true);
@@ -824,7 +839,7 @@ export function OnboardingApp() {
                   state={state}
                   lang={chatLang}
                   disabled={loading || launching}
-                  onLivePreview={({ layout }) => handleLayoutPreview(layout)}
+                  onLivePreview={handleLayoutLivePreview}
                   onConfirm={({ message }) => void sendChat(message)}
                 />
               )}
@@ -994,6 +1009,12 @@ export function OnboardingApp() {
                 previewColours?.primary || state.brandColor || '#4F46E5'
               }
               accent={previewColours?.accent || state.secondaryColor}
+              headerVariant={
+                previewHeaderVariant || state.headerVariant || 'balanced'
+              }
+              footerVariant={
+                previewFooterVariant || state.footerVariant || 'standard'
+              }
             />
           )}
           {state.phase !== 'review' && state.phase !== 'answer_review' && (

@@ -2,16 +2,16 @@
 
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import {
-  FOOTER_VARIANTS,
-  HEADER_VARIANTS,
-  HOMEPAGE_LAYOUTS,
-} from '@/config/store-layout-catalog';
+import { HOMEPAGE_LAYOUTS } from '@/config/store-layout-catalog';
 import type { FooterVariantId, HeaderVariantId, StoreLayoutId } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { cn } from '@/lib/utils';
 import { OnboardingLayoutThumbnail } from '@/components/onboarding/onboarding-layout-thumbnail';
+import {
+  FooterVariantCards,
+  HeaderVariantCards,
+} from '@/components/onboarding/onboarding-layout-variant-cards';
 
 export function OnboardingLayoutPicker({
   state,
@@ -92,6 +92,8 @@ export function OnboardingLayoutPicker({
                 <OnboardingLayoutThumbnail
                   layoutId={entry.id}
                   colors={{ primary, accent }}
+                  headerVariant={headerVariant}
+                  footerVariant={footerVariant}
                   className="h-full min-h-[132px]"
                 />
               </div>
@@ -105,21 +107,30 @@ export function OnboardingLayoutPicker({
           );
         })}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <VariantPick
-          label={uiString(lang, 'layoutHeaderLabel')}
-          value={headerVariant}
-          options={HEADER_VARIANTS}
-          disabled={disabled}
-          onChange={(v) => setHeaderVariant(v as HeaderVariantId)}
-        />
-        <VariantPick
-          label={uiString(lang, 'layoutFooterLabel')}
-          value={footerVariant}
-          options={FOOTER_VARIANTS}
-          disabled={disabled}
-          onChange={(v) => setFooterVariant(v as FooterVariantId)}
-        />
+      <div className="space-y-3">
+        <div>
+          <p className="mb-2 text-xs font-medium text-[var(--muted)]">
+            {uiString(lang, 'layoutHeaderLabel')}
+          </p>
+          <HeaderVariantCards
+            lang={lang}
+            value={headerVariant}
+            colors={{ primary, accent }}
+            disabled={disabled}
+            onChange={setHeaderVariant}
+          />
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-medium text-[var(--muted)]">
+            {uiString(lang, 'layoutFooterLabel')}
+          </p>
+          <FooterVariantCards
+            lang={lang}
+            value={footerVariant}
+            disabled={disabled}
+            onChange={setFooterVariant}
+          />
+        </div>
       </div>
       <div className="flex justify-end">
         <button
@@ -130,44 +141,6 @@ export function OnboardingLayoutPicker({
         >
           {uiString(lang, 'useThisLayout')}
         </button>
-      </div>
-    </div>
-  );
-}
-
-function VariantPick({
-  label,
-  value,
-  options,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { id: string; label: string }[];
-  disabled?: boolean;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <div>
-      <p className="mb-1 text-xs text-[var(--muted)]">{label}</p>
-      <div className="flex flex-wrap gap-1">
-        {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            disabled={disabled}
-            onClick={() => onChange(o.id)}
-            className={cn(
-              'rounded-full px-2.5 py-1 text-[11px] border',
-              value === o.id
-                ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-950/50'
-                : 'border-[var(--border)]'
-            )}
-          >
-            {o.label}
-          </button>
-        ))}
       </div>
     </div>
   );

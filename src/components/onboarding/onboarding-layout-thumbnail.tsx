@@ -1,8 +1,9 @@
 'use client';
 
 import type { CSSProperties, ReactNode } from 'react';
-import type { StoreLayoutId } from '@/lib/site-config';
+import type { FooterVariantId, HeaderVariantId, StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
+import { StoreChromeFooter, StoreChromeHeader } from '@/components/onboarding/onboarding-chrome-mini';
 
 export type LayoutThumbnailColors = {
   primary: string;
@@ -10,16 +11,28 @@ export type LayoutThumbnailColors = {
 };
 
 /** Mini full-page homepage wireframes for the layout picker (matches storefront layout families). */
+export type LayoutThumbnailChrome = {
+  headerVariant?: HeaderVariantId;
+  footerVariant?: FooterVariantId;
+};
+
 export function OnboardingLayoutThumbnail({
   layoutId,
   colors,
+  headerVariant = 'balanced',
+  footerVariant = 'standard',
   className,
 }: {
   layoutId: StoreLayoutId;
   colors: LayoutThumbnailColors;
   className?: string;
-}) {
-  const { primary, accent } = colors;
+} & LayoutThumbnailChrome) {
+  const miniProps: MiniProps = {
+    primary: colors.primary,
+    accent: colors.accent,
+    headerVariant,
+    footerVariant,
+  };
   return (
     <div
       className={cn(
@@ -28,86 +41,37 @@ export function OnboardingLayoutThumbnail({
       )}
       aria-hidden
     >
-      {layoutId === 'modern' && <ModernMini primary={primary} accent={accent} />}
-      {layoutId === 'bold' && <BoldMini primary={primary} accent={accent} />}
-      {layoutId === 'minimal' && <MinimalMini primary={primary} accent={accent} />}
-      {layoutId === 'classic' && <ClassicMini primary={primary} accent={accent} />}
-      {layoutId === 'grid' && <GridMini primary={primary} accent={accent} />}
-      {layoutId === 'story' && <StoryMini primary={primary} accent={accent} />}
+      {layoutId === 'modern' && <ModernMini {...miniProps} />}
+      {layoutId === 'bold' && <BoldMini {...miniProps} />}
+      {layoutId === 'minimal' && <MinimalMini {...miniProps} />}
+      {layoutId === 'classic' && <ClassicMini {...miniProps} />}
+      {layoutId === 'grid' && <GridMini {...miniProps} />}
+      {layoutId === 'story' && <StoryMini {...miniProps} />}
     </div>
   );
 }
 
-function MiniNav({
-  primary,
-  thin,
-}: {
-  primary: string;
-  thin?: boolean;
-}) {
-  if (thin) {
-    return (
-      <ShellHeader className="flex items-center justify-between border-b border-[var(--border)] px-1.5 py-0.5">
-        <span className="h-1 w-3 rounded bg-[var(--foreground)]/40" />
-        <span className="flex gap-0.5">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="h-0.5 w-2 rounded bg-[var(--muted)]/50" />
-          ))}
-        </span>
-      </ShellHeader>
-    );
-  }
-  return (
-    <ShellHeader
-      className="flex items-center justify-between px-1.5 py-1"
-      style={{ backgroundColor: primary }}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
-      <span className="flex gap-0.5">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="h-0.5 w-2 rounded bg-white/70" />
-        ))}
-      </span>
-    </ShellHeader>
-  );
-}
+type MiniProps = LayoutThumbnailColors & Required<LayoutThumbnailChrome>;
 
-function MiniFooter({ columns }: { columns?: boolean }) {
-  return (
-    <footer className="mt-auto border-t border-[var(--border)] px-1.5 py-1">
-      {columns ? (
-        <div className="grid grid-cols-3 gap-0.5">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="block h-0.5 w-full rounded bg-[var(--muted)]/35" />
-          ))}
-        </div>
-      ) : (
-        <span className="mx-auto block h-0.5 w-1/2 rounded bg-[var(--muted)]/30" />
-      )}
-    </footer>
-  );
-}
-
-function ShellHeader({
-  className,
-  style,
+function LayoutChromeShell({
+  colors,
+  headerVariant,
+  footerVariant,
   children,
-}: {
-  className?: string;
-  style?: CSSProperties;
-  children: ReactNode;
-}) {
-  return (
-    <header className={className} style={style}>
-      {children}
-    </header>
-  );
-}
-
-function ModernMini({ primary, accent }: LayoutThumbnailColors) {
+}: Required<LayoutThumbnailChrome> & { colors: LayoutThumbnailColors; children: ReactNode }) {
   return (
     <>
-      <MiniNav primary={primary} />
+      <StoreChromeHeader variant={headerVariant} colors={colors} />
+      {children}
+      <StoreChromeFooter variant={footerVariant} />
+    </>
+  );
+}
+
+function ModernMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+  const colors = { primary, accent };
+  return (
+    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
       <ShellMain className="flex flex-1 flex-col gap-1.5 p-1.5">
         <div className="space-y-0.5 text-center">
           <span className="mx-auto block h-1 w-2/3 rounded bg-[var(--foreground)]/25" />
@@ -127,15 +91,14 @@ function ModernMini({ primary, accent }: LayoutThumbnailColors) {
           ))}
         </div>
       </ShellMain>
-      <MiniFooter />
-    </>
+    </LayoutChromeShell>
   );
 }
 
-function BoldMini({ primary, accent }: LayoutThumbnailColors) {
+function BoldMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+  const colors = { primary, accent };
   return (
-    <>
-      <MiniNav primary={primary} />
+    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
       <ShellMain className="flex flex-1 flex-col">
         <div
           className="flex flex-[1.1] flex-col justify-end gap-1 px-2 pb-2 pt-3 shadow-inner"
@@ -162,15 +125,14 @@ function BoldMini({ primary, accent }: LayoutThumbnailColors) {
           ))}
         </div>
       </ShellMain>
-      <MiniFooter />
-    </>
+    </LayoutChromeShell>
   );
 }
 
-function MinimalMini({ primary, accent }: LayoutThumbnailColors) {
+function MinimalMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+  const colors = { primary, accent };
   return (
-    <>
-      <MiniNav primary={primary} thin />
+    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
       <ShellMain className="flex flex-1 flex-col gap-2 px-2 py-3">
         <span className="h-0.5 w-1/4 rounded bg-[var(--foreground)]/30" />
         <span className="h-1 w-3/5 rounded bg-[var(--foreground)]/20" />
@@ -190,15 +152,14 @@ function MinimalMini({ primary, accent }: LayoutThumbnailColors) {
           ))}
         </div>
       </ShellMain>
-      <MiniFooter />
-    </>
+    </LayoutChromeShell>
   );
 }
 
-function ClassicMini({ primary, accent }: LayoutThumbnailColors) {
+function ClassicMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+  const colors = { primary, accent };
   return (
-    <>
-      <MiniNav primary={primary} />
+    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
       <ShellMain className="flex flex-1 flex-col gap-1 p-1">
         <span className="h-0.5 w-1/3 rounded bg-[var(--muted)]/40" />
         <ImgGrid
@@ -211,12 +172,12 @@ function ClassicMini({ primary, accent }: LayoutThumbnailColors) {
           accent={accent}
         />
       </ShellMain>
-      <MiniFooter columns />
-    </>
+    </LayoutChromeShell>
   );
 }
 
-function GridMini({ primary, accent }: LayoutThumbnailColors) {
+function GridMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+  const colors = { primary, accent };
   const tiles = [
     { h: 'h-6', col: 0 },
     { h: 'h-3', col: 0 },
@@ -226,8 +187,7 @@ function GridMini({ primary, accent }: LayoutThumbnailColors) {
     { h: 'h-5', col: 2 },
   ];
   return (
-    <>
-      <MiniNav primary={primary} />
+    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
       <ShellMain className="flex flex-1 flex-col gap-1 p-1">
         <SplitHeroMini primary={primary} accent={accent} />
         <div className="grid flex-1 grid-cols-3 gap-0.5">
@@ -246,15 +206,14 @@ function GridMini({ primary, accent }: LayoutThumbnailColors) {
           ))}
         </div>
       </ShellMain>
-      <MiniFooter />
-    </>
+    </LayoutChromeShell>
   );
 }
 
-function StoryMini({ primary, accent }: LayoutThumbnailColors) {
+function StoryMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+  const colors = { primary, accent };
   return (
-    <>
-      <MiniNav primary={primary} />
+    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
       <ShellMain className="flex flex-1 flex-col gap-1 p-1">
         {[0, 1, 2].map((i) => (
           <div
@@ -277,8 +236,7 @@ function StoryMini({ primary, accent }: LayoutThumbnailColors) {
           </div>
         ))}
       </ShellMain>
-      <MiniFooter />
-    </>
+    </LayoutChromeShell>
   );
 }
 

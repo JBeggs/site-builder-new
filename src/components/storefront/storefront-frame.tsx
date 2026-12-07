@@ -63,22 +63,41 @@ export function StorefrontFrame({
     </Link>
   );
 
+  const headerIsRow =
+    headerVariant === 'compact' || headerVariant === 'split';
+  const headerPy =
+    headerVariant === 'compact'
+      ? 'py-2.5'
+      : headerVariant === 'split'
+        ? 'py-3'
+        : headerVariant === 'centered'
+          ? 'py-6'
+          : 'py-6 sm:py-6';
+
   return (
     <div className="min-h-screen bg-[var(--background)]">
       <header style={{ backgroundColor: brandColor }}>
         <div
           className={cn(
             'mx-auto flex max-w-6xl gap-4 px-4',
-            headerVariant === 'compact' ? 'flex-row items-center justify-between py-3' : 'flex-col py-6 sm:flex-row sm:items-center sm:justify-between',
-            headerVariant === 'centered' && 'flex-col items-center text-center sm:flex-col'
+            headerPy,
+            headerIsRow && 'flex-row items-center justify-between',
+            headerVariant === 'balanced' &&
+              'flex-col sm:flex-row sm:items-center sm:justify-between',
+            headerVariant === 'centered' &&
+              'flex-col items-center text-center'
           )}
         >
-          <BrandHeader config={config} centered={headerVariant === 'centered'} />
+          <BrandHeader
+            config={config}
+            centered={headerVariant === 'centered'}
+            compact={headerVariant === 'compact'}
+          />
           <div
             className={cn(
               'flex flex-wrap items-center gap-3',
               headerVariant === 'centered' && 'justify-center',
-              headerVariant === 'split' && 'w-full justify-between sm:ml-auto sm:w-auto'
+              headerVariant === 'split' && 'justify-end'
             )}
           >
             <nav className="flex flex-wrap gap-2">
@@ -119,31 +138,63 @@ export function StorefrontFrame({
           footerVariant === 'minimal' ? 'py-6' : 'py-10'
         )}
       >
-        <div
-          className={cn(
-            'mx-auto flex max-w-6xl gap-6',
-            footerVariant === 'columns'
-              ? 'flex-col md:flex-row md:items-start md:justify-between'
-              : 'flex-col md:flex-row md:items-center md:justify-between'
-          )}
-        >
-          <div className="space-y-2 text-sm text-[var(--muted)]">
-            <p>© {config.name}.</p>
-            <StorefrontBuiltInFooterAuth />
-          </div>
-          {showNewsletter && (
-            <div className="max-w-md space-y-2">
-              <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
-              <NewsletterSignup brandColor={brandColor} />
+        <div className="mx-auto max-w-6xl">
+          {footerVariant === 'columns' && (
+            <div className="mb-8 grid gap-6 sm:grid-cols-2 md:grid-cols-3">
+              {[
+                { title: 'Shop', links: ['All products', 'New arrivals', 'Sale'] },
+                { title: 'Help', links: ['Contact', 'Shipping', 'Returns'] },
+                { title: 'Company', links: ['About', 'Blog', 'Careers'] },
+              ].map((col) => (
+                <div key={col.title} className="space-y-2">
+                  <p className="text-sm font-semibold text-[var(--foreground)]">{col.title}</p>
+                  <ul className="space-y-1 text-sm text-[var(--muted)]">
+                    {col.links.map((link) => (
+                      <li key={link}>{link}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           )}
+          <div
+            className={cn(
+              'flex gap-6',
+              footerVariant === 'minimal'
+                ? 'flex-col items-center text-center'
+                : footerVariant === 'columns'
+                  ? 'flex-col border-t border-[var(--border)] pt-6 md:flex-row md:items-center md:justify-between'
+                  : 'flex-col md:flex-row md:items-center md:justify-between'
+            )}
+          >
+            <div className="space-y-2 text-sm text-[var(--muted)]">
+              <p>© {config.name}.</p>
+              {footerVariant === 'minimal' ? null : <StorefrontBuiltInFooterAuth />}
+            </div>
+            {showNewsletter ? (
+              <div className="max-w-md space-y-2">
+                <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
+                <NewsletterSignup brandColor={brandColor} />
+              </div>
+            ) : null}
+          </div>
         </div>
       </footer>
     </div>
   );
 }
 
-function BrandHeader({ config, centered }: { config: SiteConfig; centered?: boolean }) {
+function BrandHeader({
+  config,
+  centered,
+  compact,
+}: {
+  config: SiteConfig;
+  centered?: boolean;
+  compact?: boolean;
+}) {
+  const logoSize = compact ? 'h-9 w-9 text-base' : 'h-12 w-12 text-lg';
+  const titleSize = compact ? 'text-lg' : 'text-xl';
   return (
     <Link href="/" className={cn('flex items-center gap-3', centered && 'flex-col')}>
       {config.logoUrl ? (
@@ -152,14 +203,19 @@ function BrandHeader({ config, centered }: { config: SiteConfig; centered?: bool
           alt={config.name}
           width={48}
           height={48}
-          className="h-12 w-12 rounded-full bg-white object-cover"
+          className={cn('rounded-full bg-white object-cover', logoSize)}
         />
       ) : (
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-lg font-bold text-white">
+        <div
+          className={cn(
+            'flex items-center justify-center rounded-full bg-white/20 font-bold text-white',
+            logoSize
+          )}
+        >
           {config.name.charAt(0)}
         </div>
       )}
-      <span className="text-xl font-semibold text-white">{config.name}</span>
+      <span className={cn('font-semibold text-white', titleSize)}>{config.name}</span>
     </Link>
   );
 }
