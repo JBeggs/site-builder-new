@@ -15,10 +15,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let products: { slug: string }[] = [];
   try {
-    products = await fetchPublicProducts(config.companySlug);
+    const fetched = await fetchPublicProducts(config.companySlug);
+    products = Array.isArray(fetched) ? fetched : [];
   } catch {
     if (mockApiEnabled()) {
-      products = await mockBackend.publicProducts(config.companySlug);
+      const mock = await mockBackend.publicProducts(config.companySlug);
+      products = Array.isArray(mock) ? mock : [];
     }
   }
 
