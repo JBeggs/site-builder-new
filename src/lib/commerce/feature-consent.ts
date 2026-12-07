@@ -23,6 +23,15 @@ export const FEATURE_CONSENT_IDS = [
   'courier_guy_shipping',
   'news_publisher_site',
   'storefront_contact_form',
+  'storefront_about_page',
+  'storefront_shipping_page',
+  'storefront_returns_page',
+  'storefront_faq_page',
+  'storefront_privacy_page',
+  'storefront_terms_page',
+  'storefront_articles_promo',
+  'storefront_community_band',
+  'storefront_cookie_notice',
 ] as const;
 
 export type FeatureConsentId = (typeof FEATURE_CONSENT_IDS)[number];
@@ -88,6 +97,59 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
     label: 'Contact form on your storefront',
     minPlan: 'free',
   },
+  {
+    id: 'storefront_about_page',
+    label: 'About / Our Story page',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_shipping_page',
+    label: 'Shipping information page',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_returns_page',
+    label: 'Returns & exchanges page',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_faq_page',
+    label: 'FAQ page',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_privacy_page',
+    label: 'Privacy policy page',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_terms_page',
+    label: 'Terms of service page',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_articles_promo',
+    label: 'Articles in navigation & home',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_community_band',
+    label: '“Join our community” sign-up band on home',
+    minPlan: 'free',
+    commerceOnly: true,
+  },
+  {
+    id: 'storefront_cookie_notice',
+    label: 'Cookie notice banner',
+    minPlan: 'free',
+  },
 ];
 
 const PLAN_RANK: Record<AiPlanId, number> = {
@@ -121,6 +183,7 @@ export function nextFeatureConsentPrompt(state: OnboardingState): FeatureConsent
 }
 
 export function isFeatureConsentPhaseComplete(state: OnboardingState): boolean {
+  if (state.optionalExtrasCompleted === true) return true;
   return nextFeatureConsentPrompt(state) === null;
 }
 

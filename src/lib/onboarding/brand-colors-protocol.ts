@@ -1,5 +1,10 @@
 import { paletteById } from '@/config/brand-palettes';
+import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
 import type { OnboardingState } from './types';
+
+function safePrimary(hex: string): string {
+  return ensurePrimaryContrastForWhiteText(hex).primary;
+}
 
 export const BRAND_COLORS_UNDO = 'brand_colors:undo';
 export const BRAND_COLORS_CONTINUE = 'brand_colors:continue';
@@ -43,7 +48,7 @@ export function applyBrandColorsFromMessage(
     const palette = paletteById(palettePick[1]);
     if (!palette) return null;
     return {
-      brandColor: palette.primary,
+      brandColor: safePrimary(palette.primary),
       secondaryColor: palette.accent,
       selectedPaletteId: palette.id,
     };
@@ -52,7 +57,7 @@ export function applyBrandColorsFromMessage(
   const explicit = t.match(/^brand_colors:apply:(#[0-9A-Fa-f]{6}):(#[0-9A-Fa-f]{6})$/i);
   if (explicit) {
     return {
-      brandColor: explicit[1],
+      brandColor: safePrimary(explicit[1]),
       secondaryColor: explicit[2],
       selectedPaletteId: undefined,
     };
@@ -61,17 +66,17 @@ export function applyBrandColorsFromMessage(
   const hex = t.match(/#[0-9A-Fa-f]{6}/g);
   if (hex?.length) {
     return {
-      brandColor: hex[0],
+      brandColor: safePrimary(hex[0]),
       secondaryColor: hex[1] || state.secondaryColor || '#818CF8',
       selectedPaletteId: undefined,
     };
   }
 
   if (/green/i.test(t)) {
-    return { brandColor: '#059669', secondaryColor: '#34D399', selectedPaletteId: 'forest' };
+    return { brandColor: safePrimary('#047857'), secondaryColor: '#34D399', selectedPaletteId: 'forest' };
   }
   if (/orange|amber|warm/i.test(t)) {
-    return { brandColor: '#D97706', secondaryColor: '#FBBF24', selectedPaletteId: 'amber' };
+    return { brandColor: safePrimary('#B45309'), secondaryColor: '#FBBF24', selectedPaletteId: 'amber' };
   }
   if (/purple|violet/i.test(t)) {
     return { brandColor: '#7C3AED', secondaryColor: '#A78BFA', selectedPaletteId: 'violet' };

@@ -49,6 +49,51 @@ const EN: Record<FeatureConsentId, Copy> = {
     body: 'A contact form on your storefront so visitors can message you without opening their email app.',
     planNote: 'Included on Free.',
   },
+  storefront_about_page: {
+    title: 'About / Our Story page',
+    body: 'Adds an About page and an “Our Story” button on your home hero so you can share who you are.',
+    planNote: 'Optional — skip if you do not need it.',
+  },
+  storefront_shipping_page: {
+    title: 'Shipping information page',
+    body: 'A /shipping page with neutral wording you can edit — only add this if you ship orders to customers.',
+    planNote: 'Optional — we do not invent couriers or SLAs.',
+  },
+  storefront_returns_page: {
+    title: 'Returns page',
+    body: 'A /returns page for your return policy. Skip if returns do not apply to your business yet.',
+    planNote: 'Optional.',
+  },
+  storefront_faq_page: {
+    title: 'FAQ page',
+    body: 'A short FAQ page you can expand later. Skip if you prefer contact only.',
+    planNote: 'Optional.',
+  },
+  storefront_privacy_page: {
+    title: 'Privacy policy',
+    body: 'A starter privacy page using your shop name and contact details — customise before launch if you need to.',
+    planNote: 'Optional but common for online shops.',
+  },
+  storefront_terms_page: {
+    title: 'Terms of service',
+    body: 'A starter terms page you can edit with your adviser. Skip if you do not need one yet.',
+    planNote: 'Optional.',
+  },
+  storefront_articles_promo: {
+    title: 'Articles on your shop',
+    body: 'Shows Articles in the menu and a home shelf when you publish blog posts — good for news or updates.',
+    planNote: 'Optional — only useful if you write articles.',
+  },
+  storefront_community_band: {
+    title: 'Community sign-up band',
+    body: 'A closing band on the home page inviting visitors to create a customer account. Skip if you do not want that prompt.',
+    planNote: 'Optional.',
+  },
+  storefront_cookie_notice: {
+    title: 'Cookie notice',
+    body: 'A small banner explaining cookies. We also show it automatically if you turn on analytics that use cookies.',
+    planNote: 'Optional unless analytics need it.',
+  },
 };
 
 const AF: Record<FeatureConsentId, Copy> = {
@@ -96,6 +141,51 @@ const AF: Record<FeatureConsentId, Copy> = {
     title: 'Kontakvorm',
     body: '’n Kontakvorm op jou winkel sodat besoekers jou kan boodskap sonder hul e-posprogram oop te maak.',
     planNote: 'Ingesluit op Gratis.',
+  },
+  storefront_about_page: {
+    title: 'Oor ons / Ons storie-bladsy',
+    body: 'Voeg ’n Oor-bladsy en ’n “Ons storie”-knoppie op jou tuisblad by.',
+    planNote: 'Opsioneel.',
+  },
+  storefront_shipping_page: {
+    title: 'Versendingsbladsy',
+    body: '’n /shipping-bladsy met neutrale teks wat jy kan wysig — net as jy bestellings versend.',
+    planNote: 'Opsioneel — ons vind nie koeriers of SLA’s uit nie.',
+  },
+  storefront_returns_page: {
+    title: 'Terugsendingsbladsy',
+    body: '’n /returns-bladsy vir jou beleid. Slaan oor as dit nog nie van toepassing is nie.',
+    planNote: 'Opsioneel.',
+  },
+  storefront_faq_page: {
+    title: 'GvV-bladsy',
+    body: '’n Kort GvV-bladsy wat jy later kan uitbrei.',
+    planNote: 'Opsioneel.',
+  },
+  storefront_privacy_page: {
+    title: 'Privaatheidbeleid',
+    body: '’n Begin-privaatheidbladsy met jou winkelnaam en kontakbesonderhede.',
+    planNote: 'Opsioneel maar algemeen.',
+  },
+  storefront_terms_page: {
+    title: 'Diensbepalings',
+    body: '’n Begin-terme-bladsy wat jy met jou adviseur kan wysig.',
+    planNote: 'Opsioneel.',
+  },
+  storefront_articles_promo: {
+    title: 'Artikels op jou winkel',
+    body: 'Wys Artikels in die kieslys en ’n rak op die tuisblad as jy plasings publiseer.',
+    planNote: 'Opsioneel.',
+  },
+  storefront_community_band: {
+    title: 'Gemeenskap-intekenband',
+    body: '’n Band onderaan die tuisblad wat besoekers nooi om ’n rekening te skep.',
+    planNote: 'Opsioneel.',
+  },
+  storefront_cookie_notice: {
+    title: 'Koekie-kennisgewing',
+    body: '’n Klein koekie-banier. Word ook gewys as analitiese koekies aan is.',
+    planNote: 'Opsioneel tensy analitiese dit vereis.',
   },
 };
 
@@ -145,6 +235,51 @@ const ZU: Record<FeatureConsentId, Copy> = {
     body: 'Ifomu lokuxhumana esitolo sakho ukuze izivakashi zikuthumele umlayezo ngaphandle kwe-app ye-imeyili.',
     planNote: 'Kufakiwe ku-Mahhala.',
   },
+  storefront_about_page: {
+    title: 'Ikhasi le-About / Indaba yethu',
+    body: 'Yengeza ikhasi le-About nenkinobho ethi “Indaba yethu” ekhaya.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_shipping_page: {
+    title: 'Ikhasi lokuthumela',
+    body: 'Ikhasi le-/shipping elinemibhalo eneutral ongayihlela — uma uthumela ama-oda.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_returns_page: {
+    title: 'Ikhasi lokubuyisa',
+    body: 'Ikhasi le-/returns lepolisi yakho yokubuyisa.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_faq_page: {
+    title: 'Ikhasi le-FAQ',
+    body: 'Ikhasi elifushane le-FAQ ongalinweba kamuva.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_privacy_page: {
+    title: 'Inqubomgomo yobumfihlo',
+    body: 'Ikhasi lokuqala lobumfihlo elisebenzisa igama lesitolo nesithintana.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_terms_page: {
+    title: 'Imigomo yesevisi',
+    body: 'Ikhasi lokuqala lemigomo ongayihlela nomeluleki wakho.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_articles_promo: {
+    title: 'Izindaba esitolo',
+    body: 'Bonisa izindaba kumenyu nasethelo ekhaya lapho ushicilela.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_community_band: {
+    title: 'Ibhendi yomphakathi',
+    body: 'Ibhendi ekugcineni ekhaya ikukhuthaza ukudala i-akhawunti.',
+    planNote: 'Ukukhetha.',
+  },
+  storefront_cookie_notice: {
+    title: 'Isaziso samakhukhi',
+    body: 'Ibhena elincane samakhukhi; ivezwa futhi uma i-analytics idinga amakhukhi.',
+    planNote: 'Ukukhetha.',
+  },
 };
 
 const XH: Record<FeatureConsentId, Copy> = {
@@ -192,6 +327,51 @@ const XH: Record<FeatureConsentId, Copy> = {
     title: 'Ifomu yokunxibelelana',
     body: 'Ifomu yokunxibelelana kwisitolo ukuze undwendwe luthumele umyalezo ngaphandle kwe-app ye-imeyile.',
     planNote: 'Ifakwe kwiplani yasimahla.',
+  },
+  storefront_about_page: {
+    title: 'Iphepha le-About / Ibali lethu',
+    body: 'Yongeza iphepha le-About nenqobo ethi “Ibali lethu” ekhaya.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_shipping_page: {
+    title: 'Iphepha lokuthumela',
+    body: 'Iphepha le-/shipping elinemibhalo eneutral ongayihlela — ukuba uthumela ii-odolo.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_returns_page: {
+    title: 'Iphepha lokubuyisela',
+    body: 'Iphepha le-/returns lepolisi yakho yokubuyisela.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_faq_page: {
+    title: 'Iphepha le-FAQ',
+    body: 'Iphepha elifutshane le-FAQ ongalandise kamva.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_privacy_page: {
+    title: 'Umthetho wobumfihlo',
+    body: 'Iphepha lokuqala lobumfihlo elisebenzisa igama lesitolo kunye nexhumana.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_terms_page: {
+    title: 'Imiqathango yesevisi',
+    body: 'Iphepha lokuqala lemigomo ongayihlela nomcebisi wakho.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_articles_promo: {
+    title: 'Iindaba kwisitolo',
+    body: 'Bonisa iindaba kumenyu kunye nesethelo ekhaya xa upapasha.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_community_band: {
+    title: 'Ibhanti yoluntu',
+    body: 'Ibhanti ekugqibeleni ekhaya ikukhuthaza ukuba udalé i-akhawunti.',
+    planNote: 'Ukhetho.',
+  },
+  storefront_cookie_notice: {
+    title: 'Isaziso seecookies',
+    body: 'Ibhena encinci yee-cookie; ibonakala nemiba i-analytics idinga i-cookies.',
+    planNote: 'Ukhetho.',
   },
 };
 

@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { fetchPublicProducts } from '@/lib/server/public-api';
-import { AppImage } from '@/components/ui/app-image';
 import { formatCurrency } from '@/lib/utils';
 import { ProductPurchaseCta } from '@/components/storefront/product-purchase-cta';
+import { ProductGallery } from '@/components/storefront/house/product-gallery';
+import Link from 'next/link';
 import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
 import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import Script from 'next/script';
@@ -34,15 +35,32 @@ export default async function ProductDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <StorefrontChildPage activeNav="shop" mainClassName="mx-auto max-w-4xl px-4 py-10">
+      <StorefrontChildPage activeNav="shop" mainClassName="mx-auto max-w-5xl px-4 py-10">
+        <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
+          <ol className="flex flex-wrap items-center gap-2">
+            <li>
+              <Link href="/" className="hover:text-[var(--foreground)]">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden>/</li>
+            <li>
+              <Link href="/shop" className="hover:text-[var(--foreground)]">
+                Products
+              </Link>
+            </li>
+            <li aria-hidden>/</li>
+            <li className="text-[var(--foreground)]">{product.name}</li>
+          </ol>
+        </nav>
         <div className="grid gap-8 md:grid-cols-2">
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-gray-100">
-            {product.image && (
-              <AppImage src={product.image} alt={product.name} fill className="object-cover" />
-            )}
-          </div>
+          <ProductGallery
+            images={[product.image, product.image_thumbnail].filter(Boolean) as string[]}
+            name={product.name}
+            brandColor={config.brandColor}
+          />
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{product.name}</h1>
+            <h1 className="text-3xl font-bold text-[var(--foreground)]">{product.name}</h1>
             <p className="mt-4 text-2xl font-semibold" style={{ color: config.brandColor }}>
               {formatCurrency(product.price)}
             </p>

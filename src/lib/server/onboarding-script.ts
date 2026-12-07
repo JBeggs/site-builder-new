@@ -56,11 +56,12 @@ import {
   nextAddressField,
 } from '@/lib/onboarding/onboarding-address';
 import { isContactComplete, isUseOwnerEmailContactIntent } from '@/lib/onboarding/onboarding-contact';
+import { beginFeatureConsentIntro, nextFeatureConsentPrompt } from '@/lib/commerce/feature-consent';
 import {
-  beginFeatureConsentIntro,
-  nextFeatureConsentPrompt,
-  parseFeatureConsentReply,
-} from '@/lib/commerce/feature-consent';
+  applyOptionalExtrasSelection,
+  OPTIONAL_EXTRAS_CONTINUE_TOKEN,
+  OPTIONAL_EXTRAS_SKIP_TOKEN,
+} from '@/lib/onboarding/optional-extras';
 import { featureConsentPromptForState } from '@/lib/i18n/feature-consent-copy';
 import {
   buildDescriptionDraft,
@@ -128,11 +129,36 @@ function scriptedLang(state: OnboardingState): ScriptedChatLang {
   return asScriptedChatLang(state.chatLanguage);
 }
 
-function beginFeatureConsentMessage(state: OnboardingState): string {
-  const id = nextFeatureConsentPrompt(state);
+function beginOptionalExtrasMessage(state: OnboardingState): string {
   const lang = scriptedLang(state);
-  if (!id) return beginFeatureConsentIntro(lang);
-  return `${beginFeatureConsentIntro(lang)}\n\n${featureConsentAssistantMessage(state, id)}`;
+  return `${beginFeatureConsentIntro(lang)}\n\n${uiString(lang, 'optionalExtrasPickBelow')}`;
+}
+
+function afterOptionalExtrasSaved(
+  next: OnboardingState,
+  advance: (
+    phase: OnboardingState['phase'],
+    assistantMessage: string,
+    quickReplies?: string[]
+  ) => { assistantMessage: string; state: OnboardingState; quickReplies?: string[] }
+) {
+  if (next.featureConsent?.custom_domain === true && !next.requestedCustomDomain) {
+    return advance(
+      'custom_domain_name',
+      assistantMessage(scriptedLang(next), 'customDomainAsk')
+    );
+  }
+  if (next.featureConsent?.online_card_checkout === true && !next.paymentProviderChoice) {
+    return advance(
+      'payments_providers',
+      paymentsProviderPromptLocalized(next.chatLanguage)
+    );
+  }
+  return advanceToAnswerReview(
+    advance,
+    assistantMessage(scriptedLang(next), 'featureChoicesSaved'),
+    scriptedLang(next)
+  );
 }
 
 function featureConsentAssistantMessage(
@@ -209,7 +235,7 @@ function afterLayoutContentPhase(
     const msg = summary
       ? assistantMessage(langCode, 'newsroomReadyWithExtras', { extras: summary })
       : assistantMessage(langCode, 'newsroomReady');
-    return advance('feature_consent', `${msg}\n\n${beginFeatureConsentMessage(next)}`);
+    return advance('optional_extras', `${msg}\n\n${beginOptionalExtrasMessage(next)}`);
   }
   next.productCollectStep = 'intro';
   next.phase = 'products';
@@ -1103,7 +1129,7 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = undefined;
           next.productDraft = undefined;
           next.aboutContent = next.description;
-          return advance('feature_consent', beginFeatureConsentMessage(next));
+          return advance('optional_extras', beginOptionalExtrasMessage(next));
         }
 
         if (val === '__products_another__' || isAddAnotherProductIntent(rawInput, next.chatLanguage)) {
@@ -1203,7 +1229,7 @@ export function runScriptedOnboardingTurn(
         const msg = summary
           ? assistantMessage(langCode, 'productsAllSetWithExtras', { extras: summary })
           : assistantMessage(langCode, 'productsAllSet');
-        return advance('feature_consent', beginFeatureConsentMessage(next));
+        return advance('optional_extras', beginOptionalExtrasMessage(next));
       }
 
       const opts = onboardingOptionsForPhase('products', next);
@@ -1213,73 +1239,25 @@ export function runScriptedOnboardingTurn(
         state: next,
       };
     }
+    case 'optional_extras':
     case 'feature_consent': {
-      const featureId = nextFeatureConsentPrompt(next);
-      if (!featureId) {
-        if (
-          next.featureConsent?.custom_domain === true &&
-          !next.requestedCustomDomain
-        ) {
-          return advance(
-            'custom_domain_name',
-            assistantMessage(scriptedLang(next), 'customDomainAsk')
-          );
+      if (
+        (rawInput === OPTIONAL_EXTRAS_SKIP_TOKEN ||
+          rawInput === OPTIONAL_EXTRAS_CONTINUE_TOKEN) &&
+        !next.optionalExtrasCompleted
+      ) {
+        if (rawInput === OPTIONAL_EXTRAS_SKIP_TOKEN) {
+          next = applyOptionalExtrasSelection(next, []);
         }
-        if (
-          next.featureConsent?.online_card_checkout === true &&
-          !next.paymentProviderChoice
-        ) {
-          return advance(
-            'payments_providers',
-            paymentsProviderPromptLocalized(next.chatLanguage)
-          );
-        }
-        return advanceToAnswerReview(
-          advance,
-          assistantMessage(scriptedLang(next), 'featureChoicesSaved'),
-          scriptedLang(next)
-        );
       }
-      const answer = parseFeatureConsentReply(
-        normalizedInput || rawInput,
-        next.chatLanguage
-      );
-      if (answer === null) {
+      if (!next.optionalExtrasCompleted) {
         return {
-          assistantMessage: featureConsentAssistantMessage(next, featureId),
-          quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
-          state: next,
+          assistantMessage: beginOptionalExtrasMessage(next),
+          quickReplies: [],
+          state: { ...next, phase: 'optional_extras' },
         };
       }
-      next.featureConsent = { ...(next.featureConsent || {}), [featureId]: answer };
-      const followUp = nextFeatureConsentPrompt(next);
-      if (!followUp) {
-        if (
-          next.featureConsent.custom_domain === true &&
-          !next.requestedCustomDomain
-        ) {
-          return advance(
-            'custom_domain_name',
-            answer
-              ? assistantMessage(scriptedLang(next), 'domainAfterPartialSave')
-              : assistantMessage(scriptedLang(next), 'domainAfterSave')
-          );
-        }
-        return advanceToAnswerReview(
-          advance,
-          answer
-            ? assistantMessage(scriptedLang(next), 'savedLastFeature')
-            : assistantMessage(scriptedLang(next), 'skippedLastFeature'),
-          scriptedLang(next)
-        );
-      }
-      return {
-        assistantMessage: answer
-          ? `${assistantMessage(scriptedLang(next), 'featureConsentSavedPrefix')} ${featureConsentAssistantMessage(next, followUp)}`
-          : featureConsentAssistantMessage(next, followUp),
-        quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
-        state: next,
-      };
+      return afterOptionalExtrasSaved(next, advance);
     }
     case 'custom_domain_name': {
       if (rawInput?.trim()) {
@@ -1307,6 +1285,13 @@ export function runScriptedOnboardingTurn(
     }
     case 'answer_review': {
       const langRev = scriptedLang(next);
+      if (/continue to review/i.test(rawInput)) {
+        return {
+          assistantMessage: assistantMessage(langRev, 'reviewPanelReady'),
+          quickReplies: [],
+          state: { ...next, phase: 'review' },
+        };
+      }
       return {
         assistantMessage: assistantMessage(langRev, 'answerReviewGate'),
         quickReplies: localizeOnboardingOptions(['Continue to review'], next.chatLanguage),
@@ -1343,58 +1328,19 @@ export function runScriptedOnboardingTurn(
         langPay
       );
     }
-    case 'review': {
-      if (rawInput) {
-        const featureId = reviewFeatureToPricingId(rawInput);
-        if (featureId) {
-          const { state: withExtra, mention } = recordPaidExtra(next, featureId);
-          next.paidExtrasSelections = withExtra.paidExtrasSelections;
-          if (featureId === 'custom_domain' && !next.requestedCustomDomain) {
-            return {
-              assistantMessage: `${mention || ''}\n\n${assistantMessage(scriptedLang(next), 'reviewDomainAsk')}`,
-              quickReplies: [],
-              state: { ...next, phase: 'custom_domain_name' },
-            };
-          }
-          if (featureId === 'online_payments' && !next.paymentProviderChoice) {
-            const opts = onboardingOptionsForPhase('payments_providers', next);
-            return {
-              assistantMessage: `${mention || paymentsProviderPromptLocalized(next.chatLanguage)}\n\n${assistantMessage(scriptedLang(next), 'reviewGatewayAsk')}`,
-              quickReplies: opts.options,
-              state: { ...next, phase: 'payments_providers' },
-            };
-          }
-          if (mention) {
-            const summary = formatPaidExtrasSummary(next);
-            return {
-              assistantMessage: `${mention}${summary ? `\n\n${summary}` : ''}`,
-              quickReplies: onboardingOptionsForPhase('review', next).options,
-              state: next,
-            };
-          }
-        }
-      }
+    case 'review':
+    case 'open_chat': {
       if (/go to review/i.test(rawInput)) {
-        const opts = onboardingOptionsForPhase('review', next);
         return {
-          assistantMessage: appendOptionsToMessage(
-            assistantMessage(scriptedLang(next), 'reviewPanelReady'),
-            'review',
-            next
-          ),
-          quickReplies: opts.options,
-          state: next,
+          assistantMessage: assistantMessage(scriptedLang(next), 'reviewPanelReady'),
+          quickReplies: [],
+          state: { ...next, phase: 'review' },
         };
       }
-      const opts = onboardingOptionsForPhase('review', next);
       return {
-        assistantMessage: appendOptionsToMessage(
-          assistantMessage(scriptedLang(next), 'reviewPanelLaunch'),
-          'review',
-          next
-        ),
-        quickReplies: opts.options,
-        state: next,
+        assistantMessage: assistantMessage(scriptedLang(next), 'openChatAfterReview'),
+        quickReplies: onboardingOptionsForPhase('open_chat', next).options,
+        state: { ...next, phase: 'open_chat' },
       };
     }
     default:

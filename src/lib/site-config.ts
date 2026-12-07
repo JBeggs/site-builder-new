@@ -53,7 +53,9 @@ export function buildSiteConfig(input: {
   brandColor: string;
   secondaryColor?: string;
   tagline?: string;
+  heroImageUrl?: string;
   about?: string;
+  policyPages?: SiteConfig['policyPages'];
   social?: SiteConfig['social'];
   productRefs: { id: string; slug: string }[];
   categoryId?: string;
@@ -89,7 +91,9 @@ export function buildSiteConfig(input: {
     logoUrl: input.company.logo_url || '',
     name: input.company.name,
     tagline: input.tagline,
+    heroImageUrl: input.heroImageUrl,
     description: input.company.description || input.company.name,
+    policyPages: input.policyPages,
     about: input.about,
     contact: {
       email: input.company.email,

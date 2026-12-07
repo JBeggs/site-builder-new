@@ -11,6 +11,7 @@ interface AppImageProps {
   height?: number;
   fill?: boolean;
   sizes?: string;
+  onError?: () => void;
 }
 
 export function AppImage({
@@ -21,6 +22,7 @@ export function AppImage({
   height = 96,
   fill,
   sizes,
+  onError,
 }: AppImageProps) {
   if (fill) {
     return (
@@ -31,6 +33,7 @@ export function AppImage({
         unoptimized
         sizes={sizes ?? '100vw'}
         className={cn('object-cover', className)}
+        onError={onError}
       />
     );
   }
@@ -43,6 +46,7 @@ export function AppImage({
       height={height}
       unoptimized
       className={className}
+      onError={onError}
     />
   );
 }

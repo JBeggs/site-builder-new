@@ -3,7 +3,8 @@
 import { Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BRAND_PALETTES } from '@/config/brand-palettes';
-import { contrastPassesAaBody, contrastRatio } from '@/lib/color/contrast';
+import { contrastPassesAaBody } from '@/lib/color/contrast';
+import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
 import { extractPaletteFromDataUrl } from '@/lib/color/extract-logo-palette';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
@@ -36,14 +37,12 @@ export function OnboardingColorPicker({
   const [logoPalette, setLogoPalette] = useState<string[]>([]);
 
   useEffect(() => {
-    setPrimary(state.brandColor || '#4F46E5');
+    setPrimary(
+      ensurePrimaryContrastForWhiteText(state.brandColor || '#4F46E5').primary
+    );
     setAccent(state.secondaryColor || '#818CF8');
     setSelectedPaletteId(state.selectedPaletteId);
   }, [state.brandColor, state.secondaryColor, state.selectedPaletteId]);
-
-  useEffect(() => {
-    onLivePreview?.(primary, accent);
-  }, [primary, accent, onLivePreview]);
 
   useEffect(() => {
     if (!state.logoDataUrl) {
@@ -53,28 +52,40 @@ export function OnboardingColorPicker({
     void extractPaletteFromDataUrl(state.logoDataUrl).then(setLogoPalette);
   }, [state.logoDataUrl]);
 
-  const contrastOk = useMemo(
-    () => contrastPassesAaBody('#FFFFFF', primary),
+  const accessiblePrimary = useMemo(
+    () => ensurePrimaryContrastForWhiteText(primary).primary,
     [primary]
   );
-  const ratio = contrastRatio('#FFFFFF', primary);
+
+  const contrastOk = useMemo(
+    () => contrastPassesAaBody('#FFFFFF', accessiblePrimary),
+    [accessiblePrimary]
+  );
+
+  const setPrimaryAccessible = (hex: string) => {
+    setPrimary(ensurePrimaryContrastForWhiteText(hex).primary);
+  };
 
   const pickPalette = (id: string) => {
     const p = BRAND_PALETTES.find((x) => x.id === id);
     if (!p) return;
     setSelectedPaletteId(id);
-    setPrimary(p.primary);
+    setPrimaryAccessible(p.primary);
     setAccent(p.accent);
   };
 
+  useEffect(() => {
+    onLivePreview?.(accessiblePrimary, accent);
+  }, [accessiblePrimary, accent, onLivePreview]);
+
   const confirm = () => {
     onConfirm({
-      primary,
+      primary: accessiblePrimary,
       accent,
       paletteId: selectedPaletteId,
       message: selectedPaletteId
         ? `palette:${selectedPaletteId}`
-        : `brand_colors:apply:${primary}:${accent}`,
+        : `brand_colors:apply:${accessiblePrimary}:${accent}`,
     });
   };
 
@@ -125,7 +136,7 @@ export function OnboardingColorPicker({
                 title={hex}
                 onClick={() => {
                   setSelectedPaletteId(undefined);
-                  setPrimary(hex);
+                  setPrimaryAccessible(hex);
                 }}
               />
             ))}
@@ -147,7 +158,7 @@ export function OnboardingColorPicker({
             disabled={disabled}
             onChange={(v) => {
               setSelectedPaletteId(undefined);
-              setPrimary(v);
+              setPrimaryAccessible(v);
             }}
           />
           <ColourField
@@ -162,10 +173,12 @@ export function OnboardingColorPicker({
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className={contrastOk ? 'text-emerald-600' : 'text-amber-600'}>
-          {uiString(lang, 'brandContrastPrefix')} {ratio ? ratio.toFixed(1) : '—'}:1{' '}
-          {contrastOk ? uiString(lang, 'brandContrastOk') : uiString(lang, 'brandContrastLow')}
-        </span>
+        {contrastOk ? (
+          <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+            <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            {uiString(lang, 'brandContrastReadable')}
+          </span>
+        ) : null}
         <button
           type="button"
           disabled={disabled}
@@ -176,7 +189,7 @@ export function OnboardingColorPicker({
         </button>
       </div>
       <ColorPreviewMini
-        primary={primary}
+        primary={accessiblePrimary}
         accent={accent}
         name={state.companyName || uiString(lang, 'placeholderCompanyName')}
       />

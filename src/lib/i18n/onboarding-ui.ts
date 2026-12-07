@@ -23,6 +23,9 @@ export type UiKey =
   | 'brandColor'
   | 'layout'
   | 'launch'
+  | 'launchWrongAccount'
+  | 'launchSignOut'
+  | 'launchOwnerSignInRequired'
   | 'backToChat'
   | 'jumpReview'
   | 'collectedDetails'
@@ -111,6 +114,19 @@ export type UiKey =
   | 'answerReviewUnavailable'
   | 'answerReviewTryAgain'
   | 'featureConsentHint'
+  | 'optionalExtrasTitle'
+  | 'optionalExtrasHint'
+  | 'optionalExtrasPickBelow'
+  | 'optionalExtrasSkip'
+  | 'optionalExtrasContinue'
+  | 'imageErrorRetry'
+  | 'imageErrorSkipLogo'
+  | 'imageErrorSkipBanner'
+  | 'imageErrorUploadLogo'
+  | 'imageErrorUploadBanner'
+  | 'brandImageProgressLogo'
+  | 'brandImageProgressBanner'
+  | 'brandImageProgressHint'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
   | 'reviewSectionBrand'
@@ -157,6 +173,7 @@ export type UiKey =
   | 'brandContrastPrefix'
   | 'brandContrastOk'
   | 'brandContrastLow'
+  | 'brandContrastReadable'
   | 'useTheseColours'
   | 'brandColoursChosen'
   | 'changeColours'
@@ -192,6 +209,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandColor',
   'layout',
   'launch',
+  'launchWrongAccount',
+  'launchSignOut',
+  'launchOwnerSignInRequired',
   'backToChat',
   'jumpReview',
   'collectedDetails',
@@ -280,6 +300,19 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'answerReviewUnavailable',
   'answerReviewTryAgain',
   'featureConsentHint',
+  'optionalExtrasTitle',
+  'optionalExtrasHint',
+  'optionalExtrasPickBelow',
+  'optionalExtrasSkip',
+  'optionalExtrasContinue',
+  'imageErrorRetry',
+  'imageErrorSkipLogo',
+  'imageErrorSkipBanner',
+  'imageErrorUploadLogo',
+  'imageErrorUploadBanner',
+  'brandImageProgressLogo',
+  'brandImageProgressBanner',
+  'brandImageProgressHint',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
   'reviewSectionBrand',
@@ -326,6 +359,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandContrastPrefix',
   'brandContrastOk',
   'brandContrastLow',
+  'brandContrastReadable',
   'useTheseColours',
   'brandColoursChosen',
   'changeColours',
@@ -364,6 +398,11 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandColor: 'Brand colour',
   layout: 'Layout',
   launch: 'Launch my site',
+  launchWrongAccount:
+    "You're signed in as a different account. Sign out to launch this site as its owner.",
+  launchSignOut: 'Sign out',
+  launchOwnerSignInRequired:
+    'This site already exists. Sign in as the site owner to publish your changes.',
   backToChat: 'Back to chat',
   jumpReview: 'Jump to review',
   collectedDetails: 'Collected details',
@@ -469,6 +508,19 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'We could not run the answer check right now. You can try again or continue to review.',
   answerReviewTryAgain: 'Try again',
   featureConsentHint: 'Yes turns it on. No or Skip leaves it off.',
+  optionalExtrasTitle: 'Optional extras for your site',
+  optionalExtrasHint: 'Pick only what you want — nothing turns on unless you select it.',
+  optionalExtrasPickBelow: 'Use the checklist below. Skip leaves everything off.',
+  optionalExtrasSkip: 'Skip for now',
+  optionalExtrasContinue: 'Save my choices',
+  imageErrorRetry: 'Retry',
+  brandImageProgressLogo: 'Making your logo… this takes a minute or two',
+  brandImageProgressBanner: 'Making your homepage banner… this takes a minute or two',
+  brandImageProgressHint: 'A Cursor agent is creating image options — keep this tab open.',
+  imageErrorSkipLogo: 'Skip logo for now',
+  imageErrorSkipBanner: 'Skip banner for now',
+  imageErrorUploadLogo: 'Upload my logo',
+  imageErrorUploadBanner: 'Upload my banner',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
   reviewSectionBrand: 'Brand',
@@ -515,6 +567,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandContrastPrefix: 'Contrast on white:',
   brandContrastOk: '(OK)',
   brandContrastLow: '(low)',
+  brandContrastReadable: 'Easy to read',
   useTheseColours: 'Use these colours',
   brandColoursChosen: 'Chosen colours',
   changeColours: 'Change',
@@ -555,6 +608,11 @@ const af: Record<UiKey, string> = {
   brandColor: 'Handelsmerk kleur',
   layout: 'Uitleg',
   launch: 'Begin my werf',
+  launchWrongAccount:
+    'Jy is as ’n ander rekening aangemeld. Meld af om hierdie werf as die eienaar te begin.',
+  launchSignOut: 'Meld af',
+  launchOwnerSignInRequired:
+    'Hierdie werf bestaan reeds. Meld as die werfeienaar aan om jou veranderinge te publiseer.',
   backToChat: 'Terug na klets',
   jumpReview: 'Gaan na hersiening',
   collectedDetails: 'Versamelde besonderhede',
@@ -660,6 +718,19 @@ const af: Record<UiKey, string> = {
     'Ons kon nie nou die antwoord-nagaan loop nie. Probeer weer of gaan voort na hersiening.',
   answerReviewTryAgain: 'Probeer weer',
   featureConsentHint: 'Ja skakel dit aan. Nee of Slaan oor laat dit af.',
+  optionalExtrasTitle: 'Opsionele ekstras vir jou werf',
+  optionalExtrasHint: 'Kies net wat jy wil — niks skakel aan tensy jy dit kies nie.',
+  optionalExtrasPickBelow: 'Gebruik die kontrolelys hieronder. Slaan oor laat alles af.',
+  optionalExtrasSkip: 'Slaan vir eers oor',
+  optionalExtrasContinue: 'Stoor my keuses',
+  imageErrorRetry: 'Probeer weer',
+  brandImageProgressLogo: 'Jou logo word gemaak… dit neem ’n minuut of twee',
+  brandImageProgressBanner: 'Jou tuisblad-banier word gemaak… dit neem ’n minuut of twee',
+  brandImageProgressHint: "’n Cursor-agent skep beelde — hou hierdie oortjie oop.",
+  imageErrorSkipLogo: 'Slaan logo vir eers oor',
+  imageErrorSkipBanner: 'Slaan banier vir eers oor',
+  imageErrorUploadLogo: 'Laai my logo op',
+  imageErrorUploadBanner: 'Laai my banier op',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
   reviewSectionBrand: 'Handelsmerk',
@@ -706,6 +777,7 @@ const af: Record<UiKey, string> = {
   brandContrastPrefix: 'Kontras op wit:',
   brandContrastOk: '(OK)',
   brandContrastLow: '(laag)',
+  brandContrastReadable: 'Maklik om te lees',
   useTheseColours: 'Gebruik hierdie kleure',
   brandColoursChosen: 'Gekose kleure',
   changeColours: 'Verander',
@@ -744,6 +816,11 @@ const zu: Record<UiKey, string> = {
   brandColor: 'Umbala womkhiqizo',
   layout: 'Ukuhlelwa',
   launch: 'Qalisa isayithi yami',
+  launchWrongAccount:
+    'Ungene ngemvume ye-akhawunti ehlukile. Phuma ukuze uqalise le sayithi njengomnikazi wayo.',
+  launchSignOut: 'Phuma',
+  launchOwnerSignInRequired:
+    'Le sayithi isivele ikhona. Ngena njengomnikazi wesayithi ukuze ushintshe lokho okushicilelwe.',
   backToChat: 'Buyela ekuxoxeni',
   jumpReview: 'Yiya ekubuyekezeni',
   collectedDetails: 'Imininingwane eqoqiwe',
@@ -849,6 +926,19 @@ const zu: Record<UiKey, string> = {
     'Asikwazanga ukuhlola izimpendulo manje. Zama futhi noma qhubeka nokubuyekeza.',
   answerReviewTryAgain: 'Zama futhi',
   featureConsentHint: 'Yebo ivula. Cha noma Yeqa kuyishiya icishiwe.',
+  optionalExtrasTitle: 'Izengezo ongazikhetha zesayithi lakho',
+  optionalExtrasHint: 'Khetha kuphela okufunayo — akukho okuvulwayo ngaphandle kokuba ukukhethe.',
+  optionalExtrasPickBelow: 'Sebenzisa uhlu lwezinketho ngezansi. Yeqa kushiya konke kucishiwe.',
+  optionalExtrasSkip: 'Yeqa okwamanje',
+  optionalExtrasContinue: 'Londoloza izinketho zami',
+  imageErrorRetry: 'Zama futhi',
+  brandImageProgressLogo: 'Senza ilogo yakho… kuthatha umzuzu noma mbili',
+  brandImageProgressBanner: 'Senza ibhena yekhasi lakho… kuthatha umzuzu noma mbili',
+  brandImageProgressHint: 'I-agent ye-Cursor idala izinketho zezithombe — gcina leli thebhu livuliwe.',
+  imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
+  imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
+  imageErrorUploadLogo: 'Layisha ilogo yami',
+  imageErrorUploadBanner: 'Layisha ibhanera yami',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
   reviewSectionBrand: 'Ibhrendi',
@@ -895,6 +985,7 @@ const zu: Record<UiKey, string> = {
   brandContrastPrefix: 'Ukungqabana kubomvu:',
   brandContrastOk: '(KULUNGILE)',
   brandContrastLow: '(phansi)',
+  brandContrastReadable: 'Kulula ukufunda',
   useTheseColours: 'Sebenzisa le mibala',
   brandColoursChosen: 'Imibala ekhethiwe',
   changeColours: 'Shintsha',

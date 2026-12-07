@@ -33,7 +33,7 @@ describe('brand colours protocol', () => {
   });
   it('parses palette and explicit apply messages', () => {
     const fromPalette = applyBrandColorsFromMessage('palette:forest', emptyOnboardingState());
-    assert.equal(fromPalette?.brandColor, '#059669');
+    assert.equal(fromPalette?.brandColor, '#047857');
     assert.equal(fromPalette?.secondaryColor, '#34D399');
     const explicit = applyBrandColorsFromMessage(
       'brand_colors:apply:#112233:#445566',

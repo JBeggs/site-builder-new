@@ -4,6 +4,7 @@ import type { NewsArticle } from '@/lib/news/article-types';
 import type { SiteConfig } from '@/lib/site-config';
 import { AppImage } from '@/components/ui/app-image';
 import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
+import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 
 function formatDate(iso?: string) {
   if (!iso) return '';
@@ -26,6 +27,7 @@ export function NewsHomeView({
   const lead = sorted.find((a) => a.is_featured) || sorted[0];
   const latest = sorted.filter((a) => a.id !== lead?.id).slice(0, 8);
   const sections = config.news?.sections || [];
+  const showNewsletter = featureConsentAccepted(config, 'newsletter_signup');
 
   return (
     <div className="space-y-10">
@@ -96,7 +98,7 @@ export function NewsHomeView({
         </section>
       )}
 
-      <NewsletterSignup brandColor={brandColor} />
+      {showNewsletter ? <NewsletterSignup brandColor={brandColor} /> : null}
     </div>
   );
 }

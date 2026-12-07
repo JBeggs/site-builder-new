@@ -13,6 +13,7 @@ import type {
 } from './types';
 import { notifyAuthSessionExpired } from './auth-events';
 import { storeAuthSessionMeta, clearAuthSessionMeta } from './auth-session';
+import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -483,37 +484,6 @@ export const media = {
   },
 };
 
-const mockStorefrontProducts: Product[] = [
-  {
-    id: '1',
-    slug: 'sourdough-loaf',
-    name: 'Sourdough Loaf',
-    description: 'Slow-fermented daily bake.',
-    price: '65.00',
-    image: 'https://placehold.co/600x600/png?text=Sourdough',
-    category: 'shop',
-    in_stock: true,
-    status: 'active',
-    featured: true,
-    created_at: '',
-    updated_at: '',
-  },
-  {
-    id: '2',
-    slug: 'butter-croissant',
-    name: 'Butter Croissant',
-    description: 'Flaky, buttery classic.',
-    price: '28.00',
-    image: 'https://placehold.co/600x600/png?text=Croissant',
-    category: 'shop',
-    in_stock: true,
-    status: 'active',
-    featured: false,
-    created_at: '',
-    updated_at: '',
-  },
-];
-
 function mockPublicEnabled(): boolean {
   return process.env.NEXT_PUBLIC_MOCK_API === 'true';
 }
@@ -524,7 +494,7 @@ export const publicApi = {
   },
 
   async getProducts(slug: string): Promise<Product[]> {
-    if (mockPublicEnabled()) return mockStorefrontProducts;
+    if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
     const response = await fetchApi<{ results: Product[] }>(`/v1/public/${slug}/products/`, {}, false);
     return response.results || [];
   },

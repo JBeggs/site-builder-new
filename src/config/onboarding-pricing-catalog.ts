@@ -115,11 +115,11 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
   },
   newsletter_booking: {
     id: 'newsletter_booking',
-    label: 'Cal.com bookings & Courier Guy',
+    label: 'Optional Cal.com & Courier Guy (Grow plan)',
     priceZarMonthly: grow.priceZarMonthly,
     planId: 'grow',
     configured: true,
-    gentleMention: `Newsletter sign-up is on every plan when you opt in during setup. Cal.com bookings and Courier Guy shipping need Grow — R${grow.priceZarMonthly}/month (up to ${grow.maxProducts} products).`,
+    gentleMention: `Newsletter sign-up is on every plan when you opt in during setup. Cal.com and Courier Guy are optional add-ons you turn on in setup and connect in settings — they need the Grow plan (R${grow.priceZarMonthly}/month, up to ${grow.maxProducts} products). Nothing is enabled by default.`,
   },
   site_reset_after_launch: {
     id: 'site_reset_after_launch',

@@ -1,0 +1,41 @@
+import type { OnboardingPhase } from './types';
+
+export type OnboardingScreen = 'chat' | 'review' | 'answer_review' | 'progress';
+
+/**
+ * Decide which UI screen to show after a chat API turn.
+ * Do not re-open review when the user is already in chat picking optional extras.
+ */
+export function resolveOnboardingScreenAfterTurn(input: {
+  currentScreen: OnboardingScreen;
+  previousPhase: OnboardingPhase;
+  nextPhase: OnboardingPhase;
+  userOutbound: string;
+}): OnboardingScreen {
+  const { currentScreen, previousPhase, nextPhase, userOutbound } = input;
+  const askedReview = /go to review/i.test(userOutbound);
+
+  if (nextPhase === 'answer_review') {
+    return 'answer_review';
+  }
+  if (nextPhase === 'open_chat') {
+    return 'chat';
+  }
+  if (nextPhase === 'optional_extras' || nextPhase === 'feature_consent') {
+    return 'chat';
+  }
+  if (nextPhase === 'custom_domain_name' || nextPhase === 'payments_providers') {
+    return 'chat';
+  }
+  if (nextPhase === 'review') {
+    const enteringReview = previousPhase !== 'review' && previousPhase !== 'open_chat';
+    if (enteringReview || askedReview) {
+      return 'review';
+    }
+    if (currentScreen === 'chat') {
+      return 'chat';
+    }
+    return currentScreen;
+  }
+  return currentScreen;
+}

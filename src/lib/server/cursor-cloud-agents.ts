@@ -10,21 +10,44 @@ export type CursorAgentCreateResult = {
   modelFallback?: string;
 };
 
+export function cursorApiConfigured(): boolean {
+  return Boolean(process.env.CURSOR_API_KEY?.trim());
+}
+
 function authHeader(apiKey: string): string {
   return `Basic ${Buffer.from(`${apiKey}:`).toString('base64')}`;
+}
+
+function cursorApiKey(): string {
+  const apiKey = process.env.CURSOR_API_KEY?.trim();
+  if (!apiKey) throw new Error('CURSOR_API_KEY is not configured');
+  return apiKey;
+}
+
+function cursorTimeoutMs(): number {
+  const raw = process.env.CURSOR_API_TIMEOUT_MS;
+  const n = raw ? Number(raw) : 120_000;
+  if (!Number.isFinite(n)) return 120_000;
+  return Math.max(30_000, Math.min(n, 600_000));
+}
+
+export function defaultCursorAgentModelIds(): string[] {
+  const preferred = (process.env.CURSOR_MODEL_ID || 'composer-2.5').trim();
+  const models = [preferred, 'composer-2.5', 'composer-2'].filter(
+    (m, i, arr) => m && arr.indexOf(m) === i
+  );
+  return models.length ? models : ['composer-2.5'];
 }
 
 export async function createCursorCloudAgent(params: {
   prompt: string;
   repoUrl: string;
   startingRef?: string;
+  modelIds?: string[];
+  autoCreatePR?: boolean;
 }): Promise<CursorAgentCreateResult> {
-  const apiKey = process.env.CURSOR_API_KEY;
-  if (!apiKey) {
-    throw new Error('CURSOR_API_KEY is not configured');
-  }
-
-  const modelIds = ['composer-2.5', 'composer-2'];
+  const apiKey = cursorApiKey();
+  const modelIds = params.modelIds?.length ? params.modelIds : defaultCursorAgentModelIds();
   let lastError = '';
 
   for (const modelId of modelIds) {
@@ -38,9 +61,10 @@ export async function createCursorCloudAgent(params: {
         prompt: { text: params.prompt },
         model: { id: modelId },
         repos: [{ url: params.repoUrl, startingRef: params.startingRef || 'main' }],
-        autoCreatePR: true,
+        autoCreatePR: params.autoCreatePR ?? false,
         workOnCurrentBranch: false,
       }),
+      signal: AbortSignal.timeout(cursorTimeoutMs()),
     });
 
     if (res.ok) {
@@ -74,10 +98,11 @@ export async function fetchCursorAgentStatus(agentId: string): Promise<{
   status?: string;
   prUrl?: string;
 }> {
-  const apiKey = process.env.CURSOR_API_KEY;
+  const apiKey = process.env.CURSOR_API_KEY?.trim();
   if (!apiKey) return {};
   const res = await fetch(`${CURSOR_API_BASE}/agents/${encodeURIComponent(agentId)}`, {
     headers: { Authorization: authHeader(apiKey) },
+    signal: AbortSignal.timeout(cursorTimeoutMs()),
   });
   if (!res.ok) return {};
   const data = (await res.json()) as {
@@ -89,4 +114,77 @@ export async function fetchCursorAgentStatus(agentId: string): Promise<{
     status: data.agent?.status,
     prUrl: data.pullRequestUrl || data.prUrl,
   };
+}
+
+export type CursorRunPayload = {
+  id?: string;
+  status?: string;
+};
+
+export async function fetchCursorRun(
+  agentId: string,
+  runId: string
+): Promise<CursorRunPayload> {
+  const apiKey = cursorApiKey();
+  const res = await fetch(
+    `${CURSOR_API_BASE}/agents/${encodeURIComponent(agentId)}/runs/${encodeURIComponent(runId)}`,
+    {
+      headers: { Authorization: authHeader(apiKey) },
+      signal: AbortSignal.timeout(cursorTimeoutMs()),
+    }
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Cursor get_run failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  return (await res.json()) as CursorRunPayload;
+}
+
+export async function listCursorArtifacts(agentId: string): Promise<{ path?: string }[]> {
+  const apiKey = cursorApiKey();
+  const res = await fetch(
+    `${CURSOR_API_BASE}/agents/${encodeURIComponent(agentId)}/artifacts`,
+    {
+      headers: { Authorization: authHeader(apiKey) },
+      signal: AbortSignal.timeout(cursorTimeoutMs()),
+    }
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Cursor list artifacts failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  const data = (await res.json()) as { items?: { path?: string }[] };
+  return listCursorArtifactItems(data.items);
+}
+
+/** Exported for unit tests (artifact list shapes vary slightly). */
+export function listCursorArtifactItems(
+  items: { path?: string }[] | undefined
+): { path?: string }[] {
+  return [...(items || [])];
+}
+
+export async function downloadCursorArtifactBytes(
+  agentId: string,
+  artifactPath: string
+): Promise<Buffer> {
+  const apiKey = cursorApiKey();
+  const q = new URLSearchParams({ path: artifactPath });
+  const res = await fetch(
+    `${CURSOR_API_BASE}/agents/${encodeURIComponent(agentId)}/artifacts/download?${q}`,
+    {
+      headers: { Authorization: authHeader(apiKey) },
+      signal: AbortSignal.timeout(cursorTimeoutMs()),
+    }
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Cursor artifact download failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  const payload = (await res.json()) as { url?: string };
+  const url = payload.url;
+  if (!url) throw new Error('Cursor artifact download response missing url');
+  const final = await fetch(url, { signal: AbortSignal.timeout(cursorTimeoutMs()) });
+  if (!final.ok) throw new Error(`Cursor artifact fetch failed (${final.status})`);
+  return Buffer.from(await final.arrayBuffer());
 }

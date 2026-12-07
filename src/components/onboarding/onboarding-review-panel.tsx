@@ -47,6 +47,8 @@ export function OnboardingReviewPanel({
   saving,
   saveFlash,
   error,
+  launchErrorCode,
+  onSignOut,
   previewLayout,
   previewPrimary,
   previewAccent,
@@ -61,6 +63,8 @@ export function OnboardingReviewPanel({
   saving?: boolean;
   saveFlash?: boolean;
   error: string | null;
+  launchErrorCode?: string | null;
+  onSignOut?: () => void;
   previewLayout?: StoreLayoutId | null;
   previewPrimary?: string;
   previewAccent?: string;
@@ -190,7 +194,16 @@ export function OnboardingReviewPanel({
           {uiString(lang, 'launch')}
         </Button>
       </footer>
-      {error && <p className="px-4 pb-2 text-sm text-red-600 sm:px-6">{error}</p>}
+      {error && (
+        <div className="space-y-2 px-4 pb-2 sm:px-6">
+          <p className="text-sm text-red-600">{error}</p>
+          {launchErrorCode === 'wrong_account_signed_in' && onSignOut && (
+            <Button variant="outline" size="sm" onClick={onSignOut}>
+              {uiString(lang, 'launchSignOut')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -57,6 +57,8 @@ describe('onboarding pricing awareness', () => {
     const { mention: growMention } = recordPaidExtra(emptyOnboardingState(), 'newsletter_booking');
     assert.ok(growMention?.includes(`R${AI_PLANS.grow.priceZar}`));
     assert.ok(growMention?.includes('every plan'));
+    assert.ok(growMention?.includes('optional') || growMention?.includes('Optional'));
+    assert.ok(growMention?.includes('by default'));
   });
 
   it('catalog AI prices match ai-allowances.ts', () => {

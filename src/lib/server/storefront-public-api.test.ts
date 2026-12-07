@@ -33,6 +33,15 @@ describe('storefront public API (mock backend)', () => {
     assert.equal(cart.lines[0].quantity, 2);
   });
 
+  it('fetchPublicProducts falls back to builtin demo catalog for unknown mock slug', async () => {
+    process.env.MOCK_API = 'true';
+    const { fetchPublicProducts } = await import('./public-api');
+    const products = await fetchPublicProducts('golden-karoo-honey');
+    assert.equal(products.length, 2);
+    assert.equal(products[0].slug, 'sourdough-loaf');
+    assert.equal(products[1].slug, 'butter-croissant');
+  });
+
   it('checks out guest cart via create-from-cart', async () => {
     const { mockBackend } = await import('./mock-backend');
     const {

@@ -37,6 +37,18 @@ export const pageContentSchema = z.object({
   home: pageHeroSchema.optional(),
 });
 
+export const policyPageEntrySchema = z.object({
+  body: z.string().max(50000).optional(),
+});
+
+export const policyPagesSchema = z.object({
+  shipping: policyPageEntrySchema.optional(),
+  returns: policyPageEntrySchema.optional(),
+  faq: policyPageEntrySchema.optional(),
+  privacy: policyPageEntrySchema.optional(),
+  terms: policyPageEntrySchema.optional(),
+});
+
 export const siteModeSchema = z.enum(['commerce', 'news']).default('commerce');
 
 export const newsSettingsSchema = z.object({
@@ -73,7 +85,9 @@ export const siteConfigSchema = z.object({
   logoUrl: z.string(),
   name: z.string().min(1).max(200),
   tagline: z.string().max(300).optional(),
+  heroImageUrl: z.string().max(2000).optional(),
   description: z.string().max(5000),
+  policyPages: policyPagesSchema.optional(),
   about: z.string().max(10000).optional(),
   pageContent: pageContentSchema.optional(),
   contact: z.object({

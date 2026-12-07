@@ -13,6 +13,13 @@ import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import { AppImage } from '@/components/ui/app-image';
 import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
 import { cn } from '@/lib/utils';
+import { HouseHeader } from '@/components/storefront/house/house-header';
+import { HouseFooter } from '@/components/storefront/house/house-footer';
+import { HouseCookieBanner } from '@/components/storefront/house/house-cookie-banner';
+import {
+  cookieNoticeEnabled,
+  policyPageEnabled,
+} from '@/lib/storefront/storefront-site';
 
 export type StorefrontNavId =
   | 'home'
@@ -29,25 +36,51 @@ interface StorefrontFrameProps {
   activeNav?: StorefrontNavId;
   children: ReactNode;
   mainClassName?: string;
+  /** When true, commerce header shows Articles nav link. */
+  hasArticles?: boolean;
 }
 
-/**
- * Base storefront chrome for every published (configured) site — header Login/Account, footer Owner login.
- * Used by the main template and all storefront sub-routes (product, blog, checkout).
- */
 export function StorefrontFrame({
   config,
   activeNav = false,
   children,
   mainClassName = 'mx-auto max-w-6xl px-4 py-10',
+  hasArticles = false,
+}: StorefrontFrameProps) {
+  const isNews = config.siteMode === 'news';
+  if (!isNews) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[var(--background)]">
+        <HouseHeader config={config} activeNav={activeNav} hasArticles={hasArticles} />
+        <main className={mainClassName}>{children}</main>
+        <HouseFooter config={config} />
+        {cookieNoticeEnabled(config) ? (
+          <HouseCookieBanner showPrivacyLink={policyPageEnabled(config, 'privacy')} />
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <LegacyNewsStorefrontFrame
+      config={config}
+      activeNav={activeNav}
+      mainClassName={mainClassName}
+    >
+      {children}
+    </LegacyNewsStorefrontFrame>
+  );
+}
+
+function LegacyNewsStorefrontFrame({
+  config,
+  activeNav = false,
+  children,
+  mainClassName,
 }: StorefrontFrameProps) {
   const brandColor = config.brandColor || '#3B82F6';
-  const headerVariant = config.headerVariant || 'balanced';
   const footerVariant = config.footerVariant || 'standard';
   const [cartOpen, setCartOpen] = useState(false);
-  const isNews = config.siteMode === 'news';
-  const commerce = resolveCommerceForSite(config);
-  const cartOn = storefrontCartEnabled(commerce);
   const showNewsletter =
     featureConsentAccepted(config, 'newsletter_signup') && footerVariant !== 'minimal';
   const navLink = (href: string, label: string, active: boolean) => (
@@ -66,86 +99,49 @@ export function StorefrontFrame({
   return (
     <div className="min-h-screen bg-[var(--background)]">
       <header style={{ backgroundColor: brandColor }}>
-        <div
-          className={cn(
-            'mx-auto flex max-w-6xl gap-4 px-4',
-            headerVariant === 'compact' ? 'flex-row items-center justify-between py-3' : 'flex-col py-6 sm:flex-row sm:items-center sm:justify-between',
-            headerVariant === 'centered' && 'flex-col items-center text-center sm:flex-col'
-          )}
-        >
-          <BrandHeader config={config} centered={headerVariant === 'centered'} />
-          <div
-            className={cn(
-              'flex flex-wrap items-center gap-3',
-              headerVariant === 'centered' && 'justify-center',
-              headerVariant === 'split' && 'w-full justify-between sm:ml-auto sm:w-auto'
-            )}
-          >
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <BrandHeader config={config} />
+          <div className="flex flex-wrap items-center gap-3">
             <nav className="flex flex-wrap gap-2">
               {navLink('/', 'Home', activeNav === 'home')}
-              {isNews ? (
-                <>
-                  {navLink('/articles', 'All stories', activeNav === 'articles')}
-                  {navLink('/search', 'Search', activeNav === 'search')}
-                </>
-              ) : (
-                <>
-                  {navLink('/shop', 'Shop', activeNav === 'shop')}
-                  {navLink('/blog', 'Blog', activeNav === 'blog')}
-                </>
-              )}
+              {navLink('/articles', 'All stories', activeNav === 'articles')}
+              {navLink('/search', 'Search', activeNav === 'search')}
               {navLink('/about', 'About', activeNav === 'about')}
               {navLink('/contact', 'Contact', activeNav === 'contact')}
             </nav>
             <StorefrontAccountNav brandColor={brandColor} />
-            {!isNews && cartOn && (
-              <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
-            )}
             <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
               <ThemeToggle />
             </div>
           </div>
         </div>
       </header>
-      {cartOn && (
-        <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
-      )}
 
       <main className={mainClassName}>{children}</main>
 
-      <footer
-        className={cn(
-          'mt-16 border-t border-[var(--border)] px-4',
-          footerVariant === 'minimal' ? 'py-6' : 'py-10'
-        )}
-      >
-        <div
-          className={cn(
-            'mx-auto flex max-w-6xl gap-6',
-            footerVariant === 'columns'
-              ? 'flex-col md:flex-row md:items-start md:justify-between'
-              : 'flex-col md:flex-row md:items-center md:justify-between'
-          )}
-        >
-          <div className="space-y-2 text-sm text-[var(--muted)]">
-            <p>© {config.name}.</p>
-            <StorefrontBuiltInFooterAuth />
-          </div>
-          {showNewsletter && (
-            <div className="max-w-md space-y-2">
-              <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
-              <NewsletterSignup brandColor={brandColor} />
+      <footer className="mt-16 border-t border-[var(--border)] px-4 py-10">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-2 text-sm text-[var(--muted)]">
+              <p>© {config.name}.</p>
+              <StorefrontBuiltInFooterAuth />
             </div>
-          )}
+            {showNewsletter ? (
+              <div className="max-w-md space-y-2">
+                <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
+                <NewsletterSignup brandColor={brandColor} />
+              </div>
+            ) : null}
+          </div>
         </div>
       </footer>
     </div>
   );
 }
 
-function BrandHeader({ config, centered }: { config: SiteConfig; centered?: boolean }) {
+function BrandHeader({ config }: { config: SiteConfig }) {
   return (
-    <Link href="/" className={cn('flex items-center gap-3', centered && 'flex-col')}>
+    <Link href="/" className="flex items-center gap-3">
       {config.logoUrl ? (
         <AppImage
           src={config.logoUrl}
@@ -155,7 +151,7 @@ function BrandHeader({ config, centered }: { config: SiteConfig; centered?: bool
           className="h-12 w-12 rounded-full bg-white object-cover"
         />
       ) : (
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-lg font-bold text-white">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 font-bold text-white">
           {config.name.charAt(0)}
         </div>
       )}

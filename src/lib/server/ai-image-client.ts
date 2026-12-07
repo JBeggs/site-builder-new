@@ -1,8 +1,14 @@
 import { mockApiEnabled } from './mock-backend';
+import {
+  AiImageGenerationError,
+  classifyImageProviderFailure,
+  classifyImageThrownError,
+} from './ai-image-errors';
 
-export class AiImageModelError extends Error {
+/** @deprecated use AiImageGenerationError */
+export class AiImageModelError extends AiImageGenerationError {
   constructor(message: string) {
-    super(message);
+    super('image_provider_error', message);
     this.name = 'AiImageModelError';
   }
 }
@@ -15,6 +21,8 @@ function placeholderSvgDataUrl(label: string, w: number, h: number, color: strin
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 }
 
+const IMAGE_FETCH_TIMEOUT_MS = 120_000;
+
 export async function generateOnboardingBrandImages(params: {
   kind: 'logo' | 'banner';
   businessName: string;
@@ -25,11 +33,18 @@ export async function generateOnboardingBrandImages(params: {
   const count = params.count ?? 3;
   const color = params.brandColor || '#4F46E5';
 
-  if (mockApiEnabled() || !process.env.AI_API_KEY) {
+  if (mockApiEnabled()) {
     const w = params.kind === 'logo' ? 512 : 1200;
     const h = params.kind === 'logo' ? 512 : 400;
     return Array.from({ length: count }, (_, i) =>
       placeholderSvgDataUrl(`${params.businessName} ${i + 1}`, w, h, color)
+    );
+  }
+
+  if (!process.env.AI_API_KEY) {
+    throw new AiImageGenerationError(
+      'image_api_key_missing',
+      'AI_API_KEY is not configured'
     );
   }
 
@@ -54,17 +69,21 @@ export async function generateOnboardingBrandImages(params: {
         size: params.kind === 'logo' ? '512x512' : '1536x512',
         response_format: 'b64_json',
       }),
+      signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS),
     });
 
+    const bodyText = await res.text();
     if (!res.ok) {
-      throw new AiImageModelError(await res.text());
+      throw classifyImageProviderFailure(res.status, bodyText);
     }
 
-    const data = (await res.json()) as {
+    const data = JSON.parse(bodyText) as {
       data?: { b64_json?: string; url?: string }[];
     };
     const items = data.data || [];
-    if (!items.length) throw new AiImageModelError('No images returned');
+    if (!items.length) {
+      throw new AiImageGenerationError('image_provider_error', 'No images returned');
+    }
 
     return items.map((item) => {
       if (item.b64_json) return `data:image/png;base64,${item.b64_json}`;
@@ -72,7 +91,6 @@ export async function generateOnboardingBrandImages(params: {
       return placeholderSvgDataUrl(params.businessName, 512, 512, color);
     });
   } catch (err) {
-    if (err instanceof AiImageModelError) throw err;
-    throw new AiImageModelError(err instanceof Error ? err.message : 'Image model failed');
+    throw classifyImageThrownError(err);
   }
 }
