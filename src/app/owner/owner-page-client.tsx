@@ -3,14 +3,18 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { OnboardingApp } from '@/components/onboarding/onboarding-app';
+import { OwnerDashboard } from '@/components/owner/owner-dashboard';
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
+import type { SiteConfig } from '@/lib/site-config';
 
 export function OwnerPageClient({
+  config,
   language,
   demoEditor = false,
 }: {
+  config: SiteConfig | null;
   language: string;
   demoEditor?: boolean;
 }) {
@@ -18,41 +22,64 @@ export function OwnerPageClient({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [editMode, setEditMode] = useState<'wizard' | 'ai' | null>('ai');
 
   if (demoEditor && process.env.NEXT_PUBLIC_MOCK_API === 'true') {
     return (
       <OwnerShell>
+        <div className="mb-4 flex justify-end">
+          <ThemeToggle />
+        </div>
         <OwnerAiEditor language={language} demoPreview />
       </OwnerShell>
     );
   }
 
+  if (!config) {
+    return (
+      <OwnerShell>
+        <CardMessage
+          title="Site not launched yet"
+          body="Finish onboarding on the home page first. Once your site is live, return here to manage it."
+          action={
+            <Link href="/">
+              <Button>Go to setup</Button>
+            </Link>
+          }
+        />
+      </OwnerShell>
+    );
+  }
+
   if (isLoading) {
-    return <OwnerShell className="text-sm text-gray-500">Loading…</OwnerShell>;
+    return (
+      <OwnerShell className="text-sm text-[var(--muted)]">Loading…</OwnerShell>
+    );
   }
 
   if (!isAuthenticated || !canManageCompany) {
     return (
       <OwnerShell>
-        <div className="mx-auto max-w-md space-y-4 rounded-2xl border bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-semibold">Owner sign in</h1>
-          <p className="text-sm text-gray-600">
-            Sign in to edit your live site and trigger a new deploy.
+        <div className="mb-6 flex justify-end">
+          <ThemeToggle />
+        </div>
+        <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+          <h1 className="text-xl font-semibold text-[var(--foreground)]">Owner sign in</h1>
+          <p className="text-sm text-[var(--muted)]">
+            Sign in to manage {config.name} and trigger deploys.
           </p>
-          <label className="block text-sm">
+          <label className="block text-sm text-[var(--foreground)]">
             Email
             <input
-              className="mt-1 w-full rounded-lg border px-3 py-2"
+              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <label className="block text-sm">
+          <label className="block text-sm text-[var(--foreground)]">
             Password
             <input
               type="password"
-              className="mt-1 w-full rounded-lg border px-3 py-2"
+              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -75,7 +102,7 @@ export function OwnerPageClient({
           >
             Sign in
           </Button>
-          <Link href="/" className="block text-center text-sm text-gray-500">
+          <Link href="/" className="block text-center text-sm text-[var(--muted)]">
             ← Back to site
           </Link>
         </div>
@@ -83,30 +110,24 @@ export function OwnerPageClient({
     );
   }
 
-  if (editMode === 'wizard') {
-    return <OnboardingApp />;
-  }
+  return <OwnerDashboard config={config} language={language} />;
+}
 
+function CardMessage({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: React.ReactNode;
+}) {
   return (
-    <OwnerShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="rounded-2xl border bg-white p-6">
-          <h1 className="text-xl font-semibold">Owner dashboard</h1>
-          <p className="mt-2 text-sm text-gray-600">
-            Use the AI editor below for quick updates, or reopen the full setup wizard for a from-scratch pass.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditMode('wizard')}>
-              Full setup wizard
-            </Button>
-            <Link href="/">
-              <Button variant="ghost">View live storefront</Button>
-            </Link>
-          </div>
-        </div>
-        <OwnerAiEditor language={language} />
-      </div>
-    </OwnerShell>
+    <div className="mx-auto max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center shadow-sm">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <p className="mt-2 text-sm text-[var(--muted)]">{body}</p>
+      {action && <div className="mt-6">{action}</div>}
+    </div>
   );
 }
 
@@ -118,6 +139,8 @@ function OwnerShell({
   className?: string;
 }) {
   return (
-    <div className={`min-h-screen bg-slate-50 px-4 py-12 ${className || ''}`}>{children}</div>
+    <div className={`min-h-screen bg-[var(--background)] px-4 py-12 ${className || ''}`}>
+      {children}
+    </div>
   );
 }

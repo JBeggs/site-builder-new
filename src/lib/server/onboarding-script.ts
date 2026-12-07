@@ -13,6 +13,7 @@ import {
 } from '@/lib/onboarding/opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { aiConfigured } from './ai-client';
+import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
   modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
@@ -68,7 +69,7 @@ export function runScriptedOnboardingTurn(
   state: OnboardingState = emptyOnboardingState()
 ): { assistantMessage: string; state: OnboardingState; quickReplies?: string[] } {
   const input = lastUserMessage(messages);
-  const next = { ...state, products: [...state.products] };
+  const next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
 
   if (!messages.length && next.phase === 'language') {
     return {

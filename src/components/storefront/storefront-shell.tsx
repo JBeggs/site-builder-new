@@ -9,6 +9,7 @@ import type { Category, Product } from '@/lib/types';
 import { AppImage } from '@/components/ui/app-image';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 
 const layoutStyles = {
   modern: {
@@ -96,25 +97,30 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
   );
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[var(--background)]">
       <header style={{ backgroundColor: brandColor }}>
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <BrandHeader config={config} />
-          <nav className="flex flex-wrap gap-2">
-            {navLink('/', 'Home', view === 'home')}
-            {navLink('/shop', 'Shop', view === 'shop')}
-            {navLink('/about', 'About', view === 'about')}
-            {navLink('/contact', 'Contact', view === 'contact')}
-            {navLink('/blog', 'Blog', false)}
-          </nav>
+          <div className="flex flex-wrap items-center gap-3">
+            <nav className="flex flex-wrap gap-2">
+              {navLink('/', 'Home', view === 'home')}
+              {navLink('/shop', 'Shop', view === 'shop')}
+              {navLink('/about', 'About', view === 'about')}
+              {navLink('/contact', 'Contact', view === 'contact')}
+              {navLink('/blog', 'Blog', false)}
+            </nav>
+            <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
+              <ThemeToggle />
+            </div>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-10">
         {view === 'home' && (
           <section className="mb-12 text-center">
-            <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">{config.name}</h1>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-gray-600">{config.description}</p>
+            <h1 className="text-3xl font-bold text-[var(--foreground)] sm:text-4xl">{config.name}</h1>
+            <p className="mx-auto mt-4 max-w-2xl text-lg text-[var(--muted)]">{config.description}</p>
             <Link
               href="/shop"
               className="mt-8 inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold text-white"
@@ -135,7 +141,9 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
                   onClick={() => setSelectedCategory(null)}
                   className={cn(
                     'rounded-full px-3 py-1 text-sm',
-                    !selectedCategory ? 'text-white' : 'bg-gray-100 text-gray-700'
+                    !selectedCategory
+                      ? 'text-white'
+                      : 'bg-[var(--surface)] text-[var(--foreground)] border border-[var(--border)]'
                   )}
                   style={!selectedCategory ? { backgroundColor: brandColor } : undefined}
                 >
@@ -148,7 +156,9 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
                     onClick={() => setSelectedCategory(cat.id)}
                     className={cn(
                       'rounded-full px-3 py-1 text-sm',
-                      selectedCategory === cat.id ? 'text-white' : 'bg-gray-100 text-gray-700'
+                      selectedCategory === cat.id
+                        ? 'text-white'
+                        : 'bg-[var(--surface)] text-[var(--foreground)] border border-[var(--border)]'
                     )}
                     style={
                       selectedCategory === cat.id ? { backgroundColor: brandColor } : undefined

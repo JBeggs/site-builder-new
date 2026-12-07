@@ -9,7 +9,7 @@ export default async function BlogPage() {
   const posts = await serverListPublishedArticles(config.companyId);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <header className="border-b px-4 py-4" style={{ borderColor: config.brandColor }}>
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <Link href="/" style={{ color: config.brandColor }}>

@@ -13,6 +13,7 @@ import {
 } from '@/lib/server/backend-server';
 import { BackendApiError } from '@/lib/server/backend-api-error';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
+import { clearOnboardingDraft } from '@/lib/server/onboarding-draft-store';
 
 export const maxDuration = 300;
 
@@ -91,6 +92,8 @@ export async function POST(request: Request) {
       preferredLanguage: state.chatLanguage,
       preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
     });
+
+    await clearOnboardingDraft();
 
     return NextResponse.json({
       success: true,

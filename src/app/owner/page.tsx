@@ -10,6 +10,7 @@ export default async function OwnerPage({
   const demo = (await searchParams).demo === 'owner-editor';
   return (
     <OwnerPageClient
+      config={config}
       language={config?.preferredLanguage || 'en'}
       demoEditor={demo}
     />

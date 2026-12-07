@@ -47,6 +47,23 @@ async function backendFetch(
   });
 }
 
+export async function tryMockOwnerContext(request: Request): Promise<{
+  companyId: string;
+  accessToken: string;
+} | null> {
+  if (!mockApiEnabled()) return null;
+  const authorization = request.headers.get('authorization');
+  const companyId = request.headers.get('x-company-id');
+  if (!authorization?.startsWith('Bearer ') || !companyId) return null;
+  const accessToken = authorization.slice('Bearer '.length);
+  if (accessToken !== 'mock-access') return null;
+  const config = await loadSiteConfigFromDisk();
+  if (config && config.companyId === companyId) {
+    return { companyId, accessToken };
+  }
+  return null;
+}
+
 export async function assertCanPublish(request: Request): Promise<{
   companyId: string;
   accessToken: string;

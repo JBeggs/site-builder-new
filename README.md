@@ -24,6 +24,10 @@ AI_MODEL=gemini-2.0-flash
 
 Without `AI_API_KEY`, onboarding uses a **scripted** flow in English, Afrikaans, and isiZulu (other chat languages need the key). The owner editor uses form-like commands in that case.
 
+### Theme (light / dark)
+
+The app follows `prefers-color-scheme` by default (light when unknown). Owners and visitors can override with the header theme toggle (System / Light / Dark), stored in `localStorage` as `sitebuilder-theme`.
+
 ### Onboarding language & voice
 
 - First step: pick chat language (quick replies). Review labels follow the language where static translations exist.
@@ -70,7 +74,7 @@ Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 
 ## Publish flow
 
-1. Chat fills typed onboarding state (`/api/onboarding/chat` — AI or scripted fallback).
+1. Chat fills typed onboarding state (`/api/onboarding/chat` — AI or scripted fallback). Answers sync to `onboarding-draft.json` (disk/repo) and company fields when authenticated; resume via `GET /api/onboarding/progress`.
 2. **Launch** calls `/api/onboarding/confirm`: register/login → PATCH company → media → category + products → commit `site-config.json` (+ `content/about.md`) via branch → merge to `main`.
 3. Vercel auto-deploys; UI polls `/api/site-version?version=…` until live.
 

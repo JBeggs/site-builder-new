@@ -1,0 +1,58 @@
+import { NextResponse } from 'next/server';
+import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { PublishAuthError, tryMockOwnerContext } from '@/lib/server/publish-auth';
+import {
+  serverListPublishedArticles,
+  serverGetCompany,
+} from '@/lib/server/backend-server';
+import { publicApiCountProducts } from '@/lib/server/owner-overview';
+
+export async function GET(request: Request) {
+  try {
+    const config = await loadSiteConfigFromDisk();
+    if (!config) {
+      return NextResponse.json({ error: 'Site not configured' }, { status: 400 });
+    }
+
+    const mock = await tryMockOwnerContext(request);
+    let accessToken: string;
+    let companyId: string;
+    if (mock) {
+      accessToken = mock.accessToken;
+      companyId = mock.companyId;
+    } else {
+      const { owner } = await assertCanMutateSite(request);
+      if (!owner) {
+        return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+      }
+      accessToken = owner.accessToken;
+      companyId = owner.companyId;
+    }
+
+    const company = await serverGetCompany(accessToken, companyId);
+    const articles = await serverListPublishedArticles(config.companyId);
+    const productCount = await publicApiCountProducts(config.companySlug);
+
+    return NextResponse.json({
+      siteName: config.name,
+      companySlug: config.companySlug,
+      configured: true,
+      brandColor: config.brandColor,
+      configVersion: config.version,
+      publishedAt: config.publishedAt,
+      deployId: config.deployId,
+      productCount,
+      postCount: articles.length,
+      companyEmail: company.email,
+    });
+  } catch (err) {
+    if (err instanceof PublishAuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Overview failed' },
+      { status: 502 }
+    );
+  }
+}
