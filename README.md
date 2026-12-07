@@ -2,6 +2,8 @@
 
 Self-updating company website on **Next.js App Router + TypeScript + Tailwind**, deployed on a **single Vercel project** linked to this repo’s `main` branch. The app **never** creates Vercel projects or new GitHub repositories—it only commits to `GITHUB_REPO`.
 
+**`main` does not commit `site-config.json`** — a fresh deploy shows onboarding on `/` until launch writes config to the repo. See [LESSONS.md](./LESSONS.md).
+
 ## Modes
 
 | Mode | When | Home page |
