@@ -68,7 +68,7 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
   business: {
     label: AI_PLANS.business.label,
     priceZarMonthly: AI_PLANS.business.priceZar,
-    maxSites: 3,
+    maxSites: 1,
     maxProducts: 2000,
     subdomainWithBuilderBranding: false,
     customDomain: true,

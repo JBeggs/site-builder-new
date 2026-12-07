@@ -148,25 +148,21 @@ export function pricingPlanCardLines(
         `${monthlyEdits} AI-assisted edits/month`,
         'Everything in Grow',
         `Up to ${f.maxProducts} products`,
-        `${f.maxSites} sites on one account`,
       ],
       af: [
         `${monthlyEdits} KI-redigeringe/maand`,
         'Alles in Grow',
         `Tot ${f.maxProducts} produkte`,
-        `${f.maxSites} werwe op een rekening`,
       ],
       zu: [
         `${monthlyEdits} ukulungisa nge-AI/inyanga`,
         'Konke okuvela ku-Grow',
         `Kuze kube ${f.maxProducts} imikhiqizo`,
-        `Amasayithi angu-${f.maxSites} kwi-akhawunti eyodwa`,
       ],
       xh: [
         `${monthlyEdits} ukulungiswa nge-AI/inyanga`,
         'Yonke into eGrow',
         `Ukufikelela kwimikhiqizo engu-${f.maxProducts}`,
-        `Iisayithi ezi-${f.maxSites} kwi-akhawunti enye`,
       ],
     },
     news: {
