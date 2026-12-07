@@ -148,6 +148,17 @@ export interface OnboardingState {
   generatedBannerCandidates?: string[];
   bannerDataUrl?: string;
   pendingImageGeneration?: 'logo' | 'banner';
+  brandImageCursorJob?: {
+    kind: 'logo' | 'banner';
+    agentId: string;
+    runId: string;
+    fileStem: string;
+    modelUsed: string;
+    startedAt: number;
+    usageKey: string;
+    consumptionId?: string;
+    backendCommitted?: boolean;
+  };
   imageGenerationFallback?: boolean;
   imageGenerationError?: {
     kind: 'logo' | 'banner';

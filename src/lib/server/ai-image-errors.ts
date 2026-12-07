@@ -4,6 +4,7 @@ export type AiImageErrorCode =
   | 'image_allowance_exceeded'
   | 'image_timeout'
   | 'image_content_filtered'
+  | 'image_run_failed'
   | 'image_provider_error';
 
 export class AiImageGenerationError extends Error {
@@ -86,6 +87,25 @@ export function classifyImageProviderFailure(
     return new AiImageGenerationError('image_provider_error', 'Rate limited', meta);
   }
   return new AiImageGenerationError('image_provider_error', 'Provider error', meta);
+}
+
+export function classifyCursorAgentCreateFailure(err: unknown): AiImageGenerationError {
+  if (err instanceof AiImageGenerationError) return err;
+  const msg = err instanceof Error ? err.message : String(err);
+  const low = msg.toLowerCase();
+  if (low.includes('cursor_api_key') || low.includes('not configured')) {
+    return new AiImageGenerationError('image_api_key_missing', 'Cursor API key not configured');
+  }
+  if (
+    low.includes('model') &&
+    (low.includes('not found') || low.includes('unavailable') || low.includes('validation'))
+  ) {
+    return new AiImageGenerationError('image_model_unavailable', 'Cursor model unavailable');
+  }
+  if (/abort|timeout|timed out/i.test(msg)) {
+    return new AiImageGenerationError('image_timeout', 'Cursor request timed out');
+  }
+  return new AiImageGenerationError('image_run_failed', msg.slice(0, 500));
 }
 
 export function classifyImageThrownError(err: unknown): AiImageGenerationError {

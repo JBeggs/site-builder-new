@@ -5,6 +5,8 @@ import { imageKindLabel } from '@/lib/i18n/onboarding-assistant-copy';
 
 export type GenerateImagesApiResponse = {
   ok?: boolean;
+  status?: 'running' | 'done' | 'failed';
+  runStatus?: string;
   images?: string[];
   fallback?: boolean;
   allowanceExceeded?: boolean;

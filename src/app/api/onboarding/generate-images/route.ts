@@ -5,31 +5,24 @@ import {
   refundOnboardingBrandImageEdit,
   reserveOnboardingBrandImageEdit,
 } from '@/lib/server/onboarding-ai-usage';
-import { aiConfigured } from '@/lib/server/ai-client';
 import { generateOnboardingBrandImages } from '@/lib/server/ai-image-client';
 import { AiImageGenerationError } from '@/lib/server/ai-image-errors';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { recordPaidExtra } from '@/lib/onboarding/onboarding-pricing';
+import { mockApiEnabled } from '@/lib/server/mock-backend';
+import {
+  cursorBrandImageAvailable,
+  mergeJobIntoState,
+  startOnboardingBrandImageCursorJob,
+  brandImageJobLogId,
+} from '@/lib/server/onboarding-brand-image-cursor';
+import {
+  brandImageConfigured,
+  imageGenerationFailurePayload,
+} from '@/lib/server/onboarding-generate-images-shared';
 
-function failurePayload(
-  kind: 'logo' | 'banner',
-  state: OnboardingState,
-  errorCode: import('@/lib/server/ai-image-errors').AiImageErrorCode,
-  allowanceExceeded = false
-) {
-  return {
-    ok: false,
-    fallback: true,
-    errorCode,
-    allowanceExceeded,
-    pricingNote: imageGenerationPricingNote(),
-    state: {
-      ...state,
-      pendingImageGeneration: undefined,
-      imageGenerationFallback: true,
-      imageGenerationError: { kind, code: errorCode },
-    },
-  };
+function directImageApiFallbackEnabled(): boolean {
+  return Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_IMAGE_MODEL?.trim());
 }
 
 export async function POST(request: Request) {
@@ -48,6 +41,13 @@ export async function POST(request: Request) {
   }
 
   const state = body.state || ({} as OnboardingState);
+  if (state.brandImageCursorJob) {
+    return NextResponse.json(
+      { error: 'An image agent run is already in progress. Poll status until it completes.' },
+      { status: 409 }
+    );
+  }
+
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
 
@@ -56,14 +56,14 @@ export async function POST(request: Request) {
   let usageKey = '';
 
   try {
-    if (!aiConfigured()) {
+    if (!brandImageConfigured() && !mockApiEnabled()) {
       console.error('[onboarding/generate-images]', {
         kind,
         code: 'image_api_key_missing',
-        providerCode: 'AI_API_KEY_missing',
+        providerCode: 'CURSOR_OR_AI_IMAGE_not_configured',
       });
       return NextResponse.json(
-        failurePayload(kind, state, 'image_api_key_missing')
+        imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
       );
     }
 
@@ -77,12 +77,78 @@ export async function POST(request: Request) {
         monthlyLimit: reserved.status?.monthlyLimit,
       });
       return NextResponse.json({
-        ...failurePayload(kind, state, 'image_allowance_exceeded', true),
+        ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', true),
         usage: reserved.status,
       });
     }
     consumptionId = reserved.consumptionId;
     backendCommitted = reserved.backendCommitted;
+
+    if (mockApiEnabled()) {
+      const images = await generateOnboardingBrandImages({
+        kind,
+        businessName,
+        whatYouSell,
+        brandColor: state.brandColor,
+        count: 3,
+      });
+      const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+      return NextResponse.json({
+        ok: true,
+        status: 'done',
+        images,
+        pricingNote: imageGenerationPricingNote(),
+        state: {
+          ...withExtra,
+          pendingImageGeneration: undefined,
+          imageGenerationFallback: false,
+          imageGenerationError: undefined,
+          ...(kind === 'logo'
+            ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
+            : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
+        },
+      });
+    }
+
+    if (cursorBrandImageAvailable()) {
+      const job = await startOnboardingBrandImageCursorJob({
+        kind,
+        businessName,
+        whatYouSell,
+        brandColor: state.brandColor,
+        usageKey,
+        consumptionId,
+        backendCommitted,
+      });
+      const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+      console.info('[onboarding/generate-images]', {
+        kind,
+        mode: 'cursor_agent',
+        jobId: brandImageJobLogId(job),
+        modelUsed: job.modelUsed,
+      });
+      return NextResponse.json(
+        {
+          ok: true,
+          status: 'running',
+          pricingNote: imageGenerationPricingNote(),
+          state: mergeJobIntoState(withExtra, job),
+        },
+        { status: 202 }
+      );
+    }
+
+    if (!directImageApiFallbackEnabled()) {
+      console.error('[onboarding/generate-images]', {
+        kind,
+        code: 'image_api_key_missing',
+        providerCode: 'CURSOR_API_KEY_missing',
+      });
+      await refundOnboardingBrandImageEdit(usageKey, consumptionId, backendCommitted);
+      return NextResponse.json(
+        imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
+      );
+    }
 
     const images = await generateOnboardingBrandImages({
       kind,
@@ -96,6 +162,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
+      status: 'done',
       images,
       pricingNote: imageGenerationPricingNote(),
       state: {
@@ -123,6 +190,6 @@ export async function POST(request: Request) {
       providerCode: classified.providerCode,
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
-    return NextResponse.json(failurePayload(kind, state, classified.code));
+    return NextResponse.json(imageGenerationFailurePayload(kind, state, classified.code));
   }
 }

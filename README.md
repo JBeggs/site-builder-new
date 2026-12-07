@@ -61,7 +61,11 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics |
 | `BREVO_*` / `MAILCHIMP_*` | No | Newsletter providers (owner picks in `/owner`) |
 | `ADMIN_EMAILS` | No | Comma-separated platform staff emails allowed to use **Request a change** (`/platform/change-requests`). If unset or empty, the feature is disabled for everyone (API returns 404). Matching is case-insensitive. |
-| `CURSOR_API_KEY` | No | Server-only Cursor Cloud Agents API key for platform **Request a change** (never expose to the browser) |
+| `CURSOR_API_KEY` | No | Server-only Cursor Cloud Agents API key for onboarding logo/banner agents (default) and platform **Request a change** (never expose to the browser) |
+| `CURSOR_MODEL_ID` | No | Cloud agent model for brand images (default `composer-2.5`, same family as Riverside Herald when `CURSOR_MODEL_ID` is set there) |
+| `CURSOR_BRAND_REPO_URL` | No | GitHub HTTPS URL agents commit `onboarding-brand/*` deliverables into (defaults to `https://github.com/${GITHUB_REPO}`) |
+| `CURSOR_BRAND_REPO_BRANCH` | No | Branch agents push to (default `main`) |
+| `AI_IMAGE_MODEL` | No | Optional direct image API fallback when `CURSOR_API_KEY` is unset (also needs `AI_API_KEY`) |
 
 **GitHub token scopes:** classic PAT needs `repo` (or fine-grained: **Contents** read/write on this repository). Do **not** grant Vercel API tokens to this app.
 

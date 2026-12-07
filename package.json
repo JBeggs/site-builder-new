@@ -42,7 +42,8 @@
     "test:onboarding-launch": "npx tsx --test src/lib/server/onboarding-launch-mode.test.ts",
     "test:storefront-house": "npx tsx --test src/lib/storefront/storefront-site.test.ts src/lib/storefront/storefront-template.test.ts",
     "test:onboarding-screen": "npx tsx --test src/lib/onboarding/onboarding-screen-after-turn.test.ts",
-    "test:ai-image-errors": "npx tsx --test src/lib/server/ai-image-errors.test.ts"
+    "test:ai-image-errors": "npx tsx --test src/lib/server/ai-image-errors.test.ts",
+    "test:onboarding-brand-cursor": "npx tsx --test src/lib/server/onboarding-brand-image-cursor.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

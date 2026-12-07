@@ -124,6 +124,9 @@ export type UiKey =
   | 'imageErrorSkipBanner'
   | 'imageErrorUploadLogo'
   | 'imageErrorUploadBanner'
+  | 'brandImageProgressLogo'
+  | 'brandImageProgressBanner'
+  | 'brandImageProgressHint'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
   | 'reviewSectionBrand'
@@ -307,6 +310,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'imageErrorSkipBanner',
   'imageErrorUploadLogo',
   'imageErrorUploadBanner',
+  'brandImageProgressLogo',
+  'brandImageProgressBanner',
+  'brandImageProgressHint',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
   'reviewSectionBrand',
@@ -508,6 +514,9 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   optionalExtrasSkip: 'Skip for now',
   optionalExtrasContinue: 'Save my choices',
   imageErrorRetry: 'Retry',
+  brandImageProgressLogo: 'Making your logo… this takes a minute or two',
+  brandImageProgressBanner: 'Making your homepage banner… this takes a minute or two',
+  brandImageProgressHint: 'A Cursor agent is creating image options — keep this tab open.',
   imageErrorSkipLogo: 'Skip logo for now',
   imageErrorSkipBanner: 'Skip banner for now',
   imageErrorUploadLogo: 'Upload my logo',
@@ -715,6 +724,9 @@ const af: Record<UiKey, string> = {
   optionalExtrasSkip: 'Slaan vir eers oor',
   optionalExtrasContinue: 'Stoor my keuses',
   imageErrorRetry: 'Probeer weer',
+  brandImageProgressLogo: 'Jou logo word gemaak… dit neem ’n minuut of twee',
+  brandImageProgressBanner: 'Jou tuisblad-banier word gemaak… dit neem ’n minuut of twee',
+  brandImageProgressHint: "’n Cursor-agent skep beelde — hou hierdie oortjie oop.",
   imageErrorSkipLogo: 'Slaan logo vir eers oor',
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
   imageErrorUploadLogo: 'Laai my logo op',
@@ -920,6 +932,9 @@ const zu: Record<UiKey, string> = {
   optionalExtrasSkip: 'Yeqa okwamanje',
   optionalExtrasContinue: 'Londoloza izinketho zami',
   imageErrorRetry: 'Zama futhi',
+  brandImageProgressLogo: 'Senza ilogo yakho… kuthatha umzuzu noma mbili',
+  brandImageProgressBanner: 'Senza ibhena yekhasi lakho… kuthatha umzuzu noma mbili',
+  brandImageProgressHint: 'I-agent ye-Cursor idala izinketho zezithombe — gcina leli thebhu livuliwe.',
   imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
   imageErrorUploadLogo: 'Layisha ilogo yami',

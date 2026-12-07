@@ -9,6 +9,8 @@ const EN: Record<AiImageErrorCode, string> = {
   image_timeout: 'Request timed out — try again.',
   image_content_filtered:
     'The image was blocked by the content filter. Try different wording or upload your own.',
+  image_run_failed:
+    'The image agent run did not finish successfully. Try again or upload your own image.',
   image_provider_error: 'Image generation failed. Try again or upload your own.',
 };
 
@@ -20,6 +22,8 @@ const AF: Record<AiImageErrorCode, string> = {
   image_timeout: 'Versoek het uitgetel — probeer weer.',
   image_content_filtered:
     'Die beeld is deur die inhoudfilter geblokkeer. Probeer ander woorde of laai jou eie op.',
+  image_run_failed:
+    'Die beeldagent-loop het nie suksesvol klaar gemaak nie. Probeer weer of laai jou eie beeld op.',
   image_provider_error: 'Beeldgenerering het misluk. Probeer weer of laai jou eie op.',
 };
 
@@ -31,6 +35,8 @@ const ZU: Record<AiImageErrorCode, string> = {
   image_timeout: 'Isicelo siphelelwe yisikhathi — zama futhi.',
   image_content_filtered:
     'Isithombe sivinjelwe isihlungi sokuqukethwe. Zama amagama ahlukile noma layisha okwakho.',
+  image_run_failed:
+    'I-agent yezithombe ayiqedanga ngempumelelo. Zama futhi noma layisha isithombe sakho.',
   image_provider_error: 'Ukwenza isithombe kuhlulekile. Zama futhi noma layisha okwakho.',
 };
 
@@ -42,6 +48,8 @@ const XH: Record<AiImageErrorCode, string> = {
   image_timeout: 'Isicelo siphelelwe lixesha — zama kwakhona.',
   image_content_filtered:
     'Umfanekiso uvalelwe ngumphanda wokuqukethwe. Zama amagama ahlukileyo okanye layisha eyakho.',
+  image_run_failed:
+    'Umjelo we-agent yemifanekiso awugqibanga ngempumelelo. Zama kwakhona okanye layisha eyakho.',
   image_provider_error: 'Ukwenza umfanekiso akuphumelelanga. Zama kwakhona okanye layisha eyakho.',
 };
 

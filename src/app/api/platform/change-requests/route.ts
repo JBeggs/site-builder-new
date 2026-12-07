@@ -106,6 +106,7 @@ export async function POST(request: Request) {
         prompt,
         repoUrl: row.repoUrl,
         startingRef: 'main',
+        autoCreatePR: true,
       });
       const updated = await updatePlatformChangeRequest(row.id, {
         status: launched.status || 'running',
