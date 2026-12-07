@@ -8,20 +8,20 @@ import {
   onboardingOptionsForPhase,
 } from '@/lib/onboarding/onboarding-options';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
+import { mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 
 const UPDATE_STATE_TOOL = {
   type: 'function' as const,
   function: {
     name: 'update_onboarding_state',
     description:
-      'Merge onboarding fields. ALL string fields must be English (translate from user).',
+      'Merge onboarding fields. ALL string fields must be English (translate from user). Never set password — password is collected via secure UI only.',
     parameters: {
       type: 'object',
       properties: {
         phase: { type: 'string' },
         chatLanguage: { type: 'string' },
         email: { type: 'string' },
-        password: { type: 'string' },
         companyName: { type: 'string' },
         whatYouSell: { type: 'string' },
         description: { type: 'string' },
@@ -44,11 +44,21 @@ export async function runOnboardingAiTurn(params: {
   quickReplies?: string[];
   usedAi: boolean;
 }> {
-  if (!aiConfigured()) {
-    return { ...runScriptedOnboardingTurn(params.messages, params.state), usedAi: false };
+  const resolved = resolvePhaseFromAnswers(params.state);
+
+  if (mustChooseLanguageFirst(resolved)) {
+    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
   }
 
-  const lang = params.state.chatLanguage || 'en';
+  if (resolved.phase === 'account_password' || resolved.phase === 'account_email') {
+    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
+  }
+
+  if (!aiConfigured()) {
+    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
+  }
+
+  const lang = resolved.chatLanguage || 'en';
   const langName = languageLabel(lang);
 
   try {
@@ -56,10 +66,12 @@ export async function runOnboardingAiTurn(params: {
 - Chat language: ${langName} (${lang}). Reply ONLY in that language.
 - Store all business data in ENGLISH via update_onboarding_state (translate user answers).
 - Ask ONE question at a time. NEVER ask open-ended without listing concrete choices.
-- Always end your reply by listing numbered or bulleted options the user can tap (languages, business types, layouts modern/classic/minimal/bold, brand hex colours, product yes/no, etc.).
+- Language is already chosen. NEVER ask for password — the app collects passwords in a secure masked field.
+- Account email only; when email is set the UI will prompt for password separately.
+- Always end your reply by listing numbered or bulleted options the user can tap (business types, layouts modern/classic/minimal/bold, brand hex colours, product yes/no, etc.).
 - Say "What can I do here?" and include the options in the message.
-- Collect: language, account email/password, company name, business type, address, contact, social (or skip), brand colour hex, layout, products.
-Current state JSON: ${JSON.stringify(params.state)}`;
+- Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout, products.
+Current state JSON: ${JSON.stringify(resolved)}`;
 
     const { content, toolCalls } = await chatCompletion({
       system,
@@ -67,11 +79,12 @@ Current state JSON: ${JSON.stringify(params.state)}`;
       tools: [UPDATE_STATE_TOOL],
     });
 
-    let state = resolvePhaseFromAnswers({ ...params.state });
+    let state = resolvePhaseFromAnswers({ ...resolved });
     for (const call of toolCalls || []) {
       if (call.name === 'update_onboarding_state') {
         const patch = JSON.parse(call.arguments) as Partial<OnboardingState>;
-        state = resolvePhaseFromAnswers({ ...state, ...patch, products: state.products });
+        const { password: _drop, ...safe } = patch as Partial<OnboardingState> & { password?: string };
+        state = resolvePhaseFromAnswers({ ...state, ...safe, products: state.products });
       }
     }
 
@@ -86,6 +99,6 @@ Current state JSON: ${JSON.stringify(params.state)}`;
       usedAi: true,
     };
   } catch {
-    return { ...runScriptedOnboardingTurn(params.messages, params.state), usedAi: false };
+    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
   }
 }

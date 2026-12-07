@@ -46,8 +46,6 @@ export const SOCIAL_OPTIONS = ['Skip for now', 'Add Facebook link', 'Add Instagr
 
 export const PRODUCT_OPTIONS = ['Yes, keep this product', 'Edit product details', 'Add another later'];
 
-export const ACCOUNT_FORMAT_HINT = 'you@company.com / YourPassword1';
-
 export const REVIEW_OPTIONS = ['Jump to review panel', 'Keep chatting'];
 
 export type PhaseOptions = {
@@ -67,10 +65,16 @@ export function onboardingOptionsForPhase(
         options: languageQuickReplyLabels(),
         variant: 'chips',
       };
-    case 'account':
+    case 'account_email':
       return {
-        hint: `${OPTIONS_HINT_EN} Use one line: email / password.`,
-        options: state.email ? [ACCOUNT_FORMAT_HINT, 'Continue'] : [ACCOUNT_FORMAT_HINT],
+        hint: OPTIONS_HINT_EN,
+        options: ['hello@myshop.co.za', 'Use a Gmail I check daily'],
+        variant: 'chips',
+      };
+    case 'account_password':
+      return {
+        hint: 'Use the secure password field below (not the chat box).',
+        options: [],
         variant: 'chips',
       };
     case 'company_name':

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { runOnboardingAiTurn } from '@/lib/server/onboarding-ai';
 import type { ChatMessage, OnboardingState } from '@/lib/onboarding/types';
 import { emptyOnboardingState } from '@/lib/onboarding/types';
+import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { aiConfigured } from '@/lib/server/ai-client';
 import {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     state?: OnboardingState;
   };
   const messages = body.messages || [];
-  const state = body.state || emptyOnboardingState();
+  const state = resolvePhaseFromAnswers(body.state || emptyOnboardingState());
 
   let consumptionId: string | undefined;
   let backendCommitted: boolean | undefined;

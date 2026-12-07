@@ -2,8 +2,8 @@ import type { StoreLayoutId } from '@/lib/site-config';
 
 export type OnboardingPhase =
   | 'language'
-  | 'greeting'
-  | 'account'
+  | 'account_email'
+  | 'account_password'
   | 'company_name'
   | 'what_you_sell'
   | 'address'

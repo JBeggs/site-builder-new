@@ -19,7 +19,14 @@ type UiKey =
   | 'assistantTitle'
   | 'assistantSubtitle'
   | 'inputPlaceholder'
-  | 'moreLanguagesNeedAi';
+  | 'moreLanguagesNeedAi'
+  | 'accountEmailPrompt'
+  | 'accountPasswordPrompt'
+  | 'passwordFieldPlaceholder'
+  | 'savePassword'
+  | 'passwordSaved'
+  | 'micUnavailableTooltip'
+  | 'micRecordNoTranscribe';
 
 const en: Record<UiKey, string> = {
   startOver: 'Start over',
@@ -42,6 +49,15 @@ const en: Record<UiKey, string> = {
   inputPlaceholder: 'Type your answer…',
   moreLanguagesNeedAi:
     'More languages work fully when AI_API_KEY is set (e.g. free Google Gemini). Continuing in English for now.',
+  accountEmailPrompt: 'What email should we use for your owner account?',
+  accountPasswordPrompt: 'Choose a password below — it never appears in the chat history.',
+  passwordFieldPlaceholder: 'Create a strong password',
+  savePassword: 'Save password',
+  passwordSaved: 'Password saved securely',
+  micUnavailableTooltip:
+    'Voice typing needs Chrome or Edge. You can still type your answer.',
+  micRecordNoTranscribe:
+    'Recorded audio, but this browser cannot transcribe speech. Please type your answer.',
 };
 
 const af: Partial<Record<UiKey, string>> = {
@@ -63,6 +79,11 @@ const af: Partial<Record<UiKey, string>> = {
   assistantTitle: 'Werf-opstel assistent',
   assistantSubtitle: 'Beantwoord een vraag op \'n slag — ek antwoord in Afrikaans.',
   inputPlaceholder: 'Tik jou antwoord…',
+  accountEmailPrompt: 'Watter e-pos vir jou eienaarsrekening?',
+  accountPasswordPrompt: 'Kies \'n wagwoord hieronder — dit verskyn nie in die kletsgeskiedenis nie.',
+  passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
+  savePassword: 'Stoor wagwoord',
+  passwordSaved: 'Wagwoord veilig gestoor',
 };
 
 const zu: Partial<Record<UiKey, string>> = {
@@ -84,6 +105,11 @@ const zu: Partial<Record<UiKey, string>> = {
   assistantTitle: 'Umsizi wokwakha isayithi',
   assistantSubtitle: 'Phendula umbuzo owodwa — ngizophendula ngesiZulu.',
   inputPlaceholder: 'Thayipha impendulo…',
+  accountEmailPrompt: 'Iliphi i-imeyili yomninimboni?',
+  accountPasswordPrompt: 'Khetha iphasiwedi ngezansi — ayibonakali kumlolongo wencoko.',
+  passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',
+  savePassword: 'Londoloza iphasiwedi',
+  passwordSaved: 'Iphasiwedi ilondoloziwe',
 };
 
 const tables: Partial<Record<OnboardingLanguageCode, Partial<Record<UiKey, string>>>> = {

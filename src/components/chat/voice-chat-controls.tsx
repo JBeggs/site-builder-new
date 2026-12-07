@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { resolveSpeechLocale } from '@/lib/i18n/onboarding-languages';
 import { Button } from '@/components/ui/button';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 
 type SpeechRecognitionCtor = new () => {
   lang: string;
@@ -25,6 +26,10 @@ function getRecognition(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+function canUseMediaRecorder(): boolean {
+  return typeof window !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
+}
+
 export function VoiceChatControls({
   languageCode,
   customLocale,
@@ -32,6 +37,7 @@ export function VoiceChatControls({
   speakEnabled,
   onSpeakEnabledChange,
   lastAssistantText,
+  unavailableHint,
 }: {
   languageCode: string;
   customLocale?: string;
@@ -39,34 +45,102 @@ export function VoiceChatControls({
   speakEnabled: boolean;
   onSpeakEnabledChange: (v: boolean) => void;
   lastAssistantText?: string;
+  /** UI language for tooltips */
+  unavailableHint?: string;
 }) {
-  const [supported] = useState(
-    () => typeof window !== 'undefined' && Boolean(getRecognition())
-  );
+  const [speechReady, setSpeechReady] = useState(false);
+  const [mediaReady, setMediaReady] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [listening, setListening] = useState(false);
-  const [speechError, setSpeechError] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const recRef = useRef<InstanceType<SpeechRecognitionCtor> | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 
-  const toggleListen = useCallback(() => {
+  useEffect(() => {
+    setMounted(true);
+    setSpeechReady(Boolean(getRecognition()));
+    setMediaReady(canUseMediaRecorder());
+  }, []);
+
+  const tooltip =
+    !mounted
+      ? 'Microphone'
+      : speechReady
+        ? listening
+          ? 'Stop listening'
+          : 'Speak your answer'
+        : mediaReady
+          ? recording
+            ? 'Stop recording'
+            : unavailableHint ||
+              uiString(languageCode, 'micUnavailableTooltip') +
+                ' (tap to record — transcription unavailable here)'
+          : unavailableHint || uiString(languageCode, 'micUnavailableTooltip');
+
+  const stopMedia = useCallback(() => {
+    mediaRecorderRef.current?.stop();
+    mediaRecorderRef.current = null;
+    setRecording(false);
+  }, []);
+
+  const toggleListen = useCallback(async () => {
     const Ctor = getRecognition();
-    if (!Ctor) return;
-    if (listening) {
-      setListening(false);
+    if (Ctor) {
+      if (listening) {
+        recRef.current?.stop();
+        setListening(false);
+        return;
+      }
+      const rec = new Ctor();
+      recRef.current = rec;
+      rec.lang = resolveSpeechLocale(languageCode, customLocale);
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.onresult = (event) => {
+        const text = event.results[0]?.[0]?.transcript || '';
+        if (text) onTranscript(text);
+      };
+      rec.onerror = () => setListening(false);
+      rec.onend = () => setListening(false);
+      setNotice(null);
+      setListening(true);
+      rec.start();
       return;
     }
-    const rec = new Ctor();
-    rec.lang = resolveSpeechLocale(languageCode, customLocale);
-    rec.interimResults = false;
-    rec.continuous = false;
-    rec.onresult = (event) => {
-      const text = event.results[0]?.[0]?.transcript || '';
-      if (text) onTranscript(text);
-    };
-    rec.onerror = (e) => setSpeechError(e.error);
-    rec.onend = () => setListening(false);
-    setSpeechError(null);
-    setListening(true);
-    rec.start();
-  }, [customLocale, languageCode, listening, onTranscript]);
+
+    if (!mediaReady) return;
+
+    if (recording) {
+      stopMedia();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setNotice(uiString(languageCode, 'micRecordNoTranscribe'));
+      };
+      recorder.start();
+      setRecording(true);
+      setNotice(null);
+    } catch {
+      setNotice(uiString(languageCode, 'micUnavailableTooltip'));
+    }
+  }, [
+    customLocale,
+    languageCode,
+    listening,
+    mediaReady,
+    onTranscript,
+    recording,
+    stopMedia,
+  ]);
 
   useEffect(() => {
     if (!speakEnabled || !lastAssistantText || typeof window === 'undefined') return;
@@ -76,13 +150,8 @@ export function VoiceChatControls({
     window.speechSynthesis.speak(utter);
   }, [customLocale, languageCode, lastAssistantText, speakEnabled]);
 
-  if (!supported) {
-    return (
-      <span className="text-xs text-gray-400" title="Voice input needs Chrome or Edge (Web Speech API)">
-        Mic unavailable
-      </span>
-    );
-  }
+  const micDisabled = mounted && !speechReady && !mediaReady;
+  const active = listening || recording;
 
   return (
     <div className="flex items-center gap-1">
@@ -90,11 +159,13 @@ export function VoiceChatControls({
         type="button"
         variant="outline"
         size="sm"
-        title={listening ? 'Stop listening' : 'Speak your answer'}
-        onClick={toggleListen}
-        className={listening ? 'border-red-300 text-red-600' : ''}
+        title={tooltip}
+        disabled={micDisabled}
+        aria-disabled={micDisabled}
+        onClick={() => void toggleListen()}
+        className={active ? 'border-red-300 text-red-600' : micDisabled ? 'opacity-60' : ''}
       >
-        {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+        {active ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
       </Button>
       <Button
         type="button"
@@ -105,7 +176,7 @@ export function VoiceChatControls({
       >
         {speakEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
       </Button>
-      {speechError && <span className="sr-only">{speechError}</span>}
+      {notice && <span className="sr-only">{notice}</span>}
     </div>
   );
 }
