@@ -122,4 +122,5 @@ export const xh: Record<UiKey, string> = {
   featureStatusOn: 'Ivuliwe',
   featureStatusOff: 'Icinyiwe',
   featureStatusNotAsked: 'Ayibuzwanga',
+  productsSummary: 'Imveliso',
 };

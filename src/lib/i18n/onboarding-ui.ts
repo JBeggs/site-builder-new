@@ -104,7 +104,8 @@ export type UiKey =
   | 'reviewPhone'
   | 'featureStatusOn'
   | 'featureStatusOff'
-  | 'featureStatusNotAsked';
+  | 'featureStatusNotAsked'
+  | 'productsSummary';
 
 export const ONBOARDING_UI_KEYS: UiKey[] = [
   'startOver',
@@ -209,6 +210,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'featureStatusOn',
   'featureStatusOff',
   'featureStatusNotAsked',
+  'productsSummary',
 ];
 
 export const ONBOARDING_UI_EN: Record<UiKey, string> = {
@@ -331,6 +333,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   featureStatusOn: 'On',
   featureStatusOff: 'Off',
   featureStatusNotAsked: 'Not asked',
+  productsSummary: 'Products',
 };
 
 const en = ONBOARDING_UI_EN;
@@ -455,6 +458,7 @@ const af: Record<UiKey, string> = {
   featureStatusOn: 'Aan',
   featureStatusOff: 'Af',
   featureStatusNotAsked: 'Nie gevra nie',
+  productsSummary: 'Produkte',
 };
 
 const zu: Record<UiKey, string> = {
@@ -577,6 +581,7 @@ const zu: Record<UiKey, string> = {
   featureStatusOn: 'Vuliwe',
   featureStatusOff: 'Valiwe',
   featureStatusNotAsked: 'Akubuzwanga',
+  productsSummary: 'Imikhiqizo',
 };
 
 const scriptedTables: Record<ScriptedChatLang, Record<UiKey, string>> = {

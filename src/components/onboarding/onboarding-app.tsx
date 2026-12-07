@@ -480,11 +480,11 @@ export function OnboardingApp() {
       { label: uiString(chatLang, 'companyName'), value: state.companyName },
       { label: uiString(chatLang, 'whatYouSell'), value: state.whatYouSell },
       { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail || state.email },
-      { label: 'Phone', value: state.contactPhone },
+      { label: uiString(chatLang, 'reviewPhone'), value: state.contactPhone },
       { label: uiString(chatLang, 'address'), value: state.addressLine },
       { label: uiString(chatLang, 'brandColor'), value: state.brandColor },
       { label: uiString(chatLang, 'layout'), value: state.layout },
-      { label: 'Products', value: String(state.products.length) },
+      { label: uiString(chatLang, 'productsSummary'), value: String(state.products.length) },
     ],
     [chatLang, state]
   );
@@ -888,7 +888,7 @@ export function OnboardingApp() {
             >
               {state.answerReview?.completed
                 ? uiString(chatLang, 'jumpReview')
-                : 'Check my answers'}
+                : uiString(chatLang, 'checkMyAnswers')}
             </Button>
           )}
         </div>
