@@ -19,6 +19,23 @@ import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-au
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { BackendApiError } from './backend-api-error';
 import { brandAssetsForRepoCommit } from './brand-assets-repo';
+import {
+  buildNewsSettingsFromState,
+  isNewsSite,
+  newsEditorsFromState,
+  newsSectionsFromState,
+} from '@/lib/onboarding/onboarding-news';
+import {
+  mockSeedWelcomeArticle,
+  serverEnsureNewsCategories,
+} from './news-backend';
+import { mockApiEnabled } from './mock-backend';
+import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+import type { AiPlanId } from '@/config/ai-allowances';
+import {
+  paymentPreferenceTaskTitle,
+  requestOwnerAdminTask,
+} from './admin-task-request';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -67,6 +84,28 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   await serverPatchCompany(accessToken, companyId, patch);
   company = await serverGetCompany(accessToken, companyId);
 
+  if (isNewsSite(state)) {
+    const sections = newsSectionsFromState(state);
+    await serverEnsureNewsCategories(accessToken, companyId, sections);
+    const editors = newsEditorsFromState(state);
+    if (mockApiEnabled()) {
+      mockSeedWelcomeArticle({
+        publicationName: state.companyName || 'News',
+        coverage: state.newsCoverageAreas || 'local news',
+        editorName: editors[0]?.name || 'Editor',
+        heroUrl: state.bannerDataUrl?.startsWith('http') ? state.bannerDataUrl : undefined,
+      });
+    }
+    await maybeRequestOnboardingAdminTasks(state, accessToken, companyId);
+    return {
+      accessToken,
+      companyId,
+      company,
+      categoryId: '',
+      productRefs: [],
+    };
+  }
+
   const categoryId = await ensureShopCategory(accessToken, companyId, state.categoryId);
   const productRefs: { id: string; slug: string }[] = [...(state.productRefs || [])];
   const products = ownerProductsForPublish(state);
@@ -99,7 +138,43 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
     }
   }
 
+  await maybeRequestOnboardingAdminTasks(state, accessToken, companyId);
   return { accessToken, companyId, company, categoryId, productRefs };
+}
+
+/** Owner admin tasks — not payment/Vercel setup (backend auto-creates those on registration). */
+async function maybeRequestOnboardingAdminTasks(
+  state: OnboardingState,
+  accessToken: string,
+  companyId: string
+) {
+  if (isNewsSite(state)) {
+    await requestOwnerAdminTask({
+      accessToken,
+      companyId,
+      kind: 'news_setup',
+    });
+  }
+
+  const domain = state.requestedCustomDomain?.trim();
+  if (domain) {
+    await requestOwnerAdminTask({
+      accessToken,
+      companyId,
+      kind: 'custom_domain_dns',
+      metadata: { domain },
+    });
+  }
+
+  const choice = state.paymentProviderChoice;
+  if (choice && choice !== 'undecided') {
+    await requestOwnerAdminTask({
+      accessToken,
+      companyId,
+      kind: 'custom',
+      title: paymentPreferenceTaskTitle(choice),
+    });
+  }
 }
 
 export async function commitSiteConfigToRepo(params: {
@@ -129,8 +204,13 @@ export async function commitSiteConfigToRepo(params: {
     logo_url: brandAssets.logoPublicPath || params.company.logo_url || '',
   };
 
+  const newsSettings = buildNewsSettingsFromState(params.state);
+  const billingPlanId: AiPlanId = 'free';
   const config = buildSiteConfig({
     company: companyForSite,
+    billingPlanId,
+    siteMode: isNewsSite(params.state) ? 'news' : 'commerce',
+    news: newsSettings,
     layout: params.state.layout || 'modern',
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,
@@ -142,7 +222,7 @@ export async function commitSiteConfigToRepo(params: {
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
-    commerce: existingConfig?.commerce,
+    commerce: commerceSettingsForBillingPlan(billingPlanId, existingConfig?.commerce),
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
       ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),

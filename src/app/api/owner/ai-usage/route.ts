@@ -87,6 +87,12 @@ export async function POST(request: Request) {
     if (!body.planId || !AI_PLANS[body.planId]) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
+    if (body.planId === 'news') {
+      return NextResponse.json(
+        { error: 'News publisher plan checkout is not wired yet (PROPOSED tier in ai-allowances.ts)' },
+        { status: 400 }
+      );
+    }
     if (aiUsageBackendEnabled() && !mockApiEnabled()) {
       if (body.planId === 'free') {
         return NextResponse.json({ error: 'Use a paid plan for checkout' }, { status: 400 });

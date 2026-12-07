@@ -3,7 +3,7 @@
  * Adjust limits and packs here — owner UI and server enforcement read from this file.
  */
 
-export type AiPlanId = 'free' | 'start' | 'grow' | 'business';
+export type AiPlanId = 'free' | 'start' | 'grow' | 'business' | 'news';
 
 export type AiPlanDefinition = {
   id: AiPlanId;
@@ -49,6 +49,14 @@ export const AI_PLANS: Record<AiPlanId, AiPlanDefinition> = {
     monthlyEdits: 1000,
     priceZar: 449,
     description: 'Fair use — 1,000 AI edits per month (soft cap)',
+  },
+  // PROPOSED: News publisher tier — price/allowance for onboarding copy only until backend checkout exists.
+  news: {
+    id: 'news',
+    label: 'News',
+    monthlyEdits: 2500,
+    priceZar: 649,
+    description: 'News & magazine sites — 2,500 AI edits/month (writing, images, social posts)',
   },
 };
 

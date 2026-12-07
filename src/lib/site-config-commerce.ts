@@ -3,11 +3,13 @@ import { z } from 'zod';
 export const paymentProviderSchema = z.enum(['payfast', 'yoco', 'cash']);
 
 export const commerceSettingsSchema = z.object({
-  paymentProviders: z.array(paymentProviderSchema).default(['cash', 'yoco']),
+  paymentProviders: z.array(paymentProviderSchema).default(['cash']),
   flatRateShippingZar: z.number().min(0).default(0),
   collectionEnabled: z.boolean().default(true),
   /** When true, checkout calls backend Courier Guy quote APIs (requires backend keys). */
   courierGuyRates: z.boolean().default(false),
+  /** Card/checkout flows (Yoco/PayFast). False on Free — enquiry/WhatsApp instead. */
+  onlineCheckoutEnabled: z.boolean().default(false),
 });
 
 export const seoSettingsSchema = z.object({

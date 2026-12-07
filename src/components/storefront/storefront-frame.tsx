@@ -12,7 +12,15 @@ import { AppImage } from '@/components/ui/app-image';
 import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
 import { cn } from '@/lib/utils';
 
-export type StorefrontNavId = 'home' | 'shop' | 'about' | 'contact' | 'blog' | false;
+export type StorefrontNavId =
+  | 'home'
+  | 'shop'
+  | 'about'
+  | 'contact'
+  | 'blog'
+  | 'articles'
+  | 'search'
+  | false;
 
 interface StorefrontFrameProps {
   config: SiteConfig;
@@ -33,7 +41,9 @@ export function StorefrontFrame({
 }: StorefrontFrameProps) {
   const brandColor = config.brandColor || '#3B82F6';
   const [cartOpen, setCartOpen] = useState(false);
+  const isNews = config.siteMode === 'news';
   const commerce = mergeCommerceSettings(config.commerce);
+  const checkoutOn = commerce.onlineCheckoutEnabled;
   const navLink = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -55,20 +65,33 @@ export function StorefrontFrame({
           <div className="flex flex-wrap items-center gap-3">
             <nav className="flex flex-wrap gap-2">
               {navLink('/', 'Home', activeNav === 'home')}
-              {navLink('/shop', 'Shop', activeNav === 'shop')}
+              {isNews ? (
+                <>
+                  {navLink('/articles', 'All stories', activeNav === 'articles')}
+                  {navLink('/search', 'Search', activeNav === 'search')}
+                </>
+              ) : (
+                <>
+                  {navLink('/shop', 'Shop', activeNav === 'shop')}
+                  {navLink('/blog', 'Blog', activeNav === 'blog')}
+                </>
+              )}
               {navLink('/about', 'About', activeNav === 'about')}
               {navLink('/contact', 'Contact', activeNav === 'contact')}
-              {navLink('/blog', 'Blog', activeNav === 'blog')}
             </nav>
             <StorefrontAccountNav brandColor={brandColor} />
-            <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
+            {!isNews && checkoutOn && (
+              <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
+            )}
             <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
               <ThemeToggle />
             </div>
           </div>
         </div>
       </header>
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
+      {checkoutOn && (
+        <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
+      )}
 
       <main className={mainClassName}>{children}</main>
 

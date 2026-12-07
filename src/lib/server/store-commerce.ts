@@ -9,6 +9,8 @@ import {
   mergeCommerceSettings,
   type CommerceSettings,
 } from '@/lib/site-config-commerce';
+import type { AiPlanId } from '@/config/ai-allowances';
+import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
 import { loadSiteConfigFromDisk } from './load-site-config';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { customerRegister } from './customer-store-auth';
@@ -39,7 +41,8 @@ export function storefrontCtxFromRequest(request: Request): StorefrontRequestCon
 
 export async function getCommerceSettings(): Promise<CommerceSettings> {
   const config = await loadSiteConfigFromDisk();
-  return mergeCommerceSettings(config?.commerce);
+  const planId = (config?.billingPlanId || 'free') as AiPlanId;
+  return commerceSettingsForBillingPlan(planId, config?.commerce);
 }
 
 export async function ensureGuestCartToken(ctx: StorefrontRequestContext): Promise<string> {
@@ -95,7 +98,16 @@ export async function createOrder(
 }> {
   const config = await loadSiteConfigFromDisk();
   if (!config) throw new Error('Site not configured');
-  const settings = mergeCommerceSettings(config.commerce);
+  const planId = (config.billingPlanId || 'free') as AiPlanId;
+  const settings = commerceSettingsForBillingPlan(planId, config.commerce);
+  if (!settings.onlineCheckoutEnabled) {
+    throw new BackendApiError({
+      status: 403,
+      code: 'checkout_requires_start_plan',
+      userMessage:
+        'Online checkout needs the Start plan. Use WhatsApp or contact enquiries on your Free site, or upgrade to Start (R99/month).',
+    });
+  }
 
   let accessToken = opts?.accessToken;
   let guestCartToken = opts?.guestCartToken;

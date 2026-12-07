@@ -20,7 +20,10 @@ function optionsHint(state: OnboardingState): string {
   return uiString(state.chatLanguage, 'quickOptionsHint');
 }
 
+export const NEWS_MAGAZINE_BUSINESS_TYPE = 'News / magazine site' as const;
+
 export const BUSINESS_TYPE_OPTIONS = [
+  NEWS_MAGAZINE_BUSINESS_TYPE,
   'Bakery & food',
   'Fashion & retail',
   'Beauty & wellness',
@@ -51,10 +54,18 @@ export const SITE_FEATURE_OPTIONS = [
   'Shop + blog',
   'Shop + about story',
   'Cart, checkout & payments',
+  'Custom domain',
   'Contact leads inbox',
   'SEO & analytics',
   'Newsletter & Cal.com booking',
   'All of the above',
+] as const;
+
+export const PAYMENT_PROVIDER_OPTIONS = [
+  'Yoco',
+  'PayFast',
+  'Both Yoco and PayFast',
+  'Decide later',
 ] as const;
 
 export const SOCIAL_SKIP_OPTION = 'Skip for now';
@@ -199,6 +210,12 @@ export function onboardingOptionsForPhase(
         options: [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
         variant: 'cards',
       };
+    case 'payments_providers':
+      return {
+        hint: optionsHint(state),
+        options: [...PAYMENT_PROVIDER_OPTIONS],
+        variant: 'chips',
+      };
     default:
       return { hint: optionsHint(state), options: [], variant: 'chips' };
   }
@@ -233,6 +250,10 @@ export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPh
   if (t === PRODUCTS_ADD_ANOTHER_OPTION) return '__products_another__';
   if (t === PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION) return '__products_use_draft__';
   if (t === 'Jump to review panel') return 'go to review';
+  if (t === 'Yoco') return '__pay_yoco__';
+  if (t === 'PayFast') return '__pay_payfast__';
+  if (t === 'Both Yoco and PayFast') return '__pay_both__';
+  if (t === 'Decide later') return '__pay_later__';
   if (LANGUAGE_OPTIONS.some((l) => l.label === t)) return t;
   return t;
 }

@@ -54,9 +54,17 @@ export function recordPaidExtra(
 export function reviewFeatureToPricingId(text: string): OnboardingPricingFeatureId | null {
   const t = text.toLowerCase();
   if (t.includes('cart') || t.includes('checkout') || t.includes('payment')) return 'online_payments';
+  if (t.includes('custom domain') || t.includes('own domain')) return 'custom_domain';
   if (t.includes('newsletter') || t.includes('cal.com') || t.includes('booking')) return 'newsletter_booking';
   if (t.includes('all of the above')) return 'online_payments';
   return null;
+}
+
+export function paymentsProviderPrompt(): string {
+  return (
+    '**Yoco** suits in-person + online card payments with a simple SA dashboard. **PayFast** is a well-known SA gateway many shoppers already trust. ' +
+    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both to tell our team what to prioritise. Registration already opens Yoco/PayFast setup tasks for us; you keep your own merchant account and never paste API keys in this chat.'
+  );
 }
 
 export function formatPaidExtrasSummary(state: OnboardingState): string | null {

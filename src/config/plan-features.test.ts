@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { checkoutEnabledForPlan, paymentProvidersForPlan, PLAN_FEATURES } from './plan-features';
+import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+
+describe('plan feature gates', () => {
+  it('free has no online checkout providers except cash', () => {
+    assert.equal(checkoutEnabledForPlan('free'), false);
+    assert.deepEqual(paymentProvidersForPlan('free'), ['cash']);
+    const commerce = commerceSettingsForBillingPlan('free');
+    assert.equal(commerce.onlineCheckoutEnabled, false);
+  });
+
+  it('start includes yoco and payfast', () => {
+    assert.equal(checkoutEnabledForPlan('start'), true);
+    assert.ok(paymentProvidersForPlan('start').includes('yoco'));
+    assert.ok(paymentProvidersForPlan('start').includes('payfast'));
+    assert.equal(PLAN_FEATURES.free.maxProducts, 10);
+    assert.equal(PLAN_FEATURES.grow.maxProducts, 300);
+  });
+});

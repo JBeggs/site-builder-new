@@ -3,7 +3,10 @@ import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { fetchPublicProducts } from '@/lib/server/public-api';
 import { AppImage } from '@/components/ui/app-image';
 import { formatCurrency } from '@/lib/utils';
-import { AddToCartButton } from '@/components/storefront/add-to-cart-button';
+import { ProductPurchaseCta } from '@/components/storefront/product-purchase-cta';
+import { mergeCommerceSettings } from '@/lib/site-config-commerce';
+import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+import type { AiPlanId } from '@/config/ai-allowances';
 import Script from 'next/script';
 import { productJsonLd } from '@/lib/seo/metadata';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
@@ -22,6 +25,8 @@ export default async function ProductDetailPage({
   if (!product) notFound();
 
   const jsonLd = productJsonLd(product, config);
+  const planId = (config.billingPlanId || 'free') as AiPlanId;
+  const commerce = commerceSettingsForBillingPlan(planId, mergeCommerceSettings(config.commerce));
 
   return (
     <>
@@ -45,7 +50,13 @@ export default async function ProductDetailPage({
             <p className="mt-6 whitespace-pre-wrap text-gray-700 dark:text-[var(--muted)]">
               {product.description}
             </p>
-            <AddToCartButton product={product} brandColor={config.brandColor} />
+            <ProductPurchaseCta
+              product={product}
+              brandColor={config.brandColor}
+              onlineCheckoutEnabled={commerce.onlineCheckoutEnabled}
+              contactPhone={config.contact.phone}
+              contactEmail={config.contact.email}
+            />
           </div>
         </div>
       </StorefrontChildPage>

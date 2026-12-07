@@ -23,6 +23,7 @@ const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/wizard', label: 'Website Builder', icon: Wand2 },
   { href: '/products', label: 'Products', icon: Package },
+  { href: '/news', label: 'Newsroom', icon: Share2 },
   { href: '/composer', label: 'Post Composer', icon: Share2 },
   { href: '/calendar', label: 'Content Calendar', icon: Calendar },
   { href: '/preview', label: 'Store Preview', icon: Store },

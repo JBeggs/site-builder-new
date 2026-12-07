@@ -1,11 +1,18 @@
 import type { StoreLayoutId } from '@/lib/site-config';
 
+export type SiteMode = 'commerce' | 'news';
+
 export type OnboardingPhase =
   | 'language'
   | 'account_email'
   | 'account_password'
   | 'company_name'
   | 'what_you_sell'
+  | 'news_coverage'
+  | 'news_sections'
+  | 'news_editors'
+  | 'payments_providers'
+  | 'custom_domain_name'
   | 'address'
   | 'contact'
   | 'social'
@@ -83,6 +90,15 @@ export interface OnboardingState {
   tagline?: string;
   description?: string;
   whatYouSell?: string;
+  siteMode?: SiteMode;
+  newsCoverageAreas?: string;
+  newsSectionsRaw?: string;
+  newsEditorsRaw?: string;
+  newsBreakingHeadline?: string;
+  /** Yoco / PayFast preference — setup task only, not stored in chat as secrets */
+  paymentProviderChoice?: 'yoco' | 'payfast' | 'both' | 'undecided';
+  /** FQDN for custom_domain_dns admin task (Start plan). */
+  requestedCustomDomain?: string;
   addressLine?: string;
   addressParts?: OnboardingAddressParts;
   addressCollectField?: AddressCollectField;

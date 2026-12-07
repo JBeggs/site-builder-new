@@ -1,0 +1,113 @@
+import type { AiPlanId } from './ai-allowances';
+import { AI_PLANS } from './ai-allowances';
+
+/** Site capability limits Jody agreed (onboarding + storefront gates). */
+export type PlanFeatureSet = {
+  label: string;
+  priceZarMonthly: number;
+  maxSites: number;
+  maxProducts: number;
+  subdomainWithBuilderBranding: boolean;
+  customDomain: boolean;
+  onlineCheckout: boolean;
+  /** Start includes both; owner enables either or both after our team configures merchants. */
+  yocoIncluded: boolean;
+  payfastIncluded: boolean;
+  courierGuyShipping: boolean;
+  newsletter: boolean;
+  bookings: boolean;
+  proposed?: boolean;
+};
+
+export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
+  free: {
+    label: AI_PLANS.free.label,
+    priceZarMonthly: 0,
+    maxSites: 1,
+    maxProducts: 10,
+    subdomainWithBuilderBranding: true,
+    customDomain: false,
+    onlineCheckout: false,
+    yocoIncluded: false,
+    payfastIncluded: false,
+    courierGuyShipping: false,
+    newsletter: false,
+    bookings: false,
+  },
+  start: {
+    label: AI_PLANS.start.label,
+    priceZarMonthly: AI_PLANS.start.priceZar,
+    maxSites: 1,
+    maxProducts: 50,
+    subdomainWithBuilderBranding: false,
+    customDomain: true,
+    onlineCheckout: true,
+    yocoIncluded: true,
+    payfastIncluded: true,
+    courierGuyShipping: false,
+    newsletter: false,
+    bookings: false,
+  },
+  grow: {
+    label: AI_PLANS.grow.label,
+    priceZarMonthly: AI_PLANS.grow.priceZar,
+    maxSites: 1,
+    maxProducts: 300,
+    subdomainWithBuilderBranding: false,
+    customDomain: true,
+    onlineCheckout: true,
+    yocoIncluded: true,
+    payfastIncluded: true,
+    courierGuyShipping: true,
+    newsletter: true,
+    bookings: true,
+  },
+  business: {
+    label: AI_PLANS.business.label,
+    priceZarMonthly: AI_PLANS.business.priceZar,
+    maxSites: 3,
+    maxProducts: 2000,
+    subdomainWithBuilderBranding: false,
+    customDomain: true,
+    onlineCheckout: true,
+    yocoIncluded: true,
+    payfastIncluded: true,
+    courierGuyShipping: true,
+    newsletter: true,
+    bookings: true,
+  },
+  news: {
+    label: AI_PLANS.news.label,
+    priceZarMonthly: AI_PLANS.news.priceZar,
+    maxSites: 1,
+    maxProducts: 500,
+    subdomainWithBuilderBranding: false,
+    customDomain: true,
+    onlineCheckout: true,
+    yocoIncluded: true,
+    payfastIncluded: true,
+    courierGuyShipping: true,
+    newsletter: true,
+    bookings: true,
+    proposed: true,
+  },
+};
+
+export function planFeatures(planId: AiPlanId): PlanFeatureSet {
+  return PLAN_FEATURES[planId] ?? PLAN_FEATURES.free;
+}
+
+export function checkoutEnabledForPlan(planId: AiPlanId): boolean {
+  return planFeatures(planId).onlineCheckout;
+}
+
+export function paymentProvidersForPlan(planId: AiPlanId): ('cash' | 'yoco' | 'payfast')[] {
+  const f = planFeatures(planId);
+  const providers: ('cash' | 'yoco' | 'payfast')[] = [];
+  if (f.onlineCheckout) {
+    if (f.yocoIncluded) providers.push('yoco');
+    if (f.payfastIncluded) providers.push('payfast');
+  }
+  providers.push('cash');
+  return [...new Set(providers)];
+}
