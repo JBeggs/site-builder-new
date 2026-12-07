@@ -3,7 +3,6 @@ import type { ChatMessage } from '@/lib/onboarding/types';
 import {
   emptyOnboardingState,
   type OnboardingState,
-  type DraftProduct,
 } from '@/lib/onboarding/types';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
@@ -19,6 +18,27 @@ import {
   onboardingOptionsForPhase,
   normalizeOnboardingQuickReply,
 } from '@/lib/onboarding/onboarding-options';
+import { extractEmail, interpretQuickReply } from '@/lib/onboarding/onboarding-quick-reply-intent';
+import { messageForQuickReplyIntent } from '@/lib/onboarding/onboarding-quick-reply-messages';
+import type { AddressCollectField } from '@/lib/onboarding/types';
+import {
+  applyAddressInput,
+  formatAddressLine,
+  isAddressComplete,
+  nextAddressField,
+} from '@/lib/onboarding/onboarding-address';
+import { isContactComplete, isUseOwnerEmailContactIntent } from '@/lib/onboarding/onboarding-contact';
+import {
+  buildDescriptionDraft,
+  draftProductFromState,
+  finalizeDraftAsProduct,
+  isAddAnotherProductIntent,
+  isAddLaterIntent,
+  isProductsPhaseComplete,
+  isServiceOffering,
+  isUseDraftDescriptionIntent,
+} from '@/lib/onboarding/onboarding-products';
+import type { ProductCollectStep } from '@/lib/onboarding/types';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
   modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
@@ -39,33 +59,63 @@ function parsePrice(text: string): string | null {
   return m ? m[1] : null;
 }
 
-function suggestProducts(whatYouSell: string): DraftProduct[] {
-  const base = whatYouSell.toLowerCase();
-  const ideas =
-    base.includes('bak') || base.includes('food') || base.includes('coffee')
-      ? [
-          { name: 'Sourdough Loaf', description: 'Slow-fermented daily bake.', price: '65' },
-          { name: 'Butter Croissant', description: 'Flaky, buttery classic.', price: '28' },
-        ]
-      : base.includes('cloth') || base.includes('fashion')
-        ? [
-            { name: 'Essential Tee', description: 'Soft cotton everyday fit.', price: '299' },
-            { name: 'Weekend Hoodie', description: 'Cozy layer for cool days.', price: '549' },
-          ]
-        : [
-            { name: 'Starter Bundle', description: 'Our most popular starter pack.', price: '199' },
-            { name: 'Premium Service', description: 'Hands-on support and delivery.', price: '499' },
-          ];
-  return ideas.map((p) => ({
-    localId: randomUUID(),
-    name: p.name,
-    description: p.description,
-    price: p.price,
-    confirmed: false,
-  }));
+const SCRIPTED_CHAT_LANGS = new Set(['en', 'af', 'zu']);
+
+function scriptedLang(state: OnboardingState): 'en' | 'af' | 'zu' {
+  const lang = state.chatLanguage || 'en';
+  return SCRIPTED_CHAT_LANGS.has(lang) ? (lang as 'en' | 'af' | 'zu') : 'en';
 }
 
-const SCRIPTED_CHAT_LANGS = new Set(['en', 'af', 'zu']);
+function addressPrompt(lang: 'en' | 'af' | 'zu', field?: AddressCollectField): string {
+  if (!field) return uiString(lang, 'addressIntroPrompt');
+  if (field === 'street') return uiString(lang, 'addressStreetPrompt');
+  if (field === 'suburb') return uiString(lang, 'addressSuburbPrompt');
+  if (field === 'city') return uiString(lang, 'addressCityPrompt');
+  return uiString(lang, 'addressPostalPrompt');
+}
+
+function productStepPrompt(lang: 'en' | 'af' | 'zu', state: OnboardingState, step: ProductCollectStep): string {
+  const svc = isServiceOffering(state);
+  switch (step) {
+    case 'intro':
+      return uiString(lang, svc ? 'productsIntroServicesPrompt' : 'productsIntroPrompt');
+    case 'name':
+      return uiString(lang, svc ? 'productsNameServicesPrompt' : 'productsNamePrompt');
+    case 'price':
+      return uiString(lang, 'productsPricePrompt');
+    case 'description':
+      return uiString(lang, 'productsDescriptionPrompt');
+    case 'description_confirm': {
+      const draft = state.productDraft?.descriptionDraft || '';
+      return `${uiString(lang, 'productsDescriptionConfirmPrompt')}\n\n${draft}`;
+    }
+    case 'photo':
+      return uiString(lang, 'productsPhotoPrompt');
+    case 'stock':
+      return uiString(lang, 'productsStockPrompt');
+    case 'after_item':
+      return uiString(lang, 'productsAfterItemPrompt');
+    default:
+      return uiString(lang, 'productsIntroPrompt');
+  }
+}
+
+function typedIntentReply(
+  raw: string,
+  phase: OnboardingState['phase'],
+  state: OnboardingState
+): { assistantMessage: string; quickReplies: string[]; state: OnboardingState } | null {
+  if (!raw.trim()) return null;
+  const intent = interpretQuickReply(raw, phase, state);
+  if (intent.kind === 'ask_typed' || intent.kind === 'example_email') {
+    return {
+      assistantMessage: messageForQuickReplyIntent(intent, state.chatLanguage),
+      quickReplies: [],
+      state,
+    };
+  }
+  return null;
+}
 
 export { ONBOARDING_LANGUAGE_PROMPT, languageQuickReplyLabels as languageQuickReplies };
 
@@ -167,24 +217,37 @@ export function runScriptedOnboardingTurn(
       return advance('account_email', uiString(langCode, 'accountEmailPrompt'));
     }
     case 'account_email': {
-      const text = (normalizedInput || rawInput).trim();
-      const emailMatch = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
-      if (emailMatch) next.email = emailMatch[0];
-      if (!next.email) {
-        const opts = onboardingOptionsForPhase('account_email', next);
-        const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
+      const langCode = scriptedLang(next);
+      if (rawInput) {
+        const intent = interpretQuickReply(rawInput, 'account_email', next);
+        if (intent.kind === 'ask_typed' || intent.kind === 'example_email') {
+          return {
+            assistantMessage: messageForQuickReplyIntent(intent, next.chatLanguage),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        if (intent.kind === 'value') {
+          next.email = intent.value;
+          return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+        }
+        const loose = extractEmail(rawInput);
+        if (loose) {
+          next.email = loose;
+          return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+        }
         return {
-          assistantMessage: appendOptionsToMessage(
-            uiString(langCode, 'accountEmailPrompt'),
-            'account_email',
-            next
-          ),
-          quickReplies: opts.options,
+          assistantMessage: uiString(langCode, 'ownerEmailInvalid'),
+          quickReplies: [],
           state: next,
         };
       }
-      const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
-      return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      const opts = onboardingOptionsForPhase('account_email', next);
+      return {
+        assistantMessage: uiString(langCode, 'accountEmailPrompt'),
+        quickReplies: opts.options,
+        state: next,
+      };
     }
     case 'account_password': {
       const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
@@ -201,74 +264,205 @@ export function runScriptedOnboardingTurn(
       };
     }
     case 'company_name': {
-      const text = (normalizedInput || rawInput).trim();
-      if (!text || /^type my own name$/i.test(text)) {
+      if (rawInput) {
+        const followUp = typedIntentReply(rawInput, 'company_name', next);
+        if (followUp) return followUp;
+        const intent = interpretQuickReply(rawInput, 'company_name', next);
+        if (intent.kind === 'value' && intent.value.trim()) {
+          next.companyName = intent.value.trim();
+        }
+      }
+      if (!next.companyName) {
         const opts = onboardingOptionsForPhase('company_name', next);
         return {
-          assistantMessage: appendOptionsToMessage('What is your company or shop name?', 'company_name', next),
+          assistantMessage: 'What is your company or shop name?',
           quickReplies: opts.options,
           state: next,
         };
       }
-      next.companyName = text;
       return advance(
         'what_you_sell',
         `Love it — ${next.companyName}. What type of business is this?`
       );
     }
     case 'what_you_sell': {
-      const text = (normalizedInput || rawInput).trim();
-      if (!text) {
+      if (rawInput) {
+        const followUp = typedIntentReply(rawInput, 'what_you_sell', next);
+        if (followUp) return followUp;
+        const intent = interpretQuickReply(rawInput, 'what_you_sell', next);
+        if (intent.kind === 'value' && intent.value.trim()) {
+          next.whatYouSell = intent.value.trim();
+        }
+      }
+      if (!next.whatYouSell) {
         const opts = onboardingOptionsForPhase('what_you_sell', next);
         return {
-          assistantMessage: appendOptionsToMessage('What do you sell or offer?', 'what_you_sell', next),
+          assistantMessage: 'What do you sell or offer?',
           quickReplies: opts.options,
           state: next,
         };
       }
-      next.whatYouSell = text;
-      next.description = text;
-      next.products = suggestProducts(text);
-      return advance('address', 'Where are you based?');
+      next.description = next.whatYouSell;
+      const langAfterSell = scriptedLang(next);
+      return advance('address', uiString(langAfterSell, 'addressIntroPrompt'));
     }
     case 'address': {
-      const text = (normalizedInput || rawInput).trim();
-      if (!text) {
-        const opts = onboardingOptionsForPhase('address', next);
+      const langCode = scriptedLang(next);
+      const parts = { ...(next.addressParts ?? {}) };
+
+      if (rawInput) {
+        const intent = interpretQuickReply(rawInput, 'address', next);
+        if (intent.kind === 'value' && intent.value === '__online_only__') {
+          parts.onlineOnly = true;
+          next.addressParts = parts;
+          next.addressLine = formatAddressLine(parts);
+          next.addressCollectField = undefined;
+          return advance('contact', uiString(langCode, 'contactIntroPrompt'));
+        }
+        if (intent.kind === 'value' && intent.value === '__skip_field__') {
+          if (next.addressCollectField === 'suburb') parts.suburbSkipped = true;
+          if (next.addressCollectField === 'postal') parts.postalSkipped = true;
+        } else {
+          const merged = applyAddressInput(parts, rawInput, next.addressCollectField);
+          Object.assign(parts, merged);
+        }
+        next.addressParts = parts;
+      }
+
+      if (isAddressComplete({ addressParts: parts, addressLine: next.addressLine })) {
+        if (!next.addressLine) next.addressLine = formatAddressLine(parts);
+        next.addressCollectField = undefined;
+        return advance('contact', uiString(langCode, 'contactIntroPrompt'));
+      }
+
+      const missing = nextAddressField(parts);
+      if (!missing) {
+        next.addressLine = formatAddressLine(parts);
+        next.addressCollectField = undefined;
+        return advance('contact', uiString(langCode, 'contactIntroPrompt'));
+      }
+
+      const firstAddressTurn =
+        !rawInput &&
+        !parts.street &&
+        !parts.city &&
+        !parts.onlineOnly &&
+        !parts.suburb &&
+        !parts.postalCode;
+      if (firstAddressTurn) {
+        const introOpts = onboardingOptionsForPhase('address', next);
         return {
-          assistantMessage: appendOptionsToMessage('Where are you based?', 'address', next),
-          quickReplies: opts.options,
+          assistantMessage: uiString(langCode, 'addressIntroPrompt'),
+          quickReplies: introOpts.options,
+          state: { ...next, addressParts: parts },
+        };
+      }
+
+      next.addressCollectField = missing;
+      const opts = onboardingOptionsForPhase('address', next);
+      return {
+        assistantMessage: addressPrompt(langCode, missing),
+        quickReplies: opts.options,
+        state: next,
+      };
+    }
+    case 'contact': {
+      const langCode = scriptedLang(next);
+      const intent = rawInput ? interpretQuickReply(rawInput, 'contact', next) : null;
+
+      if (rawInput && intent?.kind === 'value' && intent.value === '__use_owner_email__') {
+        next.contactEmail = next.email;
+        next.contactCollectField = 'phone';
+      } else if (rawInput && intent?.kind === 'value' && intent.value === '__contact_skip__') {
+        if (next.contactCollectField === 'phone') {
+          next.contactPhoneSkipped = true;
+        } else {
+          next.contactStepSkipped = true;
+          if (next.email && !next.contactEmail) next.contactEmail = next.email;
+        }
+      } else if (rawInput) {
+        const text = normalizedInput || rawInput;
+        const email = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
+        const phone = text.match(/\+?\d[\d\s()-]{7,}/);
+        if (isUseOwnerEmailContactIntent(text, next.email)) {
+          next.contactEmail = next.email;
+          next.contactCollectField = 'phone';
+        } else {
+          if (email && !next.contactEmail) next.contactEmail = email[0];
+          if (phone) next.contactPhone = phone[0].trim();
+          if (next.contactEmail && !next.contactPhone && !phone && !next.contactCollectField) {
+            next.contactCollectField = 'phone';
+          }
+        }
+      }
+
+      if (isContactComplete(next)) {
+        next.contactCollectField = undefined;
+        return advance('social', 'Any social links to show on your site?');
+      }
+
+      const opts = onboardingOptionsForPhase('contact', next);
+      if (next.contactCollectField === 'phone' || (next.contactEmail && !next.contactPhone && !next.contactPhoneSkipped)) {
+        if (!next.contactCollectField) next.contactCollectField = 'phone';
+        const phoneOpts = onboardingOptionsForPhase('contact', next);
+        return {
+          assistantMessage: uiString(langCode, 'contactPhonePrompt'),
+          quickReplies: phoneOpts.options,
           state: next,
         };
       }
-      next.addressLine = text;
-      return advance('contact', 'What contact email and phone should customers see?');
-    }
-    case 'contact': {
-      const text = normalizedInput || rawInput;
-      if (/use owner email/i.test(text)) {
-        next.contactEmail = next.email;
-      } else {
-        const email = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
-        const phone = text.match(/\+?\d[\d\s()-]{7,}/);
-        if (email) next.contactEmail = email[0];
-        if (phone) next.contactPhone = phone[0].trim();
-      }
-      if (!next.contactEmail) next.contactEmail = next.email;
-      return advance('social', 'Any social links to show on your site?');
+      return {
+        assistantMessage: uiString(langCode, 'contactIntroPrompt'),
+        quickReplies: opts.options,
+        state: next,
+      };
     }
     case 'social': {
-      const text = normalizedInput || rawInput;
-      if (!/^\s*skip/i.test(text) && text) {
+      const langCode = scriptedLang(next);
+      if (rawInput) {
+        const followUp = typedIntentReply(rawInput, 'social', next);
+        if (followUp) {
+          if (/facebook/i.test(rawInput)) next.socialAwaitingLink = 'facebook';
+          if (/instagram/i.test(rawInput)) next.socialAwaitingLink = 'instagram';
+          return { ...followUp, state: next, quickReplies: [] };
+        }
+      }
+      const text = (normalizedInput || rawInput).trim();
+      if (next.socialAwaitingLink && text && /^https?:\/\//i.test(text)) {
+        next.social = {
+          ...next.social,
+          ...(next.socialAwaitingLink === 'facebook' ? { facebook: text } : {}),
+          ...(next.socialAwaitingLink === 'instagram' ? { instagram: text } : {}),
+        };
+        next.socialAwaitingLink = undefined;
+        return advance('brand_colors', 'Pick a brand colour for your storefront.');
+      }
+      if (/^\s*skip\b/i.test(text) || text === 'skip') {
+        next.socialAwaitingLink = undefined;
+        return advance('brand_colors', 'Pick a brand colour for your storefront.');
+      }
+      if (text && !next.socialAwaitingLink && /^https?:\/\//i.test(text)) {
         next.social = {
           ...(text.match(/facebook\.com/i) ? { facebook: text } : {}),
           ...(text.match(/instagram\.com/i) ? { instagram: text } : {}),
           ...(text.match(/linkedin\.com/i) ? { linkedin: text } : {}),
         };
+        return advance('brand_colors', 'Pick a brand colour for your storefront.');
       }
-      return advance('brand_colors', 'Pick a brand colour for your storefront.');
+      const opts = onboardingOptionsForPhase('social', next);
+      return {
+        assistantMessage: next.socialAwaitingLink
+          ? uiString(langCode, 'socialUrlPrompt')
+          : 'Any social links to show on your site?',
+        quickReplies: next.socialAwaitingLink ? [] : opts.options,
+        state: next,
+      };
     }
     case 'brand_colors': {
+      if (rawInput) {
+        const followUp = typedIntentReply(rawInput, 'brand_colors', next);
+        if (followUp) return followUp;
+      }
       const text = normalizedInput || rawInput;
       const hex = text.match(/#[0-9A-Fa-f]{6}/);
       if (hex) next.brandColor = hex[0];
@@ -277,18 +471,22 @@ export function runScriptedOnboardingTurn(
       else if (/purple/i.test(text)) next.brandColor = '#7C3AED';
       else if (/rose|red/i.test(text)) next.brandColor = '#E11D48';
       else if (/indigo|blue/i.test(text)) next.brandColor = '#4F46E5';
-      else if (!text || /custom/i.test(text)) {
+      else if (!text) {
         const opts = onboardingOptionsForPhase('brand_colors', next);
         return {
-          assistantMessage: appendOptionsToMessage('Pick a brand colour.', 'brand_colors', next),
+          assistantMessage: 'Pick a brand colour.',
           quickReplies: opts.options,
           state: next,
         };
-      } else next.brandColor = '#4F46E5';
+      } else if (!next.brandColor) next.brandColor = '#4F46E5';
       next.secondaryColor = '#111827';
       return advance('logo', 'Logo optional — skip or describe for now.');
     }
     case 'logo': {
+      if (rawInput) {
+        const followUp = typedIntentReply(rawInput, 'logo', next);
+        if (followUp) return followUp;
+      }
       const text = normalizedInput || rawInput;
       if (!/^\s*skip/i.test(text) && text?.startsWith('data:image')) {
         next.logoDataUrl = text;
@@ -310,69 +508,121 @@ export function runScriptedOnboardingTurn(
               ? 'bold'
               : 'modern';
       next.layout = pick as StoreLayoutId;
-      const draft = next.products[0];
-      return advance(
-        'products',
-        `I suggested a product: **${draft?.name}** — ${draft?.description} at R${draft?.price}. Keep it or edit?`
-      );
+      next.productCollectStep = 'intro';
+      next.phase = 'products';
+      const layoutLang = scriptedLang(next);
+      const introOpts = onboardingOptionsForPhase('products', next);
+      return {
+        assistantMessage: productStepPrompt(layoutLang, next, 'intro'),
+        quickReplies: introOpts.options,
+        state: next,
+      };
     }
     case 'products': {
-      const text = normalizedInput || rawInput;
-      const current = next.products.find((p) => !p.confirmed) || next.products[0];
-      if (!current) {
-        return advance('review', 'No products yet — you can add more on the review screen.');
+      const langCode = scriptedLang(next);
+      if (next.productCollectStep === undefined && next.products.length === 0 && !next.productsSkipped) {
+        next.productCollectStep = 'intro';
       }
-      if (/^yes\b/i.test(text) || /^ok\b/i.test(text) || /add another later/i.test(text)) {
-        current.confirmed = true;
-      } else if (/^edit/i.test(text)) {
-        const opts = onboardingOptionsForPhase('products', next);
-        return {
-          assistantMessage: appendOptionsToMessage(
-            `Edit **${current.name}**: send name, description, price.`,
-            'products',
-            next
-          ),
-          quickReplies: opts.options,
-          state: next,
-        };
-      } else if (text) {
-        const price = parsePrice(text);
-        const parts = text.split(/[-–—,]/).map((s) => s.trim());
-        current.name = parts[0] || current.name;
-        if (parts[1]) current.description = parts[1];
-        if (price) current.price = price;
-        current.confirmed = true;
-      } else {
-        const opts = onboardingOptionsForPhase('products', next);
-        return {
-          assistantMessage: appendOptionsToMessage(
-            `Product: **${current.name}** at R${current.price}.`,
-            'products',
-            next
-          ),
-          quickReplies: opts.options,
-          state: next,
-        };
+      let step = next.productCollectStep || 'intro';
+      const draft = draftProductFromState(next);
+
+      if (rawInput) {
+        const intent = interpretQuickReply(rawInput, 'products', next);
+        const val = intent.kind === 'value' ? intent.value : '';
+
+        if (val === '__products_later__' || isAddLaterIntent(rawInput)) {
+          if (step === 'intro' && next.products.length === 0) {
+            next.productsSkipped = true;
+          }
+          next.productCollectStep = undefined;
+          next.productDraft = undefined;
+          next.aboutContent = next.description;
+          return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
+        }
+
+        if (val === '__products_another__' || isAddAnotherProductIntent(rawInput)) {
+          next.productDraft = {};
+          next.productCollectStep = 'name';
+          step = 'name';
+        } else if (val === '__products_use_draft__' || isUseDraftDescriptionIntent(rawInput)) {
+          draft.description = draft.descriptionDraft || draft.description;
+          next.productDraft = draft;
+          next.productCollectStep = 'photo';
+          step = 'photo';
+        } else if (val === '__skip_optional__') {
+          if (step === 'photo') {
+            next.productCollectStep = 'stock';
+            step = 'stock';
+          } else if (step === 'stock') {
+            const saved = finalizeDraftAsProduct(draft);
+            if (saved) next.products.push(saved);
+            next.productDraft = undefined;
+            next.productCollectStep = 'after_item';
+            step = 'after_item';
+          }
+        } else if (step === 'intro' && rawInput.trim()) {
+          draft.name = rawInput.trim();
+          next.productDraft = draft;
+          next.productCollectStep = 'price';
+          step = 'price';
+        } else if (step === 'name' && rawInput.trim()) {
+          draft.name = rawInput.trim();
+          next.productDraft = draft;
+          next.productCollectStep = 'price';
+          step = 'price';
+        } else if (step === 'price') {
+          const price = parsePrice(rawInput);
+          if (!price) {
+            return {
+              assistantMessage: uiString(langCode, 'productsPricePrompt'),
+              quickReplies: [],
+              state: next,
+            };
+          }
+          draft.price = price;
+          next.productDraft = draft;
+          next.productCollectStep = 'description';
+          step = 'description';
+        } else if (step === 'description' && rawInput.trim()) {
+          draft.ownerDescriptionInput = rawInput.trim();
+          const base = buildDescriptionDraft(next, draft.name || 'Item');
+          draft.descriptionDraft = `${base}\n\nYou wrote: ${rawInput.trim()}`;
+          next.productDraft = draft;
+          next.productCollectStep = 'description_confirm';
+          step = 'description_confirm';
+        } else if (step === 'description_confirm' && rawInput.trim()) {
+          draft.description = rawInput.trim();
+          next.productDraft = draft;
+          next.productCollectStep = 'photo';
+          step = 'photo';
+        } else if (step === 'photo') {
+          if (rawInput.startsWith('data:image')) {
+            draft.imageDataUrl = rawInput;
+          }
+          next.productDraft = draft;
+          next.productCollectStep = 'stock';
+          step = 'stock';
+        } else if (step === 'stock' && rawInput.trim()) {
+          draft.stockNote = rawInput.trim();
+          const saved = finalizeDraftAsProduct(draft);
+          if (saved) next.products.push(saved);
+          next.productDraft = undefined;
+          next.productCollectStep = 'after_item';
+          step = 'after_item';
+        }
       }
-      const pending = next.products.filter((p) => !p.confirmed);
-      if (pending.length > 0) {
-        const p = pending[0];
-        const opts = onboardingOptionsForPhase('products', next);
-        return {
-          assistantMessage: appendOptionsToMessage(
-            `Next product: **${p.name}** (${p.description}) at R${p.price}.`,
-            'products',
-            next
-          ),
-          state: next,
-          quickReplies: opts.options,
-        };
+
+      if (isProductsPhaseComplete(next) && next.products.length > 0) {
+        next.aboutContent = next.description;
+        return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
       }
-      next.aboutContent = next.description;
-      return advance(
-        'review',
-        "You're all set! Open the review panel, tweak anything, then launch."
-      );
+
+      const opts = onboardingOptionsForPhase('products', next);
+      return {
+        assistantMessage: productStepPrompt(langCode, next, step),
+        quickReplies: opts.options,
+        state: next,
+      };
     }
   case 'review': {
       if (/go to review/i.test(rawInput)) {

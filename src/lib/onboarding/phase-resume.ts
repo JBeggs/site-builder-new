@@ -1,4 +1,7 @@
 import type { OnboardingPhase, OnboardingState } from './types';
+import { isAddressComplete } from './onboarding-address';
+import { isContactComplete } from './onboarding-contact';
+import { isProductsPhaseComplete } from './onboarding-products';
 
 /** Move phase forward for fields already collected so we never re-ask. */
 export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState {
@@ -29,11 +32,11 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('what_you_sell');
     return { ...next, phase };
   }
-  if (!next.addressLine) {
+  if (!isAddressComplete(next)) {
     jump('address');
     return { ...next, phase };
   }
-  if (!next.contactEmail && !next.contactPhone) {
+  if (!isContactComplete(next)) {
     jump('contact');
     return { ...next, phase };
   }
@@ -48,8 +51,7 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('layout');
     return { ...next, phase };
   }
-  const pendingProduct = next.products.some((p) => !p.confirmed);
-  if (pendingProduct || (next.products.length === 0 && phase === 'products')) {
+  if (!isProductsPhaseComplete(next)) {
     jump('products');
     return { ...next, phase };
   }

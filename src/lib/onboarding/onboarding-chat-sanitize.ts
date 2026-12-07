@@ -1,6 +1,7 @@
 import type { ChatMessage, OnboardingState } from './types';
 import { ONBOARDING_LANGUAGE_PROMPT, seedOpeningMessages } from './opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { stripOnboardingHintFromBubble } from './onboarding-options';
 
 /** Legacy copy removed from scripted flow — scrub from AI/history. */
 const LEGACY_PASSWORD_PROMPT =
@@ -31,12 +32,13 @@ export function sanitizeAssistantReply(
   text: string,
   state: OnboardingState
 ): string {
-  if (!messageAsksForPassword(text)) return text;
+  const cleaned = stripOnboardingHintFromBubble(text);
+  if (!messageAsksForPassword(cleaned)) return cleaned;
   const lang = state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
   if (!state.chatLanguage) return ONBOARDING_LANGUAGE_PROMPT;
   if (!state.email) return uiString(lang, 'accountEmailPrompt');
   if (!state.password) return uiString(lang, 'accountPasswordPrompt');
-  return text.replace(LEGACY_PASSWORD_PROMPT, uiString(lang, 'accountEmailPrompt'));
+  return cleaned.replace(LEGACY_PASSWORD_PROMPT, uiString(lang, 'accountEmailPrompt'));
 }
 
 function isLanguageOpening(content: string): boolean {
@@ -77,7 +79,12 @@ export function normalizeOnboardingMessages(messages: ChatMessage[]): ChatMessag
         continue;
       }
     }
-    out.push(m);
+    if (m.role === 'assistant') {
+      const content = stripOnboardingHintFromBubble(m.content);
+      out.push(content === m.content ? m : { ...m, content });
+    } else {
+      out.push(m);
+    }
   }
 
   if (!sawOpening && out.length === 0) {

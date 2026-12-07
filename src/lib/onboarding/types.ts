@@ -16,12 +16,47 @@ export type OnboardingPhase =
   | 'review'
   | 'complete';
 
+export type AddressCollectField = 'street' | 'suburb' | 'city' | 'postal';
+
+export interface OnboardingAddressParts {
+  street?: string;
+  suburb?: string;
+  city?: string;
+  postalCode?: string;
+  onlineOnly?: boolean;
+  suburbSkipped?: boolean;
+  postalSkipped?: boolean;
+}
+
+export type ProductCollectStep =
+  | 'intro'
+  | 'name'
+  | 'price'
+  | 'description'
+  | 'description_confirm'
+  | 'photo'
+  | 'stock'
+  | 'after_item';
+
+export interface ProductDraftFields {
+  name?: string;
+  price?: string;
+  description?: string;
+  descriptionDraft?: string;
+  ownerDescriptionInput?: string;
+  imageDataUrl?: string;
+  stockNote?: string;
+  variantsNote?: string;
+}
+
 export interface DraftProduct {
   localId: string;
   name: string;
   description: string;
   price: string;
   imageDataUrl?: string;
+  stockNote?: string;
+  variantsNote?: string;
   confirmed: boolean;
 }
 
@@ -49,6 +84,12 @@ export interface OnboardingState {
   description?: string;
   whatYouSell?: string;
   addressLine?: string;
+  addressParts?: OnboardingAddressParts;
+  addressCollectField?: AddressCollectField;
+  contactCollectField?: 'email' | 'phone';
+  contactPhoneSkipped?: boolean;
+  contactStepSkipped?: boolean;
+  socialAwaitingLink?: 'facebook' | 'instagram';
   contactEmail?: string;
   contactPhone?: string;
   social?: OnboardingSocialLinks;
@@ -58,6 +99,9 @@ export interface OnboardingState {
   layout?: StoreLayoutId;
   layoutOptionsOffered?: StoreLayoutId[];
   products: DraftProduct[];
+  productCollectStep?: ProductCollectStep;
+  productDraft?: ProductDraftFields;
+  productsSkipped?: boolean;
   aboutContent?: string;
   awaitingEmailVerification?: boolean;
   backendCompanyId?: string;

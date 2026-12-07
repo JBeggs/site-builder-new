@@ -56,7 +56,11 @@ export async function runOnboardingAiTurn(params: {
     return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
   }
 
-  if (resolved.phase === 'account_password' || resolved.phase === 'account_email') {
+  if (
+    resolved.phase === 'account_password' ||
+    resolved.phase === 'account_email' ||
+    resolved.phase === 'products'
+  ) {
     return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
   }
 
@@ -75,9 +79,10 @@ export async function runOnboardingAiTurn(params: {
 - Language is already chosen. NEVER ask for password in chat — passwords use a masked field only.
 - NEVER say "email and password on one line" or similar. Account email in chat only; password is UI-only.
 - Do NOT repeat a welcome or "I'm your site setup assistant" intro — the app already showed the language greeting.
-- Always end your reply by listing numbered or bulleted options the user can tap (business types, layouts modern/classic/minimal/bold, brand hex colours, product yes/no, etc.).
-- Say "What can I do here?" and include the options in the message.
-- Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout, products.
+- Quick-reply choices are shown as separate UI chips/cards — do NOT duplicate them as bullets in your message and do NOT say "What can I do here?".
+- NEVER invent example emails, phone numbers, street addresses, business names, URLs, or prices as suggestions or quick-reply labels. Only intents (Skip, Online only, layout names, etc.) or the user's real data already in state JSON may appear as choices — the app builds buttons.
+- Keep replies short; ask one clear question when collecting a field.
+- Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout. Products are collected separately in chat — NEVER invent or suggest product names, prices, or descriptions.
 Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
 
     const { content, toolCalls } = await chatCompletion({
