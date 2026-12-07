@@ -13,7 +13,7 @@ export function ProductGallery({
   name: string;
   brandColor: string;
 }) {
-  const list = images.filter(Boolean);
+  const list = [...new Set(images.map((u) => u.trim()).filter(Boolean))];
   const [active, setActive] = useState(0);
   const main = list[active] || null;
 
@@ -37,7 +37,7 @@ export function ProductGallery({
         <div className="flex gap-2 overflow-x-auto pb-1">
           {list.map((src, i) => (
             <button
-              key={src}
+              key={`${src}-${i}`}
               type="button"
               onClick={() => setActive(i)}
               className={cn(

@@ -1,4 +1,5 @@
 import type { Category, Product } from '@/lib/types';
+import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { normalizeApiList } from './normalize-api-list';
 
@@ -17,12 +18,23 @@ async function fetchJsonList<T>(path: string): Promise<T[]> {
   }
 }
 
+function demoProductsFallback(): Product[] {
+  if (mockApiEnabled() || process.env.NODE_ENV === 'development') {
+    return builtinStorefrontDemoProducts();
+  }
+  return [];
+}
+
 export async function fetchPublicProducts(slug: string): Promise<Product[]> {
   if (mockApiEnabled()) {
     const rows = await mockBackend.publicProducts(slug);
-    return normalizeApiList<Product>(rows);
+    const normalized = normalizeApiList<Product>(rows);
+    if (normalized.length > 0) return normalized;
+    return demoProductsFallback();
   }
-  return fetchJsonList<Product>(`/v1/public/${slug}/products/`);
+  const remote = await fetchJsonList<Product>(`/v1/public/${slug}/products/`);
+  if (remote.length > 0) return remote;
+  return demoProductsFallback();
 }
 
 export async function fetchPublicCategories(slug: string): Promise<Category[]> {
