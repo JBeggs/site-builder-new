@@ -199,6 +199,12 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     zu: 'Konke okungenhla',
     xh: 'Yonke into engasentla',
   },
+  'Back to review panel': {
+    en: 'Back to review panel',
+    af: 'Terug na hersieningspaneel',
+    zu: 'Buyela kuphaneli yokubuyekeza',
+    xh: 'Buyela kupaneli yophononongo',
+  },
   'Jump to review panel': {
     en: 'Jump to review panel',
     af: 'Gaan na hersieningspaneel',

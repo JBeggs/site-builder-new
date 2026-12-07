@@ -22,6 +22,7 @@ describe('built-in storefront template (onboarding publish)', () => {
     const root = path.dirname(fileURLToPath(import.meta.url));
     const paths = [
       '../../components/storefront/storefront-frame.tsx',
+      '../../components/storefront/house/house-footer.tsx',
       '../../app/(dashboard)/preview/page.tsx',
     ].map((p) => path.join(root, p));
     const combined = paths.map((p) => readFileSync(p, 'utf8')).join('\n');

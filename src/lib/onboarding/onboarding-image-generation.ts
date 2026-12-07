@@ -1,0 +1,30 @@
+import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
+import { onboardingImageErrorMessage } from '@/lib/i18n/onboarding-image-errors';
+import type { OnboardingState } from './types';
+import { imageKindLabel } from '@/lib/i18n/onboarding-assistant-copy';
+
+export type GenerateImagesApiResponse = {
+  ok?: boolean;
+  images?: string[];
+  fallback?: boolean;
+  allowanceExceeded?: boolean;
+  errorCode?: AiImageErrorCode;
+  usage?: { monthlyUsed?: number; monthlyLimit?: number };
+  pricingNote?: string;
+  state?: OnboardingState;
+};
+
+export function assistantMessageAfterImageGeneration(
+  kind: 'logo' | 'banner',
+  data: GenerateImagesApiResponse,
+  chatLanguage?: string
+): string {
+  if (data.ok && data.images?.length) {
+    const label = imageKindLabel(chatLanguage, kind);
+    return `Pick a ${label} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
+  }
+  const code =
+    data.errorCode ||
+    (data.allowanceExceeded ? 'image_allowance_exceeded' : 'image_provider_error');
+  return onboardingImageErrorMessage(chatLanguage, code);
+}

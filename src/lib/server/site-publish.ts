@@ -40,6 +40,7 @@ import {
   paymentPreferenceTaskTitle,
   requestOwnerAdminTask,
 } from './admin-task-request';
+import { buildPolicyPagesForConfig } from '@/lib/storefront/build-policy-pages';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -221,6 +222,16 @@ export async function commitSiteConfigToRepo(params: {
 
   const newsSettings = buildNewsSettingsFromState(params.state);
   const billingPlanId: AiPlanId = 'free';
+  const policyNameContact = {
+    name: params.state.companyName || params.company.name,
+    contact: {
+      email: params.state.contactEmail || params.state.email || params.company.email,
+      phone: params.state.contactPhone || params.company.phone,
+      addressLine: params.state.addressLine,
+    },
+  };
+  const policyPages = buildPolicyPagesForConfig(params.state.featureConsent, policyNameContact);
+
   const config = buildSiteConfig({
     company: companyForSite,
     billingPlanId,
@@ -231,10 +242,12 @@ export async function commitSiteConfigToRepo(params: {
     footerVariant: params.state.footerVariant,
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,
+    heroImageUrl: brandAssets.bannerPublicPath || existingConfig?.heroImageUrl,
     pageContent: params.state.pageContent,
     tagline: params.state.tagline,
     about: params.state.aboutContent || params.state.description,
     social: params.state.social,
+    policyPages,
     productRefs: params.productRefs,
     categoryId: params.categoryId,
     deployId,

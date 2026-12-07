@@ -32,10 +32,14 @@ import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
+import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
-  logoAllowanceExceededMessage,
-  userMessageDisplayText,
-} from '@/lib/onboarding/onboarding-user-message';
+  assistantMessageAfterImageGeneration,
+  type GenerateImagesApiResponse,
+} from '@/lib/onboarding/onboarding-image-generation';
+import { resolveOnboardingScreenAfterTurn } from '@/lib/onboarding/onboarding-screen-after-turn';
+import { OnboardingOptionalExtrasPanel } from '@/components/onboarding/onboarding-optional-extras-panel';
+import { OnboardingImageGenerationError } from '@/components/onboarding/onboarding-image-generation-error';
 import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import {
   normalizeOnboardingQuickReply,
@@ -286,12 +290,14 @@ export function OnboardingApp() {
           pricingPlansLead: data.pricingPlansLead,
         };
         const withAssistant = [...uiMessages, assistantMsg];
-        const nextScreen: Screen =
-          data.state.phase === 'review'
-            ? 'review'
-            : data.state.phase === 'answer_review'
-              ? 'answer_review'
-              : screen;
+        const lastScriptedUser = [...apiMessages].reverse().find((m) => m.role === 'user');
+        const userOutbound = lastScriptedUser?.content ?? '';
+        const nextScreen = resolveOnboardingScreenAfterTurn({
+          currentScreen: screen,
+          previousPhase: state.phase,
+          nextPhase: data.state.phase,
+          userOutbound,
+        }) as Screen;
         setState(data.state);
         setMessages(withAssistant);
         const nextOpts = onboardingOptionsForPhase(data.state.phase, data.state);
@@ -312,7 +318,28 @@ export function OnboardingApp() {
         setLoading(false);
       }
     },
-    [screen]
+    [screen, state.phase]
+  );
+
+  const submitOptionalExtras = useCallback(
+    (nextState: OnboardingState, outboundToken: string) => {
+      const userMsg: ChatMessage = {
+        id: uid(),
+        role: 'user',
+        content: uiString(chatLang, 'optionalExtrasContinue'),
+        createdAt: Date.now(),
+      };
+      const nextMessages = [...messages, userMsg];
+      setMessages(nextMessages);
+      void postChatTurn(
+        nextMessages.map((m) =>
+          m.id === userMsg.id ? { ...m, content: outboundToken } : m
+        ),
+        nextState,
+        nextMessages
+      );
+    },
+    [chatLang, messages, postChatTurn]
   );
 
   const sendChat = useCallback(
@@ -472,23 +499,15 @@ export function OnboardingApp() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind: pending, state }),
         });
-        const data = await res.json();
+        const data = (await res.json()) as GenerateImagesApiResponse;
         if (cancelled) return;
         const nextState = data.state || { ...state, pendingImageGeneration: undefined };
-        let assistantText: string;
-        if (data.allowanceExceeded && data.usage) {
-          const usage = data.usage as { monthlyUsed?: number; monthlyLimit?: number };
-          assistantText = logoAllowanceExceededMessage({
-            kind: pending,
-            monthlyUsed: usage.monthlyUsed ?? 0,
-            monthlyLimit: usage.monthlyLimit ?? 10,
-          });
-          setError(null);
-        } else if (data.fallback) {
-          assistantText = `Could not generate images: ${data.error || 'model unavailable'}. Upload or skip instead.`;
-        } else {
-          assistantText = `Pick a ${pending} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
-        }
+        const assistantText = assistantMessageAfterImageGeneration(
+          pending,
+          data,
+          state.chatLanguage
+        );
+        setError(null);
         const assistantMsg: ChatMessage = {
           id: uid(),
           role: 'assistant',
@@ -523,18 +542,13 @@ export function OnboardingApp() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind, state }),
         });
-        const data = await res.json();
-        if (data.allowanceExceeded && data.usage) {
-          const usage = data.usage as { monthlyUsed?: number; monthlyLimit?: number };
+        const data = (await res.json()) as GenerateImagesApiResponse;
+        if (!data.ok) {
           setError(null);
           const assistantMsg: ChatMessage = {
             id: uid(),
             role: 'assistant',
-            content: logoAllowanceExceededMessage({
-              kind,
-              monthlyUsed: usage.monthlyUsed ?? 0,
-              monthlyLimit: usage.monthlyLimit ?? 10,
-            }),
+            content: assistantMessageAfterImageGeneration(kind, data, state.chatLanguage),
             createdAt: Date.now(),
           };
           const nextState = data.state || { ...state, pendingImageGeneration: undefined };
@@ -544,7 +558,6 @@ export function OnboardingApp() {
           dispatchAiUsageRefresh();
           return;
         }
-        if (!res.ok && !data.fallback) throw new Error(data.error || 'Generation failed');
         if (data.state) setState(data.state);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Regenerate failed');
@@ -712,9 +725,16 @@ export function OnboardingApp() {
           lang={chatLang}
           state={state}
           onChange={updateState}
-          onBack={() =>
-            goToScreen(state.answerReview?.completed ? 'chat' : 'answer_review')
-          }
+          onBack={() => {
+            if (state.answerReview?.completed) {
+              const next = { ...state, phase: 'open_chat' as const };
+              updateState(next);
+              setQuickReplies(onboardingOptionsForPhase('open_chat', next).options);
+              goToScreen('chat');
+              return;
+            }
+            goToScreen('answer_review');
+          }}
           onSave={() => void saveReviewProgress()}
           saving={reviewSaving}
           saveFlash={reviewSavedFlash}
@@ -958,9 +978,45 @@ export function OnboardingApp() {
                 </div>
               )}
             </div>
+            {(state.phase === 'optional_extras' || state.phase === 'feature_consent') && (
+              <OnboardingOptionalExtrasPanel
+                state={state}
+                language={chatLang}
+                disabled={loading || launching}
+                onSubmit={submitOptionalExtras}
+              />
+            )}
+            {state.imageGenerationError && (
+              <OnboardingImageGenerationError
+                kind={state.imageGenerationError.kind}
+                code={state.imageGenerationError.code}
+                language={chatLang}
+                disabled={loading || launching}
+                onRetry={() => {
+                  setState((s) => ({
+                    ...s,
+                    imageGenerationError: undefined,
+                    pendingImageGeneration: state.imageGenerationError!.kind,
+                  }));
+                }}
+                onSkip={() => {
+                  const skip =
+                    state.imageGenerationError!.kind === 'logo'
+                      ? 'Skip logo for now'
+                      : 'Skip banner for now';
+                  setState((s) => ({ ...s, imageGenerationError: undefined }));
+                  void sendChat(skip);
+                }}
+                onUpload={() => brandFileRef.current?.click()}
+              />
+            )}
             <ChatQuickOptions
               hint={phaseOptions.hint}
-              options={visibleOptions}
+              options={
+                state.phase === 'optional_extras' || state.phase === 'feature_consent'
+                  ? []
+                  : visibleOptions
+              }
               variant={phaseOptions.variant}
               className="border-t-0 bg-[var(--surface)]/60"
               disabled={loading || launching}

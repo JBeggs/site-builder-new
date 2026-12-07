@@ -114,6 +114,16 @@ export type UiKey =
   | 'answerReviewUnavailable'
   | 'answerReviewTryAgain'
   | 'featureConsentHint'
+  | 'optionalExtrasTitle'
+  | 'optionalExtrasHint'
+  | 'optionalExtrasPickBelow'
+  | 'optionalExtrasSkip'
+  | 'optionalExtrasContinue'
+  | 'imageErrorRetry'
+  | 'imageErrorSkipLogo'
+  | 'imageErrorSkipBanner'
+  | 'imageErrorUploadLogo'
+  | 'imageErrorUploadBanner'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
   | 'reviewSectionBrand'
@@ -287,6 +297,16 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'answerReviewUnavailable',
   'answerReviewTryAgain',
   'featureConsentHint',
+  'optionalExtrasTitle',
+  'optionalExtrasHint',
+  'optionalExtrasPickBelow',
+  'optionalExtrasSkip',
+  'optionalExtrasContinue',
+  'imageErrorRetry',
+  'imageErrorSkipLogo',
+  'imageErrorSkipBanner',
+  'imageErrorUploadLogo',
+  'imageErrorUploadBanner',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
   'reviewSectionBrand',
@@ -482,6 +502,16 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'We could not run the answer check right now. You can try again or continue to review.',
   answerReviewTryAgain: 'Try again',
   featureConsentHint: 'Yes turns it on. No or Skip leaves it off.',
+  optionalExtrasTitle: 'Optional extras for your site',
+  optionalExtrasHint: 'Pick only what you want — nothing turns on unless you select it.',
+  optionalExtrasPickBelow: 'Use the checklist below. Skip leaves everything off.',
+  optionalExtrasSkip: 'Skip for now',
+  optionalExtrasContinue: 'Save my choices',
+  imageErrorRetry: 'Retry',
+  imageErrorSkipLogo: 'Skip logo for now',
+  imageErrorSkipBanner: 'Skip banner for now',
+  imageErrorUploadLogo: 'Upload my logo',
+  imageErrorUploadBanner: 'Upload my banner',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
   reviewSectionBrand: 'Brand',
@@ -679,6 +709,16 @@ const af: Record<UiKey, string> = {
     'Ons kon nie nou die antwoord-nagaan loop nie. Probeer weer of gaan voort na hersiening.',
   answerReviewTryAgain: 'Probeer weer',
   featureConsentHint: 'Ja skakel dit aan. Nee of Slaan oor laat dit af.',
+  optionalExtrasTitle: 'Opsionele ekstras vir jou werf',
+  optionalExtrasHint: 'Kies net wat jy wil — niks skakel aan tensy jy dit kies nie.',
+  optionalExtrasPickBelow: 'Gebruik die kontrolelys hieronder. Slaan oor laat alles af.',
+  optionalExtrasSkip: 'Slaan vir eers oor',
+  optionalExtrasContinue: 'Stoor my keuses',
+  imageErrorRetry: 'Probeer weer',
+  imageErrorSkipLogo: 'Slaan logo vir eers oor',
+  imageErrorSkipBanner: 'Slaan banier vir eers oor',
+  imageErrorUploadLogo: 'Laai my logo op',
+  imageErrorUploadBanner: 'Laai my banier op',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
   reviewSectionBrand: 'Handelsmerk',
@@ -874,6 +914,16 @@ const zu: Record<UiKey, string> = {
     'Asikwazanga ukuhlola izimpendulo manje. Zama futhi noma qhubeka nokubuyekeza.',
   answerReviewTryAgain: 'Zama futhi',
   featureConsentHint: 'Yebo ivula. Cha noma Yeqa kuyishiya icishiwe.',
+  optionalExtrasTitle: 'Izengezo ongazikhetha zesayithi lakho',
+  optionalExtrasHint: 'Khetha kuphela okufunayo — akukho okuvulwayo ngaphandle kokuba ukukhethe.',
+  optionalExtrasPickBelow: 'Sebenzisa uhlu lwezinketho ngezansi. Yeqa kushiya konke kucishiwe.',
+  optionalExtrasSkip: 'Yeqa okwamanje',
+  optionalExtrasContinue: 'Londoloza izinketho zami',
+  imageErrorRetry: 'Zama futhi',
+  imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
+  imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
+  imageErrorUploadLogo: 'Layisha ilogo yami',
+  imageErrorUploadBanner: 'Layisha ibhanera yami',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
   reviewSectionBrand: 'Ibhrendi',

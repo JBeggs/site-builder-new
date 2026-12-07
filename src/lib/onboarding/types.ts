@@ -34,8 +34,10 @@ export type OnboardingPhase =
   | 'page_content'
   | 'products'
   | 'feature_consent'
+  | 'optional_extras'
   | 'answer_review'
   | 'review'
+  | 'open_chat'
   | 'complete';
 
 export type AddressCollectField = 'street' | 'suburb' | 'city' | 'postal';
@@ -147,6 +149,10 @@ export interface OnboardingState {
   bannerDataUrl?: string;
   pendingImageGeneration?: 'logo' | 'banner';
   imageGenerationFallback?: boolean;
+  imageGenerationError?: {
+    kind: 'logo' | 'banner';
+    code: import('@/lib/server/ai-image-errors').AiImageErrorCode;
+  };
   contactEmail?: string;
   contactPhone?: string;
   social?: OnboardingSocialLinks;
@@ -183,6 +189,9 @@ export interface OnboardingState {
   productRefs?: { id: string; slug: string }[];
   /** Owner Yes/No per feature — undefined means not asked yet; only `true` is acceptance. */
   featureConsent?: import('@/lib/commerce/feature-consent').FeatureConsentMap;
+  /** Set after the multi-select optional extras step (replaces one-by-one feature_consent). */
+  optionalExtrasCompleted?: boolean;
+  billingPlanId?: AiPlanId;
   answerReview?: import('./onboarding-answer-review-types').AnswerReviewState;
 }
 

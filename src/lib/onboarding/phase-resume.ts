@@ -91,15 +91,18 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('products');
     return { ...next, phase };
   }
+  if (next.phase === 'open_chat') {
+    return { ...next, phase: 'open_chat' };
+  }
   if (!isFeatureConsentPhaseComplete(next)) {
-    jump('feature_consent');
+    jump(next.phase === 'feature_consent' ? 'optional_extras' : 'optional_extras');
     return { ...next, phase };
   }
-  if (!next.answerReview?.completed && phase !== 'answer_review') {
+  if (!next.answerReview?.completed && phase !== 'answer_review' && phase !== 'open_chat') {
     jump('answer_review');
     return { ...next, phase };
   }
-  if (phase !== 'complete' && phase !== 'review') {
+  if (phase !== 'complete' && phase !== 'review' && phase !== 'open_chat') {
     jump('review');
   }
   return { ...next, phase };

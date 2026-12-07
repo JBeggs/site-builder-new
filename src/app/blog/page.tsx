@@ -3,15 +3,16 @@ import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { serverListPublishedArticles } from '@/lib/server/backend-server';
 import { notFound } from 'next/navigation';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { articlesPromoEnabled } from '@/lib/storefront/storefront-site';
 
 export default async function BlogPage() {
   const config = await loadSiteConfigFromDisk();
-  if (!config) notFound();
+  if (!config || !articlesPromoEnabled(config)) notFound();
   const posts = (await serverListPublishedArticles(config.companyId)) ?? [];
 
   return (
     <StorefrontChildPage activeNav="blog" mainClassName="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--foreground)]">Blog</h1>
+      <h1 className="mb-6 text-2xl font-bold text-[var(--foreground)]">Articles</h1>
       {config.preferredLanguageLabel && (
         <p className="mb-4 text-xs text-[var(--muted)]">
           Chat language: {config.preferredLanguageLabel}

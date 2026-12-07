@@ -206,27 +206,20 @@ export function onboardingOptionsForPhase(
         variant: 'chips',
       };
     }
-    case 'review': {
-      const options = localizeOnboardingOptions(
-        [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
-        state.chatLanguage
-      );
+    case 'review':
+    case 'open_chat': {
+      const options = localizeOnboardingOptions(['Back to review panel'], state.chatLanguage);
       return {
-        hint: phaseQuickOptionsHint(state, options),
-        options,
-        variant: 'cards',
-      };
-    }
-    case 'payments_providers': {
-      const options = localizeOnboardingOptions([...PAYMENT_PROVIDER_OPTIONS], state.chatLanguage);
-      return {
-        hint: phaseQuickOptionsHint(state, options),
-        options,
+        hint: '',
+        options: state.phase === 'open_chat' ? options : [],
         variant: 'chips',
       };
     }
-    case 'feature_consent': {
-      const options = localizeOnboardingOptions(['Yes', 'No', 'Skip'], state.chatLanguage);
+    case 'optional_extras':
+    case 'feature_consent':
+      return { hint: '', options: [], variant: 'chips' };
+    case 'payments_providers': {
+      const options = localizeOnboardingOptions([...PAYMENT_PROVIDER_OPTIONS], state.chatLanguage);
       return {
         hint: phaseQuickOptionsHint(state, options),
         options,
@@ -270,7 +263,7 @@ export function normalizeOnboardingQuickReply(
   if (t === PRODUCTS_ADD_LATER_OPTION || /add products later/i.test(t)) return '__products_later__';
   if (t === PRODUCTS_ADD_ANOTHER_OPTION) return '__products_another__';
   if (t === PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION) return '__products_use_draft__';
-  if (t === 'Jump to review panel') return 'go to review';
+  if (t === 'Jump to review panel' || t === 'Back to review panel') return 'go to review';
   if (t === 'Yoco') return '__pay_yoco__';
   if (t === 'PayFast') return '__pay_payfast__';
   if (t === 'Both Yoco and PayFast') return '__pay_both__';

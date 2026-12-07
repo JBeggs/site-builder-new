@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { OnboardingApp } from '@/components/onboarding/onboarding-app';
 import { StorefrontShell } from './storefront-shell';
+import { articlesPromoEnabled } from '@/lib/storefront/storefront-site';
+import { serverListPublishedArticles } from '@/lib/server/backend-server';
 import { StorefrontFrame, type StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { StorefrontProviders } from '@/components/storefront/storefront-providers';
 import type { SiteConfig } from '@/lib/site-config';
@@ -18,10 +20,26 @@ export async function StorefrontPage({ view }: { view: View }) {
   const analytics = mergeAnalyticsSettings(config.analytics);
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
 
+  let homeArticles: { id: string; slug: string; title: string; summary?: string | null }[] = [];
+  if (view === 'home' && articlesPromoEnabled(config)) {
+    const rows = (await serverListPublishedArticles(config.companyId)) ?? [];
+    homeArticles = rows.map((a) => ({
+      id: a.id,
+      slug: a.slug,
+      title: a.title,
+      summary: a.excerpt ?? null,
+    }));
+  }
+
   return (
     <StorefrontProviders>
       <SiteAnalytics gaId={gaId} vercelAnalytics={analytics.vercelAnalytics} />
-      <StorefrontShell config={config} view={view} />
+      <StorefrontShell
+        config={config}
+        view={view}
+        homeArticles={homeArticles}
+        hasArticles={homeArticles.length > 0}
+      />
     </StorefrontProviders>
   );
 }
@@ -44,11 +62,21 @@ export async function StorefrontChildPage({
   if (!config) notFound();
   const analytics = mergeAnalyticsSettings(config.analytics);
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  let hasArticles = false;
+  if (articlesPromoEnabled(config)) {
+    const rows = (await serverListPublishedArticles(config.companyId)) ?? [];
+    hasArticles = rows.length > 0;
+  }
 
   return (
     <StorefrontProviders>
       <SiteAnalytics gaId={gaId} vercelAnalytics={analytics.vercelAnalytics} />
-      <StorefrontFrame config={config} activeNav={activeNav} mainClassName={mainClassName}>
+      <StorefrontFrame
+        config={config}
+        activeNav={activeNav}
+        mainClassName={mainClassName}
+        hasArticles={hasArticles}
+      >
         {children}
       </StorefrontFrame>
     </StorefrontProviders>
