@@ -26,22 +26,27 @@ export async function POST(request: Request) {
   const state = body.state || emptyOnboardingState();
 
   let consumptionId: string | undefined;
+  let backendCommitted: boolean | undefined;
   let usageKey: string | null = null;
 
   try {
     if (aiConfigured()) {
       usageKey = await onboardingAiUsageKey();
-      consumptionId = (await reserveOnboardingAiEdit(usageKey)).consumptionId;
+      const reserved = await reserveOnboardingAiEdit(usageKey);
+      consumptionId = reserved.consumptionId;
+      backendCommitted = reserved.backendCommitted;
     }
     const result = await runOnboardingAiTurn({ messages, state });
     if (aiConfigured() && usageKey && consumptionId && !result.usedAi) {
-      await refundReservedAiEdit(usageKey, undefined, consumptionId);
+      await refundReservedAiEdit(usageKey, undefined, consumptionId, backendCommitted);
     }
     const { usedAi: _u, ...payload } = result;
     return NextResponse.json(payload);
   } catch (err) {
     if (consumptionId && usageKey) {
-      await refundReservedAiEdit(usageKey, undefined, consumptionId).catch(() => undefined);
+      await refundReservedAiEdit(usageKey, undefined, consumptionId, backendCommitted).catch(
+        () => undefined
+      );
     }
     if (isAiAllowanceError(err)) {
       return aiAllowanceResponse(err);

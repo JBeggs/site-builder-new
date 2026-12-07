@@ -6,6 +6,7 @@ import { auth } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AiPlanId } from '@/config/ai-allowances';
+import { submitPayfastCheckout } from '@/lib/client/payfast-submit';
 
 type UsageResponse = {
   planId: AiPlanId;
@@ -46,19 +47,31 @@ export function AiUsageWidget() {
     refresh();
   }, [refresh]);
 
-  async function buyPack(packId: string) {
+  async function buyPack(packId: string, provider: 'yoco' | 'payfast' = 'yoco') {
     setBuying(packId);
     setMessage(null);
     try {
       const res = await fetch('/api/owner/ai-credits/checkout', {
         method: 'POST',
         headers: headers(),
-        body: JSON.stringify({ packId, paymentMethod: 'cash' }),
+        body: JSON.stringify({ packId, provider }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Purchase failed');
-      setMessage(data.message || `Added ${data.creditsAdded} credits`);
-      refresh();
+      if (data.completed) {
+        setMessage(data.message || `Added ${data.creditsAdded} credits`);
+        refresh();
+        return;
+      }
+      if (data.provider === 'yoco' && data.checkout_url) {
+        window.location.href = data.checkout_url;
+        return;
+      }
+      if (data.provider === 'payfast' && data.action_url && data.fields) {
+        submitPayfastCheckout(data.action_url, data.fields);
+        return;
+      }
+      setMessage('Checkout started — complete payment in the provider window.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Purchase failed');
     } finally {
@@ -98,7 +111,7 @@ export function AiUsageWidget() {
               size="sm"
               variant="outline"
               disabled={buying === pack.id}
-              onClick={() => void buyPack(pack.id)}
+              onClick={() => void buyPack(pack.id, 'yoco')}
               className="gap-1"
             >
               <Zap className="h-3 w-3" />

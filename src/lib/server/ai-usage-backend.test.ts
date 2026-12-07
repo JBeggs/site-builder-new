@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock, afterEach } from 'node:test';
 import {
-  mapUsageRow,
   backendConsumeAiEdit,
   backendGetAiUsage,
-  backendRefundAiEdit,
+  backendMintOnboardingSession,
+  backendConsumeOnboardingAiEdit,
+  backendAiCreditsCheckout,
   type OwnerAiAuth,
 } from './ai-usage-backend';
 import { AiAllowanceExceededError } from './ai-usage-types';
@@ -14,89 +15,95 @@ const auth: OwnerAiAuth = {
   companyId: 'cmp-1',
 };
 
-describe('mapUsageRow', () => {
-  it('maps snake_case backend fields', () => {
-    const row = mapUsageRow('cmp-1', {
-      ai_plan_id: 'grow',
-      ai_period_key: '2026-12',
-      ai_monthly_used: 5,
-      ai_credit_balance: 20,
-    });
-    assert.equal(row.planId, 'grow');
-    assert.equal(row.monthlyUsed, 5);
-    assert.equal(row.creditBalance, 20);
-  });
-});
+const usageSnap = {
+  plan: 'free',
+  period: '2026-12',
+  used: 1,
+  monthly_allowance: 10,
+  remaining: 9,
+  credits: 0,
+};
 
-describe('backend AI usage HTTP client', () => {
+describe('backend AI usage HTTP client (PR #11 contract)', () => {
   afterEach(() => {
     mock.restoreAll();
   });
 
-  it('GET ai-usage unwraps data', async () => {
-    mock.method(global, 'fetch', async () =>
-      Response.json({
-        success: true,
-        data: {
-          ai_plan_id: 'free',
-          ai_period_key: '2026-12',
-          ai_monthly_used: 1,
-          ai_credit_balance: 0,
-        },
-      })
-    );
+  it('GET ai-usage returns flat snapshot', async () => {
+    mock.method(global, 'fetch', async () => Response.json(usageSnap));
     const usage = await backendGetAiUsage(auth);
     assert.equal(usage.planId, 'free');
     assert.equal(usage.monthlyUsed, 1);
+    assert.equal(usage.monthlyAllowance, 10);
   });
 
-  it('consume returns consumption_id', async () => {
-    mock.method(global, 'fetch', async () =>
-      Response.json({
-        success: true,
-        data: {
-          consumption_id: 'cons-1',
-          ai_plan_id: 'free',
-          ai_period_key: '2026-12',
-          ai_monthly_used: 2,
-          ai_credit_balance: 0,
-        },
-      })
-    );
-    const result = await backendConsumeAiEdit(auth, { source: 'owner_assistant' });
-    assert.equal(result.consumptionId, 'cons-1');
-    assert.equal(result.usage.monthlyUsed, 2);
+  it('consume POSTs amount and returns snapshot', async () => {
+    const calls: unknown[] = [];
+    mock.method(global, 'fetch', async (_url: unknown, init?: RequestInit) => {
+      calls.push(JSON.parse(String(init?.body)));
+      return Response.json({ consumed_from: ['monthly'], ...usageSnap, used: 2, remaining: 8 });
+    });
+    const result = await backendConsumeAiEdit(auth, 1);
+    assert.deepEqual(calls[0], { amount: 1 });
+    assert.deepEqual(result.consumed_from, ['monthly']);
+    assert.equal(result.used, 2);
   });
 
-  it('consume 402 throws AiAllowanceExceededError', async () => {
+  it('consume 402 with code throws AiAllowanceExceededError', async () => {
     mock.method(global, 'fetch', async () =>
       Response.json(
-        {
-          success: false,
-          error: { code: 'AI_ALLOWANCE_EXCEEDED', message: 'limit' },
-          data: {
-            ai_plan_id: 'free',
-            ai_period_key: '2026-12',
-            ai_monthly_used: 10,
-            ai_credit_balance: 0,
-          },
-        },
+        { error: 'exhausted', code: 'AI_ALLOWANCE_EXCEEDED' },
         { status: 402 }
       )
     );
     await assert.rejects(
-      () => backendConsumeAiEdit(auth, { source: 'owner_apply' }),
+      () => backendConsumeAiEdit(auth, 1),
       (err: unknown) => err instanceof AiAllowanceExceededError
     );
   });
 
-  it('refund POSTs consumption_id', async () => {
-    const calls: unknown[] = [];
+  it('onboarding session mints session_token', async () => {
+    mock.method(global, 'fetch', async () =>
+      Response.json({ session_token: 'signed-token' }, { status: 201 })
+    );
+    const token = await backendMintOnboardingSession();
+    assert.equal(token, 'signed-token');
+  });
+
+  it('onboarding consume sends token header and body', async () => {
+    let headers: Headers | undefined;
+    let body: unknown;
     mock.method(global, 'fetch', async (_url: unknown, init?: RequestInit) => {
-      calls.push(JSON.parse(String(init?.body)));
-      return Response.json({ success: true, data: {} });
+      headers = new Headers(init?.headers);
+      body = JSON.parse(String(init?.body));
+      return Response.json({ consumed_from: ['monthly'], ...usageSnap });
     });
-    await backendRefundAiEdit(auth, 'cons-99');
-    assert.deepEqual(calls[0], { consumption_id: 'cons-99' });
+    await backendConsumeOnboardingAiEdit('tok', 1);
+    assert.equal(headers?.get('X-Onboarding-AI-Token'), 'tok');
+    assert.deepEqual(body, { session_token: 'tok', amount: 1 });
+  });
+
+  it('credits checkout forwards pack_id and provider', async () => {
+    let posted: unknown;
+    mock.method(global, 'fetch', async (_url: unknown, init?: RequestInit) => {
+      posted = JSON.parse(String(init?.body));
+      return Response.json({
+        provider: 'yoco',
+        checkout_id: 'chk_1',
+        checkout_url: 'https://pay.example/checkout',
+      });
+    });
+    const result = await backendAiCreditsCheckout(auth, {
+      packId: 'credits_100',
+      provider: 'yoco',
+    });
+    assert.deepEqual(posted, {
+      pack_id: 'credits_100',
+      provider: 'yoco',
+    });
+    assert.equal(result.provider, 'yoco');
+    if (result.provider === 'yoco') {
+      assert.equal(result.checkout_url, 'https://pay.example/checkout');
+    }
   });
 });

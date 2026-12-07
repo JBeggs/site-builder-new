@@ -3,30 +3,32 @@ import type { OwnerAiAuth } from './ai-usage-backend';
 import {
   AiAllowanceExceededError,
   allowanceExceededBody,
+  mintOnboardingAiSessionToken,
   refundAiEdit,
   reserveAiEdit,
+  usesBackendOnboardingAi,
 } from './ai-usage-store';
 
-const ONBOARDING_AI_COOKIE = 'sb_ai_session';
+const ONBOARDING_AI_COOKIE = 'sb_ai_session_token';
 
-export async function getOrCreateOnboardingAiSession(): Promise<string> {
+export async function getOrCreateOnboardingAiToken(): Promise<string> {
   const jar = await cookies();
-  let id = jar.get(ONBOARDING_AI_COOKIE)?.value;
-  if (!id) {
-    id = `ob_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    jar.set(ONBOARDING_AI_COOKIE, id, {
+  let token = jar.get(ONBOARDING_AI_COOKIE)?.value;
+  if (!token) {
+    token = await mintOnboardingAiSessionToken();
+    jar.set(ONBOARDING_AI_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 90,
     });
   }
-  return id;
+  return token;
 }
 
 export async function onboardingAiUsageKey(): Promise<string> {
-  const sessionId = await getOrCreateOnboardingAiSession();
-  return `session:${sessionId}`;
+  const token = await getOrCreateOnboardingAiToken();
+  return usesBackendOnboardingAi() ? `onboarding:${token}` : `session:${token}`;
 }
 
 export function ownerAiAuth(owner: {
@@ -36,26 +38,29 @@ export function ownerAiAuth(owner: {
   return { accessToken: owner.accessToken, companyId: owner.companyId };
 }
 
-/** Reserve one edit before calling Gemini (or local equivalent). */
 export async function reserveOwnerAiEdit(
   auth: OwnerAiAuth,
   source: string
-): Promise<{ consumptionId: string }> {
+): Promise<{ consumptionId: string; backendCommitted?: boolean }> {
   return reserveAiEdit(auth.companyId, auth, source);
 }
 
 export async function reserveOnboardingAiEdit(
-  sessionKey: string
-): Promise<{ consumptionId: string }> {
-  return reserveAiEdit(sessionKey, undefined, 'onboarding');
+  _sessionKey: string
+): Promise<{ consumptionId: string; backendCommitted?: boolean; onboardingToken?: string }> {
+  const token = await getOrCreateOnboardingAiToken();
+  const localKey = usesBackendOnboardingAi() ? `onboarding:${token}` : `session:${token}`;
+  const result = await reserveAiEdit(localKey, undefined, 'onboarding', token);
+  return { ...result, onboardingToken: token };
 }
 
 export async function refundReservedAiEdit(
   companyOrSessionKey: string,
   auth: OwnerAiAuth | undefined,
-  consumptionId: string
+  consumptionId: string,
+  backendCommitted?: boolean
 ): Promise<void> {
-  await refundAiEdit(companyOrSessionKey, auth, consumptionId);
+  await refundAiEdit(companyOrSessionKey, auth, consumptionId, backendCommitted);
 }
 
 export function isAiAllowanceError(err: unknown): err is AiAllowanceExceededError {

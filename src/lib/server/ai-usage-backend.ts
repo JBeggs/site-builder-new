@@ -1,16 +1,17 @@
-import {
-  DEFAULT_AI_PLAN_ID,
-  type AiPlanId,
-} from '@/config/ai-allowances';
+import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 import type { CompanyAiUsage } from './ai-usage-types';
 import {
   AiAllowanceExceededError,
   aiUsageStatus,
-  isValidPlanId,
+  aiUsageStatusFromSnapshot,
+  companyUsageFromSnapshot,
+  type BackendAiUsageSnapshot,
 } from './ai-usage-types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+
+export const AI_ALLOWANCE_EXCEEDED_CODE = 'AI_ALLOWANCE_EXCEEDED';
 
 export function aiUsageBackendEnabled(): boolean {
   return process.env.AI_USAGE_BACKEND === 'true';
@@ -21,170 +22,169 @@ export type OwnerAiAuth = {
   companyId: string;
 };
 
-export type AiUsageApiRow = {
-  company_id?: string;
-  ai_plan_id?: string;
-  plan_id?: string;
-  ai_period_key?: string;
-  period_key?: string;
-  ai_monthly_used?: number;
-  monthly_used?: number;
-  ai_credit_balance?: number;
-  credit_balance?: number;
-  monthly_limit?: number;
-};
-
-export type ConsumeApiData = AiUsageApiRow & {
-  consumption_id?: string;
-};
-
-function unwrapData<T>(payload: unknown): T {
-  if (payload && typeof payload === 'object' && 'data' in payload) {
-    return (payload as { data: T }).data;
-  }
-  return payload as T;
-}
-
-export function mapUsageRow(companyId: string, row: AiUsageApiRow): CompanyAiUsage {
-  const planRaw = row.ai_plan_id || row.plan_id || DEFAULT_AI_PLAN_ID;
-  return {
+function exhaustedStatus(companyId: string) {
+  return aiUsageStatus({
     companyId,
-    planId: isValidPlanId(planRaw) ? planRaw : DEFAULT_AI_PLAN_ID,
-    periodKey: row.ai_period_key || row.period_key || '',
-    monthlyUsed: row.ai_monthly_used ?? row.monthly_used ?? 0,
-    creditBalance: row.ai_credit_balance ?? row.credit_balance ?? 0,
-  };
+    planId: DEFAULT_AI_PLAN_ID,
+    periodKey: '',
+    monthlyUsed: 0,
+    creditBalance: 0,
+  });
 }
 
-async function aiFetch<T>(
+async function ownerFetch(
   path: string,
   auth: OwnerAiAuth,
   init: RequestInit = {}
-): Promise<T> {
+): Promise<Response> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${auth.accessToken}`,
     'X-Company-Id': auth.companyId,
     ...(init.headers as Record<string, string>),
   };
-  const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 402) {
-      const body = data as {
-        data?: AiUsageApiRow;
-        usage?: AiUsageApiRow;
-        error?: { code?: string };
-      };
-      const row = body.data || body.usage || unwrapData<AiUsageApiRow>(data);
-      const usage = mapUsageRow(auth.companyId, row || {});
-      throw new AiAllowanceExceededError(aiUsageStatus(usage));
-    }
-    throw parseBackendErrorResponse(res.status, data);
+  return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+}
+
+function throwIf402Company(companyId: string, data: unknown): never {
+  const body = data as { code?: string; error?: string } & Partial<BackendAiUsageSnapshot>;
+  if (body.plan && typeof body.used === 'number') {
+    throw new AiAllowanceExceededError(aiUsageStatusFromSnapshot(companyId, body as BackendAiUsageSnapshot));
   }
-  return unwrapData<T>(data);
+  throw new AiAllowanceExceededError(exhaustedStatus(companyId));
+}
+
+export async function backendGetAiUsageSnapshot(
+  auth: OwnerAiAuth
+): Promise<BackendAiUsageSnapshot> {
+  const res = await ownerFetch('/v1/companies/me/ai-usage/', auth, { method: 'GET' });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 402) throwIf402Company(auth.companyId, data);
+  if (!res.ok) throw parseBackendErrorResponse(res.status, data);
+  return data as BackendAiUsageSnapshot;
 }
 
 export async function backendGetAiUsage(auth: OwnerAiAuth): Promise<CompanyAiUsage> {
-  const row = await aiFetch<AiUsageApiRow>('/v1/companies/me/ai-usage/', auth, {
-    method: 'GET',
-  });
-  return mapUsageRow(auth.companyId, row);
+  const snap = await backendGetAiUsageSnapshot(auth);
+  return companyUsageFromSnapshot(auth.companyId, snap);
 }
 
 export async function backendConsumeAiEdit(
   auth: OwnerAiAuth,
-  body: { source: string; idempotency_key?: string }
-): Promise<{ usage: CompanyAiUsage; consumptionId: string }> {
-  const row = await aiFetch<ConsumeApiData>('/v1/companies/me/ai-usage/consume/', auth, {
+  amount = 1
+): Promise<BackendAiUsageSnapshot> {
+  const res = await ownerFetch('/v1/companies/me/ai-usage/consume/', auth, {
     method: 'POST',
-    body: JSON.stringify({
-      source: body.source,
-      idempotency_key: body.idempotency_key,
-    }),
+    body: JSON.stringify({ amount }),
   });
-  const consumptionId = row.consumption_id;
-  if (!consumptionId) {
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 402) throwIf402Company(auth.companyId, data);
+  if (!res.ok) throw parseBackendErrorResponse(res.status, data);
+  return data as BackendAiUsageSnapshot;
+}
+
+export async function backendMintOnboardingSession(): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}/v1/onboarding/ai-usage/session/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  const data = (await res.json().catch(() => ({}))) as { session_token?: string };
+  if (res.status !== 201 || !data.session_token) {
     throw new BackendApiError({
-      status: 502,
-      code: 'invalid_consume_response',
-      userMessage: 'AI usage consume response missing consumption_id',
+      status: res.status || 502,
+      code: 'onboarding_session_failed',
+      userMessage: 'Could not start onboarding AI session',
     });
   }
-  return {
-    usage: mapUsageRow(auth.companyId, row),
-    consumptionId,
-  };
+  return data.session_token;
 }
 
-export async function backendRefundAiEdit(
-  auth: OwnerAiAuth,
-  consumptionId: string
-): Promise<void> {
-  await aiFetch<unknown>('/v1/companies/me/ai-usage/refund/', auth, {
+export async function backendConsumeOnboardingAiEdit(
+  sessionToken: string,
+  amount = 1
+): Promise<BackendAiUsageSnapshot> {
+  const res = await fetch(`${API_BASE_URL}/v1/onboarding/ai-usage/consume/`, {
     method: 'POST',
-    body: JSON.stringify({ consumption_id: consumptionId }),
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Onboarding-AI-Token': sessionToken,
+    },
+    body: JSON.stringify({ session_token: sessionToken, amount }),
   });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 402) {
+    const body = data as { code?: string } & Partial<BackendAiUsageSnapshot>;
+    if (body.plan && typeof body.used === 'number') {
+      throw new AiAllowanceExceededError(
+        aiUsageStatusFromSnapshot('onboarding', body as BackendAiUsageSnapshot)
+      );
+    }
+    if (body.code === AI_ALLOWANCE_EXCEEDED_CODE) {
+      throw new AiAllowanceExceededError(exhaustedStatus('onboarding'));
+    }
+    throw new AiAllowanceExceededError(exhaustedStatus('onboarding'));
+  }
+  if (!res.ok) throw parseBackendErrorResponse(res.status, data);
+  return data as BackendAiUsageSnapshot;
 }
 
-export type CreditCheckoutResult =
-  | { completed: true; creditsAdded?: number; message?: string }
-  | {
-      completed: false;
-      packId: string;
-      payfastForm?: Record<string, string>;
-      yocoCheckoutUrl?: string;
-      pendingCredits: number;
-      message?: string;
-    };
+export type PayfastCheckoutPayload = {
+  provider: 'payfast';
+  action_url: string;
+  fields: Record<string, string>;
+};
+
+export type YocoCheckoutPayload = {
+  provider: 'yoco';
+  checkout_id: string;
+  checkout_url: string;
+};
+
+export type BillingCheckoutPayload = PayfastCheckoutPayload | YocoCheckoutPayload;
 
 export async function backendAiCreditsCheckout(
   auth: OwnerAiAuth,
   body: {
-    packId: string;
-    paymentMethod: 'payfast' | 'yoco' | 'cash';
+    packId: 'credits_100' | 'credits_500';
+    provider: 'yoco' | 'payfast';
     successUrl?: string;
     cancelUrl?: string;
   }
-): Promise<CreditCheckoutResult> {
-  const row = await aiFetch<{
-    completed?: boolean;
-    credits_added?: number;
-    pack_id?: string;
-    pending_credits?: number;
-    payfast_form?: Record<string, string>;
-    yoco_checkout_url?: string;
-    message?: string;
-  }>('/v1/billing/ai-credits/checkout/', auth, {
+): Promise<BillingCheckoutPayload> {
+  const res = await ownerFetch('/v1/billing/ai-credits/checkout/', auth, {
     method: 'POST',
     body: JSON.stringify({
       pack_id: body.packId,
-      payment_method: body.paymentMethod,
+      provider: body.provider,
       success_url: body.successUrl,
       cancel_url: body.cancelUrl,
     }),
   });
-
-  if (row.completed) {
-    return {
-      completed: true,
-      creditsAdded: row.credits_added,
-      message: row.message,
-    };
-  }
-  return {
-    completed: false,
-    packId: row.pack_id || body.packId,
-    pendingCredits: row.pending_credits ?? 0,
-    payfastForm: row.payfast_form,
-    yocoCheckoutUrl: row.yoco_checkout_url,
-    message: row.message,
-  };
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw parseBackendErrorResponse(res.status, data);
+  return data as BillingCheckoutPayload;
 }
 
-/** Injectable fetch for unit tests */
-export type AiUsageBackendClient = {
-  getUsage: typeof backendGetAiUsage;
-  consume: typeof backendConsumeAiEdit;
-  refund: typeof backendRefundAiEdit;
-};
+export async function backendAiPlanCheckout(
+  auth: OwnerAiAuth,
+  body: {
+    planId: 'start' | 'grow' | 'business';
+    provider: 'yoco' | 'payfast';
+    successUrl?: string;
+    cancelUrl?: string;
+  }
+): Promise<BillingCheckoutPayload> {
+  const res = await ownerFetch('/v1/billing/ai-plan/checkout/', auth, {
+    method: 'POST',
+    body: JSON.stringify({
+      plan_id: body.planId,
+      provider: body.provider,
+      success_url: body.successUrl,
+      cancel_url: body.cancelUrl,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw parseBackendErrorResponse(res.status, data);
+  return data as BillingCheckoutPayload;
+}

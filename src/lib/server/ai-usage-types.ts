@@ -8,6 +8,8 @@ export type CompanyAiUsage = {
   periodKey: string;
   monthlyUsed: number;
   creditBalance: number;
+  /** When set (backend GET), overrides planMonthlyLimit() for display/enforcement alignment */
+  monthlyAllowance?: number;
 };
 
 export type AiUsageStatus = {
@@ -21,8 +23,22 @@ export type AiUsageStatus = {
   periodKey: string;
 };
 
+export type BackendAiUsageSnapshot = {
+  plan: string;
+  period: string;
+  used: number;
+  monthly_allowance: number;
+  remaining: number;
+  credits: number;
+  consumed_from?: string[];
+};
+
+export function isValidPlanId(id: string): id is AiPlanId {
+  return id in AI_PLANS;
+}
+
 export function aiUsageStatus(usage: CompanyAiUsage): AiUsageStatus {
-  const limit = planMonthlyLimit(usage.planId);
+  const limit = usage.monthlyAllowance ?? planMonthlyLimit(usage.planId);
   const monthlyRemaining = Math.max(0, limit - usage.monthlyUsed);
   const totalRemaining = monthlyRemaining + usage.creditBalance;
   return {
@@ -34,6 +50,39 @@ export function aiUsageStatus(usage: CompanyAiUsage): AiUsageStatus {
     totalRemaining,
     canConsume: totalRemaining > 0,
     periodKey: usage.periodKey,
+  };
+}
+
+export function aiUsageStatusFromSnapshot(
+  companyId: string,
+  snap: BackendAiUsageSnapshot
+): AiUsageStatus {
+  const planId = isValidPlanId(snap.plan) ? snap.plan : 'free';
+  const monthlyRemaining = Math.max(0, snap.monthly_allowance - snap.used);
+  return {
+    planId,
+    monthlyLimit: snap.monthly_allowance,
+    monthlyUsed: snap.used,
+    monthlyRemaining,
+    creditBalance: snap.credits,
+    totalRemaining: snap.remaining,
+    canConsume: snap.remaining > 0,
+    periodKey: snap.period,
+  };
+}
+
+export function companyUsageFromSnapshot(
+  companyId: string,
+  snap: BackendAiUsageSnapshot
+): CompanyAiUsage {
+  const planId = isValidPlanId(snap.plan) ? snap.plan : 'free';
+  return {
+    companyId,
+    planId,
+    periodKey: snap.period,
+    monthlyUsed: snap.used,
+    creditBalance: snap.credits,
+    monthlyAllowance: snap.monthly_allowance,
   };
 }
 
@@ -56,8 +105,4 @@ export function allowanceExceededBody(status: AiUsageStatus) {
     upgradeHint:
       'Upgrade your plan (Start R99, Grow R249, Business R449) or buy a credit pack to continue.',
   };
-}
-
-export function isValidPlanId(id: string): id is AiPlanId {
-  return id in AI_PLANS;
 }

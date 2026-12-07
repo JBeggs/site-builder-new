@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getCreditPack } from '@/config/ai-allowances';
 import { addCredits } from '@/lib/server/ai-usage-store';
-import { buildPayfastForm } from '@/lib/server/store-commerce';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled } from '@/lib/server/mock-backend';
 import { aiUsageBackendEnabled, backendAiCreditsCheckout } from '@/lib/server/ai-usage-backend';
 import { ownerAiAuth } from '@/lib/server/ai-usage-guard';
-import { randomUUID } from 'crypto';
 
 export async function POST(request: Request) {
   try {
@@ -17,40 +15,36 @@ export async function POST(request: Request) {
     }
     const body = (await request.json()) as {
       packId: string;
+      provider?: 'payfast' | 'yoco';
+      /** @deprecated use provider */
       paymentMethod?: 'payfast' | 'yoco' | 'cash';
     };
     const pack = getCreditPack(body.packId);
     if (!pack) {
       return NextResponse.json({ error: 'Unknown credit pack' }, { status: 400 });
     }
-    const paymentMethod = body.paymentMethod || 'cash';
+    const provider = body.provider || body.paymentMethod || 'yoco';
     const auth = ownerAiAuth(owner);
     const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
     if (aiUsageBackendEnabled() && !mockApiEnabled()) {
-      const result = await backendAiCreditsCheckout(auth, {
-        packId: pack.id,
-        paymentMethod,
+      if (provider === 'cash') {
+        return NextResponse.json(
+          { error: 'Use yoco or payfast — webhooks credit the balance' },
+          { status: 400 }
+        );
+      }
+      const packId = pack.id as 'credits_100' | 'credits_500';
+      const payload = await backendAiCreditsCheckout(auth, {
+        packId,
+        provider,
         successUrl: `${origin}/owner?credits=success`,
         cancelUrl: `${origin}/owner?credits=cancel`,
       });
-      return NextResponse.json(result);
+      return NextResponse.json(payload);
     }
 
-    const orderStub = {
-      id: randomUUID(),
-      orderNumber: `AI-CREDIT-${pack.id}`,
-      status: 'pending',
-      paymentStatus: 'pending',
-      paymentMethod,
-      total: pack.priceZar.toFixed(2),
-      customerEmail: owner.companyId,
-      customerName: 'Store owner',
-      createdAt: new Date().toISOString(),
-      deliveryMethod: 'collect' as const,
-    };
-
-    if (mockApiEnabled() || paymentMethod === 'cash') {
+    if (mockApiEnabled() || provider === 'cash') {
       await addCredits(owner.companyId, pack.credits);
       return NextResponse.json({
         completed: true,
@@ -59,23 +53,10 @@ export async function POST(request: Request) {
       });
     }
 
-    if (paymentMethod === 'payfast') {
-      const payfastForm = buildPayfastForm(orderStub, `${pack.label} top-up`);
-      return NextResponse.json({
-        completed: false,
-        packId: pack.id,
-        payfastForm,
-        pendingCredits: pack.credits,
-      });
-    }
-
-    return NextResponse.json({
-      completed: false,
-      packId: pack.id,
-      yocoCheckoutUrl: `https://c.yoco.com/checkout/credits/${pack.id}`,
-      pendingCredits: pack.credits,
-      message: 'Complete payment to add credits.',
-    });
+    return NextResponse.json(
+      { error: 'Enable AI_USAGE_BACKEND for live yoco/payfast checkout' },
+      { status: 501 }
+    );
   } catch (err) {
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

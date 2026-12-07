@@ -16,6 +16,7 @@ export const maxDuration = 300;
 
 export async function POST(request: Request) {
   let consumptionId: string | undefined;
+  let backendCommitted: boolean | undefined;
   let authCompanyId: string | undefined;
   let auth: ReturnType<typeof ownerAiAuth> | undefined;
 
@@ -28,7 +29,9 @@ export async function POST(request: Request) {
     authCompanyId = auth.companyId;
 
     if (aiConfigured()) {
-      consumptionId = (await reserveOwnerAiEdit(auth, 'owner_apply')).consumptionId;
+      const reserved = await reserveOwnerAiEdit(auth, 'owner_apply');
+      consumptionId = reserved.consumptionId;
+      backendCommitted = reserved.backendCommitted;
     }
 
     const body = (await request.json()) as { changeSet: unknown };
@@ -41,7 +44,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
     if (consumptionId && authCompanyId) {
-      await refundReservedAiEdit(authCompanyId, auth, consumptionId).catch(() => undefined);
+      await refundReservedAiEdit(authCompanyId, auth, consumptionId, backendCommitted).catch(
+        () => undefined
+      );
     }
     if (isAiAllowanceError(err)) {
       return aiAllowanceResponse(err);

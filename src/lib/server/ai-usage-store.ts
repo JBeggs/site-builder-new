@@ -3,31 +3,38 @@ import type { OwnerAiAuth } from './ai-usage-backend';
 import {
   aiUsageBackendEnabled,
   backendConsumeAiEdit,
+  backendConsumeOnboardingAiEdit,
   backendGetAiUsage,
-  backendRefundAiEdit,
+  backendMintOnboardingSession,
 } from './ai-usage-backend';
 import {
-  localAddCredits,
   localConsumeOneAiEdit,
   localGetCompanyAiUsage,
   localRefundAiEdit,
   localSaveCompanyAiUsage,
+  localAddCredits,
 } from './ai-usage-local';
 
-export type { CompanyAiUsage } from './ai-usage-types';
+export type { CompanyAiUsage, BackendAiUsageSnapshot } from './ai-usage-types';
 export {
   AiAllowanceExceededError,
   aiUsageStatus,
+  aiUsageStatusFromSnapshot,
   allowanceExceededBody,
+  companyUsageFromSnapshot,
 } from './ai-usage-types';
 
 export function usesBackendAiUsage(companyId: string, auth?: OwnerAiAuth): auth is OwnerAiAuth {
   return (
     aiUsageBackendEnabled() &&
     !mockApiEnabled() &&
-    !companyId.startsWith('session:') &&
+    !companyId.startsWith('onboarding:') &&
     Boolean(auth?.accessToken && auth.companyId)
   );
+}
+
+export function usesBackendOnboardingAi(): boolean {
+  return aiUsageBackendEnabled() && !mockApiEnabled();
 }
 
 export async function getCompanyAiUsage(
@@ -43,40 +50,49 @@ export async function getCompanyAiUsage(
 export async function saveCompanyAiUsage(
   usage: import('./ai-usage-types').CompanyAiUsage
 ): Promise<void> {
-  if (aiUsageBackendEnabled() && !mockApiEnabled() && !usage.companyId.startsWith('session:')) {
+  if (aiUsageBackendEnabled() && !mockApiEnabled() && !usage.companyId.startsWith('onboarding:')) {
     return;
   }
   return localSaveCompanyAiUsage(usage);
 }
 
+/** Consume one edit on the backend (no refund — committed before Gemini). */
 export async function reserveAiEdit(
   companyId: string,
   auth: OwnerAiAuth | undefined,
-  source: string
-): Promise<{ consumptionId: string }> {
+  _source: string,
+  onboardingToken?: string
+): Promise<{ consumptionId: string; backendCommitted?: boolean }> {
   if (usesBackendAiUsage(companyId, auth)) {
-    const result = await backendConsumeAiEdit(auth, { source });
-    return { consumptionId: result.consumptionId };
+    await backendConsumeAiEdit(auth, 1);
+    return { consumptionId: '', backendCommitted: true };
+  }
+  if (usesBackendOnboardingAi() && onboardingToken) {
+    await backendConsumeOnboardingAiEdit(onboardingToken, 1);
+    return { consumptionId: '', backendCommitted: true };
   }
   const result = await localConsumeOneAiEdit(companyId);
-  return { consumptionId: result.consumptionId };
+  return { consumptionId: result.consumptionId, backendCommitted: false };
 }
 
 export async function refundAiEdit(
   companyId: string,
   auth: OwnerAiAuth | undefined,
-  consumptionId: string
+  consumptionId: string,
+  backendCommitted?: boolean
 ): Promise<void> {
-  if (!consumptionId) return;
-  if (usesBackendAiUsage(companyId, auth)) {
-    try {
-      await backendRefundAiEdit(auth, consumptionId);
-    } catch {
-      // Backend may not implement refund yet — best-effort
-    }
+  if (backendCommitted || usesBackendAiUsage(companyId, auth)) {
     return;
   }
+  if (!consumptionId) return;
   await localRefundAiEdit(companyId, consumptionId);
+}
+
+export async function mintOnboardingAiSessionToken(): Promise<string> {
+  if (usesBackendOnboardingAi()) {
+    return backendMintOnboardingSession();
+  }
+  return `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export async function addCredits(companyId: string, credits: number): Promise<void> {

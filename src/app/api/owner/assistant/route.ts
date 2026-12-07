@@ -38,8 +38,8 @@ export async function POST(request: Request) {
         ? async () => reserveOwnerAiEdit(auth, 'owner_assistant')
         : undefined,
       onGeminiFailed: meterGemini
-        ? async (consumptionId) =>
-            refundReservedAiEdit(auth.companyId, auth, consumptionId)
+        ? async (consumptionId, backendCommitted) =>
+            refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted)
         : undefined,
     });
     const { metered: _m, ...payload } = result;

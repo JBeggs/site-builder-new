@@ -61,8 +61,8 @@ export async function proposeOwnerChanges(params: {
   language: string;
   config: SiteConfig;
   history: { role: 'user' | 'assistant'; content: string }[];
-  onBeforeGemini?: () => Promise<{ consumptionId: string }>;
-  onGeminiFailed?: (consumptionId: string) => Promise<void>;
+  onBeforeGemini?: () => Promise<{ consumptionId: string; backendCommitted?: boolean }>;
+  onGeminiFailed?: (consumptionId: string, backendCommitted?: boolean) => Promise<void>;
 }): Promise<{
   reply: string;
   changeSet: OwnerChangeSet | null;
@@ -104,8 +104,11 @@ export async function proposeOwnerChanges(params: {
 Current site-config: ${JSON.stringify(params.config)}`;
 
   let consumptionId: string | undefined;
+  let backendCommitted: boolean | undefined;
   if (params.onBeforeGemini) {
-    consumptionId = (await params.onBeforeGemini()).consumptionId;
+    const reserved = await params.onBeforeGemini();
+    consumptionId = reserved.consumptionId;
+    backendCommitted = reserved.backendCommitted;
   }
   let content: string;
   try {
@@ -120,7 +123,7 @@ Current site-config: ${JSON.stringify(params.config)}`;
     content = result.content;
   } catch (err) {
     if (consumptionId && params.onGeminiFailed) {
-      await params.onGeminiFailed(consumptionId);
+      await params.onGeminiFailed(consumptionId, backendCommitted);
     }
     throw err;
   }

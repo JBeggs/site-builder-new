@@ -6,13 +6,18 @@ import {
 } from '@/config/ai-allowances';
 import {
   aiUsageStatus,
+  aiUsageStatusFromSnapshot,
   getCompanyAiUsage,
   saveCompanyAiUsage,
 } from '@/lib/server/ai-usage-store';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled, mockBackend } from '@/lib/server/mock-backend';
-import { aiUsageBackendEnabled } from '@/lib/server/ai-usage-backend';
+import {
+  aiUsageBackendEnabled,
+  backendGetAiUsageSnapshot,
+} from '@/lib/server/ai-usage-backend';
+import { isAiAllowanceError, aiAllowanceResponse } from '@/lib/server/ai-usage-guard';
 
 export async function GET(request: Request) {
   try {
@@ -20,10 +25,22 @@ export async function GET(request: Request) {
     if (!owner) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const usage = await getCompanyAiUsage(owner.companyId, {
-      accessToken: owner.accessToken,
-      companyId: owner.companyId,
-    });
+    const auth = { accessToken: owner.accessToken, companyId: owner.companyId };
+
+    if (aiUsageBackendEnabled() && !mockApiEnabled()) {
+      const snap = await backendGetAiUsageSnapshot(auth);
+      const status = aiUsageStatusFromSnapshot(owner.companyId, snap);
+      const plan = AI_PLANS[status.planId];
+      return NextResponse.json({
+        ...status,
+        planLabel: plan.label,
+        planPriceZar: plan.priceZar,
+        plans: Object.values(AI_PLANS),
+        creditPacks: AI_CREDIT_PACKS,
+      });
+    }
+
+    const usage = await getCompanyAiUsage(owner.companyId, auth);
     const status = aiUsageStatus(usage);
     const plan = AI_PLANS[usage.planId];
     return NextResponse.json({
@@ -34,6 +51,9 @@ export async function GET(request: Request) {
       creditPacks: AI_CREDIT_PACKS,
     });
   } catch (err) {
+    if (isAiAllowanceError(err)) {
+      return aiAllowanceResponse(err);
+    }
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
@@ -63,15 +83,26 @@ export async function POST(request: Request) {
     if (!owner) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const body = (await request.json()) as { planId?: AiPlanId };
+    const body = (await request.json()) as { planId?: AiPlanId; provider?: 'yoco' | 'payfast' };
     if (!body.planId || !AI_PLANS[body.planId]) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
     if (aiUsageBackendEnabled() && !mockApiEnabled()) {
-      return NextResponse.json(
-        { error: 'Plan changes use backend billing checkout' },
-        { status: 501 }
+      if (body.planId === 'free') {
+        return NextResponse.json({ error: 'Use a paid plan for checkout' }, { status: 400 });
+      }
+      const { backendAiPlanCheckout } = await import('@/lib/server/ai-usage-backend');
+      const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+      const payload = await backendAiPlanCheckout(
+        { accessToken: owner.accessToken, companyId: owner.companyId },
+        {
+          planId: body.planId,
+          provider: body.provider || 'yoco',
+          successUrl: `${origin}/owner?plan=success`,
+          cancelUrl: `${origin}/owner?plan=cancel`,
+        }
       );
+      return NextResponse.json(payload);
     }
     const usage = await getCompanyAiUsage(owner.companyId, {
       accessToken: owner.accessToken,
