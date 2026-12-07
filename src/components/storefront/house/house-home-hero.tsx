@@ -3,16 +3,11 @@
 import Link from 'next/link';
 import { ShoppingBag } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
-import { AppImage } from '@/components/ui/app-image';
 import { aboutPageEnabled } from '@/lib/storefront/storefront-site';
+import { HouseHeroBackdrop } from '@/components/storefront/house/house-hero-backdrop';
 
 export function HouseHomeHero({ config }: { config: SiteConfig }) {
   const brandColor = config.brandColor || '#3B82F6';
-  const secondary = config.secondaryColor || brandColor;
-  const heroSrc =
-    config.heroImageUrl ||
-    config.seo?.ogImageUrl ||
-    `https://placehold.co/1600x900/png?text=${encodeURIComponent(config.name)}`;
   const heading = config.pageContent?.home?.heading || config.name;
   const intro =
     config.pageContent?.home?.intro || config.description || 'Welcome to our shop.';
@@ -21,16 +16,7 @@ export function HouseHomeHero({ config }: { config: SiteConfig }) {
 
   return (
     <section className="relative flex min-h-[24rem] flex-col justify-center overflow-hidden sm:min-h-[28rem] md:min-h-[32rem]">
-      <div className="absolute inset-0">
-        <AppImage src={heroSrc} alt="" fill className="object-cover" sizes="100vw" />
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `linear-gradient(105deg, ${brandColor}ee 0%, ${secondary}88 55%, rgba(0,0,0,0.45) 100%)`,
-          }}
-          aria-hidden
-        />
-      </div>
+      <HouseHeroBackdrop config={config} />
       <div className="relative mx-auto w-full max-w-6xl px-4 py-16 text-white md:py-24">
         <div className="max-w-2xl">
           <h1 className="text-4xl font-bold md:text-5xl lg:text-6xl">{heading}</h1>

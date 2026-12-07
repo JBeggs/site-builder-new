@@ -4,14 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Menu, X, ShoppingBag } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
-import { AppImage } from '@/components/ui/app-image';
+import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
 import {
   aboutPageEnabled,
   articlesPromoEnabled,
-  monogramFromName,
   utilityBarLinks,
 } from '@/lib/storefront/storefront-site';
 import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
@@ -44,8 +43,6 @@ export function HouseHeader({
   if (showArticles) navItems.push({ href: '/blog', label: 'Articles', id: 'blog' });
   if (showAbout) navItems.push({ href: '/about', label: 'About', id: 'about' });
 
-  const monogram = monogramFromName(config.name);
-
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)] shadow-sm">
       <div className="text-white" style={{ backgroundColor: brandColor }}>
@@ -69,22 +66,14 @@ export function HouseHeader({
 
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
         <Link href="/" className="flex min-w-0 items-center gap-3">
-          {config.logoUrl ? (
-            <AppImage
-              src={config.logoUrl}
-              alt=""
-              width={48}
-              height={48}
-              className="h-10 w-10 shrink-0 rounded-md object-cover md:h-12 md:w-12"
-            />
-          ) : (
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-sm font-bold text-white md:h-12 md:w-12"
-              style={{ backgroundColor: brandColor }}
-            >
-              {monogram}
-            </div>
-          )}
+          <StoreBrandLogo
+            src={config.logoUrl}
+            name={config.name}
+            brandColor={brandColor}
+            variant="header"
+            className="h-10 w-10 md:h-12 md:w-12"
+            monogramClassName="h-10 w-10 md:h-12 md:w-12"
+          />
           <div className="min-w-0">
             <p className="truncate text-base font-semibold text-[var(--foreground)] md:text-xl">
               {config.name}

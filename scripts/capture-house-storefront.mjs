@@ -83,10 +83,11 @@ try {
   const onboard = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   writeFileSync(cfgPath, `${JSON.stringify({ ...demoCfg, configured: false }, null, 2)}\n`);
   const progress = {
-    screen: 'review',
+    version: 1,
+    screen: 'chat',
     state: {
       companyName: demoCfg.name,
-      phase: 'feature_consent',
+      phase: 'optional_extras',
       chatLanguage: 'en',
       featureConsent: { whatsapp_email_enquiries: true },
       email: 'owner@test.co.za',
@@ -95,16 +96,17 @@ try {
   };
   await onboard.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await onboard.evaluate((p) => {
-    localStorage.setItem('sitebuilder_onboarding_progress', JSON.stringify(p));
+    localStorage.setItem('sitebuilder_onboarding_progress_v1', JSON.stringify(p));
     localStorage.removeItem('sitebuilder_onboarding_cleared');
   }, progress);
   await onboard.reload({ waitUntil: 'networkidle' });
-  await onboard.click('text=Jump to review');
-  await onboard.waitForTimeout(800);
-  await onboard.click('text=Features');
-  await onboard.waitForTimeout(500);
-  await onboard.screenshot({ path: `${OUT}/house-onboarding-optional-pages-desktop.png`, fullPage: false });
-  console.log('saved house-onboarding-optional-pages-desktop.png');
+  await onboard.waitForSelector('text=Optional extras for your site', { timeout: 15000 });
+  await onboard.waitForTimeout(400);
+  await onboard.screenshot({
+    path: `${OUT}/house-onboarding-optional-extras-desktop.png`,
+    fullPage: false,
+  });
+  console.log('saved house-onboarding-optional-extras-desktop.png');
 } finally {
   writeFileSync(cfgPath, backup);
   await browser.close();

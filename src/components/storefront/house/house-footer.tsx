@@ -3,18 +3,16 @@
 import Link from 'next/link';
 import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
-import { AppImage } from '@/components/ui/app-image';
+import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import {
   customerServiceLinks,
-  monogramFromName,
   paymentFooterLine,
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
 
 export function HouseFooter({ config }: { config: SiteConfig }) {
   const brandColor = config.brandColor || '#3B82F6';
-  const monogram = monogramFromName(config.name);
   const serviceLinks = customerServiceLinks(config);
   const paymentLine = paymentFooterLine(config);
   const social = config.social || {};
@@ -30,19 +28,13 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="mb-4 flex items-center gap-3">
-              {config.logoUrl ? (
-                <AppImage
-                  src={config.logoUrl}
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="h-10 w-10 rounded-md object-cover"
-                />
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white/20 text-sm font-bold">
-                  {monogram}
-                </div>
-              )}
+              <StoreBrandLogo
+                src={config.logoUrl}
+                name={config.name}
+                variant="footer"
+                className="h-10 w-10"
+                monogramClassName="h-10 w-10"
+              />
               <span className="text-lg font-semibold">{config.name}</span>
             </div>
             <p className="mb-4 text-sm opacity-90">{config.description}</p>

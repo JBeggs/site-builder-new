@@ -90,3 +90,29 @@ export function monogramFromName(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
+
+export function trimBrandImageSrc(src?: string | null): string | undefined {
+  const trimmed = src?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+export function pickLogoSrc(config: Pick<SiteConfig, 'logoUrl'>): string | undefined {
+  return trimBrandImageSrc(config.logoUrl);
+}
+
+export function pickHeroImageSrc(
+  config: Pick<SiteConfig, 'heroImageUrl' | 'seo'>
+): string | undefined {
+  return trimBrandImageSrc(config.heroImageUrl) || trimBrandImageSrc(config.seo?.ogImageUrl);
+}
+
+/** Gradient backdrop for house hero when no usable banner image is available. */
+export function houseHeroFallbackGradient(brandColor: string, secondaryColor: string): string {
+  const secondary = secondaryColor || brandColor;
+  return `linear-gradient(135deg, ${brandColor} 0%, ${secondary} 42%, ${brandColor}dd 78%, #1a1a1a 100%)`;
+}
+
+export function houseHeroOverlayGradient(brandColor: string, secondaryColor: string): string {
+  const secondary = secondaryColor || brandColor;
+  return `linear-gradient(105deg, ${brandColor}ee 0%, ${secondary}88 55%, rgba(0,0,0,0.45) 100%)`;
+}
