@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { describe, it, beforeEach } from 'node:test';
+import { writeFile, mkdir, readFile, unlink } from 'fs/promises';
+import path from 'path';
+import { SITE_RESET_FEE_ZAR, SITE_RESET_PRICING_COPY } from '@/config/site-reset';
+import {
+  mockApproveSiteReset,
+  mockSiteResetTasksForTests,
+  requestSiteResetTask,
+  isSiteResetPending,
+  isSiteResetApproved,
+} from './site-reset-tasks';
+import { executeApprovedSiteReset } from './execute-site-reset';
+
+const ROOT = process.cwd();
+const CONFIG_PATH = path.join(ROOT, 'site-config.json');
+const LOG_PATH = path.join(ROOT, 'data', 'site-reset-log.json');
+
+const sampleConfig = {
+  version: 1,
+  configured: true,
+  companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+  companySlug: 'demo-bakery',
+  billingPlanId: 'start',
+  name: 'Demo Bakery',
+  layout: 'modern',
+  brandColor: '#112233',
+  logoUrl: 'https://example.com/logo.png',
+  description: 'Test bakery',
+  contact: { email: 'test@example.com' },
+  productRefs: [],
+};
+
+describe('paid site reset', () => {
+  beforeEach(async () => {
+    process.env.NEXT_PUBLIC_MOCK_API = 'true';
+    mockSiteResetTasksForTests().length = 0;
+    await writeFile(CONFIG_PATH, JSON.stringify(sampleConfig, null, 2) + '\n', 'utf8');
+    try {
+      await unlink(LOG_PATH);
+    } catch {
+      // ignore
+    }
+    await mkdir(path.dirname(LOG_PATH), { recursive: true });
+  });
+
+  it('pricing copy states R500 once-off', () => {
+    assert.equal(SITE_RESET_FEE_ZAR, 500);
+    assert.ok(SITE_RESET_PRICING_COPY.includes('500'));
+    assert.ok(SITE_RESET_PRICING_COPY.includes('once-off'));
+  });
+
+  it('request creates pending task and blocks duplicate pending', async () => {
+    const first = await requestSiteResetTask({
+      accessToken: 'tok',
+      companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      removeProducts: false,
+      companySlug: 'demo-bakery',
+    });
+    assert.equal(first.ok, true);
+    assert.equal(first.created, true);
+    assert.ok(isSiteResetPending(first.task ?? null));
+
+    const second = await requestSiteResetTask({
+      accessToken: 'tok',
+      companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      removeProducts: true,
+      companySlug: 'demo-bakery',
+    });
+    assert.equal(second.created, false);
+    assert.equal(mockSiteResetTasksForTests().length, 1);
+  });
+
+  it('approved task executes reset once (idempotent)', async () => {
+    const { task } = await requestSiteResetTask({
+      accessToken: 'tok',
+      companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      removeProducts: false,
+      companySlug: 'demo-bakery',
+    });
+    assert.ok(task);
+    const approvedRow = mockApproveSiteReset('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11');
+    assert.ok(approvedRow);
+    assert.ok(isSiteResetApproved({ ...approvedRow! }));
+
+    const approved = mockSiteResetTasksForTests().find((t) => t.id === task!.id)!;
+
+    const outcome1 = await executeApprovedSiteReset({
+      accessToken: 'tok',
+      companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      task: { ...approved },
+    });
+    assert.equal(outcome1, 'executed');
+
+    const raw = await readFile(CONFIG_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as { configured: boolean; companyId: string };
+    assert.equal(parsed.configured, false);
+    assert.equal(parsed.companyId, 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11');
+
+    const outcome2 = await executeApprovedSiteReset({
+      accessToken: 'tok',
+      companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+      task: { ...approved },
+    });
+    assert.equal(outcome2, 'already_done');
+  });
+});

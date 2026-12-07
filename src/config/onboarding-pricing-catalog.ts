@@ -5,6 +5,7 @@ import {
   getCreditPack,
 } from './ai-allowances';
 import { PLAN_FEATURES } from './plan-features';
+import { SITE_RESET_PRICING_COPY } from './site-reset';
 
 const start = PLAN_FEATURES.start;
 const grow = PLAN_FEATURES.grow;
@@ -20,7 +21,8 @@ export type OnboardingPricingFeatureId =
   | 'credit_pack'
   | 'online_payments'
   | 'custom_domain'
-  | 'newsletter_booking';
+  | 'newsletter_booking'
+  | 'site_reset_after_launch';
 
 export type PricingCatalogEntry = {
   id: OnboardingPricingFeatureId;
@@ -117,6 +119,12 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     planId: 'grow',
     configured: true,
     gentleMention: `Newsletter signup, Cal.com bookings, and Courier Guy shipping are on Grow — R${grow.priceZarMonthly}/month (up to ${grow.maxProducts} products). Totally fine to launch on Free and add these later.`,
+  },
+  site_reset_after_launch: {
+    id: 'site_reset_after_launch',
+    label: 'Site reset after launch',
+    configured: true,
+    gentleMention: `${SITE_RESET_PRICING_COPY}. Only if you have already launched and want to rebuild design and setup from scratch.`,
   },
 };
 

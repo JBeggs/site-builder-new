@@ -1,5 +1,8 @@
 import type { AiPlanId } from './ai-allowances';
 import { AI_PLANS } from './ai-allowances';
+import { SITE_RESET_FEE_ZAR, SITE_RESET_PRICING_COPY } from './site-reset';
+
+export { SITE_RESET_FEE_ZAR, SITE_RESET_PRICING_COPY };
 
 /** Site capability limits Jody agreed (onboarding + storefront gates). */
 export type PlanFeatureSet = {

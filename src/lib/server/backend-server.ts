@@ -236,6 +236,34 @@ export async function serverPatchProduct(
   });
 }
 
+export async function serverListProducts(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return mockBackend.listOwnerProducts();
+  const payload = await apiFetch<unknown>('/v1/products/', { accessToken, companyId });
+  if (Array.isArray(payload)) {
+    return payload as { id: string; slug: string; name: string }[];
+  }
+  if (payload && typeof payload === 'object' && 'results' in payload) {
+    return (payload as { results: { id: string; slug: string; name: string }[] }).results;
+  }
+  return [];
+}
+
+export async function serverDeleteProduct(
+  accessToken: string,
+  companyId: string,
+  productId: string
+) {
+  if (mockApiEnabled()) {
+    mockBackend.deleteProduct(productId);
+    return;
+  }
+  await apiFetch(`/v1/products/${productId}/`, {
+    method: 'DELETE',
+    accessToken,
+    companyId,
+  });
+}
+
 export {
   serverCreateArticle,
   serverEnsureNewsCategories,

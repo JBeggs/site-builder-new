@@ -41,6 +41,7 @@ import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/l
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
+import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -116,6 +117,7 @@ export function OnboardingApp() {
   const [expectedVersion, setExpectedVersion] = useState<number | null>(() =>
     progressDemoActive() ? 1234567890 : null
   );
+  const [siteLaunched, setSiteLaunched] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const hydratedServer = useRef(false);
   const brandFileRef = useRef<HTMLInputElement>(null);
@@ -290,7 +292,11 @@ export function OnboardingApp() {
         if (companyId) headers['X-Company-Id'] = companyId;
         const res = await fetch('/api/onboarding/progress', { headers });
         const data = await res.json();
-        if (data.configured || !data.draft?.state) return;
+        if (data.configured) {
+          setSiteLaunched(true);
+          return;
+        }
+        if (!data.draft?.state) return;
         const merged = resolvePhaseFromAnswers(
           mergeOnboardingStates(state, data.draft.state)
         );
@@ -580,6 +586,11 @@ export function OnboardingApp() {
   return (
     <OnboardingShell>
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_320px]">
+        {siteLaunched && (
+          <div className="lg:col-span-2">
+            <SiteResetControl chatLanguage={chatLang} />
+          </div>
+        )}
         <Card className="flex h-[min(80vh,760px)] flex-col overflow-hidden">
           <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[var(--accent-soft)] to-[var(--surface)]">
             <div className="flex items-start justify-between gap-2">
@@ -592,16 +603,18 @@ export function OnboardingApp() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <ThemeToggle />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs"
-                  title={uiString(chatLang, 'startOverHint')}
-                  onClick={() => void startOver()}
-                >
-                  {uiString(chatLang, 'startOver')}
-                </Button>
+                {!siteLaunched && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs"
+                    title={uiString(chatLang, 'startOverHint')}
+                    onClick={() => void startOver()}
+                  >
+                    {uiString(chatLang, 'startOver')}
+                  </Button>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -710,16 +723,18 @@ export function OnboardingApp() {
                 sendChat(input);
               }}
             >
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 sm:hidden"
-                title={uiString(chatLang, 'startOverHint')}
-                onClick={() => void startOver()}
-              >
-                {uiString(chatLang, 'startOver')}
-              </Button>
+              {!siteLaunched && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 sm:hidden"
+                  title={uiString(chatLang, 'startOverHint')}
+                  onClick={() => void startOver()}
+                >
+                  {uiString(chatLang, 'startOver')}
+                </Button>
+              )}
               <Input
                 wrapperClassName="min-w-0 flex-1"
                 value={input}

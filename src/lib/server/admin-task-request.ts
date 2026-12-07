@@ -1,7 +1,11 @@
 import { mockApiEnabled } from './mock-backend';
 
 /** Owner-requestable kinds — matches 3pillars `POST /api/v1/admin/tasks/request/`. */
-export type OwnerAdminTaskKind = 'custom_domain_dns' | 'news_setup' | 'custom';
+export type OwnerAdminTaskKind =
+  | 'custom_domain_dns'
+  | 'news_setup'
+  | 'custom'
+  | 'site_reset';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 

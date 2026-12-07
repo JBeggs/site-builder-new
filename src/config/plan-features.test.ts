@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { checkoutEnabledForPlan, paymentProvidersForPlan, PLAN_FEATURES } from './plan-features';
+import {
+  checkoutEnabledForPlan,
+  paymentProvidersForPlan,
+  PLAN_FEATURES,
+  SITE_RESET_PRICING_COPY,
+} from './plan-features';
 import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
 
 describe('plan feature gates', () => {
@@ -9,6 +14,11 @@ describe('plan feature gates', () => {
     assert.deepEqual(paymentProvidersForPlan('free'), ['cash']);
     const commerce = commerceSettingsForBillingPlan('free');
     assert.equal(commerce.onlineCheckoutEnabled, false);
+  });
+
+  it('documents paid site reset once-off fee', () => {
+    assert.ok(SITE_RESET_PRICING_COPY.includes('Site reset after launch'));
+    assert.ok(SITE_RESET_PRICING_COPY.includes('500'));
   });
 
   it('start includes yoco and payfast', () => {

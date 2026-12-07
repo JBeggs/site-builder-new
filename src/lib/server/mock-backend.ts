@@ -233,6 +233,18 @@ export const mockBackend = {
     if (slug !== mockCompany.slug) return [];
     return mockProducts;
   },
+
+  listOwnerProducts() {
+    return mockProducts.map((p) => ({ id: p.id, slug: p.slug, name: p.name }));
+  },
+
+  deleteProduct(productId: string) {
+    mockProducts = mockProducts.filter((p) => p.id !== productId);
+  },
+
+  clearAllProducts() {
+    mockProducts = [];
+  },
   async publicCategories(slug: string) {
     if (slug !== mockCompany.slug) return [];
     return [{ id: categoryId, slug: 'shop', name: 'Shop' }];
