@@ -28,7 +28,8 @@
     "test:onboarding-reset": "npx tsx --test src/lib/onboarding/onboarding-reset.test.ts",
     "test:site-reset": "npx tsx --test src/lib/server/site-reset.test.ts",
     "test:chat-composer": "npx tsx --test src/lib/chat/chat-composer.test.ts",
-    "test:onboarding-allowance": "npx tsx --test src/lib/onboarding/onboarding-chat-allowance.test.ts src/lib/onboarding/onboarding-user-message.test.ts src/lib/server/onboarding-ai-usage.test.ts"
+    "test:onboarding-allowance": "npx tsx --test src/lib/onboarding/onboarding-chat-allowance.test.ts src/lib/onboarding/onboarding-user-message.test.ts src/lib/server/onboarding-ai-usage.test.ts",
+    "test:ai-usage-ring": "npx tsx --test src/lib/ai/ai-usage-display.test.ts src/lib/ai/ai-usage-api.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

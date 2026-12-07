@@ -31,6 +31,8 @@ import {
 } from '@/lib/onboarding/opening-turn';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
+import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
+import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import {
   logoAllowanceExceededMessage,
   userMessageDisplayText,
@@ -215,6 +217,7 @@ export function OnboardingApp() {
           messages: withAssistant,
           screen: nextScreen,
         });
+        dispatchAiUsageRefresh();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Chat failed');
       } finally {
@@ -391,6 +394,7 @@ export function OnboardingApp() {
         setMessages(withAssistant);
         setQuickReplies(onboardingOptionsForPhase(nextState.phase, nextState).options);
         saveOnboardingProgress({ state: nextState, messages: withAssistant, screen });
+        dispatchAiUsageRefresh();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Image generation failed');
         setState((s) => ({ ...s, pendingImageGeneration: undefined }));
@@ -431,6 +435,7 @@ export function OnboardingApp() {
           setState(nextState);
           setMessages((prev) => [...prev, assistantMsg]);
           setQuickReplies(onboardingOptionsForPhase(nextState.phase, nextState).options);
+          dispatchAiUsageRefresh();
           return;
         }
         if (!res.ok && !data.fallback) throw new Error(data.error || 'Generation failed');
@@ -639,6 +644,7 @@ export function OnboardingApp() {
                 <p className="text-sm text-gray-600">{uiString(chatLang, 'assistantSubtitle')}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <AiUsageRingLive language={chatLang} size="sm" />
                 <ThemeToggle />
                 {!siteLaunched && (
                   <Button
