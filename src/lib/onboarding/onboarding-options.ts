@@ -48,6 +48,16 @@ function optionsHint(state: OnboardingState): string {
   return uiString(state.chatLanguage, 'quickOptionsHint');
 }
 
+/** Hide “tap an option” on single free-text steps; keep multi-choice hints. */
+function phaseQuickOptionsHint(state: OnboardingState, options: string[]): string {
+  if (options.length === 0) return '';
+  if (state.phase === 'feature_consent') {
+    return uiString(state.chatLanguage, 'featureConsentHint');
+  }
+  if (options.length > 1) return optionsHint(state);
+  return '';
+}
+
 export type PhaseOptions = {
   hint: string;
   options: string[];
@@ -61,14 +71,14 @@ export function onboardingOptionsForPhase(
   switch (phase) {
     case 'language':
       return {
-        hint: optionsHint(state),
+        hint: phaseQuickOptionsHint(state, languageQuickReplyLabels()),
         options: languageQuickReplyLabels(),
         variant: 'chips',
       };
     case 'account_email':
       return {
-        hint: optionsHint(state),
-        options: [uiString(state.chatLanguage, 'useGmailIntentLabel')],
+        hint: '',
+        options: [],
         variant: 'chips',
       };
     case 'account_password':
@@ -79,37 +89,45 @@ export function onboardingOptionsForPhase(
       };
     case 'company_name':
       return {
-        hint: optionsHint(state),
-        options: [uiString(state.chatLanguage, 'typeCompanyNameIntentLabel')],
+        hint: '',
+        options: [],
         variant: 'chips',
       };
     case 'what_you_sell':
       return {
-        hint: optionsHint(state),
+        hint: phaseQuickOptionsHint(
+          state,
+          localizeOnboardingOptions([...BUSINESS_TYPE_OPTIONS], state.chatLanguage)
+        ),
         options: localizeOnboardingOptions([...BUSINESS_TYPE_OPTIONS], state.chatLanguage),
         variant: 'cards',
       };
-    case 'business_context':
+    case 'business_context': {
+      const options = localizeOnboardingOptions(['Skip'], state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions(['Skip'], state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'chips',
       };
-    case 'page_content':
+    }
+    case 'page_content': {
+      const options = localizeOnboardingOptions(['Write it for me', 'Skip'], state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions(['Write it for me', 'Skip'], state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'chips',
       };
+    }
     case 'address': {
       const field = state.addressCollectField;
       const options: string[] = [ONLINE_ONLY_ADDRESS_OPTION];
       if (field === 'suburb' || field === 'postal') {
         options.unshift(ADDRESS_SKIP_OPTION);
       }
+      const localized = localizeOnboardingOptions(options, state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions(options, state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, localized),
+        options: localized,
         variant: 'chips',
       };
     }
@@ -123,32 +141,35 @@ export function onboardingOptionsForPhase(
         }
         options.push(uiString(state.chatLanguage, 'contactSkipOption'));
       }
+      const contactOptions = options.map((o) =>
+        o.startsWith('Use owner email:') ? o : localizeOnboardingOption(o, state.chatLanguage)
+      );
       return {
-        hint: optionsHint(state),
-        options: options.map((o) =>
-          o.startsWith('Use owner email:')
-            ? o
-            : localizeOnboardingOption(o, state.chatLanguage)
-        ),
+        hint: phaseQuickOptionsHint(state, contactOptions),
+        options: contactOptions,
         variant: 'chips',
       };
     }
-    case 'social':
+    case 'social': {
+      const options = [
+        uiString(state.chatLanguage, 'socialSkipOption'),
+        uiString(state.chatLanguage, 'socialFacebookIntent'),
+        uiString(state.chatLanguage, 'socialInstagramIntent'),
+      ];
       return {
-        hint: optionsHint(state),
-        options: [
-          uiString(state.chatLanguage, 'socialSkipOption'),
-          uiString(state.chatLanguage, 'socialFacebookIntent'),
-          uiString(state.chatLanguage, 'socialInstagramIntent'),
-        ],
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'chips',
       };
-    case 'brand_colors':
+    }
+    case 'brand_colors': {
+      const options = localizeOnboardingOptions([...BRAND_COLOR_OPTIONS], state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions([...BRAND_COLOR_OPTIONS], state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'cards',
       };
+    }
     case 'logo': {
       const step = state.brandingStep || 'logo_intro';
       const isBanner = step.startsWith('banner');
@@ -161,18 +182,21 @@ export function onboardingOptionsForPhase(
         options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
         options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
       }
+      const logoOptions = localizeOnboardingOptions(options, state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions(options, state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, logoOptions),
+        options: logoOptions,
         variant: 'chips',
       };
     }
-    case 'layout':
+    case 'layout': {
+      const options = localizeOnboardingOptions([...LAYOUT_OPTIONS], state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions([...LAYOUT_OPTIONS], state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'cards',
       };
+    }
     case 'products': {
       const step = state.productCollectStep || 'intro';
       const options: string[] = [];
@@ -189,34 +213,40 @@ export function onboardingOptionsForPhase(
         options.push(uiString(state.chatLanguage, 'contactSkipOption'));
       }
       return {
-        hint: optionsHint(state),
+        hint: phaseQuickOptionsHint(state, options),
         options,
         variant: 'chips',
       };
     }
-    case 'review':
+    case 'review': {
+      const options = localizeOnboardingOptions(
+        [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
+        state.chatLanguage
+      );
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions(
-          [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
-          state.chatLanguage
-        ),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'cards',
       };
-    case 'payments_providers':
+    }
+    case 'payments_providers': {
+      const options = localizeOnboardingOptions([...PAYMENT_PROVIDER_OPTIONS], state.chatLanguage);
       return {
-        hint: optionsHint(state),
-        options: localizeOnboardingOptions([...PAYMENT_PROVIDER_OPTIONS], state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'chips',
       };
-    case 'feature_consent':
+    }
+    case 'feature_consent': {
+      const options = localizeOnboardingOptions(['Yes', 'No', 'Skip'], state.chatLanguage);
       return {
-        hint: uiString(state.chatLanguage, 'featureConsentHint'),
-        options: localizeOnboardingOptions(['Yes', 'No', 'Skip'], state.chatLanguage),
+        hint: phaseQuickOptionsHint(state, options),
+        options,
         variant: 'chips',
       };
+    }
     default:
-      return { hint: optionsHint(state), options: [], variant: 'chips' };
+      return { hint: '', options: [], variant: 'chips' };
   }
 }
 

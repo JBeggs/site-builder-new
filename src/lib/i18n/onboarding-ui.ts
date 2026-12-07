@@ -29,6 +29,25 @@ export type UiKey =
   | 'assistantTitle'
   | 'assistantSubtitle'
   | 'inputPlaceholder'
+  | 'placeholderOwnerEmail'
+  | 'placeholderCompanyName'
+  | 'placeholderContextAnswer'
+  | 'placeholderAddressStreet'
+  | 'placeholderAddressSuburb'
+  | 'placeholderAddressCity'
+  | 'placeholderAddressPostal'
+  | 'placeholderContactEmail'
+  | 'placeholderContactPhone'
+  | 'placeholderSocialUrl'
+  | 'placeholderProductName'
+  | 'placeholderProductPrice'
+  | 'placeholderProductDescription'
+  | 'placeholderProductStock'
+  | 'placeholderProductPhoto'
+  | 'placeholderPageContent'
+  | 'placeholderCustomDomain'
+  | 'placeholderNewsFreeText'
+  | 'placeholderBrandHex'
   | 'moreLanguagesNeedAi'
   | 'accountEmailPrompt'
   | 'accountPasswordPrompt'
@@ -134,6 +153,25 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'assistantTitle',
   'assistantSubtitle',
   'inputPlaceholder',
+  'placeholderOwnerEmail',
+  'placeholderCompanyName',
+  'placeholderContextAnswer',
+  'placeholderAddressStreet',
+  'placeholderAddressSuburb',
+  'placeholderAddressCity',
+  'placeholderAddressPostal',
+  'placeholderContactEmail',
+  'placeholderContactPhone',
+  'placeholderSocialUrl',
+  'placeholderProductName',
+  'placeholderProductPrice',
+  'placeholderProductDescription',
+  'placeholderProductStock',
+  'placeholderProductPhoto',
+  'placeholderPageContent',
+  'placeholderCustomDomain',
+  'placeholderNewsFreeText',
+  'placeholderBrandHex',
   'moreLanguagesNeedAi',
   'accountEmailPrompt',
   'accountPasswordPrompt',
@@ -242,6 +280,25 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   assistantTitle: 'Site setup assistant',
   assistantSubtitle: 'Answer one question at a time — I will reply in your chosen language.',
   inputPlaceholder: 'Type your answer…',
+  placeholderOwnerEmail: 'you@yourbusiness.co.za',
+  placeholderCompanyName: 'Your company name',
+  placeholderContextAnswer: 'Your answer…',
+  placeholderAddressStreet: 'Street and number',
+  placeholderAddressSuburb: 'Suburb',
+  placeholderAddressCity: 'City or town',
+  placeholderAddressPostal: 'Postal code',
+  placeholderContactEmail: 'customers@yourbusiness.co.za',
+  placeholderContactPhone: '0XX XXX XXXX',
+  placeholderSocialUrl: 'https://…',
+  placeholderProductName: 'Product or service name',
+  placeholderProductPrice: '199.00',
+  placeholderProductDescription: 'Describe it in a few sentences…',
+  placeholderProductStock: 'Optional stock or variants',
+  placeholderProductPhoto: 'Paste image URL or skip below',
+  placeholderPageContent: 'Heading | intro | call to action',
+  placeholderCustomDomain: 'www.yourbusiness.co.za',
+  placeholderNewsFreeText: 'Your answer…',
+  placeholderBrandHex: '#4F46E5',
   quickOptionsHint: 'Tap an option or type below',
   ownerEmailTypePrompt: 'Great — type the email address you want for your owner account.',
   ownerEmailExampleTap:
@@ -367,6 +424,25 @@ const af: Record<UiKey, string> = {
   assistantTitle: 'Werf-opstel assistent',
   assistantSubtitle: 'Beantwoord een vraag op \'n slag — ek antwoord in Afrikaans.',
   inputPlaceholder: 'Tik jou antwoord…',
+  placeholderOwnerEmail: 'jy@joubesigheid.co.za',
+  placeholderCompanyName: 'Jou maatskappy se naam',
+  placeholderContextAnswer: 'Jou antwoord…',
+  placeholderAddressStreet: 'Straat en nommer',
+  placeholderAddressSuburb: 'Voorstad',
+  placeholderAddressCity: 'Stad of dorp',
+  placeholderAddressPostal: 'Poskode',
+  placeholderContactEmail: 'kliënte@joubesigheid.co.za',
+  placeholderContactPhone: '0XX XXX XXXX',
+  placeholderSocialUrl: 'https://…',
+  placeholderProductName: 'Produk- of diensnaam',
+  placeholderProductPrice: '199.00',
+  placeholderProductDescription: 'Beskryf dit in \'n paar sinne…',
+  placeholderProductStock: 'Opsioneel voorraad of variante',
+  placeholderProductPhoto: 'Plak beeld-URL of slaan hieronder oor',
+  placeholderPageContent: 'Opskrif | inleiding | oproep tot aksie',
+  placeholderCustomDomain: 'www.joubesigheid.co.za',
+  placeholderNewsFreeText: 'Jou antwoord…',
+  placeholderBrandHex: '#4F46E5',
   accountEmailPrompt: 'Watter e-pos vir jou eienaarsrekening?',
   accountPasswordPrompt: 'Kies \'n wagwoord hieronder — dit verskyn nie in die kletsgeskiedenis nie.',
   passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
@@ -490,6 +566,25 @@ const zu: Record<UiKey, string> = {
   assistantTitle: 'Umsizi wokwakha isayithi',
   assistantSubtitle: 'Phendula umbuzo owodwa — ngizophendula ngesiZulu.',
   inputPlaceholder: 'Thayipha impendulo…',
+  placeholderOwnerEmail: 'wena@ibhizinisi.co.za',
+  placeholderCompanyName: 'Igama lenkampani yakho',
+  placeholderContextAnswer: 'Impendulo yakho…',
+  placeholderAddressStreet: 'Umgwaqo nenombolo',
+  placeholderAddressSuburb: 'Isigodi',
+  placeholderAddressCity: 'Idolobha noma idolobhana',
+  placeholderAddressPostal: 'Ikhodi yeposi',
+  placeholderContactEmail: 'amakhasimende@ibhizinisi.co.za',
+  placeholderContactPhone: '0XX XXX XXXX',
+  placeholderSocialUrl: 'https://…',
+  placeholderProductName: 'Igama lomkhiqizo noma insizakalo',
+  placeholderProductPrice: '199.00',
+  placeholderProductDescription: 'Chaza ngemisho embalwa…',
+  placeholderProductStock: 'Okungakhethwa — isitoko noma izinhlobo',
+  placeholderProductPhoto: 'Namathisela i-URL yesithombe noma yeqa ngezansi',
+  placeholderPageContent: 'Isihloko | isingeniso | isimemo',
+  placeholderCustomDomain: 'www.ibhizinisi.co.za',
+  placeholderNewsFreeText: 'Impendulo yakho…',
+  placeholderBrandHex: '#4F46E5',
   accountEmailPrompt: 'Iliphi i-imeyili yomninimboni?',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezansi — ayibonakali kumlolongo wencoko.',
   passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',

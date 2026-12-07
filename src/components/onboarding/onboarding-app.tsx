@@ -40,6 +40,7 @@ import {
   normalizeOnboardingQuickReply,
   onboardingOptionsForPhase,
 } from '@/lib/onboarding/onboarding-options';
+import { onboardingInputPlaceholder } from '@/lib/onboarding/onboarding-input-placeholder';
 import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
@@ -140,6 +141,10 @@ export function OnboardingApp() {
 
   const phaseOptions = useMemo(
     () => onboardingOptionsForPhase(state.phase, state),
+    [state]
+  );
+  const composerPlaceholder = useMemo(
+    () => onboardingInputPlaceholder(state),
     [state]
   );
 
@@ -830,7 +835,7 @@ export function OnboardingApp() {
                   void sendChat(msg);
                 }}
                 disabled={loading || launching || state.phase === 'account_password'}
-                placeholder={uiString(chatLang, 'inputPlaceholder')}
+                placeholder={composerPlaceholder}
                 language={chatLang}
                 ariaLabel="Send message"
                 trailing={
