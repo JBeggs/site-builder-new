@@ -44,9 +44,11 @@ export const BRAND_COLOR_OPTIONS = [
 
 export const LAYOUT_OPTIONS = [
   'Modern layout',
-  'Classic layout',
+  'Bold hero layout',
   'Minimal layout',
-  'Bold layout',
+  'Classic shop layout',
+  'Grid showcase layout',
+  'Story layout',
 ] as const;
 
 export const SITE_FEATURE_OPTIONS = [
@@ -114,6 +116,18 @@ export function onboardingOptionsForPhase(
         hint: optionsHint(state),
         options: [...BUSINESS_TYPE_OPTIONS],
         variant: 'cards',
+      };
+    case 'business_context':
+      return {
+        hint: optionsHint(state),
+        options: ['Skip'],
+        variant: 'chips',
+      };
+    case 'page_content':
+      return {
+        hint: optionsHint(state),
+        options: ['Write it for me', 'Skip'],
+        variant: 'chips',
       };
     case 'address': {
       const field = state.addressCollectField;

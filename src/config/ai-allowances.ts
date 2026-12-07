@@ -50,12 +50,11 @@ export const AI_PLANS: Record<AiPlanId, AiPlanDefinition> = {
     priceZar: 449,
     description: 'Fair use — 1,000 AI edits per month (soft cap)',
   },
-  // PROPOSED: News publisher tier — price/allowance for onboarding copy only until backend checkout exists.
   news: {
     id: 'news',
     label: 'News',
     monthlyEdits: 2500,
-    priceZar: 649,
+    priceZar: 1298,
     description: 'News & magazine sites — 2,500 AI edits/month (writing, images, social posts)',
   },
 };

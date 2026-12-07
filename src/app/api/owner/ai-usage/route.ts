@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     }
     if (body.planId === 'news') {
       return NextResponse.json(
-        { error: 'News publisher plan checkout is not wired yet (PROPOSED tier in ai-allowances.ts)' },
+        { error: 'News publisher plan checkout is not available yet. Contact support or choose another plan.' },
         { status: 400 }
       );
     }

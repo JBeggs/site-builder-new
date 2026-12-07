@@ -34,6 +34,16 @@ const layoutStyles = {
     card: 'rounded-3xl shadow-lg',
     image: 'rounded-2xl',
   },
+  grid: {
+    grid: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
+    card: 'rounded-xl',
+    image: 'rounded-lg aspect-square',
+  },
+  story: {
+    grid: 'grid-cols-1 sm:grid-cols-2',
+    card: 'rounded-2xl border-l-4',
+    image: 'rounded-xl',
+  },
 };
 
 type View = 'home' | 'shop' | 'about' | 'contact';
@@ -89,9 +99,18 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
   return (
     <StorefrontFrame config={config} activeNav={view}>
         {view === 'home' && (
-          <section className="mb-12 text-center">
-            <h1 className="text-3xl font-bold text-[var(--foreground)] sm:text-4xl">{config.name}</h1>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-[var(--muted)]">{config.description}</p>
+          <section
+            className={cn(
+              'mb-12',
+              layout === 'bold' || layout === 'story' ? 'text-left sm:max-w-3xl' : 'text-center'
+            )}
+          >
+            <h1 className="text-3xl font-bold text-[var(--foreground)] sm:text-4xl">
+              {config.pageContent?.home?.heading || config.name}
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-lg text-[var(--muted)]">
+              {config.pageContent?.home?.intro || config.description}
+            </p>
             <Link
               href="/shop"
               className="mt-8 inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold text-white"
@@ -105,6 +124,12 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
 
         {(view === 'home' || view === 'shop') && (
           <section>
+            {view === 'shop' && (
+              <PageHero
+                heading={config.pageContent?.shop?.heading || 'Shop'}
+                intro={config.pageContent?.shop?.intro}
+              />
+            )}
             {view === 'shop' && categories.length > 0 && (
               <div className="mb-6 flex flex-wrap gap-2">
                 <button
@@ -165,8 +190,11 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
 
         {view === 'about' && (
           <section className="prose mx-auto max-w-2xl">
-            <h2 className="text-2xl font-bold text-gray-900">About {config.name}</h2>
-            <p className="mt-4 text-gray-700 whitespace-pre-wrap">
+            <PageHero
+              heading={config.pageContent?.about?.heading || `About ${config.name}`}
+              intro={config.pageContent?.about?.intro}
+            />
+            <p className="mt-4 text-gray-700 whitespace-pre-wrap dark:text-[var(--foreground)]">
               {config.about || config.description}
             </p>
           </section>
@@ -174,7 +202,10 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
 
         {view === 'contact' && (
           <section className="mx-auto max-w-lg space-y-4">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-[var(--foreground)]">Contact us</h2>
+            <PageHero
+              heading={config.pageContent?.contact?.heading || 'Contact us'}
+              intro={config.pageContent?.contact?.intro}
+            />
             {config.contact.email && (
               <p className="flex items-center gap-2 text-gray-700">
                 <Mail className="h-4 w-4" /> {config.contact.email}
@@ -204,6 +235,15 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
           </section>
         )}
     </StorefrontFrame>
+  );
+}
+
+function PageHero({ heading, intro }: { heading: string; intro?: string }) {
+  return (
+    <div className="mb-8">
+      <h2 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">{heading}</h2>
+      {intro ? <p className="mt-2 max-w-2xl text-[var(--muted)]">{intro}</p> : null}
+    </div>
   );
 }
 

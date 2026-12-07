@@ -112,7 +112,10 @@ export function sanitizeMessagesForServer(
   return normalized.map((m) => {
     if (m.role !== 'user') return m;
     let content = scrubPasswordFromUserText(m.content);
-    if (state.phase === 'account_password' && content !== uiString(state.chatLanguage || 'en', 'passwordSaved')) {
+    if (
+      state.phase === 'account_password' &&
+      content !== uiString(state.chatLanguage || 'en', 'passwordSaved')
+    ) {
       content = uiString(state.chatLanguage || 'en', 'passwordSaved');
     }
     return content === m.content ? m : { ...m, content };

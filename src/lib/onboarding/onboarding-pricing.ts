@@ -6,6 +6,7 @@ import {
   catalogEntry,
   type OnboardingPricingFeatureId,
 } from '@/config/onboarding-pricing-catalog';
+import { newsPlanGentleMention } from '@/lib/i18n/onboarding-pricing-copy';
 import type { OnboardingState } from './types';
 
 export type PaidExtraSelection = {
@@ -45,9 +46,13 @@ export function recordPaidExtra(
     priceZarMonthly: entry.priceZarMonthly,
     planId: entry.planId,
   };
+  const mention =
+    featureId === 'plan_news'
+      ? newsPlanGentleMention(state.chatLanguage)
+      : entry.gentleMention;
   return {
     state: { ...state, paidExtrasSelections: [...existing, selection] },
-    mention: entry.gentleMention,
+    mention,
   };
 }
 

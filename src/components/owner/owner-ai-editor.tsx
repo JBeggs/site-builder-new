@@ -14,6 +14,8 @@ import {
 } from '@/lib/owner/owner-editor-options';
 import { auth } from '@/lib/api';
 import { AiAllowanceBanner } from '@/components/owner/ai-allowance-banner';
+import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
+import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -22,9 +24,11 @@ type QuickReply = { label: string; description?: string; message: string };
 export function OwnerAiEditor({
   language = 'en',
   demoPreview = false,
+  ownerHeaders,
 }: {
   language?: string;
   demoPreview?: boolean;
+  ownerHeaders?: () => Record<string, string>;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
@@ -58,13 +62,16 @@ export function OwnerAiEditor({
     displayLabel;
 
   const headers = useCallback(() => {
-    const tokens = auth.getTokens();
-    const companyId = localStorage.getItem('company_id');
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-    if (companyId) h['X-Company-Id'] = companyId;
+    const base = ownerHeaders?.() ?? {};
+    const h: Record<string, string> = { 'Content-Type': 'application/json', ...base };
+    if (!h.Authorization || !h['X-Company-Id']) {
+      const tokens = auth.getTokens();
+      const companyId = localStorage.getItem('company_id');
+      if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) h['X-Company-Id'] = companyId;
+    }
     return h;
-  }, []);
+  }, [ownerHeaders]);
 
   const runMessage = async (userMsg: string) => {
     if (!userMsg.trim() || loading) return;
@@ -98,6 +105,7 @@ export function OwnerAiEditor({
       setChangeSet(data.changeSet);
       if (data.hint) setHint(data.hint);
       if (data.quickReplies?.length) setQuickReplies(data.quickReplies);
+      dispatchAiUsageRefresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed');
     } finally {
@@ -153,10 +161,15 @@ export function OwnerAiEditor({
   return (
     <Card className="mx-auto max-w-3xl overflow-hidden">
       <CardHeader>
-        <CardTitle className="text-lg">AI site editor</CardTitle>
-        <p className="text-sm text-[var(--muted)]">
-          Update copy, colours, layout, products, or blog posts. Saved site data stays in English.
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-lg">AI site editor</CardTitle>
+            <p className="text-sm text-[var(--muted)]">
+              Update copy, colours, layout, products, or blog posts. Saved site data stays in English.
+            </p>
+          </div>
+          <AiUsageRingLive language={language} size="sm" ownerHeaders={headers} className="shrink-0" />
+        </div>
       </CardHeader>
       <CardContent className="space-y-0 p-0">
         {allowanceBlock && (

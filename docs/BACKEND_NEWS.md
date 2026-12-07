@@ -26,4 +26,9 @@ Site-builder uses existing `/news/*` routes where present and **MOCK_API** in-pr
 | POST | `/news/articles/{id}/publish/` | Explicit publish + `published_at` |
 | GET | `/v1/ai-usage/` | Include `news` plan in plan enum + checkout |
 
+## Billing & admin
+
+- **News publisher plan:** R1,298/month, 2,500 AI edits/month (`AI_PLANS.news` in `src/config/ai-allowances.ts`).
+- On launch of a news/magazine site, site-builder requests admin task `news_setup` with metadata: `plan_id`, `price_zar_monthly`, `monthly_ai_edits`.
+
 Mock implementations live in `src/lib/server/news-backend.ts`.

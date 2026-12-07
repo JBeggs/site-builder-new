@@ -25,6 +25,7 @@ import {
   newsEditorsFromState,
   newsSectionsFromState,
 } from '@/lib/onboarding/onboarding-news';
+import { AI_PLANS } from '@/config/ai-allowances';
 import {
   mockSeedWelcomeArticle,
   serverEnsureNewsCategories,
@@ -153,6 +154,12 @@ async function maybeRequestOnboardingAdminTasks(
       accessToken,
       companyId,
       kind: 'news_setup',
+      title: `News publisher setup — ${AI_PLANS.news.label} plan`,
+      metadata: {
+        plan_id: 'news',
+        price_zar_monthly: AI_PLANS.news.priceZar,
+        monthly_ai_edits: AI_PLANS.news.monthlyEdits,
+      },
     });
   }
 
@@ -212,8 +219,11 @@ export async function commitSiteConfigToRepo(params: {
     siteMode: isNewsSite(params.state) ? 'news' : 'commerce',
     news: newsSettings,
     layout: params.state.layout || 'modern',
+    headerVariant: params.state.headerVariant,
+    footerVariant: params.state.footerVariant,
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,
+    pageContent: params.state.pageContent,
     tagline: params.state.tagline,
     about: params.state.aboutContent || params.state.description,
     social: params.state.social,

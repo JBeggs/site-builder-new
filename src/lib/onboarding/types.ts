@@ -1,4 +1,14 @@
-import type { StoreLayoutId } from '@/lib/site-config';
+import type {
+  FooterVariantId,
+  HeaderVariantId,
+  PageHeroContent,
+  SitePageContent,
+  StoreLayoutId,
+} from '@/lib/site-config';
+
+export type PageContentKey = keyof Pick<SitePageContent, 'about' | 'contact' | 'shop'>;
+
+export type { PageHeroContent };
 
 export type SiteMode = 'commerce' | 'news';
 
@@ -8,6 +18,7 @@ export type OnboardingPhase =
   | 'account_password'
   | 'company_name'
   | 'what_you_sell'
+  | 'business_context'
   | 'news_coverage'
   | 'news_sections'
   | 'news_editors'
@@ -19,6 +30,7 @@ export type OnboardingPhase =
   | 'brand_colors'
   | 'logo'
   | 'layout'
+  | 'page_content'
   | 'products'
   | 'review'
   | 'complete';
@@ -90,6 +102,19 @@ export interface OnboardingState {
   tagline?: string;
   description?: string;
   whatYouSell?: string;
+  targetCustomers?: string;
+  toneOfVoice?: string;
+  uniqueSellingPoints?: string;
+  serviceArea?: string;
+  openingHours?: string;
+  primaryCta?: string;
+  contextCollectField?: string;
+  contextSkipped?: Partial<
+    Record<
+      'target_customers' | 'tone' | 'usp' | 'service_area' | 'hours' | 'cta',
+      boolean
+    >
+  >;
   siteMode?: SiteMode;
   newsCoverageAreas?: string;
   newsSectionsRaw?: string;
@@ -124,8 +149,14 @@ export interface OnboardingState {
   social?: OnboardingSocialLinks;
   brandColor?: string;
   secondaryColor?: string;
+  selectedPaletteId?: string;
+  pageContent?: SitePageContent;
+  pageContentCollect?: PageContentKey;
+  pageContentSkipped?: Partial<Record<PageContentKey, boolean>>;
   logoDataUrl?: string;
   layout?: StoreLayoutId;
+  headerVariant?: HeaderVariantId;
+  footerVariant?: FooterVariantId;
   layoutOptionsOffered?: StoreLayoutId[];
   products: DraftProduct[];
   productCollectStep?: ProductCollectStep;
@@ -144,7 +175,7 @@ export interface OnboardingState {
 export const emptyOnboardingState = (): OnboardingState => ({
   phase: 'language',
   products: [],
-  layoutOptionsOffered: ['modern', 'classic', 'minimal'],
+  layoutOptionsOffered: ['modern', 'classic', 'minimal', 'bold', 'grid', 'story'],
 });
 
 export interface ChatMessage {

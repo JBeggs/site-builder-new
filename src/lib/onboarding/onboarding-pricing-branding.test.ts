@@ -58,6 +58,7 @@ describe('onboarding pricing awareness', () => {
   it('catalog AI prices match ai-allowances.ts', () => {
     assert.equal(catalogEntry('plan_start').priceZarMonthly, AI_PLANS.start.priceZar);
     assert.equal(catalogEntry('plan_grow').priceZarMonthly, AI_PLANS.grow.priceZar);
+    assert.equal(catalogEntry('plan_news').priceZarMonthly, 1298);
     assert.ok(
       catalogEntry('credit_pack').gentleMention.includes(`R${AI_CREDIT_PACKS[0].priceZar}`)
     );
