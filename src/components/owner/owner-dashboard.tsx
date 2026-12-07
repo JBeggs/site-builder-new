@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
 import type { SiteConfig } from '@/lib/site-config';
+import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 
 type Overview = {
   productCount: number;
@@ -148,6 +149,7 @@ export function OwnerDashboard({
                 <p className="text-sm text-amber-600 dark:text-amber-400">{loadError}</p>
               )}
               <OverviewCards overview={overview} config={config} />
+              <SiteResetControl chatLanguage={language} />
               <AiUsageWidget />
               <OwnerStatsCard />
             </>

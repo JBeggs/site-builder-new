@@ -30,6 +30,7 @@ import {
   seedOpeningMessages,
 } from '@/lib/onboarding/opening-turn';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import {
   normalizeOnboardingQuickReply,
@@ -41,6 +42,7 @@ import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/l
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
+import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -116,6 +118,7 @@ export function OnboardingApp() {
   const [expectedVersion, setExpectedVersion] = useState<number | null>(() =>
     progressDemoActive() ? 1234567890 : null
   );
+  const [siteLaunched, setSiteLaunched] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const hydratedServer = useRef(false);
   const brandFileRef = useRef<HTMLInputElement>(null);
@@ -290,7 +293,11 @@ export function OnboardingApp() {
         if (companyId) headers['X-Company-Id'] = companyId;
         const res = await fetch('/api/onboarding/progress', { headers });
         const data = await res.json();
-        if (data.configured || !data.draft?.state) return;
+        if (data.configured) {
+          setSiteLaunched(true);
+          return;
+        }
+        if (!data.draft?.state) return;
         const merged = resolvePhaseFromAnswers(
           mergeOnboardingStates(state, data.draft.state)
         );
@@ -580,6 +587,11 @@ export function OnboardingApp() {
   return (
     <OnboardingShell>
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_320px]">
+        {siteLaunched && (
+          <div className="lg:col-span-2">
+            <SiteResetControl chatLanguage={chatLang} />
+          </div>
+        )}
         <Card className="flex h-[min(80vh,760px)] flex-col overflow-hidden">
           <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[var(--accent-soft)] to-[var(--surface)]">
             <div className="flex items-start justify-between gap-2">
@@ -592,16 +604,18 @@ export function OnboardingApp() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <ThemeToggle />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs"
-                  title={uiString(chatLang, 'startOverHint')}
-                  onClick={() => void startOver()}
-                >
-                  {uiString(chatLang, 'startOver')}
-                </Button>
+                {!siteLaunched && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs"
+                    title={uiString(chatLang, 'startOverHint')}
+                    onClick={() => void startOver()}
+                  >
+                    {uiString(chatLang, 'startOver')}
+                  </Button>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -703,51 +717,58 @@ export function OnboardingApp() {
                 </Button>
               </div>
             )}
-            <form
-              className="relative flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-center"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendChat(input);
-              }}
-            >
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 sm:hidden"
-                title={uiString(chatLang, 'startOverHint')}
-                onClick={() => void startOver()}
-              >
-                {uiString(chatLang, 'startOver')}
-              </Button>
-              <Input
-                wrapperClassName="min-w-0 flex-1"
+            <div className="border-t p-4">
+              {!siteLaunched && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mb-2 shrink-0 sm:hidden"
+                  title={uiString(chatLang, 'startOverHint')}
+                  onClick={() => void startOver()}
+                >
+                  {uiString(chatLang, 'startOver')}
+                </Button>
+              )}
+              <BuilderChatComposer
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={uiString(chatLang, 'inputPlaceholder')}
+                onChange={setInput}
+                onSend={(msg) => {
+                  setInput('');
+                  void sendChat(msg);
+                }}
                 disabled={loading || launching || state.phase === 'account_password'}
+                placeholder={uiString(chatLang, 'inputPlaceholder')}
+                language={chatLang}
+                ariaLabel="Send message"
+                trailing={
+                  <>
+                    <VoiceChatControls
+                      languageCode={state.chatLanguage || 'en'}
+                      customLocale={state.chatLanguageCustom}
+                      unavailableHint={uiString(
+                        state.chatLanguage || 'en',
+                        'micUnavailableTooltip'
+                      )}
+                      onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+                      speakEnabled={speakEnabled}
+                      onSpeakEnabledChange={setSpeakEnabled}
+                      lastAssistantText={lastAssistantText}
+                    />
+                    <Button
+                      type="submit"
+                      className="shrink-0"
+                      disabled={
+                        loading || !input.trim() || state.phase === 'account_password'
+                      }
+                      aria-label="Send message"
+                    >
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </>
+                }
               />
-              <VoiceChatControls
-                languageCode={state.chatLanguage || 'en'}
-                customLocale={state.chatLanguageCustom}
-                unavailableHint={uiString(
-                  state.chatLanguage || 'en',
-                  'micUnavailableTooltip'
-                )}
-                onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
-                speakEnabled={speakEnabled}
-                onSpeakEnabledChange={setSpeakEnabled}
-                lastAssistantText={lastAssistantText}
-              />
-              <Button
-                type="submit"
-                className="shrink-0"
-                disabled={loading || !input.trim() || state.phase === 'account_password'}
-                aria-label="Send message"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </form>
+            </div>
             {error && <p className="px-4 pb-3 text-sm text-red-600">{error}</p>}
           </CardContent>
         </Card>

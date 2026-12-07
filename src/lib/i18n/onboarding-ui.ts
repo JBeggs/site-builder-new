@@ -4,6 +4,12 @@ type UiKey =
   | 'startOver'
   | 'startOverConfirm'
   | 'startOverHint'
+  | 'resetMySite'
+  | 'resetExplain'
+  | 'resetConfirmDialog'
+  | 'resetPendingMessage'
+  | 'resetRemoveProducts'
+  | 'shiftEnterNewLine'
   | 'reviewTitle'
   | 'reviewSubtitle'
   | 'ownerEmail'
@@ -73,6 +79,14 @@ const en: Record<UiKey, string> = {
   startOver: 'Start over',
   startOverConfirm: 'Start over? This clears your answers so far.',
   startOverHint: 'Clears setup chat only — not your launched site.',
+  resetMySite: 'Reset my site',
+  resetExplain:
+    'Once-off R{fee} fee. Rebuilds your site design and setup chat from scratch. Your account, company, plan, and domain stay as they are.',
+  resetConfirmDialog:
+    'Reset your site for R{fee} once-off? We will rebuild setup from scratch. Your account, company, plan, and domain are kept.',
+  resetPendingMessage: "Reset requested — we'll confirm payment and reset your site.",
+  resetRemoveProducts: 'Also remove my products',
+  shiftEnterNewLine: 'Shift+Enter for a new line',
   reviewTitle: 'Final review',
   reviewSubtitle: 'Edit anything before we publish. Saved data is stored in English for your live site.',
   ownerEmail: 'Owner account email',
@@ -154,6 +168,14 @@ const af: Partial<Record<UiKey, string>> = {
   startOver: 'Begin voor',
   startOverConfirm: 'Begin voor? Dit vee jou antwoorde tot dusver uit.',
   startOverHint: 'Vee net die opstel-klets uit — nie \'n gepubliseerde werf nie.',
+  resetMySite: 'Herstel my werf',
+  resetExplain:
+    'R{fee} eensmalig. Bou jou werf-ontwerp en opstel-klets van voor af. Rekening, maatskappy, plan en domein bly.',
+  resetConfirmDialog:
+    'Herstel jou werf vir R{fee} eensmalig? Ons begin die opstel van voor af. Rekening, maatskappy, plan en domein bly.',
+  resetPendingMessage: 'Herstel aangevra — ons bevestig betaling en herstel jou werf.',
+  resetRemoveProducts: 'Verwyder ook my produkte',
+  shiftEnterNewLine: 'Shift+Enter vir \'n nuwe reël',
   reviewTitle: 'Laaste hersiening',
   reviewSubtitle: 'Wysig enige iets voor ons publiseer. Data word in Engels vir jou werf gestoor.',
   ownerEmail: 'Eienaars e-pos',
@@ -182,6 +204,14 @@ const zu: Partial<Record<UiKey, string>> = {
   startOver: 'Qala phansi',
   startOverConfirm: 'Qala phansi? Lokhu kususa izimpendulo zakho ezivele zikhona.',
   startOverHint: 'Kususa ingxoxo yokusetha kuphela — hhayi isayithi esishicilelwe.',
+  resetMySite: 'Setha kabusha isayithi yami',
+  resetExplain:
+    'Imali eyodwa engu-R{fee}. Sakha kabusha ukuklama nokusetha kwengxoxo. I-akhawunti, inkampani, iphlan nomkhondo kuyahlala.',
+  resetConfirmDialog:
+    'Setha kabusha isayithi ngama-R{fee} eyodwa? Siqala ukusetha kabusha. I-akhawunti, inkampani, iphlan nomkhondo kuyahlala.',
+  resetPendingMessage: 'Ukusetha kabusha kuceliwe — sizoqinisekisa inkokhelo nokusetha kabusha.',
+  resetRemoveProducts: 'Susa nemikhiqizo yami',
+  shiftEnterNewLine: 'Shift+Enter umugqa omusha',
   reviewTitle: 'Ukubuyekeza kokugcina',
   reviewSubtitle: 'Hlela ngaphambi kokushicilela. Idatha igcinwa ngesiNgisi kwisayithi.',
   ownerEmail: 'I-imeyili yomninimboni',
