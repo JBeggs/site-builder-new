@@ -566,13 +566,14 @@ export function OnboardingApp() {
               </div>
             )}
             <form
-              className="flex gap-2 border-t p-4"
+              className="relative flex items-center gap-2 border-t p-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 sendChat(input);
               }}
             >
               <Input
+                wrapperClassName="min-w-0 flex-1"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={uiString(chatLang, 'inputPlaceholder')}
@@ -592,7 +593,9 @@ export function OnboardingApp() {
               />
               <Button
                 type="submit"
+                className="shrink-0"
                 disabled={loading || !input.trim() || state.phase === 'account_password'}
+                aria-label="Send message"
               >
                 <Send className="h-4 w-4" />
               </Button>

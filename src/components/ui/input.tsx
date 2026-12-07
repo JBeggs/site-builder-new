@@ -5,14 +5,16 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helperText?: string;
+  /** Outer wrapper classes (e.g. `min-w-0 flex-1` in a flex row) */
+  wrapperClassName?: string;
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, id, ...props }, ref) => {
+  ({ className, label, error, helperText, wrapperClassName, id, ...props }, ref) => {
     const inputId = id || props.name;
 
     return (
-      <div className="w-full">
+      <div className={cn('w-full min-w-0', wrapperClassName)}>
         {label && (
           <label
             htmlFor={inputId}

@@ -193,13 +193,14 @@ export function OwnerAiEditor({
             ))}
           </div>
           <form
-            className="flex gap-2"
+            className="relative flex items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               send();
             }}
           >
             <Input
+              wrapperClassName="min-w-0 flex-1"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Or type your own request…"
