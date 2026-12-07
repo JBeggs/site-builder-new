@@ -137,6 +137,11 @@ async function seedContext(context, { state, messages, screen }) {
   return page;
 }
 
+const siteCfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+const savedConfigured = siteCfg.configured;
+siteCfg.configured = false;
+writeFileSync(cfgPath, `${JSON.stringify(siteCfg, null, 2)}\n`);
+
 const browser = await chromium.launch();
 
 const colorPage = await seedContext(await browser.newContext(), {
@@ -147,7 +152,9 @@ const colorPage = await seedContext(await browser.newContext(), {
   }),
   screen: 'chat',
 });
-await colorPage.waitForSelector('text=Brand colours', { timeout: 15000 });
+await colorPage.waitForSelector('text=Brand colours', { timeout: 15000 }).catch(() =>
+  colorPage.waitForSelector('text=BRAND COLOURS', { timeout: 5000 })
+);
 await colorPage.waitForSelector('text=Indigo dusk', { timeout: 5000 });
 await colorPage.screenshot({ path: `${OUT}/onboarding-color-picker.png`, fullPage: true });
 
@@ -209,25 +216,31 @@ const chatPage = await seedContext(await browser.newContext(), {
 await chatPage.waitForSelector('text=0/10', { timeout: 15000 });
 await chatPage.screenshot({ path: `${OUT}/onboarding-chat-refreshed.png`, fullPage: true });
 
-const siteCfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
-const savedConfigured = siteCfg.configured;
-siteCfg.configured = true;
-writeFileSync(cfgPath, `${JSON.stringify(siteCfg, null, 2)}\n`);
+try {
+  siteCfg.configured = true;
+  writeFileSync(cfgPath, `${JSON.stringify(siteCfg, null, 2)}\n`);
 
-const ownerCtx = await browser.newContext();
-const ownerPage = await ownerCtx.newPage({ viewport: { width: 1280, height: 900 } });
-await ownerPage.goto(`${BASE}/owner?mockOwner=1`, { waitUntil: 'networkidle' });
-await ownerPage.waitForTimeout(1500);
-const editorTab = ownerPage.getByRole('button', { name: /AI site editor/i });
-if (await editorTab.count()) {
-  await editorTab.click();
-  await ownerPage.waitForTimeout(800);
+  const ownerCtx = await browser.newContext();
+  const ownerPage = await ownerCtx.newPage({ viewport: { width: 1280, height: 900 } });
+  await ownerPage.goto(`${BASE}/owner?mockOwner=1`, { waitUntil: 'networkidle' });
+  await ownerPage.getByRole('button', { name: 'Overview' }).click();
+  await ownerPage.getByText('On your storefront', { exact: true }).waitFor({ timeout: 15000 });
+  await ownerPage.getByText(/0\s*\/\s*10/).first().waitFor({ timeout: 10000 });
+  await ownerPage.waitForTimeout(400);
+  await ownerPage.screenshot({ path: `${OUT}/dashboard-ai-usage-ring.png`, fullPage: true });
+
+  await ownerPage.getByRole('button', { name: 'AI editor' }).click();
+  await ownerPage.locator('main h2:text-is("AI site editor")').waitFor({ timeout: 10000 });
+  await ownerPage.getByText('Update copy, colours, products, and blog posts').waitFor({
+    timeout: 5000,
+  });
+  await ownerPage.getByText(/Brand colour/).first().waitFor({ timeout: 10000 });
+  await ownerPage.waitForTimeout(400);
+  await ownerPage.screenshot({ path: `${OUT}/owner-ai-editor-usage-ring.png`, fullPage: true });
+} finally {
+  siteCfg.configured = savedConfigured;
+  writeFileSync(cfgPath, `${JSON.stringify(siteCfg, null, 2)}\n`);
 }
-await ownerPage.screenshot({ path: `${OUT}/dashboard-ai-usage-ring.png`, fullPage: true });
-await ownerPage.screenshot({ path: `${OUT}/owner-ai-editor-usage-ring.png`, fullPage: true });
-
-siteCfg.configured = savedConfigured;
-writeFileSync(cfgPath, `${JSON.stringify(siteCfg, null, 2)}\n`);
 
 await browser.close();
 console.log('Saved distinct onboarding screenshots to', OUT);
