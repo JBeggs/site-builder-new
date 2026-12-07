@@ -2,12 +2,9 @@ import { NextResponse } from 'next/server';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import {
-  aiAllowanceResponse,
-  isAiAllowanceError,
-  onboardingAiUsageKey,
-  refundReservedAiEdit,
-  reserveOnboardingAiEdit,
-} from '@/lib/server/ai-usage-guard';
+  refundOnboardingBrandImageEdit,
+  reserveOnboardingBrandImageEdit,
+} from '@/lib/server/onboarding-ai-usage';
 import { aiConfigured } from '@/lib/server/ai-client';
 import {
   AiImageModelError,
@@ -37,12 +34,23 @@ export async function POST(request: Request) {
 
   let consumptionId: string | undefined;
   let backendCommitted: boolean | undefined;
-  let usageKey: string | null = null;
+  let usageKey = '';
 
   try {
     if (aiConfigured()) {
-      usageKey = await onboardingAiUsageKey();
-      const reserved = await reserveOnboardingAiEdit(usageKey);
+      const reserved = await reserveOnboardingBrandImageEdit();
+      usageKey = reserved.usageKey;
+      if (!reserved.allowed) {
+        return NextResponse.json({
+          allowanceExceeded: true,
+          usage: reserved.status,
+          state: {
+            ...state,
+            pendingImageGeneration: undefined,
+            imageGenerationFallback: true,
+          },
+        });
+      }
       consumptionId = reserved.consumptionId;
       backendCommitted = reserved.backendCommitted;
     }
@@ -70,13 +78,8 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    if (consumptionId && usageKey) {
-      await refundReservedAiEdit(usageKey, undefined, consumptionId, backendCommitted).catch(
-        () => undefined
-      );
-    }
-    if (isAiAllowanceError(err)) {
-      return aiAllowanceResponse(err);
+    if (usageKey) {
+      await refundOnboardingBrandImageEdit(usageKey, consumptionId, backendCommitted);
     }
     if (err instanceof AiImageModelError || !aiConfigured()) {
       return NextResponse.json({

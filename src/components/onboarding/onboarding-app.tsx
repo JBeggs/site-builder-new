@@ -31,6 +31,10 @@ import {
 } from '@/lib/onboarding/opening-turn';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
+import {
+  logoAllowanceExceededMessage,
+  userMessageDisplayText,
+} from '@/lib/onboarding/onboarding-user-message';
 import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import {
   normalizeOnboardingQuickReply,
@@ -122,6 +126,7 @@ export function OnboardingApp() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const hydratedServer = useRef(false);
   const brandFileRef = useRef<HTMLInputElement>(null);
+  const sendChatInFlight = useRef(false);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
@@ -188,12 +193,6 @@ export function OnboardingApp() {
           body: JSON.stringify({ messages: nextMessages, state: nextState }),
         });
         const data = await res.json();
-        if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
-          throw new Error(
-            data.upgradeHint ||
-              'AI allowance used up for this month. Buy credits or upgrade your plan to continue.'
-          );
-        }
         if (!res.ok) throw new Error(data.error || 'Chat failed');
         const assistantMsg: ChatMessage = {
           id: uid(),
@@ -228,7 +227,7 @@ export function OnboardingApp() {
   const sendChat = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || loading) return;
+      if (!trimmed || loading || sendChatInFlight.current) return;
       if (state.phase === 'account_password') {
         setError(uiString(chatLang, 'accountPasswordPrompt'));
         return;
@@ -241,19 +240,29 @@ export function OnboardingApp() {
       const outbound = normalized !== '' ? normalized : trimmed;
       if (!outbound) return;
       setError(null);
+      sendChatInFlight.current = true;
+      setLoading(true);
+      const displayContent = userMessageDisplayText(trimmed, state.phase);
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
-        content: outbound,
+        content: displayContent,
         createdAt: Date.now(),
       };
       const nextMessages = [...messages, userMsg];
       setMessages(nextMessages);
       saveOnboardingProgress({ state, messages: nextMessages, screen });
       setInput('');
-      await postChatTurn(nextMessages, state);
+      try {
+        const scriptedMessages = nextMessages.map((m) =>
+          m.id === userMsg.id ? { ...m, content: outbound } : m
+        );
+        await postChatTurn(scriptedMessages, state);
+      } finally {
+        sendChatInFlight.current = false;
+      }
     },
-    [chatLang, goToScreen, loading, messages, postChatTurn, state]
+    [chatLang, goToScreen, loading, messages, postChatTurn, state, screen]
   );
 
   const submitPassword = useCallback(async () => {
@@ -356,12 +365,21 @@ export function OnboardingApp() {
         });
         const data = await res.json();
         if (cancelled) return;
-        if (res.status === 402 && data.code === 'AI_ALLOWANCE_EXCEEDED') {
-          throw new Error(data.upgradeHint || 'AI allowance used up.');
+        const nextState = data.state || { ...state, pendingImageGeneration: undefined };
+        let assistantText: string;
+        if (data.allowanceExceeded && data.usage) {
+          const usage = data.usage as { monthlyUsed?: number; monthlyLimit?: number };
+          assistantText = logoAllowanceExceededMessage({
+            kind: pending,
+            monthlyUsed: usage.monthlyUsed ?? 0,
+            monthlyLimit: usage.monthlyLimit ?? 10,
+          });
+          setError(null);
+        } else if (data.fallback) {
+          assistantText = `Could not generate images: ${data.error || 'model unavailable'}. Upload or skip instead.`;
+        } else {
+          assistantText = `Pick a ${pending} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
         }
-        const assistantText = data.fallback
-          ? `Could not generate images: ${data.error || 'model unavailable'}. Upload or skip instead.`
-          : `Pick a ${pending} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
         const assistantMsg: ChatMessage = {
           id: uid(),
           role: 'assistant',
@@ -369,7 +387,6 @@ export function OnboardingApp() {
           createdAt: Date.now(),
         };
         const withAssistant = [...messages, assistantMsg];
-        const nextState = data.state || { ...state, pendingImageGeneration: undefined };
         setState(nextState);
         setMessages(withAssistant);
         setQuickReplies(onboardingOptionsForPhase(nextState.phase, nextState).options);
@@ -397,6 +414,25 @@ export function OnboardingApp() {
           body: JSON.stringify({ kind, state }),
         });
         const data = await res.json();
+        if (data.allowanceExceeded && data.usage) {
+          const usage = data.usage as { monthlyUsed?: number; monthlyLimit?: number };
+          setError(null);
+          const assistantMsg: ChatMessage = {
+            id: uid(),
+            role: 'assistant',
+            content: logoAllowanceExceededMessage({
+              kind,
+              monthlyUsed: usage.monthlyUsed ?? 0,
+              monthlyLimit: usage.monthlyLimit ?? 10,
+            }),
+            createdAt: Date.now(),
+          };
+          const nextState = data.state || { ...state, pendingImageGeneration: undefined };
+          setState(nextState);
+          setMessages((prev) => [...prev, assistantMsg]);
+          setQuickReplies(onboardingOptionsForPhase(nextState.phase, nextState).options);
+          return;
+        }
         if (!res.ok && !data.fallback) throw new Error(data.error || 'Generation failed');
         if (data.state) setState(data.state);
       } catch (err) {
@@ -647,16 +683,13 @@ export function OnboardingApp() {
               options={visibleOptions}
               variant={phaseOptions.variant}
               disabled={loading || launching}
-              onPick={(msg) => {
-                if (msg === 'Upload my logo' || msg === 'Upload my banner') {
+              onPick={(label) => {
+                if (label === 'Upload my logo' || label === 'Upload my banner') {
                   brandFileRef.current?.click();
                   return;
                 }
-                void sendChat(msg);
+                void sendChat(label);
               }}
-              resolveMessage={(label) =>
-                normalizeOnboardingQuickReply(label, state.phase) || label
-              }
             />
             <input
               ref={brandFileRef}

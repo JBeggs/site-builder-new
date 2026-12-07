@@ -1,4 +1,4 @@
-import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
+import { DEFAULT_AI_PLAN_ID, planMonthlyLimit } from '@/config/ai-allowances';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 import type { CompanyAiUsage } from './ai-usage-types';
 import {
@@ -23,11 +23,13 @@ export type OwnerAiAuth = {
 };
 
 function exhaustedStatus(companyId: string) {
+  const planId = DEFAULT_AI_PLAN_ID;
+  const limit = planMonthlyLimit(planId);
   return aiUsageStatus({
     companyId,
-    planId: DEFAULT_AI_PLAN_ID,
+    planId,
     periodKey: '',
-    monthlyUsed: 0,
+    monthlyUsed: limit,
     creditBalance: 0,
   });
 }

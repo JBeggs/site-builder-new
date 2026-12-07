@@ -90,7 +90,14 @@ export async function refundAiEdit(
 
 export async function mintOnboardingAiSessionToken(): Promise<string> {
   if (usesBackendOnboardingAi()) {
-    return backendMintOnboardingSession();
+    try {
+      return await backendMintOnboardingSession();
+    } catch (err) {
+      console.warn(
+        '[onboarding-ai-usage] backend session mint failed — using local session allowance',
+        err instanceof Error ? err.message : err
+      );
+    }
   }
   return `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }

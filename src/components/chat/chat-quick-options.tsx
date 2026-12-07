@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export type QuickOption = {
@@ -25,9 +26,17 @@ export function ChatQuickOptions({
   disabled,
   resolveMessage,
 }: ChatQuickOptionsProps) {
+  const pickedRef = useRef(false);
+
+  useEffect(() => {
+    if (!disabled) pickedRef.current = false;
+  }, [disabled]);
+
   if (!options.length) return null;
 
   const send = (label: string) => {
+    if (disabled || pickedRef.current) return;
+    pickedRef.current = true;
     const msg = resolveMessage ? resolveMessage(label) : label;
     if (msg) onPick(msg);
   };
