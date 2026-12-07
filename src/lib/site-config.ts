@@ -1,6 +1,23 @@
 import type { SiteConfigParsed } from './site-config-schema';
 
-export type StoreLayoutId = 'modern' | 'classic' | 'minimal' | 'bold';
+export type StoreLayoutId = 'modern' | 'classic' | 'minimal' | 'bold' | 'grid' | 'story';
+
+export type HeaderVariantId = 'balanced' | 'centered' | 'compact' | 'split';
+
+export type FooterVariantId = 'standard' | 'minimal' | 'columns';
+
+export type PageHeroContent = {
+  title?: string;
+  heading?: string;
+  intro?: string;
+};
+
+export type SitePageContent = {
+  about?: PageHeroContent;
+  contact?: PageHeroContent;
+  shop?: PageHeroContent;
+  home?: PageHeroContent;
+};
 
 export type SiteConfig = SiteConfigParsed;
 
@@ -30,6 +47,9 @@ export function buildSiteConfig(input: {
   siteMode?: SiteConfig['siteMode'];
   news?: SiteConfig['news'];
   layout: StoreLayoutId;
+  headerVariant?: HeaderVariantId;
+  footerVariant?: FooterVariantId;
+  pageContent?: SitePageContent;
   brandColor: string;
   secondaryColor?: string;
   tagline?: string;
@@ -60,8 +80,11 @@ export function buildSiteConfig(input: {
     siteMode: input.siteMode ?? 'commerce',
     news: input.news,
     layout: input.layout,
+    headerVariant: input.headerVariant ?? 'balanced',
+    footerVariant: input.footerVariant ?? 'standard',
     brandColor: input.brandColor,
     secondaryColor: input.secondaryColor,
+    pageContent: input.pageContent,
     logoUrl: input.company.logo_url || '',
     name: input.company.name,
     tagline: input.tagline,

@@ -3,6 +3,8 @@ import { isAddressComplete } from './onboarding-address';
 import { isContactComplete } from './onboarding-contact';
 import { isProductsPhaseComplete } from './onboarding-products';
 import { isNewsSite } from './onboarding-news';
+import { isBusinessContextComplete } from './onboarding-context';
+import { isPageContentComplete } from './onboarding-page-content';
 
 /** Move phase forward for fields already collected so we never re-ask. */
 export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState {
@@ -31,6 +33,10 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
   }
   if (!next.whatYouSell) {
     jump('what_you_sell');
+    return { ...next, phase };
+  }
+  if (!isBusinessContextComplete(next)) {
+    jump('business_context');
     return { ...next, phase };
   }
   if (isNewsSite(next)) {
@@ -64,6 +70,10 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
   }
   if (!next.layout) {
     jump('layout');
+    return { ...next, phase };
+  }
+  if (!isPageContentComplete(next)) {
+    jump('page_content');
     return { ...next, phase };
   }
   if (!isNewsSite(next) && !isProductsPhaseComplete(next)) {

@@ -1,0 +1,107 @@
+import type { OnboardingState } from './types';
+
+export type ContextCollectField =
+  | 'target_customers'
+  | 'tone'
+  | 'usp'
+  | 'service_area'
+  | 'hours'
+  | 'cta';
+
+export const CONTEXT_SKIP = 'Skip';
+
+export const CONTEXT_FIELD_ORDER: ContextCollectField[] = [
+  'target_customers',
+  'tone',
+  'usp',
+  'service_area',
+  'hours',
+  'cta',
+];
+
+export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'zu'): string {
+  const en: Record<ContextCollectField, string> = {
+    target_customers:
+      'Who are your ideal customers? (e.g. families in Durban, small businesses, tourists)',
+    tone: 'How should your brand sound? (friendly, premium, playful, professional — or describe)',
+    usp: 'What makes you different from competitors? (your unique selling points)',
+    service_area: 'Where do you serve customers? (suburbs, cities, online nationwide, etc.)',
+    hours: 'Opening hours or availability? (e.g. Mon–Fri 9–5, or Skip if not relevant)',
+    cta: 'Main call to action on your site? (e.g. Book now, Shop online, Call us, Get a quote)',
+  };
+  if (lang === 'af') {
+    return {
+      target_customers: 'Wie is jou ideale kliënte?',
+      tone: 'Hoe moet jou handelsmerk klink?',
+      usp: 'Wat maak jou anders as mededingers?',
+      service_area: 'Waar bedien jy kliënte?',
+      hours: 'Openingstye of beskikbaarheid? (of Slaan oor)',
+      cta: 'Hoof handeling op jou werf? (bv. Bespreek nou, Winkel aanlyn)',
+    }[field];
+  }
+  if (lang === 'zu') {
+    return {
+      target_customers: 'Ngubani amakhasimende akho afanele?',
+      tone: 'Iqembu lakho kufanele likhawule kanjani?',
+      usp: 'Yini ekwenza uhlukile ezikhungweni?',
+      service_area: 'Usebenzela kuphi amakhasimende?',
+      hours: 'Amahora okuvula noma ukutholakala? (noma Yeqa)',
+      cta: 'Isenzo esiyinhloko esayithini? (isb. Bhukha manje)',
+    }[field];
+  }
+  return en[field];
+}
+
+export function nextContextField(state: OnboardingState): ContextCollectField | null {
+  const order = CONTEXT_FIELD_ORDER;
+  const start = state.contextCollectField;
+  const startIdx = start ? order.indexOf(start as ContextCollectField) : -1;
+  for (let i = startIdx + 1; i < order.length; i += 1) {
+    const field = order[i];
+    if (!contextFieldFilled(state, field)) return field;
+  }
+  return null;
+}
+
+export function contextFieldFilled(state: OnboardingState, field: ContextCollectField): boolean {
+  switch (field) {
+    case 'target_customers':
+      return Boolean(state.targetCustomers) || Boolean(state.contextSkipped?.target_customers);
+    case 'tone':
+      return Boolean(state.toneOfVoice) || Boolean(state.contextSkipped?.tone);
+    case 'usp':
+      return Boolean(state.uniqueSellingPoints) || Boolean(state.contextSkipped?.usp);
+    case 'service_area':
+      return Boolean(state.serviceArea) || Boolean(state.contextSkipped?.service_area);
+    case 'hours':
+      return Boolean(state.openingHours) || Boolean(state.contextSkipped?.hours);
+    case 'cta':
+      return Boolean(state.primaryCta) || Boolean(state.contextSkipped?.cta);
+    default:
+      return false;
+  }
+}
+
+export function isBusinessContextComplete(state: OnboardingState): boolean {
+  return CONTEXT_FIELD_ORDER.every((f) => contextFieldFilled(state, f));
+}
+
+export function applyContextInput(
+  state: OnboardingState,
+  field: ContextCollectField,
+  raw: string
+): OnboardingState {
+  const next = { ...state, contextSkipped: { ...state.contextSkipped } };
+  const text = raw.trim();
+  if (/^\s*skip\b/i.test(text) || text === CONTEXT_SKIP) {
+    next.contextSkipped = { ...next.contextSkipped, [field]: true };
+    return next;
+  }
+  if (field === 'target_customers') next.targetCustomers = text;
+  if (field === 'tone') next.toneOfVoice = text;
+  if (field === 'usp') next.uniqueSellingPoints = text;
+  if (field === 'service_area') next.serviceArea = text;
+  if (field === 'hours') next.openingHours = text;
+  if (field === 'cta') next.primaryCta = text;
+  return next;
+}

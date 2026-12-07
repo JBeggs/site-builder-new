@@ -5,7 +5,6 @@ import { Loader2, Rocket, Send, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import {
   emptyOnboardingState,
   type ChatMessage,
@@ -47,10 +46,12 @@ import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
-import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
-
-const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
+import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-progress-header';
+import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
+import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
+import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
+import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
 
 type Screen = OnboardingScreen;
 
@@ -633,8 +634,9 @@ export function OnboardingApp() {
             <SiteResetControl chatLanguage={chatLang} />
           </div>
         )}
-        <Card className="flex h-[min(80vh,760px)] flex-col overflow-hidden">
-          <CardHeader className="border-b border-[var(--border)] bg-gradient-to-r from-[var(--accent-soft)] to-[var(--surface)]">
+        <Card className="flex h-[min(85vh,780px)] flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5">
+          <OnboardingProgressHeader state={state} language={chatLang} />
+          <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)] pb-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1">
                 <CardTitle className="flex items-center gap-2 text-lg">
@@ -661,29 +663,22 @@ export function OnboardingApp() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-3 overflow-hidden p-0">
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={cn(
-                    'max-w-[85%] rounded-2xl px-4 py-2 text-sm',
-                    m.role === 'assistant'
-                      ? 'bg-[var(--accent-soft)] text-[var(--foreground)]'
-                      : 'ml-auto bg-[var(--accent)] text-white dark:text-slate-950'
-                  )}
-                >
-                  <p className="whitespace-pre-wrap">{m.content.replace(/\*\*/g, '')}</p>
-                </div>
-              ))}
-              {loading && (
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Thinking…
-                </div>
-              )}
-              <div ref={bottomRef} />
-            </div>
+          <CardContent className="flex flex-1 flex-col gap-0 overflow-hidden p-0">
+            <OnboardingChatMessageList messages={messages} loading={loading} bottomRef={bottomRef} />
+            {state.phase === 'brand_colors' && (
+              <OnboardingColorPicker
+                state={state}
+                disabled={loading || launching}
+                onApply={({ message }) => void sendChat(message)}
+              />
+            )}
+            {state.phase === 'layout' && (
+              <OnboardingLayoutPicker
+                state={state}
+                disabled={loading || launching}
+                onApply={({ message }) => void sendChat(message)}
+              />
+            )}
             <ChatQuickOptions
               hint={phaseOptions.hint}
               options={visibleOptions}
@@ -838,7 +833,11 @@ export function OnboardingApp() {
             </Button>
           )}
           {state.phase !== 'review' && (
-            <Button variant="outline" className="w-full" onClick={() => goToScreen('review')}>
+            <Button
+              variant="outline"
+              className="w-full border-[var(--border)] shadow-sm"
+              onClick={() => goToScreen('review')}
+            >
               {uiString(chatLang, 'jumpReview')}
             </Button>
           )}
@@ -846,7 +845,7 @@ export function OnboardingApp() {
       </div>
 
       {screen === 'review' && (
-        <ReviewPanel
+        <OnboardingReviewPanel
           lang={chatLang}
           state={state}
           onChange={updateState}
@@ -857,129 +856,6 @@ export function OnboardingApp() {
         />
       )}
     </OnboardingShell>
-  );
-}
-
-function ReviewPanel({
-  lang,
-  state,
-  onChange,
-  onBack,
-  onLaunch,
-  launching,
-  error,
-}: {
-  lang: string;
-  state: OnboardingState;
-  onChange: (s: OnboardingState) => void;
-  onBack: () => void;
-  onLaunch: () => void;
-  launching: boolean;
-  error: string | null;
-}) {
-  return (
-    <Card className="mx-auto mt-6 max-w-3xl">
-      <CardHeader>
-        <CardTitle>{uiString(lang, 'reviewTitle')}</CardTitle>
-        <p className="text-sm text-gray-600">{uiString(lang, 'reviewSubtitle')}</p>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm">
-          {uiString(lang, 'ownerEmail')}
-          <Input
-            type="email"
-            className="mt-1"
-            value={state.email || ''}
-            onChange={(e) =>
-              onChange({
-                ...state,
-                email: e.target.value,
-                accessToken: undefined,
-                backendCompanyId: undefined,
-              })
-            }
-          />
-        </label>
-        <label className="text-sm">
-          {uiString(lang, 'ownerPassword')}
-          <Input
-            type="password"
-            className="mt-1"
-            value={state.password || ''}
-            onChange={(e) => onChange({ ...state, password: e.target.value, accessToken: undefined })}
-          />
-        </label>
-        <label className="text-sm">
-          {uiString(lang, 'companyName')}
-          <Input
-            className="mt-1"
-            value={state.companyName || ''}
-            onChange={(e) => onChange({ ...state, companyName: e.target.value })}
-          />
-        </label>
-        <label className="text-sm">
-          {uiString(lang, 'contactEmail')}
-          <Input
-            className="mt-1"
-            value={state.contactEmail || state.email || ''}
-            onChange={(e) => onChange({ ...state, contactEmail: e.target.value })}
-          />
-        </label>
-        <label className="text-sm sm:col-span-2">
-          {uiString(lang, 'whatYouSell')}
-          <Textarea
-            className="mt-1"
-            value={state.whatYouSell || ''}
-            onChange={(e) => onChange({ ...state, whatYouSell: e.target.value, description: e.target.value })}
-          />
-        </label>
-        <label className="text-sm sm:col-span-2">
-          {uiString(lang, 'address')}
-          <Input
-            className="mt-1"
-            value={state.addressLine || ''}
-            onChange={(e) => onChange({ ...state, addressLine: e.target.value })}
-          />
-        </label>
-        <label className="text-sm">
-          {uiString(lang, 'brandColor')}
-          <Input
-            className="mt-1"
-            value={state.brandColor || '#2563EB'}
-            onChange={(e) => onChange({ ...state, brandColor: e.target.value })}
-          />
-        </label>
-        <label className="text-sm">
-          {uiString(lang, 'layout')}
-          <select
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
-            value={state.layout || 'modern'}
-            onChange={(e) => onChange({ ...state, layout: e.target.value as StoreLayoutId })}
-          >
-            {LAYOUTS.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        {formatPaidExtrasSummary(state) && (
-          <div className="sm:col-span-2 whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950">
-            {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}
-          </div>
-        )}
-        <div className="sm:col-span-2 flex gap-3">
-          <Button variant="outline" onClick={onBack}>
-            {uiString(lang, 'backToChat')}
-          </Button>
-          <Button className="gap-2" onClick={onLaunch} disabled={launching}>
-            {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-            {uiString(lang, 'launch')}
-          </Button>
-        </div>
-        {error && <p className="sm:col-span-2 text-sm text-red-600">{error}</p>}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -1001,7 +877,11 @@ function LayoutPreview({ layout, color }: { layout: StoreLayoutId; color: string
           <div
             className={cn(
               'grid gap-2',
-              layout === 'classic' ? 'grid-cols-4' : layout === 'minimal' ? 'grid-cols-2' : 'grid-cols-3'
+              layout === 'classic' || layout === 'grid'
+                ? 'grid-cols-4'
+                : layout === 'minimal'
+                  ? 'grid-cols-2'
+                  : 'grid-cols-3'
             )}
           >
             {[1, 2, 3].map((i) => (
@@ -1026,7 +906,7 @@ function StepDot({ state }: { state: string }) {
 
 function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[var(--background)] px-4 py-8">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50/80 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-slate-950/50">
       {children}
     </div>
   );

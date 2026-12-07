@@ -8,7 +8,24 @@ import {
 
 export const billingPlanIdSchema = z.enum(['free', 'start', 'grow', 'business', 'news']);
 
-export const storeLayoutSchema = z.enum(['modern', 'classic', 'minimal', 'bold']);
+export const storeLayoutSchema = z.enum(['modern', 'classic', 'minimal', 'bold', 'grid', 'story']);
+
+export const headerVariantSchema = z.enum(['balanced', 'centered', 'compact', 'split']).default('balanced');
+
+export const footerVariantSchema = z.enum(['standard', 'minimal', 'columns']).default('standard');
+
+export const pageHeroSchema = z.object({
+  title: z.string().max(120).optional(),
+  heading: z.string().max(200).optional(),
+  intro: z.string().max(2000).optional(),
+});
+
+export const pageContentSchema = z.object({
+  about: pageHeroSchema.optional(),
+  contact: pageHeroSchema.optional(),
+  shop: pageHeroSchema.optional(),
+  home: pageHeroSchema.optional(),
+});
 
 export const siteModeSchema = z.enum(['commerce', 'news']).default('commerce');
 
@@ -39,6 +56,8 @@ export const siteConfigSchema = z.object({
   billingPlanId: billingPlanIdSchema.default('free'),
   siteMode: siteModeSchema.optional(),
   layout: storeLayoutSchema,
+  headerVariant: headerVariantSchema.optional(),
+  footerVariant: footerVariantSchema.optional(),
   brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   logoUrl: z.string(),
@@ -46,6 +65,7 @@ export const siteConfigSchema = z.object({
   tagline: z.string().max(300).optional(),
   description: z.string().max(5000),
   about: z.string().max(10000).optional(),
+  pageContent: pageContentSchema.optional(),
   contact: z.object({
     email: z.string().email().optional(),
     phone: z.string().max(40).optional(),

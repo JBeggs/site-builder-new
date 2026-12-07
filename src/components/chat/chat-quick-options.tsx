@@ -53,8 +53,8 @@ export function ChatQuickOptions({
               disabled={disabled}
               onClick={() => send(opt.label)}
               className={cn(
-                'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left text-sm transition-colors',
-                'hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]',
+                'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left text-sm shadow-sm transition-all',
+                'hover:border-indigo-200 hover:bg-indigo-50/50 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/30',
                 'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
                 disabled && 'pointer-events-none opacity-50'
               )}

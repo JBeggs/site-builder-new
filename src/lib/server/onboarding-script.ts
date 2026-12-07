@@ -5,6 +5,25 @@ import {
   type OnboardingState,
 } from '@/lib/onboarding/types';
 import type { StoreLayoutId } from '@/lib/site-config';
+import { HOMEPAGE_LAYOUTS, parseLayoutChoice } from '@/config/store-layout-catalog';
+import { paletteById } from '@/config/brand-palettes';
+import {
+  applyContextInput,
+  contextPrompt,
+  isBusinessContextComplete,
+  nextContextField,
+  CONTEXT_SKIP,
+  type ContextCollectField,
+} from '@/lib/onboarding/onboarding-context';
+import {
+  applyPageHeroDraft,
+  isPageContentComplete,
+  nextPageContentKey,
+  pageContentPrompt,
+  PAGE_CONTENT_SKIP,
+  PAGE_CONTENT_WRITE,
+  parsePageContentTriple,
+} from '@/lib/onboarding/onboarding-page-content';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
 import {
   languageQuickReplyLabels,
@@ -56,12 +75,9 @@ import {
   slotFillingUserInput,
 } from '@/lib/onboarding/onboarding-slot-input';
 
-const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
-  modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
-  classic: 'Classic — dense grid, traditional shop feel.',
-  minimal: 'Minimal — lots of whitespace, editorial and calm.',
-  bold: 'Bold — large type, strong shadows, high impact.',
-};
+const LAYOUT_BLURBS: Record<string, string> = Object.fromEntries(
+  HOMEPAGE_LAYOUTS.map((l) => [l.id, `${l.label} — ${l.blurb}`])
+);
 
 function lastUserMessage(messages: ChatMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -114,6 +130,39 @@ function productStepPrompt(lang: 'en' | 'af' | 'zu', state: OnboardingState, ste
     default:
       return uiString(lang, 'productsIntroPrompt');
   }
+}
+
+function syncAboutFromPageContent(state: OnboardingState): void {
+  const intro = state.pageContent?.about?.intro;
+  if (intro) state.aboutContent = intro;
+}
+
+function afterLayoutContentPhase(
+  next: OnboardingState,
+  langCode: 'en' | 'af' | 'zu',
+  advance: (
+    phase: OnboardingState['phase'],
+    assistantMessage: string,
+    quickReplies?: string[]
+  ) => { assistantMessage: string; state: OnboardingState; quickReplies?: string[] }
+) {
+  syncAboutFromPageContent(next);
+  if (isNewsSite(next)) {
+    next.productsSkipped = true;
+    const summary = formatPaidExtrasSummary(next);
+    const msg = summary
+      ? `${summary}\n\nNewsroom setup is ready — open the review panel and launch when you are happy.`
+      : 'Newsroom setup is ready — open the review panel and launch when you are happy.';
+    return advance('review', msg);
+  }
+  next.productCollectStep = 'intro';
+  next.phase = 'products';
+  const introOpts = onboardingOptionsForPhase('products', next);
+  return {
+    assistantMessage: productStepPrompt(langCode, next, 'intro'),
+    quickReplies: introOpts.options,
+    state: next,
+  };
 }
 
 function typedIntentReply(
@@ -337,6 +386,44 @@ export function runScriptedOnboardingTurn(
       next = applyNewsBusinessSelection(next);
       next.description = next.whatYouSell;
       const langAfterSell = scriptedLang(next);
+      next.contextCollectField = nextContextField(next) || 'target_customers';
+      const field = next.contextCollectField as ContextCollectField;
+      return advance(
+        'business_context',
+        `Great — a few quick questions so we can write better copy.\n\n${contextPrompt(field, langAfterSell)}`
+      );
+    }
+    case 'business_context': {
+      const langCode = scriptedLang(next);
+      const field = (next.contextCollectField as ContextCollectField) || nextContextField(next) || 'target_customers';
+      if (!slotInput) {
+        next.contextCollectField = field;
+        const opts = onboardingOptionsForPhase('business_context', next);
+        return {
+          assistantMessage: contextPrompt(field, langCode),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
+      if (slotInput && field) {
+        next = applyContextInput(next, field, slotInput);
+        next.contextCollectField = nextContextField(next) || undefined;
+      }
+      if (!isBusinessContextComplete(next)) {
+        const nextField = nextContextField(next);
+        if (!nextField) {
+          next.contextCollectField = undefined;
+        } else {
+          next.contextCollectField = nextField;
+          const opts = onboardingOptionsForPhase('business_context', next);
+          return {
+            assistantMessage: contextPrompt(nextField, langCode),
+            quickReplies: opts.options,
+            state: next,
+          };
+        }
+      }
+      next.contextCollectField = undefined;
       if (isNewsSite(next)) {
         const { state: withPlan, mention } = recordPaidExtra(next, 'plan_news');
         next = withPlan;
@@ -345,7 +432,7 @@ export function runScriptedOnboardingTurn(
           : `What areas or communities does ${next.companyName || 'your publication'} cover?`;
         return advance('news_coverage', intro);
       }
-      return advance('address', uiString(langAfterSell, 'addressIntroPrompt'));
+      return advance('address', uiString(langCode, 'addressIntroPrompt'));
     }
     case 'news_coverage': {
       if (slotInput) next.newsCoverageAreas = slotInput;
@@ -545,9 +632,20 @@ export function runScriptedOnboardingTurn(
         if (followUp) return followUp;
       }
       const text = normalizedInput || rawInput;
-      const hex = text.match(/#[0-9A-Fa-f]{6}/);
-      if (hex) next.brandColor = hex[0];
-      else if (/green/i.test(text)) next.brandColor = '#059669';
+      const palettePick = text.match(/^palette:([a-z0-9_-]+)/i);
+      if (palettePick) {
+        const palette = paletteById(palettePick[1]);
+        if (palette) {
+          next.brandColor = palette.primary;
+          next.secondaryColor = palette.accent;
+          next.selectedPaletteId = palette.id;
+        }
+      }
+      const hex = text.match(/#[0-9A-Fa-f]{6}/g);
+      if (hex?.length) {
+        next.brandColor = hex[0];
+        if (hex[1]) next.secondaryColor = hex[1];
+      } else if (/green/i.test(text)) next.brandColor = '#059669';
       else if (/orange|amber|warm/i.test(text)) next.brandColor = '#D97706';
       else if (/purple/i.test(text)) next.brandColor = '#7C3AED';
       else if (/rose|red/i.test(text)) next.brandColor = '#E11D48';
@@ -579,10 +677,10 @@ export function runScriptedOnboardingTurn(
         next.brandingStep = undefined;
         next.generatedLogoCandidates = undefined;
         next.generatedBannerCandidates = undefined;
-        next.layoutOptionsOffered = ['modern', 'classic', 'minimal', 'bold'];
+        next.layoutOptionsOffered = HOMEPAGE_LAYOUTS.map((l) => l.id);
         return advance(
           'layout',
-          `Choose a layout:\n${LAYOUT_BLURBS.modern}\n${LAYOUT_BLURBS.classic}\n${LAYOUT_BLURBS.minimal}\n${LAYOUT_BLURBS.bold}`
+          `Choose a homepage layout using the picker below — or type a layout name.\n${HOMEPAGE_LAYOUTS.map((l) => LAYOUT_BLURBS[l.id]).join('\n')}`
         );
       };
 
@@ -674,34 +772,77 @@ export function runScriptedOnboardingTurn(
       };
     }
     case 'layout': {
-      const text = (normalizedInput || rawInput).toLowerCase();
-      const pick =
-        text === '2' || /classic/.test(text)
-          ? 'classic'
-          : text === '3' || /minimal/.test(text)
-            ? 'minimal'
-            : /bold/.test(text)
-              ? 'bold'
-              : 'modern';
-      next.layout = pick as StoreLayoutId;
-      if (isNewsSite(next)) {
-        next.productsSkipped = true;
-        next.aboutContent = next.description;
-        const summary = formatPaidExtrasSummary(next);
-        const msg = summary
-          ? `${summary}\n\nNewsroom setup is ready — open the review panel and launch when you are happy.`
-          : 'Newsroom setup is ready — open the review panel and launch when you are happy.';
-        return advance('review', msg);
+      const text = normalizedInput || rawInput;
+      const layoutMeta = text.match(/^layout:([a-z]+)(?:;header=([a-z]+))?(?:;footer=([a-z]+))?/i);
+      if (layoutMeta) {
+        next.layout = layoutMeta[1] as StoreLayoutId;
+        if (layoutMeta[2]) next.headerVariant = layoutMeta[2] as OnboardingState['headerVariant'];
+        if (layoutMeta[3]) next.footerVariant = layoutMeta[3] as OnboardingState['footerVariant'];
+      } else {
+        const pick = parseLayoutChoice(text) || 'modern';
+        next.layout = pick;
       }
-      next.productCollectStep = 'intro';
-      next.phase = 'products';
-      const layoutLang = scriptedLang(next);
-      const introOpts = onboardingOptionsForPhase('products', next);
-      return {
-        assistantMessage: productStepPrompt(layoutLang, next, 'intro'),
-        quickReplies: introOpts.options,
-        state: next,
-      };
+      if (!next.headerVariant) next.headerVariant = 'balanced';
+      if (!next.footerVariant) next.footerVariant = 'standard';
+      next.pageContentCollect = nextPageContentKey(next) || undefined;
+      const langLayout = scriptedLang(next);
+      const firstPage = nextPageContentKey(next);
+      if (!firstPage) {
+        return afterLayoutContentPhase(next, langLayout, advance);
+      }
+      return advance('page_content', pageContentPrompt(firstPage, langLayout));
+    }
+    case 'page_content': {
+      const langCode = scriptedLang(next);
+      const key = next.pageContentCollect || nextPageContentKey(next);
+      if (!key) {
+        return afterLayoutContentPhase(next, langCode, advance);
+      }
+      if (!slotInput) {
+        next.pageContentCollect = key;
+        const opts = onboardingOptionsForPhase('page_content', next);
+        return {
+          assistantMessage: pageContentPrompt(key, langCode),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
+      const text = (slotInput || rawInput).trim();
+      if (text === PAGE_CONTENT_WRITE || /write it for me/i.test(text)) {
+        next = applyPageHeroDraft(next, key);
+        next.pageContentCollect = nextPageContentKey(next) || undefined;
+      } else if (text === PAGE_CONTENT_SKIP || /^\s*skip\b/i.test(text)) {
+        next.pageContentSkipped = { ...next.pageContentSkipped, [key]: true };
+        next.pageContentCollect = nextPageContentKey(next) || undefined;
+      } else if (text) {
+        const parsed = parsePageContentTriple(text);
+        if (parsed) {
+          next.pageContent = { ...next.pageContent, [key]: parsed };
+          next.pageContentCollect = nextPageContentKey(next) || undefined;
+        } else {
+          next.pageContent = {
+            ...next.pageContent,
+            [key]: {
+              title: key === 'about' ? 'About' : key === 'contact' ? 'Contact' : 'Shop',
+              heading: text.length > 80 ? `${text.slice(0, 77)}…` : text,
+              intro: text,
+            },
+          };
+          next.pageContentCollect = nextPageContentKey(next) || undefined;
+        }
+      }
+      const nextKey = nextPageContentKey(next);
+      if (nextKey) {
+        next.pageContentCollect = nextKey;
+        const opts = onboardingOptionsForPhase('page_content', next);
+        return {
+          assistantMessage: pageContentPrompt(nextKey, langCode),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
+      syncAboutFromPageContent(next);
+      return afterLayoutContentPhase(next, langCode, advance);
     }
     case 'products': {
       const langCode = scriptedLang(next);

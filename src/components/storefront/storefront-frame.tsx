@@ -40,6 +40,8 @@ export function StorefrontFrame({
   mainClassName = 'mx-auto max-w-6xl px-4 py-10',
 }: StorefrontFrameProps) {
   const brandColor = config.brandColor || '#3B82F6';
+  const headerVariant = config.headerVariant || 'balanced';
+  const footerVariant = config.footerVariant || 'standard';
   const [cartOpen, setCartOpen] = useState(false);
   const isNews = config.siteMode === 'news';
   const commerce = mergeCommerceSettings(config.commerce);
@@ -60,9 +62,21 @@ export function StorefrontFrame({
   return (
     <div className="min-h-screen bg-[var(--background)]">
       <header style={{ backgroundColor: brandColor }}>
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <BrandHeader config={config} />
-          <div className="flex flex-wrap items-center gap-3">
+        <div
+          className={cn(
+            'mx-auto flex max-w-6xl gap-4 px-4',
+            headerVariant === 'compact' ? 'flex-row items-center justify-between py-3' : 'flex-col py-6 sm:flex-row sm:items-center sm:justify-between',
+            headerVariant === 'centered' && 'flex-col items-center text-center sm:flex-col'
+          )}
+        >
+          <BrandHeader config={config} centered={headerVariant === 'centered'} />
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-3',
+              headerVariant === 'centered' && 'justify-center',
+              headerVariant === 'split' && 'w-full justify-between sm:ml-auto sm:w-auto'
+            )}
+          >
             <nav className="flex flex-wrap gap-2">
               {navLink('/', 'Home', activeNav === 'home')}
               {isNews ? (
@@ -95,13 +109,25 @@ export function StorefrontFrame({
 
       <main className={mainClassName}>{children}</main>
 
-      <footer className="mt-16 border-t border-[var(--border)] px-4 py-10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
+      <footer
+        className={cn(
+          'mt-16 border-t border-[var(--border)] px-4',
+          footerVariant === 'minimal' ? 'py-6' : 'py-10'
+        )}
+      >
+        <div
+          className={cn(
+            'mx-auto flex max-w-6xl gap-6',
+            footerVariant === 'columns'
+              ? 'flex-col md:flex-row md:items-start md:justify-between'
+              : 'flex-col md:flex-row md:items-center md:justify-between'
+          )}
+        >
           <div className="space-y-2 text-sm text-[var(--muted)]">
             <p>© {config.name}. Powered by 3Pillars.</p>
             <StorefrontBuiltInFooterAuth />
           </div>
-          {commerce.paymentProviders.length > 0 && (
+          {footerVariant !== 'minimal' && commerce.paymentProviders.length > 0 && (
             <div className="max-w-md space-y-2">
               <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
               <NewsletterSignup brandColor={brandColor} />
@@ -113,9 +139,9 @@ export function StorefrontFrame({
   );
 }
 
-function BrandHeader({ config }: { config: SiteConfig }) {
+function BrandHeader({ config, centered }: { config: SiteConfig; centered?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-3">
+    <Link href="/" className={cn('flex items-center gap-3', centered && 'flex-col')}>
       {config.logoUrl ? (
         <AppImage
           src={config.logoUrl}
