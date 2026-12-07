@@ -84,17 +84,21 @@ import {
   imageGenerationPricingNote,
   recordPaidExtra,
   reviewFeatureToPricingId,
-  paymentsProviderPrompt,
 } from '@/lib/onboarding/onboarding-pricing';
+import {
+  advanceToAnswerReviewBody,
+  assistantMessage,
+  businessContextIntroMessage,
+  imageKindLabel,
+  layoutPickerBody,
+  paymentsProviderPromptLocalized,
+} from '@/lib/i18n/onboarding-assistant-copy';
+import { localizeOnboardingOptions } from '@/lib/i18n/onboarding-option-copy';
 import type { ProductCollectStep } from '@/lib/onboarding/types';
 import {
   shouldIgnoreForSlotFilling,
   slotFillingUserInput,
 } from '@/lib/onboarding/onboarding-slot-input';
-
-const LAYOUT_BLURBS: Record<string, string> = Object.fromEntries(
-  HOMEPAGE_LAYOUTS.map((l) => [l.id, `${l.label} — ${l.blurb}`])
-);
 
 function lastUserMessage(messages: ChatMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -132,12 +136,10 @@ function advanceToAnswerReview(
     assistantMessage: string,
     quickReplies?: string[]
   ) => { assistantMessage: string; state: OnboardingState; quickReplies?: string[] },
-  message: string
+  message: string,
+  lang: ScriptedChatLang
 ) {
-  return advance(
-    'answer_review',
-    `${message}\n\nNext we'll **check your answers** for typos and mistakes before the final review.`
-  );
+  return advance('answer_review', advanceToAnswerReviewBody(lang, message));
 }
 
 function addressPrompt(lang: ScriptedChatLang, field?: AddressCollectField): string {
@@ -193,8 +195,8 @@ function afterLayoutContentPhase(
     next.productsSkipped = true;
     const summary = formatPaidExtrasSummary(next);
     const msg = summary
-      ? `${summary}\n\nNewsroom setup is ready — open the review panel and launch when you are happy.`
-      : 'Newsroom setup is ready — open the review panel and launch when you are happy.';
+      ? assistantMessage(langCode, 'newsroomReadyWithExtras', { extras: summary })
+      : assistantMessage(langCode, 'newsroomReady');
     return advance('feature_consent', `${msg}\n\n${beginFeatureConsentMessage(next)}`);
   }
   next.productCollectStep = 'intro';
@@ -279,7 +281,7 @@ export function runScriptedOnboardingTurn(
     const langCode = scriptedLang(next);
     return advance(
       'company_name',
-      `${uiString(langCode, 'passwordSaved')}. What is your company or shop name?`
+      assistantMessage(langCode, 'passwordSavedCompanyName')
     );
   }
 
@@ -299,7 +301,7 @@ export function runScriptedOnboardingTurn(
         if (pick?.code === 'other') {
           next.awaitingLanguageName = true;
           return {
-            assistantMessage: 'Which language would you like? Type its name (e.g. Portuguese, French).',
+            assistantMessage: assistantMessage('en', 'languageOtherPrompt'),
             quickReplies: [],
             state: { ...next, chatLanguage: undefined },
           };
@@ -310,7 +312,7 @@ export function runScriptedOnboardingTurn(
         } else if (input) {
           return {
             assistantMessage: appendOptionsToMessage(
-              'Please tap a language button first — we need your chat language before other questions.',
+              assistantMessage(next.chatLanguage, 'languageTapFirst'),
               'language',
               next
             ),
@@ -333,7 +335,10 @@ export function runScriptedOnboardingTurn(
       const lang = next.chatLanguage;
       if (!isScriptedChatLang(lang) && !aiConfigured()) {
         return {
-          assistantMessage: uiString('en', 'moreLanguagesNeedAi'),
+          assistantMessage: uiString(
+            isScriptedChatLang(lang) ? lang : 'en',
+            'moreLanguagesNeedAi'
+          ),
           quickReplies: languageQuickReplyLabels(),
           state: { ...next, chatLanguage: undefined },
         };
@@ -394,15 +399,10 @@ export function runScriptedOnboardingTurn(
     case 'account_password': {
       const langCode = scriptedLang(next);
       if (next.password) {
-        const companyQ =
-          langCode === 'af'
-            ? 'Wat is jou maatskappy- of winkelnaam?'
-            : langCode === 'zu'
-              ? 'Liyini igama lenkampani noma esitolo sakho?'
-              : langCode === 'xh'
-                ? 'Lithini igama lenkampani okanye evenkile yakho?'
-                : 'What is your company or shop name?';
-        return advance('company_name', `${uiString(langCode, 'passwordSaved')}. ${companyQ}`);
+        return advance(
+          'company_name',
+          `${uiString(langCode, 'passwordSaved')}. ${assistantMessage(langCode, 'companyNamePrompt')}`
+        );
       }
       return {
         assistantMessage: uiString(langCode, 'accountPasswordPrompt'),
@@ -411,6 +411,7 @@ export function runScriptedOnboardingTurn(
       };
     }
     case 'company_name': {
+      const langCode = scriptedLang(next);
       if (slotInput) {
         const followUp = typedIntentReply(slotInput, 'company_name', next);
         if (followUp) return followUp;
@@ -422,14 +423,14 @@ export function runScriptedOnboardingTurn(
       if (!next.companyName) {
         const opts = onboardingOptionsForPhase('company_name', next);
         return {
-          assistantMessage: 'What is your company or shop name?',
+          assistantMessage: assistantMessage(langCode, 'companyNamePrompt'),
           quickReplies: opts.options,
           state: next,
         };
       }
       return advance(
         'what_you_sell',
-        `Love it — ${next.companyName}. What type of business is this?`
+        assistantMessage(scriptedLang(next), 'loveItBusinessType', { name: next.companyName })
       );
     }
     case 'what_you_sell': {
@@ -445,7 +446,7 @@ export function runScriptedOnboardingTurn(
       if (!next.whatYouSell) {
         const opts = onboardingOptionsForPhase('what_you_sell', next);
         return {
-          assistantMessage: 'What type of site is this?',
+          assistantMessage: assistantMessage(scriptedLang(next), 'whatTypeSite'),
           quickReplies: opts.options,
           state: next,
         };
@@ -457,7 +458,7 @@ export function runScriptedOnboardingTurn(
       const field = next.contextCollectField as ContextCollectField;
       return advance(
         'business_context',
-        `Great — a few quick questions so we can write better copy.\n\n${contextPrompt(field, langAfterSell)}`
+        businessContextIntroMessage(langAfterSell, contextPrompt(field, langAfterSell))
       );
     }
     case 'business_context': {
@@ -509,9 +510,13 @@ export function runScriptedOnboardingTurn(
       if (isNewsSite(next)) {
         const { state: withPlan, mention } = recordPaidExtra(next, 'plan_news');
         next = withPlan;
+        const pub = next.companyName || 'your publication';
         const intro = mention
-          ? `${mention}\n\nWhat areas or communities does ${next.companyName || 'your publication'} cover?`
-          : `What areas or communities does ${next.companyName || 'your publication'} cover?`;
+          ? assistantMessage(langCode, 'newsCoverageAreasWithPlan', {
+              planMention: mention,
+              name: pub,
+            })
+          : assistantMessage(langCode, 'newsCoverageAreas', { name: pub });
         return advance('news_coverage', intro);
       }
       return advance('address', uiString(langCode, 'addressIntroPrompt'));
@@ -520,35 +525,35 @@ export function runScriptedOnboardingTurn(
       if (slotInput) next.newsCoverageAreas = slotInput;
       if (!next.newsCoverageAreas) {
         return {
-          assistantMessage: 'Which towns, suburbs, or regions should readers associate with your paper?',
+          assistantMessage: assistantMessage(scriptedLang(next), 'newsTownsPrompt'),
           quickReplies: [],
           state: next,
         };
       }
       return advance(
         'news_sections',
-        'Which sections or categories do you want on the homepage? (e.g. Local news, Sport, Business — comma-separated)'
+        assistantMessage(scriptedLang(next), 'newsSectionsPrompt')
       );
     }
     case 'news_sections': {
       if (slotInput) next.newsSectionsRaw = slotInput;
       if (!next.newsSectionsRaw) {
         return {
-          assistantMessage: 'List your news sections or categories (comma-separated).',
+          assistantMessage: assistantMessage(scriptedLang(next), 'newsSectionsListPrompt'),
           quickReplies: [],
           state: next,
         };
       }
       return advance(
         'news_editors',
-        'Who are your editors or regular authors? (names, comma-separated)'
+        assistantMessage(scriptedLang(next), 'newsEditorsPrompt')
       );
     }
     case 'news_editors': {
       if (slotInput) next.newsEditorsRaw = slotInput;
       if (!next.newsEditorsRaw) {
         return {
-          assistantMessage: 'Add at least one editor or author name (comma-separated is fine).',
+          assistantMessage: assistantMessage(scriptedLang(next), 'newsEditorsMinPrompt'),
           quickReplies: [],
           state: next,
         };
@@ -660,7 +665,7 @@ export function runScriptedOnboardingTurn(
 
       if (isContactComplete(next)) {
         next.contactCollectField = undefined;
-        return advance('brand_colors', 'Pick brand colours using the palette picker below.');
+        return advance('brand_colors', assistantMessage(langCode, 'pickBrandColoursPicker'));
       }
 
       const opts = onboardingOptionsForPhase('contact', next);
@@ -707,7 +712,7 @@ export function runScriptedOnboardingTurn(
             ...(next.socialAwaitingLink === 'instagram' ? { instagram: url.value } : {}),
           };
           next.socialAwaitingLink = undefined;
-          return advance('brand_colors', 'Pick a brand colour for your storefront.');
+          return advance('brand_colors', assistantMessage(langCode, 'pickBrandColourStorefront'));
         }
         return {
           assistantMessage: messageForQuickReplyIntent(
@@ -720,7 +725,7 @@ export function runScriptedOnboardingTurn(
       }
       if (/^\s*skip\b/i.test(text) || text === 'skip') {
         next.socialAwaitingLink = undefined;
-        return advance('brand_colors', 'Pick a brand colour for your storefront.');
+        return advance('brand_colors', assistantMessage(langCode, 'pickBrandColourStorefront'));
       }
       if (text && !next.socialAwaitingLink) {
         const url = parseHttpUrlInput(text);
@@ -730,7 +735,7 @@ export function runScriptedOnboardingTurn(
             ...(url.value.match(/instagram\.com/i) ? { instagram: url.value } : {}),
             ...(url.value.match(/linkedin\.com/i) ? { linkedin: url.value } : {}),
           };
-          return advance('brand_colors', 'Pick a brand colour for your storefront.');
+          return advance('brand_colors', assistantMessage(langCode, 'pickBrandColourStorefront'));
         }
         if (text.length > 0) {
           return {
@@ -747,12 +752,13 @@ export function runScriptedOnboardingTurn(
       return {
         assistantMessage: next.socialAwaitingLink
           ? uiString(langCode, 'socialUrlPrompt')
-          : 'Any social links to show on your site?',
+          : assistantMessage(langCode, 'socialLinksIntro'),
         quickReplies: next.socialAwaitingLink ? [] : opts.options,
         state: next,
       };
     }
     case 'brand_colors': {
+      const langCode = scriptedLang(next);
       if (rawInput) {
         const followUp = typedIntentReply(rawInput, 'brand_colors', next);
         if (followUp) return followUp;
@@ -779,7 +785,7 @@ export function runScriptedOnboardingTurn(
       else if (!text) {
         const opts = onboardingOptionsForPhase('brand_colors', next);
         return {
-          assistantMessage: 'Pick a brand colour.',
+          assistantMessage: assistantMessage(langCode, 'pickBrandColour'),
           quickReplies: opts.options,
           state: next,
         };
@@ -787,8 +793,7 @@ export function runScriptedOnboardingTurn(
       next.secondaryColor = '#111827';
       if (!next.brandingStep) next.brandingStep = 'logo_intro';
       return {
-        assistantMessage:
-          'Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.',
+        assistantMessage: assistantMessage(langCode, 'logoTimeIntro'),
         quickReplies: onboardingOptionsForPhase('logo', next).options,
         state: { ...next, phase: 'logo' },
       };
@@ -804,18 +809,14 @@ export function runScriptedOnboardingTurn(
         next.generatedLogoCandidates = undefined;
         next.generatedBannerCandidates = undefined;
         next.layoutOptionsOffered = HOMEPAGE_LAYOUTS.map((l) => l.id);
-        return advance(
-          'layout',
-          `Choose a homepage layout using the picker below — or type a layout name.\n${HOMEPAGE_LAYOUTS.map((l) => LAYOUT_BLURBS[l.id]).join('\n')}`
-        );
+        return advance('layout', layoutPickerBody(langCode));
       };
 
       const startBanner = () => {
         next.brandingStep = 'banner_intro';
         const opts = onboardingOptionsForPhase('logo', next);
         return {
-          assistantMessage:
-            'Homepage banner (optional): upload, generate with AI, or skip. Generated images use your free monthly AI allowance.',
+          assistantMessage: assistantMessage(langCode, 'bannerIntro'),
           quickReplies: opts.options,
           state: next,
         };
@@ -832,7 +833,9 @@ export function runScriptedOnboardingTurn(
           next.pendingImageGeneration = kind;
           pricingNote = `\n\n${imageGenerationPricingNote()}`;
           return {
-            assistantMessage: `Creating ${kind} options…${pricingNote}`,
+            assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
+              kind: imageKindLabel(langCode, kind),
+            })}${pricingNote}`,
             quickReplies: [],
             state: next,
           };
@@ -847,8 +850,7 @@ export function runScriptedOnboardingTurn(
 
         if (val === '__upload_logo__' || val === '__upload_banner__') {
           return {
-            assistantMessage:
-              'Use the upload button below the chat to choose an image file from your device.',
+            assistantMessage: assistantMessage(langCode, 'uploadImageHint'),
             quickReplies: [],
             state: next,
           };
@@ -879,8 +881,7 @@ export function runScriptedOnboardingTurn(
       if (next.imageGenerationFallback) {
         next.imageGenerationFallback = false;
         return {
-          assistantMessage:
-            'AI image generation is not available right now — upload an image or skip this step.',
+          assistantMessage: assistantMessage(langCode, 'aiImageUnavailable'),
           quickReplies: onboardingOptionsForPhase('logo', next).options,
           state: next,
         };
@@ -889,8 +890,8 @@ export function runScriptedOnboardingTurn(
       const opts = onboardingOptionsForPhase('logo', next);
       const introMsg =
         step === 'banner_intro'
-          ? 'Homepage banner (optional): upload, generate with AI, or skip.'
-          : 'Logo — upload, generate with AI (uses one AI edit), or skip.';
+          ? assistantMessage(langCode, 'bannerIntroShort')
+          : assistantMessage(langCode, 'logoIntroShort');
       return {
         assistantMessage: introMsg,
         quickReplies: opts.options,
@@ -1084,8 +1085,8 @@ export function runScriptedOnboardingTurn(
         next.aboutContent = next.description;
         const summary = formatPaidExtrasSummary(next);
         const msg = summary
-          ? `${summary}\n\nYou're all set! Open the review panel, tweak anything, then launch.`
-          : "You're all set! Open the review panel, tweak anything, then launch.";
+          ? assistantMessage(langCode, 'productsAllSetWithExtras', { extras: summary })
+          : assistantMessage(langCode, 'productsAllSet');
         return advance('feature_consent', beginFeatureConsentMessage(next));
       }
 
@@ -1105,7 +1106,7 @@ export function runScriptedOnboardingTurn(
         ) {
           return advance(
             'custom_domain_name',
-            'You chose a custom domain — what domain name should we use?'
+            assistantMessage(scriptedLang(next), 'customDomainAsk')
           );
         }
         if (
@@ -1114,12 +1115,13 @@ export function runScriptedOnboardingTurn(
         ) {
           return advance(
             'payments_providers',
-            paymentsProviderPrompt()
+            paymentsProviderPromptLocalized(next.chatLanguage)
           );
         }
         return advanceToAnswerReview(
           advance,
-          'Thanks — your feature choices are saved.'
+          assistantMessage(scriptedLang(next), 'featureChoicesSaved'),
+          scriptedLang(next)
         );
       }
       const answer = parseFeatureConsentReply(
@@ -1143,20 +1145,21 @@ export function runScriptedOnboardingTurn(
           return advance(
             'custom_domain_name',
             answer
-              ? 'Got it — saved your choices so far. What domain name should we use?'
-              : 'Saved. What domain name should we use for your custom domain?'
+              ? assistantMessage(scriptedLang(next), 'domainAfterPartialSave')
+              : assistantMessage(scriptedLang(next), 'domainAfterSave')
           );
         }
         return advanceToAnswerReview(
           advance,
           answer
-            ? 'Saved — that was the last feature question.'
-            : 'No problem — skipped the last feature question.'
+            ? assistantMessage(scriptedLang(next), 'savedLastFeature')
+            : assistantMessage(scriptedLang(next), 'skippedLastFeature'),
+          scriptedLang(next)
         );
       }
       return {
         assistantMessage: answer
-          ? `Saved. ${featureConsentAssistantMessage(next, followUp)}`
+          ? `${assistantMessage(scriptedLang(next), 'featureConsentSavedPrefix')} ${featureConsentAssistantMessage(next, followUp)}`
           : featureConsentAssistantMessage(next, followUp),
         quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
         state: next,
@@ -1168,24 +1171,29 @@ export function runScriptedOnboardingTurn(
       }
       if (!next.requestedCustomDomain) {
         return {
-          assistantMessage: 'Type the domain you want on Start (example: shop.mybusiness.co.za).',
+          assistantMessage: assistantMessage(scriptedLang(next), 'customDomainTypePrompt'),
           quickReplies: [],
           state: next,
         };
       }
       const summary = formatPaidExtrasSummary(next);
+      const langDom = scriptedLang(next);
       return advanceToAnswerReview(
         advance,
         summary
-          ? `${summary}\n\nWe'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
-          : `We'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
+          ? assistantMessage(langDom, 'dnsAfterLaunchWithExtras', {
+              extras: summary,
+              domain: next.requestedCustomDomain,
+            })
+          : assistantMessage(langDom, 'dnsAfterLaunch', { domain: next.requestedCustomDomain }),
+        langDom
       );
     }
     case 'answer_review': {
+      const langRev = scriptedLang(next);
       return {
-        assistantMessage:
-          'Open **Check my answers** on screen to review suggested fixes, then continue to the final review panel.',
-        quickReplies: ['Continue to review'],
+        assistantMessage: assistantMessage(langRev, 'answerReviewGate'),
+        quickReplies: localizeOnboardingOptions(['Continue to review'], next.chatLanguage),
         state: next,
       };
     }
@@ -1197,24 +1205,26 @@ export function runScriptedOnboardingTurn(
       else if (/later|decide/.test(text) || text === '__pay_later__') next.paymentProviderChoice = 'undecided';
       else if (rawInput?.trim()) {
         return {
-          assistantMessage: paymentsProviderPrompt(),
+          assistantMessage: paymentsProviderPromptLocalized(next.chatLanguage),
           quickReplies: onboardingOptionsForPhase('payments_providers', next).options,
           state: next,
         };
       }
       if (!next.paymentProviderChoice) {
         return {
-          assistantMessage: paymentsProviderPrompt(),
+          assistantMessage: paymentsProviderPromptLocalized(next.chatLanguage),
           quickReplies: onboardingOptionsForPhase('payments_providers', next).options,
           state: next,
         };
       }
       const summary = formatPaidExtrasSummary(next);
+      const langPay = scriptedLang(next);
       return advanceToAnswerReview(
         advance,
         summary
-          ? `${summary}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).`
-          : "Noted — we'll configure payments after launch."
+          ? assistantMessage(langPay, 'paymentsNotedWithExtras', { extras: summary })
+          : assistantMessage(langPay, 'paymentsNoted'),
+        langPay
       );
     }
     case 'review': {
@@ -1225,7 +1235,7 @@ export function runScriptedOnboardingTurn(
           next.paidExtrasSelections = withExtra.paidExtrasSelections;
           if (featureId === 'custom_domain' && !next.requestedCustomDomain) {
             return {
-              assistantMessage: `${mention || ''}\n\nWhat domain name do you want? (e.g. www.mysite.co.za)`,
+              assistantMessage: `${mention || ''}\n\n${assistantMessage(scriptedLang(next), 'reviewDomainAsk')}`,
               quickReplies: [],
               state: { ...next, phase: 'custom_domain_name' },
             };
@@ -1233,7 +1243,7 @@ export function runScriptedOnboardingTurn(
           if (featureId === 'online_payments' && !next.paymentProviderChoice) {
             const opts = onboardingOptionsForPhase('payments_providers', next);
             return {
-              assistantMessage: `${mention || paymentsProviderPrompt()}\n\nWhich gateway would you like our team to set up first?`,
+              assistantMessage: `${mention || paymentsProviderPromptLocalized(next.chatLanguage)}\n\n${assistantMessage(scriptedLang(next), 'reviewGatewayAsk')}`,
               quickReplies: opts.options,
               state: { ...next, phase: 'payments_providers' },
             };
@@ -1252,7 +1262,7 @@ export function runScriptedOnboardingTurn(
         const opts = onboardingOptionsForPhase('review', next);
         return {
           assistantMessage: appendOptionsToMessage(
-            'Use the review panel on the right, then launch when ready.',
+            assistantMessage(scriptedLang(next), 'reviewPanelReady'),
             'review',
             next
           ),
@@ -1263,7 +1273,7 @@ export function runScriptedOnboardingTurn(
       const opts = onboardingOptionsForPhase('review', next);
       return {
         assistantMessage: appendOptionsToMessage(
-          'Use the review panel to edit details, then click **Launch my site**.',
+          assistantMessage(scriptedLang(next), 'reviewPanelLaunch'),
           'review',
           next
         ),
@@ -1273,7 +1283,7 @@ export function runScriptedOnboardingTurn(
     }
     default:
       return {
-        assistantMessage: 'Tell me what you would like to change.',
+        assistantMessage: assistantMessage(scriptedLang(next), 'defaultChangePrompt'),
         state: next,
       };
   }

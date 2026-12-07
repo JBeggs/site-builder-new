@@ -44,6 +44,7 @@ const ALL_CANONICALS = [
   PRODUCTS_ADD_LATER_OPTION,
   PRODUCTS_ADD_ANOTHER_OPTION,
   PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
+  'Continue to review',
 ] as const;
 
 describe('onboarding option translations', () => {

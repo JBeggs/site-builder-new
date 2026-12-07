@@ -7,6 +7,10 @@ import {
   type OnboardingPricingFeatureId,
 } from '@/config/onboarding-pricing-catalog';
 import { newsPlanGentleMention, pricingWelcomeBlurb } from '@/lib/i18n/onboarding-pricing-copy';
+import {
+  assistantMessage,
+} from '@/lib/i18n/onboarding-assistant-copy';
+import { asScriptedChatLang, isScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export { pricingWelcomeBlurb };
 import type { OnboardingState } from './types';
@@ -64,31 +68,40 @@ export function reviewFeatureToPricingId(text: string): OnboardingPricingFeature
   return null;
 }
 
-export function paymentsProviderPrompt(): string {
-  return (
-    '**Yoco** suits in-person + online card payments with a simple SA dashboard. **PayFast** is a well-known SA gateway many shoppers already trust. ' +
-    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both to tell our team what to prioritise. Registration already opens Yoco/PayFast setup tasks for us; you keep your own merchant account and never paste API keys in this chat.'
-  );
+export function paymentsProviderPrompt(lang?: string): string {
+  const code = isScriptedChatLang(lang) ? lang : asScriptedChatLang(lang);
+  return assistantMessage(code, 'paymentsProviderPrompt');
 }
 
 export function formatPaidExtrasSummary(state: OnboardingState): string | null {
+  return formatPaidExtrasSummaryLocalized(state);
+}
+
+export function formatPaidExtrasSummaryLocalized(state: OnboardingState): string | null {
   const extras = state.paidExtrasSelections || [];
   if (!extras.length) return null;
+  const lang = isScriptedChatLang(state.chatLanguage)
+    ? state.chatLanguage
+    : asScriptedChatLang(state.chatLanguage);
   const lines = extras.map((e) => {
     if (e.priceZarMonthly !== undefined && e.planId) {
       const plan = e.planId && e.planId in AI_PLANS ? AI_PLANS[e.planId as AiPlanId] : null;
-      return `• ${e.label}: ${plan?.label ?? e.planId} — R${e.priceZarMonthly}/month (optional — continuing on Free is fine)`;
+      return assistantMessage(lang, 'paidExtrasLinePriced', {
+        label: e.label,
+        planLabel: plan?.label ?? e.planId ?? '',
+        price: String(e.priceZarMonthly),
+      });
     }
-    return `• ${e.label}: noted for after launch (no price in site-builder config)`;
+    return assistantMessage(lang, 'paidExtrasLineNoted', { label: e.label });
   });
   const monthly = extras
     .filter((e) => e.priceZarMonthly !== undefined)
     .reduce((sum, e) => sum + (e.priceZarMonthly || 0), 0);
   const footer =
     monthly > 0
-      ? `\nIf you chose every paid plan above, that would be about R${monthly}/month — you can upgrade one feature at a time or stay on Free.`
-      : '\nYou can enable these later; nothing is charged during onboarding.';
-  return `**Optional paid extras you showed interest in:**\n${lines.join('\n')}${footer}`;
+      ? assistantMessage(lang, 'paidExtrasFooterMonthly', { monthly: String(monthly) })
+      : assistantMessage(lang, 'paidExtrasFooterFree');
+  return `${assistantMessage(lang, 'paidExtrasHeader')}\n${lines.join('\n')}${footer}`;
 }
 
 export function imageGenerationPricingNote(): string {

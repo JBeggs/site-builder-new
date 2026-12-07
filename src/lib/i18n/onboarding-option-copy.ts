@@ -203,6 +203,12 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     zu: 'Yiya kuphaneli yokubuyekeza',
     xh: 'Yiya kwingxelo yophononongo',
   },
+  'Continue to review': {
+    en: 'Continue to review',
+    af: 'Gaan voort na hersiening',
+    zu: 'Qhubeka nokubuyekeza',
+    xh: 'Qhubeka kuphononongo',
+  },
   'Keep chatting': {
     en: 'Keep chatting',
     af: 'Gaan aan klets',
@@ -303,6 +309,7 @@ export function registeredOnboardingOptionCanonicals(): string[] {
     ...SITE_FEATURE_OPTIONS,
     ...PAYMENT_PROVIDER_OPTIONS,
     ...REVIEW_OPTIONS,
+    'Continue to review',
     'Yes',
     'No',
     'Skip',
