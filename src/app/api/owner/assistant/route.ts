@@ -11,6 +11,7 @@ import {
   refundReservedAiEdit,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
+import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 
 export async function POST(request: Request) {
   try {
@@ -21,6 +22,15 @@ export async function POST(request: Request) {
     const config = await loadSiteConfigFromDisk();
     if (!config) {
       return NextResponse.json({ error: 'Site not configured' }, { status: 400 });
+    }
+    if (!featureConsentAccepted(config, 'ai_assisted_edits')) {
+      return NextResponse.json(
+        {
+          error:
+            'AI-assisted edits are off for this site. Turn them on under Settings → Feature choices.',
+        },
+        { status: 403 }
+      );
     }
     const body = (await request.json()) as {
       message: string;

@@ -6,8 +6,9 @@ import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
 import { StorefrontBuiltInFooterAuth } from '@/components/storefront/storefront-built-in-auth';
-import { mergeCommerceSettings } from '@/lib/site-config-commerce';
 import type { SiteConfig } from '@/lib/site-config';
+import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
+import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
 import { AppImage } from '@/components/ui/app-image';
 import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
 import { cn } from '@/lib/utils';
@@ -44,8 +45,11 @@ export function StorefrontFrame({
   const footerVariant = config.footerVariant || 'standard';
   const [cartOpen, setCartOpen] = useState(false);
   const isNews = config.siteMode === 'news';
-  const commerce = mergeCommerceSettings(config.commerce);
+  const commerce = resolveCommerceForSite(config);
   const checkoutOn = commerce.onlineCheckoutEnabled;
+  const showNewsletter =
+    featureConsentAccepted(config, 'newsletter_signup') && footerVariant !== 'minimal';
+  const showBuilderCredit = featureConsentAccepted(config, 'builder_subdomain_branding');
   const navLink = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -124,10 +128,13 @@ export function StorefrontFrame({
           )}
         >
           <div className="space-y-2 text-sm text-[var(--muted)]">
-            <p>© {config.name}. Powered by 3Pillars.</p>
+            <p>
+              © {config.name}.
+              {showBuilderCredit ? ' Powered by 3Pillars.' : null}
+            </p>
             <StorefrontBuiltInFooterAuth />
           </div>
-          {footerVariant !== 'minimal' && commerce.paymentProviders.length > 0 && (
+          {showNewsletter && (
             <div className="max-w-md space-y-2">
               <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
               <NewsletterSignup brandColor={brandColor} />

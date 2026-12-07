@@ -5,6 +5,7 @@ import { isProductsPhaseComplete } from './onboarding-products';
 import { isNewsSite } from './onboarding-news';
 import { isBusinessContextComplete } from './onboarding-context';
 import { isPageContentComplete } from './onboarding-page-content';
+import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 
 /** Move phase forward for fields already collected so we never re-ask. */
 export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState {
@@ -78,6 +79,10 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
   }
   if (!isNewsSite(next) && !isProductsPhaseComplete(next)) {
     jump('products');
+    return { ...next, phase };
+  }
+  if (!isFeatureConsentPhaseComplete(next)) {
+    jump('feature_consent');
     return { ...next, phase };
   }
   if (phase !== 'complete' && phase !== 'review') {

@@ -58,6 +58,12 @@ import {
 } from '@/lib/onboarding/onboarding-address';
 import { isContactComplete, isUseOwnerEmailContactIntent } from '@/lib/onboarding/onboarding-contact';
 import {
+  beginFeatureConsentIntro,
+  nextFeatureConsentPrompt,
+  parseFeatureConsentReply,
+} from '@/lib/commerce/feature-consent';
+import { featureConsentPromptForState } from '@/lib/i18n/feature-consent-copy';
+import {
   buildDescriptionDraft,
   draftProductFromState,
   finalizeDraftAsProduct,
@@ -104,6 +110,19 @@ function parsePrice(text: string): string | null {
 
 function scriptedLang(state: OnboardingState): ScriptedChatLang {
   return asScriptedChatLang(state.chatLanguage);
+}
+
+function beginFeatureConsentMessage(state: OnboardingState): string {
+  const id = nextFeatureConsentPrompt(state);
+  if (!id) return beginFeatureConsentIntro();
+  return `${beginFeatureConsentIntro()}\n\n${featureConsentAssistantMessage(state, id)}`;
+}
+
+function featureConsentAssistantMessage(
+  state: OnboardingState,
+  id: NonNullable<ReturnType<typeof nextFeatureConsentPrompt>>
+): string {
+  return featureConsentPromptForState(scriptedLang(state), id);
 }
 
 function addressPrompt(lang: ScriptedChatLang, field?: AddressCollectField): string {
@@ -161,7 +180,7 @@ function afterLayoutContentPhase(
     const msg = summary
       ? `${summary}\n\nNewsroom setup is ready — open the review panel and launch when you are happy.`
       : 'Newsroom setup is ready — open the review panel and launch when you are happy.';
-    return advance('review', msg);
+    return advance('feature_consent', `${msg}\n\n${beginFeatureConsentMessage(next)}`);
   }
   next.productCollectStep = 'intro';
   next.phase = 'products';
@@ -955,7 +974,7 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = undefined;
           next.productDraft = undefined;
           next.aboutContent = next.description;
-          return advance('review', "You're all set! Open the review panel, tweak anything, then launch.");
+          return advance('feature_consent', beginFeatureConsentMessage(next));
         }
 
         if (val === '__products_another__' || isAddAnotherProductIntent(rawInput)) {
@@ -1052,13 +1071,76 @@ export function runScriptedOnboardingTurn(
         const msg = summary
           ? `${summary}\n\nYou're all set! Open the review panel, tweak anything, then launch.`
           : "You're all set! Open the review panel, tweak anything, then launch.";
-        return advance('review', msg);
+        return advance('feature_consent', beginFeatureConsentMessage(next));
       }
 
       const opts = onboardingOptionsForPhase('products', next);
       return {
         assistantMessage: productStepPrompt(langCode, next, step),
         quickReplies: opts.options,
+        state: next,
+      };
+    }
+    case 'feature_consent': {
+      const featureId = nextFeatureConsentPrompt(next);
+      if (!featureId) {
+        if (
+          next.featureConsent?.custom_domain === true &&
+          !next.requestedCustomDomain
+        ) {
+          return advance(
+            'custom_domain_name',
+            'You chose a custom domain — what domain name should we use?'
+          );
+        }
+        if (
+          next.featureConsent?.online_card_checkout === true &&
+          !next.paymentProviderChoice
+        ) {
+          return advance(
+            'payments_providers',
+            paymentsProviderPrompt()
+          );
+        }
+        return advance(
+          'review',
+          'Thanks — your feature choices are saved. Open review to check everything, then launch.'
+        );
+      }
+      const answer = parseFeatureConsentReply(normalizedInput || rawInput);
+      if (answer === null) {
+        return {
+          assistantMessage: featureConsentAssistantMessage(next, featureId),
+          quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
+          state: next,
+        };
+      }
+      next.featureConsent = { ...(next.featureConsent || {}), [featureId]: answer };
+      const followUp = nextFeatureConsentPrompt(next);
+      if (!followUp) {
+        if (
+          next.featureConsent.custom_domain === true &&
+          !next.requestedCustomDomain
+        ) {
+          return advance(
+            'custom_domain_name',
+            answer
+              ? 'Got it — saved your choices so far. What domain name should we use?'
+              : 'Saved. What domain name should we use for your custom domain?'
+          );
+        }
+        return advance(
+          'review',
+          answer
+            ? 'Saved. Next feature… actually you are done — open review when ready.'
+            : 'No problem — skipped. Open review when you are ready to launch.'
+        );
+      }
+      return {
+        assistantMessage: answer
+          ? `Saved. ${featureConsentAssistantMessage(next, followUp)}`
+          : featureConsentAssistantMessage(next, followUp),
+        quickReplies: onboardingOptionsForPhase('feature_consent', next).options,
         state: next,
       };
     }

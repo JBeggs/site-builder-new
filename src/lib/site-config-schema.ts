@@ -5,6 +5,16 @@ import {
   integrationsSettingsSchema,
   seoSettingsSchema,
 } from './site-config-commerce';
+import { FEATURE_CONSENT_IDS } from '@/lib/commerce/feature-consent';
+
+const featureConsentSchema = z
+  .object(
+    Object.fromEntries(FEATURE_CONSENT_IDS.map((id) => [id, z.boolean().optional()])) as Record<
+      string,
+      z.ZodOptional<z.ZodBoolean>
+    >
+  )
+  .optional();
 
 export const billingPlanIdSchema = z.enum(['free', 'start', 'grow', 'business', 'news']);
 
@@ -97,6 +107,8 @@ export const siteConfigSchema = z.object({
   analytics: analyticsSettingsSchema.optional(),
   integrations: integrationsSettingsSchema.optional(),
   news: newsSettingsSchema.optional(),
+  /** Owner opt-in per feature — nothing turns on until explicitly accepted. */
+  featureConsent: featureConsentSchema,
 });
 
 export type SiteConfigParsed = z.infer<typeof siteConfigSchema>;

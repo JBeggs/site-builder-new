@@ -31,7 +31,10 @@ import {
   serverEnsureNewsCategories,
 } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
-import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+import {
+  commerceSettingsForBillingPlan,
+  integrationsForBillingPlan,
+} from '@/lib/commerce/plan-commerce';
 import type { AiPlanId } from '@/config/ai-allowances';
 import {
   paymentPreferenceTaskTitle,
@@ -237,13 +240,22 @@ export async function commitSiteConfigToRepo(params: {
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
-    commerce: commerceSettingsForBillingPlan(billingPlanId, existingConfig?.commerce),
+    featureConsent: params.state.featureConsent,
+    commerce: commerceSettingsForBillingPlan(
+      billingPlanId,
+      existingConfig?.commerce,
+      params.state.featureConsent
+    ),
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
       ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),
     }),
     analytics: existingConfig?.analytics,
-    integrations: existingConfig?.integrations,
+    integrations: integrationsForBillingPlan(
+      billingPlanId,
+      existingConfig?.integrations,
+      params.state.featureConsent
+    ),
   });
 
   parseSiteConfig(config);

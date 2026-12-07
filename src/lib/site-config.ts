@@ -64,6 +64,7 @@ export function buildSiteConfig(input: {
   seo?: SiteConfig['seo'];
   analytics?: SiteConfig['analytics'];
   integrations?: SiteConfig['integrations'];
+  featureConsent?: SiteConfig['featureConsent'];
 }): SiteConfig {
   const addressParts = [
     input.company.address_street,
@@ -106,6 +107,7 @@ export function buildSiteConfig(input: {
     seo: input.seo,
     analytics: input.analytics,
     integrations: input.integrations,
+    featureConsent: input.featureConsent,
   };
 }
 

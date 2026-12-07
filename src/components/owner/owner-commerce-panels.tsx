@@ -7,6 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
+import {
+  FEATURE_CONSENT_CATALOG,
+  type FeatureConsentId,
+  type FeatureConsentMap,
+} from '@/lib/commerce/feature-consent';
 
 function authHeaders(): Record<string, string> {
   const tokens = auth.getTokens();
@@ -101,6 +106,8 @@ export function OwnerSettingsPanel() {
     calcomUrl: '',
     newsletterProvider: 'none',
   });
+  const [featureConsent, setFeatureConsent] = useState<FeatureConsentMap>({});
+  const [billingPlanId, setBillingPlanId] = useState('free');
   const [saved, setSaved] = useState(false);
 
   const load = useCallback(() => {
@@ -111,6 +118,8 @@ export function OwnerSettingsPanel() {
         if (d.seo) setSeo((s) => ({ ...s, ...d.seo }));
         if (d.analytics) setAnalytics((a) => ({ ...a, ...d.analytics }));
         if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
+        if (d.featureConsent) setFeatureConsent(d.featureConsent);
+        if (d.billingPlanId) setBillingPlanId(d.billingPlanId);
       });
   }, []);
 
@@ -122,7 +131,7 @@ export function OwnerSettingsPanel() {
     await fetch('/api/owner/settings', {
       method: 'PATCH',
       headers: authHeaders(),
-      body: JSON.stringify({ commerce, seo, analytics, integrations }),
+      body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -140,8 +149,38 @@ export function OwnerSettingsPanel() {
     });
   };
 
+  const toggleFeature = (id: FeatureConsentId, on: boolean) => {
+    setFeatureConsent((prev) => ({ ...prev, [id]: on }));
+  };
+
   return (
     <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Feature choices</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p className="text-[var(--muted)]">
+            Nothing is visible on your storefront unless you turn it on here (and your plan includes
+            it). Plan: <span className="font-medium capitalize">{billingPlanId}</span>.
+          </p>
+          {FEATURE_CONSENT_CATALOG.map((f) => (
+            <label key={f.id} className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={featureConsent[f.id] === true}
+                onChange={(e) => toggleFeature(f.id, e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">{f.label}</span>
+                <span className="block text-xs text-[var(--muted)]">From {f.minPlan} plan</span>
+              </span>
+            </label>
+          ))}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Commerce & payments</CardTitle>

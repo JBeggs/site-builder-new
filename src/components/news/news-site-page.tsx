@@ -6,7 +6,8 @@ import { serverListPublishedArticles } from '@/lib/server/news-backend';
 
 export async function NewsSiteHomePage() {
   const config = await loadSiteConfigFromDisk();
-  if (!config || config.siteMode !== 'news') notFound();
+  const { showNewsPublisherSite } = await import('@/lib/commerce/resolve-storefront');
+  if (!config || !showNewsPublisherSite(config)) notFound();
   const articles = await serverListPublishedArticles(config.companyId);
   return (
     <StorefrontChildPage activeNav="home" mainClassName="mx-auto max-w-6xl px-4 py-8">
