@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { PublishAuthError } from '@/lib/server/publish-auth';
 import {
-  assertPlatformAdmin,
+  assertPlatformChangeRequestAccess,
   cursorApiConfigured,
-  platformAdminConfigured,
+  PlatformRouteNotFound,
 } from '@/lib/server/platform-admin-auth';
+import { platformChangeRequestsFeatureEnabled } from '@/lib/server/platform-admin-emails';
 import { rateLimitPlatformAdmin } from '@/lib/server/platform-rate-limit';
 import {
   createPlatformChangeRequest,
@@ -18,6 +18,10 @@ import {
 } from '@/lib/server/cursor-cloud-agents';
 
 export const maxDuration = 60;
+
+function notFoundResponse() {
+  return new NextResponse(null, { status: 404 });
+}
 
 async function refreshStatuses(rows: PlatformChangeRequest[]): Promise<PlatformChangeRequest[]> {
   if (!cursorApiConfigured()) return rows;
@@ -43,32 +47,46 @@ async function refreshStatuses(rows: PlatformChangeRequest[]): Promise<PlatformC
 
 export async function GET(request: Request) {
   try {
-    assertPlatformAdmin(request);
+    await assertPlatformChangeRequestAccess(request);
+  } catch (err) {
+    if (err instanceof PlatformRouteNotFound) return notFoundResponse();
+    return notFoundResponse();
+  }
+
+  try {
     const rows = await listPlatformChangeRequests();
     const refreshed = await refreshStatuses(rows);
     return NextResponse.json({
-      configured: platformAdminConfigured(),
+      enabled: platformChangeRequestsFeatureEnabled(),
       cursorApiConfigured: cursorApiConfigured(),
       requests: refreshed,
     });
-  } catch (err) {
-    if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
+  } catch {
     return NextResponse.json({ error: 'Failed to list requests' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  let session;
   try {
-    assertPlatformAdmin(request);
-    rateLimitPlatformAdmin(request, 10);
-    if (!cursorApiConfigured()) {
-      return NextResponse.json(
-        { error: 'CURSOR_API_KEY is not configured on this deployment.' },
-        { status: 503 }
-      );
+    session = await assertPlatformChangeRequestAccess(request);
+    rateLimitPlatformAdmin(request, 10, session.email);
+  } catch (err) {
+    if (err instanceof PlatformRouteNotFound) return notFoundResponse();
+    if (err instanceof Error && err.message.includes('Rate limit')) {
+      return NextResponse.json({ error: err.message }, { status: 429 });
     }
+    return notFoundResponse();
+  }
+
+  if (!cursorApiConfigured()) {
+    return NextResponse.json(
+      { error: 'CURSOR_API_KEY is not configured on this deployment.' },
+      { status: 503 }
+    );
+  }
+
+  try {
     const body = (await request.json()) as {
       prompt?: string;
       repo?: PlatformChangeRequest['repo'];
@@ -102,13 +120,7 @@ export async function POST(request: Request) {
       await updatePlatformChangeRequest(row.id, { status: 'failed', error: message });
       return NextResponse.json({ error: message }, { status: 502 });
     }
-  } catch (err) {
-    if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
-    if (err instanceof Error && err.message.includes('Rate limit')) {
-      return NextResponse.json({ error: err.message }, { status: 429 });
-    }
+  } catch {
     return NextResponse.json({ error: 'Failed to create request' }, { status: 500 });
   }
 }

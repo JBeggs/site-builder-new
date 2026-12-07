@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-const SECRET_KEY = 'sitebuilder_platform_admin_secret';
+import { auth } from '@/lib/api';
+import Link from 'next/link';
 
 type ChangeRequest = {
   id: string;
@@ -20,48 +20,48 @@ type ChangeRequest = {
 };
 
 export function PlatformChangeRequestsClient() {
-  const [secret, setSecret] = useState('');
-  const [savedSecret, setSavedSecret] = useState('');
   const [prompt, setPrompt] = useState('');
   const [repo, setRepo] = useState<'site-builder-testing' | 'site-builder-new'>(
     'site-builder-testing'
   );
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
   const [cursorConfigured, setCursorConfigured] = useState<boolean | null>(null);
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    const stored = sessionStorage.getItem(SECRET_KEY);
-    if (stored) {
-      setSavedSecret(stored);
-      setSecret(stored);
-    }
+  const authHeaders = useCallback((): HeadersInit => {
+    const h: Record<string, string> = { 'Content-Type': 'application/json' };
+    const tokens = auth.getTokens();
+    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
+    const companyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
+    if (companyId) h['X-Company-Id'] = companyId;
+    return h;
   }, []);
 
-  const headers = useCallback((): HeadersInit => {
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (savedSecret) h.Authorization = `Bearer ${savedSecret}`;
-    return h;
-  }, [savedSecret]);
-
   const load = useCallback(async () => {
-    if (!savedSecret) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/platform/change-requests', { headers: headers() });
+      const res = await fetch('/api/platform/change-requests', { headers: authHeaders() });
+      if (res.status === 404) {
+        setAuthorized(false);
+        setRequests([]);
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not load requests');
+      setAuthorized(true);
       setRequests(data.requests || []);
       setCursorConfigured(Boolean(data.cursorApiConfigured));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Load failed');
+      setAuthorized(false);
     } finally {
       setLoading(false);
     }
-  }, [headers, savedSecret]);
+  }, [authHeaders]);
 
   useEffect(() => {
     void load();
@@ -69,22 +69,19 @@ export function PlatformChangeRequestsClient() {
     return () => window.clearInterval(t);
   }, [load]);
 
-  const saveSecret = () => {
-    const trimmed = secret.trim();
-    if (!trimmed) return;
-    sessionStorage.setItem(SECRET_KEY, trimmed);
-    setSavedSecret(trimmed);
-  };
-
   const submit = async () => {
     setSubmitting(true);
     setError(null);
     try {
       const res = await fetch('/api/platform/change-requests', {
         method: 'POST',
-        headers: headers(),
+        headers: authHeaders(),
         body: JSON.stringify({ prompt, repo }),
       });
+      if (res.status === 404) {
+        setAuthorized(false);
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Submit failed');
       setPrompt('');
@@ -96,41 +93,35 @@ export function PlatformChangeRequestsClient() {
     }
   };
 
+  if (authorized === false && !loading) {
+    return (
+      <div className="mx-auto max-w-lg p-6 pt-16 text-center text-sm text-[var(--muted)]">
+        <p>Page not found.</p>
+        <Link href="/" className="mt-4 inline-block text-indigo-600 hover:underline">
+          Back to home
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6 pt-12">
       <div>
         <h1 className="text-2xl font-semibold">Request a change</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Platform admin only (Jody). Launches a Cursor Cloud Agent on a new branch and opens a PR.
-          Site owners cannot access this page without the platform secret.
+          Platform staff only. Sign in with your staff account (profile role <code>admin</code> or
+          Django <code>is_staff</code>), and your email must be listed in <code>ADMIN_EMAILS</code>{' '}
+          on Vercel.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Platform admin secret</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <input
-            type="password"
-            className="min-w-[240px] flex-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-            placeholder="PLATFORM_ADMIN_SECRET"
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-          />
-          <Button type="button" variant="outline" onClick={saveSecret}>
-            Unlock
-          </Button>
-        </CardContent>
-      </Card>
-
-      {savedSecret && cursorConfigured === false && (
+      {authorized && cursorConfigured === false && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           CURSOR_API_KEY is not configured on this deployment. Add it in Vercel to launch agents.
         </p>
       )}
 
-      {savedSecret && (
+      {authorized && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">New request</CardTitle>
@@ -169,7 +160,7 @@ export function PlatformChangeRequestsClient() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      {savedSecret && (
+      {authorized && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Requests</CardTitle>

@@ -1,7 +1,12 @@
 const buckets = new Map<string, number[]>();
 
-export function rateLimitPlatformAdmin(request: Request, maxPerHour = 10): void {
+export function rateLimitPlatformAdmin(
+  request: Request,
+  maxPerHour = 10,
+  identity?: string
+): void {
   const key =
+    identity?.toLowerCase() ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     request.headers.get('x-real-ip') ||
     'unknown';

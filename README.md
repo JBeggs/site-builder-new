@@ -58,8 +58,8 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics |
 | `BREVO_*` / `MAILCHIMP_*` | No | Newsletter providers (owner picks in `/owner`) |
-| `CURSOR_API_KEY` | No | Server-only Cursor Cloud Agents API key for **platform admin** “Request a change” at `/platform/change-requests` (Basic auth or Bearer; never expose to the browser) |
-| `PLATFORM_ADMIN_SECRET` | No | Server-only shared secret for `/api/platform/change-requests` — send as `Authorization: Bearer …` or `X-Platform-Admin-Secret` (not available to site owners) |
+| `ADMIN_EMAILS` | No | Comma-separated platform staff emails allowed to use **Request a change** (`/platform/change-requests`). If unset or empty, the feature is disabled for everyone (API returns 404). Matching is case-insensitive. |
+| `CURSOR_API_KEY` | No | Server-only Cursor Cloud Agents API key for platform **Request a change** (never expose to the browser) |
 
 **GitHub token scopes:** classic PAT needs `repo` (or fine-grained: **Contents** read/write on this repository). Do **not** grant Vercel API tokens to this app.
 
