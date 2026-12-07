@@ -3,22 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Mail, MapPin, Phone, ShoppingBag } from 'lucide-react';
-import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
+import { StorefrontFrame } from '@/components/storefront/storefront-frame';
 import { ContactForm } from '@/components/storefront/contact-form';
-import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
-import {
-  mergeCommerceSettings,
-  mergeIntegrationsSettings,
-} from '@/lib/site-config-commerce';
+import { mergeIntegrationsSettings } from '@/lib/site-config-commerce';
 import { publicApi } from '@/lib/api';
 import type { SiteConfig, StoreLayoutId } from '@/lib/site-config';
 import type { Category, Product } from '@/lib/types';
 import { AppImage } from '@/components/ui/app-image';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
-import { ThemeToggle } from '@/components/theme/theme-toggle';
-import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
-import { loginUrlWithReturn } from '@/lib/auth-redirect';
 
 const layoutStyles = {
   modern: {
@@ -62,9 +55,7 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cartOpen, setCartOpen] = useState(false);
   const integrations = mergeIntegrationsSettings(config.integrations);
-  const commerce = mergeCommerceSettings(config.commerce);
 
   useEffect(() => {
     if (!slug) {
@@ -95,43 +86,8 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
       ? products.filter((p) => productCategoryId(p) === selectedCategory)
       : products;
 
-  const navLink = (href: string, label: string, active: boolean) => (
-    <Link
-      href={href}
-      className={cn(
-        'rounded-lg px-3 py-2 text-sm font-medium',
-        active ? 'text-white' : 'text-white/80 hover:text-white'
-      )}
-      style={active ? { backgroundColor: `${brandColor}` } : undefined}
-    >
-      {label}
-    </Link>
-  );
-
   return (
-    <div className="min-h-screen bg-[var(--background)]">
-      <header style={{ backgroundColor: brandColor }}>
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <BrandHeader config={config} />
-          <div className="flex flex-wrap items-center gap-3">
-            <nav className="flex flex-wrap gap-2">
-              {navLink('/', 'Home', view === 'home')}
-              {navLink('/shop', 'Shop', view === 'shop')}
-              {navLink('/about', 'About', view === 'about')}
-              {navLink('/contact', 'Contact', view === 'contact')}
-              {navLink('/blog', 'Blog', false)}
-            </nav>
-            <StorefrontAccountNav brandColor={brandColor} />
-            <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
-            <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
-              <ThemeToggle />
-            </div>
-          </div>
-        </div>
-      </header>
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
-
-      <main className="mx-auto max-w-6xl px-4 py-10">
+    <StorefrontFrame config={config} activeNav={view}>
         {view === 'home' && (
           <section className="mb-12 text-center">
             <h1 className="text-3xl font-bold text-[var(--foreground)] sm:text-4xl">{config.name}</h1>
@@ -247,60 +203,7 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
             ) : null}
           </section>
         )}
-      </main>
-
-      <footer className="mt-16 border-t border-[var(--border)] px-4 py-10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-2 text-sm text-[var(--muted)]">
-            <p>© {config.name}. Powered by 3Pillars.</p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/account/login" className="hover:text-[var(--foreground)]">
-                Login
-              </Link>
-              <Link href="/account/signup" className="hover:text-[var(--foreground)]">
-                Sign up
-              </Link>
-              <Link href="/account" className="hover:text-[var(--foreground)]">
-                My account
-              </Link>
-              <Link
-                href={loginUrlWithReturn('/dashboard')}
-                className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
-              >
-                Owner login
-              </Link>
-            </div>
-          </div>
-          {commerce.paymentProviders.length > 0 && (
-            <div className="max-w-md space-y-2">
-              <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
-              <NewsletterSignup brandColor={brandColor} />
-            </div>
-          )}
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-function BrandHeader({ config }: { config: SiteConfig }) {
-  return (
-    <div className="flex items-center gap-3">
-      {config.logoUrl ? (
-        <AppImage
-          src={config.logoUrl}
-          alt={config.name}
-          width={48}
-          height={48}
-          className="h-12 w-12 rounded-full bg-white object-cover"
-        />
-      ) : (
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 text-lg font-bold text-white">
-          {config.name.charAt(0)}
-        </div>
-      )}
-      <span className="text-xl font-semibold text-white">{config.name}</span>
-    </div>
+    </StorefrontFrame>
   );
 }
 

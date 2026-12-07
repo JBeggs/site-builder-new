@@ -1,6 +1,8 @@
+import { notFound } from 'next/navigation';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { OnboardingApp } from '@/components/onboarding/onboarding-app';
 import { StorefrontShell } from './storefront-shell';
+import { StorefrontFrame, type StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { StorefrontProviders } from '@/components/storefront/storefront-providers';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteAnalytics } from '@/components/analytics/site-analytics';
@@ -26,4 +28,29 @@ export async function StorefrontPage({ view }: { view: View }) {
 
 export async function requireSiteConfig(): Promise<SiteConfig | null> {
   return loadSiteConfigFromDisk();
+}
+
+/** Shared storefront chrome (auth header/footer) for product, blog, checkout, etc. */
+export async function StorefrontChildPage({
+  children,
+  activeNav = false,
+  mainClassName,
+}: {
+  children: React.ReactNode;
+  activeNav?: StorefrontNavId;
+  mainClassName?: string;
+}) {
+  const config = await loadSiteConfigFromDisk();
+  if (!config) notFound();
+  const analytics = mergeAnalyticsSettings(config.analytics);
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+
+  return (
+    <StorefrontProviders>
+      <SiteAnalytics gaId={gaId} vercelAnalytics={analytics.vercelAnalytics} />
+      <StorefrontFrame config={config} activeNav={activeNav} mainClassName={mainClassName}>
+        {children}
+      </StorefrontFrame>
+    </StorefrontProviders>
+  );
 }

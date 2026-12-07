@@ -11,6 +11,7 @@ import type { CheckoutPayload, PaymentMethod } from '@/lib/store/cart-types';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { getCustomerTokens, setCustomerSession } from '@/lib/customer-auth/storage';
 import type { CustomerSession } from '@/lib/customer-auth/types';
+import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 
 type CommercePublic = {
   paymentProviders: PaymentMethod[];
@@ -144,7 +145,7 @@ export default function CheckoutPage() {
                   <h2 className="font-semibold">Contact</h2>
                   {!isAuthenticated && (
                     <Link
-                      href="/account/login?next=/checkout"
+                      href={BUILTIN_STOREFRONT_AUTH.checkoutLogin}
                       className="text-sm text-[var(--accent)] underline"
                     >
                       Already have an account? Log in

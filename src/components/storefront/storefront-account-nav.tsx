@@ -6,6 +6,7 @@ import { ChevronDown, Menu, User, X } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
+import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 
 export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
   const { isAuthenticated, profile, isStoreOwner, logout: customerLogout } = useCustomerAuth();
@@ -76,11 +77,11 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
       <div className="hidden items-center gap-1 sm:flex">
         {!showAccountNav ? (
           <>
-            <Link href="/account/login" className={linkClass}>
+            <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={linkClass}>
               Login
             </Link>
             <Link
-              href="/account/signup"
+              href={BUILTIN_STOREFRONT_AUTH.customerSignup}
               className={cn(linkClass, 'bg-white/20 font-semibold text-white')}
             >
               Sign up
@@ -128,7 +129,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
             {!showAccountNav ? (
               <>
                 <Link
-                  href="/account/login"
+                  href={BUILTIN_STOREFRONT_AUTH.customerLogin}
                   className="rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--foreground)]"
                   onClick={() => setMobileOpen(false)}
                 >
