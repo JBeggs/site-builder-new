@@ -6,6 +6,13 @@ export const BRAND_COLORS_CONTINUE = 'brand_colors:continue';
 export const LAYOUT_UNDO = 'layout:undo';
 export const LAYOUT_CONTINUE = 'layout:continue';
 
+const PROTOCOL_MESSAGE =
+  /^(brand_colors:(undo|continue)|layout:(undo|continue)|palette:[a-z0-9_-]+|brand_colors:apply:#[0-9A-Fa-f]{6}:#[0-9A-Fa-f]{6}|layout:[a-z]+(?:;header=[a-z]+)?(?:;footer=[a-z]+)?)$/i;
+
+export function isOnboardingProtocolMessage(text: string): boolean {
+  return PROTOCOL_MESSAGE.test(text.trim());
+}
+
 export function brandColorsApplyMessage(input: {
   primary: string;
   accent: string;

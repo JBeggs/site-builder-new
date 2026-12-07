@@ -3,6 +3,7 @@ import { ONBOARDING_LANGUAGE_PROMPT, seedOpeningMessages } from './opening-turn'
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { stripOnboardingHintFromBubble } from './onboarding-options';
 import { displayUserChatContent } from './onboarding-user-message';
+import { isOnboardingProtocolMessage } from './brand-colors-protocol';
 import type { OnboardingPhase } from './types';
 
 /** Legacy copy removed from scripted flow — scrub from AI/history. */
@@ -88,6 +89,10 @@ export function normalizeOnboardingMessages(
       const content = stripOnboardingHintFromBubble(m.content);
       out.push(content === m.content ? m : { ...m, content });
     } else {
+      if (isOnboardingProtocolMessage(m.content)) {
+        out.push(m);
+        continue;
+      }
       const content = displayUserChatContent(
         m.content,
         opts?.chatLanguage,

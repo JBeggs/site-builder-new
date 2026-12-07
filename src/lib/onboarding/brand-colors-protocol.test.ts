@@ -11,9 +11,26 @@ import {
   BRAND_COLORS_CONTINUE,
   BRAND_COLORS_UNDO,
   LAYOUT_CONTINUE,
+  isOnboardingProtocolMessage,
 } from './brand-colors-protocol';
+import { sanitizeMessagesForServer } from './onboarding-chat-sanitize';
 
 describe('brand colours protocol', () => {
+  it('keeps protocol tokens intact through server message sanitize', () => {
+    const state = stateAtBrandColorsPhase('en');
+    const messages = [
+      {
+        id: '1',
+        role: 'user' as const,
+        content: BRAND_COLORS_CONTINUE,
+        createdAt: 1,
+      },
+    ];
+    assert.equal(isOnboardingProtocolMessage(BRAND_COLORS_CONTINUE), true);
+    const sanitized = sanitizeMessagesForServer(messages, state);
+    const user = sanitized.find((m) => m.role === 'user');
+    assert.equal(user?.content, BRAND_COLORS_CONTINUE);
+  });
   it('parses palette and explicit apply messages', () => {
     const fromPalette = applyBrandColorsFromMessage('palette:forest', emptyOnboardingState());
     assert.equal(fromPalette?.brandColor, '#059669');

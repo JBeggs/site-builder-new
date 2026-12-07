@@ -83,7 +83,7 @@ export function OnboardingColorPicker({
       <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
         {uiString(lang, 'brandColoursTitle')}
       </p>
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-5 gap-2">
         {BRAND_PALETTES.map((p) => {
           const selected = selectedPaletteId === p.id;
           return (
@@ -94,7 +94,7 @@ export function OnboardingColorPicker({
               onClick={() => pickPalette(p.id)}
               title={p.name}
               className={cn(
-                'relative aspect-square overflow-hidden rounded-xl border-2 transition focus:outline-none focus:ring-2 focus:ring-indigo-300',
+                'relative h-11 w-full overflow-hidden rounded-lg border-2 transition focus:outline-none focus:ring-2 focus:ring-indigo-300',
                 selected ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-transparent hover:border-[var(--border)]'
               )}
             >

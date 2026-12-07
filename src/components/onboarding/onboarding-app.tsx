@@ -151,6 +151,16 @@ export function OnboardingApp() {
   );
   const [previewLayout, setPreviewLayout] = useState<StoreLayoutId | null>(null);
 
+  const handleColourPreview = useCallback((primary: string, accent: string) => {
+    setPreviewColours((prev) =>
+      prev?.primary === primary && prev?.accent === accent ? prev : { primary, accent }
+    );
+  }, []);
+
+  const handleLayoutPreview = useCallback((layout: StoreLayoutId) => {
+    setPreviewLayout((prev) => (prev === layout ? prev : layout));
+  }, []);
+
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
 
@@ -744,7 +754,7 @@ export function OnboardingApp() {
                   state={state}
                   lang={chatLang}
                   disabled={loading || launching}
-                  onLivePreview={(primary, accent) => setPreviewColours({ primary, accent })}
+                  onLivePreview={handleColourPreview}
                   onConfirm={({ message }) => void sendChat(message)}
                 />
               )}
@@ -767,7 +777,7 @@ export function OnboardingApp() {
                   state={state}
                   lang={chatLang}
                   disabled={loading || launching}
-                  onLivePreview={({ layout }) => setPreviewLayout(layout)}
+                  onLivePreview={({ layout }) => handleLayoutPreview(layout)}
                   onConfirm={({ message }) => void sendChat(message)}
                 />
               )}

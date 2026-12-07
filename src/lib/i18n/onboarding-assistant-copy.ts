@@ -92,10 +92,10 @@ const en: Row = {
   pickBrandColourStorefront: 'Pick a brand colour for your storefront.',
   pickBrandColour: 'Pick a brand colour.',
   brandColorsConfirmedAck:
-    'Colours saved. Tap Continue when you are ready, or Change / Undo above.',
+    'Colours saved. Tap Continue when you are ready, or Change / Undo below.',
   brandColorsChangeHint: 'Adjust your colours with the picker below.',
   layoutConfirmedAck:
-    'Layout saved. Tap Continue when you are ready, or Change / Undo above.',
+    'Layout saved. Tap Continue when you are ready, or Change / Undo below.',
   socialLinksIntro: 'Any social links to show on your site?',
   logoTimeIntro:
     'Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.',

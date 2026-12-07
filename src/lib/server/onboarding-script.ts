@@ -809,8 +809,12 @@ export function runScriptedOnboardingTurn(
 
       const patch = text ? applyBrandColorsFromMessage(text, next) : null;
       if (patch) {
-        const prior = snapshotBrandColors(next);
-        if (prior) next.brandColorUndo = prior;
+        next.brandColorUndo =
+          snapshotBrandColors(next) ?? {
+            primary: '#4F46E5',
+            accent: '#818CF8',
+            paletteId: 'indigo',
+          };
         Object.assign(next, patch);
         next.brandColorsConfirmed = true;
         return {
