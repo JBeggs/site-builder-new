@@ -117,6 +117,26 @@ export type UiKey =
   | 'reviewSectionPages'
   | 'reviewSectionLocation'
   | 'reviewSectionFeatures'
+  | 'reviewTabBusiness'
+  | 'reviewTabBrand'
+  | 'reviewTabContact'
+  | 'reviewTabPages'
+  | 'reviewTabProducts'
+  | 'reviewTabFeatures'
+  | 'reviewTabPlan'
+  | 'reviewSave'
+  | 'reviewSaved'
+  | 'reviewShowPreview'
+  | 'reviewHidePreview'
+  | 'reviewLivePreview'
+  | 'reviewApplySuggestion'
+  | 'reviewPageTitle'
+  | 'reviewHeroHeading'
+  | 'reviewPageIntro'
+  | 'reviewPageAbout'
+  | 'reviewPageContact'
+  | 'reviewPageShop'
+  | 'reviewProductsEmpty'
   | 'reviewIdealCustomers'
   | 'reviewTone'
   | 'reviewUnique'
@@ -266,6 +286,26 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewSectionPages',
   'reviewSectionLocation',
   'reviewSectionFeatures',
+  'reviewTabBusiness',
+  'reviewTabBrand',
+  'reviewTabContact',
+  'reviewTabPages',
+  'reviewTabProducts',
+  'reviewTabFeatures',
+  'reviewTabPlan',
+  'reviewSave',
+  'reviewSaved',
+  'reviewShowPreview',
+  'reviewHidePreview',
+  'reviewLivePreview',
+  'reviewApplySuggestion',
+  'reviewPageTitle',
+  'reviewHeroHeading',
+  'reviewPageIntro',
+  'reviewPageAbout',
+  'reviewPageContact',
+  'reviewPageShop',
+  'reviewProductsEmpty',
   'reviewIdealCustomers',
   'reviewTone',
   'reviewUnique',
@@ -435,6 +475,26 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewSectionPages: 'Pages',
   reviewSectionLocation: 'Location & contact',
   reviewSectionFeatures: 'Feature choices',
+  reviewTabBusiness: 'Business',
+  reviewTabBrand: 'Brand',
+  reviewTabContact: 'Contact',
+  reviewTabPages: 'Pages',
+  reviewTabProducts: 'Products',
+  reviewTabFeatures: 'Features',
+  reviewTabPlan: 'Plan',
+  reviewSave: 'Save',
+  reviewSaved: 'Saved',
+  reviewShowPreview: 'Show preview',
+  reviewHidePreview: 'Hide preview',
+  reviewLivePreview: 'Live preview',
+  reviewApplySuggestion: 'Apply suggestion',
+  reviewPageTitle: 'Page title',
+  reviewHeroHeading: 'Header',
+  reviewPageIntro: 'Description',
+  reviewPageAbout: 'About page',
+  reviewPageContact: 'Contact page',
+  reviewPageShop: 'Products page',
+  reviewProductsEmpty: 'No products yet — you can add them later or go back to chat.',
   reviewIdealCustomers: 'Ideal customers',
   reviewTone: 'Tone of voice',
   reviewUnique: 'What makes you unique',
@@ -606,6 +666,26 @@ const af: Record<UiKey, string> = {
   reviewSectionPages: 'Bladsye',
   reviewSectionLocation: 'Ligging & kontak',
   reviewSectionFeatures: 'Kenmerk-keuses',
+  reviewTabBusiness: 'Besigheid',
+  reviewTabBrand: 'Handelsmerk',
+  reviewTabContact: 'Kontak',
+  reviewTabPages: 'Bladsye',
+  reviewTabProducts: 'Produkte',
+  reviewTabFeatures: 'Kenmerke',
+  reviewTabPlan: 'Plan',
+  reviewSave: 'Stoor',
+  reviewSaved: 'Gestoor',
+  reviewShowPreview: 'Wys voorskou',
+  reviewHidePreview: 'Versteek voorskou',
+  reviewLivePreview: 'Lewendige voorskou',
+  reviewApplySuggestion: 'Pas voorstel toe',
+  reviewPageTitle: 'Bladtitel',
+  reviewHeroHeading: 'Opskrif',
+  reviewPageIntro: 'Beskrywing',
+  reviewPageAbout: 'Oor-ons-bladsy',
+  reviewPageContact: 'Kontakbladsy',
+  reviewPageShop: 'Produkte-bladsy',
+  reviewProductsEmpty: 'Nog geen produkte nie — voeg later by of gaan terug na klets.',
   reviewIdealCustomers: 'Ideale kliënte',
   reviewTone: 'Toon van stem',
   reviewUnique: 'Wat maak jou uniek',
@@ -775,6 +855,26 @@ const zu: Record<UiKey, string> = {
   reviewSectionPages: 'Amakhasi',
   reviewSectionLocation: 'Indawo nokuxhumana',
   reviewSectionFeatures: 'Izinketho zezici',
+  reviewTabBusiness: 'Ibhizinisi',
+  reviewTabBrand: 'Uphawu',
+  reviewTabContact: 'Oxhumana nabo',
+  reviewTabPages: 'Amakhasi',
+  reviewTabProducts: 'Imikhiqizo',
+  reviewTabFeatures: 'Izici',
+  reviewTabPlan: 'Iplani',
+  reviewSave: 'Londoloza',
+  reviewSaved: 'Kulondoloziwe',
+  reviewShowPreview: 'Bonisa ukubuka kuqala',
+  reviewHidePreview: 'Fihla ukubuka kuqala',
+  reviewLivePreview: 'Ukubuka kuqala bukhoma',
+  reviewApplySuggestion: 'Sebenzisa isiphakamiso',
+  reviewPageTitle: 'Isihloko sekhasi',
+  reviewHeroHeading: 'Isihloko',
+  reviewPageIntro: 'Incazelo',
+  reviewPageAbout: 'Ikhasi Mayelana',
+  reviewPageContact: 'Ikhasi lokuxhumana',
+  reviewPageShop: 'Ikhasi lemikhiqizo',
+  reviewProductsEmpty: 'Ayikho imikhiqizo okwamanje — ungayengeza kamuva noma ubuyele ekuxoxeni.',
   reviewIdealCustomers: 'Amakhasimende afanele',
   reviewTone: 'Itoni lezwi',
   reviewUnique: 'Okwenza uhlukile',

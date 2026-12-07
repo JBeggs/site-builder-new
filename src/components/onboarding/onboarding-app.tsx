@@ -150,6 +150,8 @@ export function OnboardingApp() {
     null
   );
   const [previewLayout, setPreviewLayout] = useState<StoreLayoutId | null>(null);
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewSavedFlash, setReviewSavedFlash] = useState(false);
 
   const handleColourPreview = useCallback((primary: string, accent: string) => {
     setPreviewColours((prev) =>
@@ -160,6 +162,27 @@ export function OnboardingApp() {
   const handleLayoutPreview = useCallback((layout: StoreLayoutId) => {
     setPreviewLayout((prev) => (prev === layout ? prev : layout));
   }, []);
+
+  const saveReviewProgress = useCallback(async () => {
+    setReviewSaving(true);
+    saveOnboardingProgress({ state, messages, screen: 'review' });
+    try {
+      const tokens = auth.getTokens();
+      const companyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) headers['X-Company-Id'] = companyId;
+      await fetch('/api/onboarding/progress', {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ state, messages, screen: 'review' }),
+      });
+      setReviewSavedFlash(true);
+      window.setTimeout(() => setReviewSavedFlash(false), 2500);
+    } finally {
+      setReviewSaving(false);
+    }
+  }, [messages, state]);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
@@ -632,6 +655,30 @@ export function OnboardingApp() {
     );
   }
 
+  if (screen === 'review') {
+    return (
+      <OnboardingShell>
+        <OnboardingReviewPanel
+          lang={chatLang}
+          state={state}
+          onChange={updateState}
+          onBack={() =>
+            goToScreen(state.answerReview?.completed ? 'chat' : 'answer_review')
+          }
+          onSave={() => void saveReviewProgress()}
+          saving={reviewSaving}
+          saveFlash={reviewSavedFlash}
+          onLaunch={launch}
+          launching={launching}
+          error={error}
+          previewLayout={previewLayout}
+          previewPrimary={previewColours?.primary}
+          previewAccent={previewColours?.accent}
+        />
+      </OnboardingShell>
+    );
+  }
+
   if (screen === 'progress') {
     return (
       <OnboardingShell>
@@ -949,12 +996,6 @@ export function OnboardingApp() {
               accent={previewColours?.accent || state.secondaryColor}
             />
           )}
-          {screen === 'review' && (
-            <Button className="w-full gap-2" onClick={launch} disabled={launching}>
-              <Rocket className="h-4 w-4" />
-              {uiString(chatLang, 'launch')}
-            </Button>
-          )}
           {state.phase !== 'review' && state.phase !== 'answer_review' && (
             <Button
               type="button"
@@ -981,17 +1022,6 @@ export function OnboardingApp() {
         />
       )}
 
-      {screen === 'review' && (
-        <OnboardingReviewPanel
-          lang={chatLang}
-          state={state}
-          onChange={updateState}
-          onBack={() => goToScreen(state.answerReview?.completed ? 'chat' : 'answer_review')}
-          onLaunch={launch}
-          launching={launching}
-          error={error}
-        />
-      )}
     </OnboardingShell>
   );
 }

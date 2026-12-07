@@ -1,12 +1,13 @@
 'use client';
 
-import { Loader2, Rocket } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Loader2, Rocket, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
+import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
 import { FEATURE_CONSENT_CATALOG } from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
@@ -15,160 +16,487 @@ import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
+import {
+  REVIEW_TAB_ORDER,
+  type ReviewTabId,
+  proposalsForField,
+  proposalsForTab,
+  reviewTabIssueMap,
+} from '@/lib/onboarding/onboarding-review-tabs';
+import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-review-types';
+import { applySingleAnswerFix } from '@/lib/onboarding/apply-answer-fix';
+
+const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
+  business: 'reviewTabBusiness',
+  brand: 'reviewTabBrand',
+  contact: 'reviewTabContact',
+  pages: 'reviewTabPages',
+  products: 'reviewTabProducts',
+  features: 'reviewTabFeatures',
+  plan: 'reviewTabPlan',
+};
 
 export function OnboardingReviewPanel({
   lang,
   state,
   onChange,
   onBack,
+  onSave,
   onLaunch,
   launching,
+  saving,
+  saveFlash,
   error,
+  previewLayout,
+  previewPrimary,
+  previewAccent,
 }: {
   lang: string;
   state: OnboardingState;
   onChange: (s: OnboardingState) => void;
   onBack: () => void;
+  onSave: () => void;
   onLaunch: () => void;
   launching: boolean;
+  saving?: boolean;
+  saveFlash?: boolean;
   error: string | null;
+  previewLayout?: StoreLayoutId | null;
+  previewPrimary?: string;
+  previewAccent?: string;
 }) {
-  const page = (key: PageContentKey) => state.pageContent?.[key];
   const scripted = asScriptedChatLang(lang);
+  const proposals = state.answerReview?.proposals ?? [];
+  const tabIssues = useMemo(() => reviewTabIssueMap(state, proposals), [state, proposals]);
+  const visibleTabs = REVIEW_TAB_ORDER.filter(
+    (t) => state.siteMode !== 'news' || (t !== 'products' && t !== 'pages')
+  );
+  const [tab, setTab] = useState<ReviewTabId>(visibleTabs[0]);
+  const [previewOpen, setPreviewOpen] = useState(true);
+
+  const layout = (previewLayout || state.layout || 'modern') as StoreLayoutId;
+  const primary = previewPrimary || state.brandColor || '#4F46E5';
+  const accent = previewAccent || state.secondaryColor;
+
+  const acceptProposal = (p: AnswerFixProposal) => {
+    const next = applySingleAnswerFix(state, p);
+    const remaining = proposals.filter((x) => x.id !== p.id);
+    onChange({
+      ...next,
+      answerReview: {
+        proposals: remaining,
+        decisions: { ...state.answerReview?.decisions, [p.id]: 'accepted' },
+        completed: state.answerReview?.completed ?? true,
+      },
+    });
+  };
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-black/40 backdrop-blur-sm p-4 pt-16">
-      <Card className="mx-auto max-w-4xl border-[var(--border)] shadow-xl">
-        <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)]">
-          <CardTitle className="text-xl">{uiString(lang, 'reviewTitle')}</CardTitle>
-          <p className="text-sm text-[var(--muted)]">{uiString(lang, 'reviewSubtitle')}</p>
-        </CardHeader>
-        <CardContent className="space-y-4 p-4 sm:p-6">
-          <div className="grid gap-4 lg:grid-cols-[1fr_200px]">
-            <div className="space-y-4">
-              <ReviewSection title={uiString(lang, 'reviewSectionBusiness')}>
-                <Field label={uiString(lang, 'companyName')} value={state.companyName} onChange={(v) => onChange({ ...state, companyName: v })} />
-                <Field label={uiString(lang, 'whatYouSell')} textarea value={state.whatYouSell} onChange={(v) => onChange({ ...state, whatYouSell: v, description: v })} />
-                <Field label={uiString(lang, 'reviewIdealCustomers')} value={state.targetCustomers} onChange={(v) => onChange({ ...state, targetCustomers: v })} />
-                <Field label={uiString(lang, 'reviewTone')} value={state.toneOfVoice} onChange={(v) => onChange({ ...state, toneOfVoice: v })} />
-                <Field label={uiString(lang, 'reviewUnique')} textarea value={state.uniqueSellingPoints} onChange={(v) => onChange({ ...state, uniqueSellingPoints: v })} />
-                <Field label={uiString(lang, 'reviewServiceArea')} value={state.serviceArea} onChange={(v) => onChange({ ...state, serviceArea: v })} />
-                <Field label={uiString(lang, 'reviewHours')} value={state.openingHours} onChange={(v) => onChange({ ...state, openingHours: v })} />
-                <Field label={uiString(lang, 'reviewPrimaryCta')} value={state.primaryCta} onChange={(v) => onChange({ ...state, primaryCta: v })} />
-              </ReviewSection>
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--background)]">
+      <header className="shrink-0 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
+        <h1 className="text-xl font-semibold text-[var(--foreground)]">{uiString(lang, 'reviewTitle')}</h1>
+        <p className="mt-1 text-sm text-[var(--muted)]">{uiString(lang, 'reviewSubtitle')}</p>
+      </header>
 
-              <ReviewSection title={uiString(lang, 'reviewSectionBrand')}>
-                <OnboardingColorPicker
-                  state={state}
-                  lang={lang}
-                  onConfirm={({ primary, accent, paletteId }) => {
-                    onChange({
-                      ...state,
-                      brandColor: primary,
-                      secondaryColor: accent,
-                      selectedPaletteId: paletteId,
-                      brandColorsConfirmed: true,
-                    });
-                  }}
-                />
-                <OnboardingLayoutPicker
-                  state={state}
-                  lang={lang}
-                  onConfirm={({ layout, headerVariant, footerVariant }) => {
-                    onChange({
-                      ...state,
-                      layout,
-                      headerVariant,
-                      footerVariant,
-                      layoutConfirmed: true,
-                    });
-                  }}
-                />
-              </ReviewSection>
+      <AutomaticMobilePreviewToggle
+        open={previewOpen}
+        onToggle={() => setPreviewOpen((o) => !o)}
+        lang={lang}
+      />
 
-              <ReviewSection title={uiString(lang, 'reviewSectionPages')}>
-                {(['about', 'contact', 'shop'] as const).map((key) => (
-                  <PageHeroEditor
-                    key={key}
-                    title={key}
-                    hero={page(key)}
-                    onChange={(hero) =>
-                      onChange({
-                        ...state,
-                        pageContent: { ...state.pageContent, [key]: hero },
-                        ...(key === 'about' && hero.intro ? { aboutContent: hero.intro } : {}),
-                      })
-                    }
-                  />
-                ))}
-              </ReviewSection>
-
-              <ReviewSection title={uiString(lang, 'reviewSectionLocation')}>
-                <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
-                <Field label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
-                <Field label={uiString(lang, 'reviewPhone')} value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
-              </ReviewSection>
-
-              <ReviewSection title={uiString(lang, 'reviewSectionFeatures')}>
-                <ul className="space-y-1 text-sm">
-                  {FEATURE_CONSENT_CATALOG.filter((f) => {
-                    if (f.commerceOnly && state.siteMode === 'news') return false;
-                    if (f.newsOnly && state.siteMode !== 'news') return false;
-                    return true;
-                  }).map((f) => {
-                    const accepted = state.featureConsent?.[f.id] === true;
-                    const answered = state.featureConsent?.[f.id] !== undefined;
-                    return (
-                      <li key={f.id} className="flex justify-between gap-2">
-                        <span>{featureConsentExplanation(scripted, f.id).title}</span>
-                        <span className={accepted ? 'text-emerald-600' : 'text-[var(--muted)]'}>
-                          {!answered
-                            ? uiString(lang, 'featureStatusNotAsked')
-                            : accepted
-                              ? uiString(lang, 'featureStatusOn')
-                              : uiString(lang, 'featureStatusOff')}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </ReviewSection>
-
-              <ReviewSection title="Plan & payments">
-                <Field label={uiString(lang, 'ownerEmail')} value={state.email} onChange={(v) => onChange({ ...state, email: v, accessToken: undefined, backendCompanyId: undefined })} />
-                <Field label={uiString(lang, 'ownerPassword')} password value={state.password} onChange={(v) => onChange({ ...state, password: v, accessToken: undefined })} />
-                {formatPaidExtrasSummary(state) && (
-                  <div className="whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-100">
-                    {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}
-                  </div>
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div
+            className="flex gap-1 overflow-x-auto border-b border-[var(--border)] px-2 py-2 sm:px-4"
+            role="tablist"
+          >
+            {visibleTabs.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={cn(
+                  'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  tab === id
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-[var(--muted)] hover:bg-[var(--surface)]'
                 )}
-              </ReviewSection>
-            </div>
-            <LivePreviewThumb state={state} />
+              >
+                {uiString(lang, TAB_UI_KEY[id])}
+                {tabIssues[id] && (
+                  <span
+                    className={cn(
+                      'h-2 w-2 rounded-full',
+                      tab === id ? 'bg-amber-300' : 'bg-amber-500'
+                    )}
+                    aria-label="Needs attention"
+                  />
+                )}
+              </button>
+            ))}
           </div>
 
-          <div className="flex flex-wrap gap-3 border-t border-[var(--border)] pt-4">
-            <Button variant="outline" onClick={onBack}>
-              {uiString(lang, 'backToChat')}
-            </Button>
-            <Button className="gap-2" onClick={onLaunch} disabled={launching}>
-              {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-              {uiString(lang, 'launch')}
-            </Button>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            {tab === 'business' && (
+              <BusinessTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+            )}
+            {tab === 'brand' && (
+              <BrandTab lang={lang} state={state} onChange={onChange} />
+            )}
+            {tab === 'contact' && (
+              <ContactTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+            )}
+            {tab === 'pages' && (
+              <PagesTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+            )}
+            {tab === 'products' && (
+              <ProductsTab lang={lang} state={state} />
+            )}
+            {tab === 'features' && (
+              <FeaturesTab lang={lang} state={state} scripted={scripted} proposals={proposals} onAccept={acceptProposal} />
+            )}
+            {tab === 'plan' && (
+              <PlanTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+            )}
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-        </CardContent>
-      </Card>
+        </div>
+
+        {previewOpen && (
+          <aside className="w-full shrink-0 border-t border-[var(--border)] p-4 lg:w-[min(100%,320px)] lg:border-l lg:border-t-0">
+            <p className="mb-2 hidden text-xs font-medium text-[var(--muted)] lg:block">
+              {uiString(lang, 'reviewLivePreview')}
+            </p>
+            <OnboardingSidebarPreview layout={layout} primary={primary} accent={accent} />
+          </aside>
+        )}
+      </div>
+
+      <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] sm:px-6">
+        <Button variant="outline" onClick={onBack}>
+          {uiString(lang, 'backToChat')}
+        </Button>
+        <Button variant="outline" className="gap-2" onClick={onSave} disabled={saving}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          {uiString(lang, 'reviewSave')}
+        </Button>
+        {saveFlash && (
+          <span className="text-sm text-emerald-600">{uiString(lang, 'reviewSaved')}</span>
+        )}
+        <div className="flex-1" />
+        <Button className="gap-2" onClick={onLaunch} disabled={launching}>
+          {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+          {uiString(lang, 'launch')}
+        </Button>
+      </footer>
+      {error && <p className="px-4 pb-2 text-sm text-red-600 sm:px-6">{error}</p>}
     </div>
   );
 }
 
-function ReviewSection({ title, children }: { title: string; children: React.ReactNode }) {
+function AutomaticMobilePreviewToggle({
+  open,
+  onToggle,
+  lang,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  lang: string;
+}) {
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-      <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">{title}</h3>
-      <div className="space-y-3">{children}</div>
-    </section>
+    <div className="flex justify-end border-b border-[var(--border)] px-4 py-2 lg:hidden">
+      <Button type="button" variant="ghost" size="sm" onClick={onToggle} className="gap-1">
+        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        {open ? uiString(lang, 'reviewHidePreview') : uiString(lang, 'reviewShowPreview')}
+      </Button>
+    </div>
+  );
+}
+
+function InlineSuggestion({
+  lang,
+  proposal,
+  onAccept,
+}: {
+  lang: string;
+  proposal: AnswerFixProposal;
+  onAccept: () => void;
+}) {
+  return (
+    <div className="rounded-lg border border-amber-200 bg-amber-50/90 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+      <p className="font-medium text-amber-950 dark:text-amber-100">{proposal.fieldLabel}</p>
+      <p className="mt-1 text-amber-900/90 dark:text-amber-200/90">{proposal.reason}</p>
+      {proposal.suggestedValue && (
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          {uiString(lang, 'answerReviewSuggested')}: {proposal.suggestedValue}
+        </p>
+      )}
+      {proposal.suggestedValue && (
+        <Button type="button" size="sm" className="mt-2" variant="outline" onClick={onAccept}>
+          {uiString(lang, 'reviewApplySuggestion')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function BusinessTab({
+  lang,
+  state,
+  onChange,
+  proposals,
+  onAccept,
+}: {
+  lang: string;
+  state: OnboardingState;
+  onChange: (s: OnboardingState) => void;
+  proposals: AnswerFixProposal[];
+  onAccept: (p: AnswerFixProposal) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <FieldWithSuggestions
+        field="companyName"
+        proposals={proposals}
+        onAccept={onAccept}
+        lang={lang}
+        label={uiString(lang, 'companyName')}
+        value={state.companyName}
+        onChange={(v) => onChange({ ...state, companyName: v })}
+      />
+      <Field
+        label={uiString(lang, 'whatYouSell')}
+        textarea
+        value={state.whatYouSell}
+        onChange={(v) => onChange({ ...state, whatYouSell: v, description: v })}
+      />
+      <Field label={uiString(lang, 'reviewIdealCustomers')} value={state.targetCustomers} onChange={(v) => onChange({ ...state, targetCustomers: v })} />
+      <Field label={uiString(lang, 'reviewTone')} value={state.toneOfVoice} onChange={(v) => onChange({ ...state, toneOfVoice: v })} />
+      <Field label={uiString(lang, 'reviewUnique')} textarea value={state.uniqueSellingPoints} onChange={(v) => onChange({ ...state, uniqueSellingPoints: v })} />
+      <Field label={uiString(lang, 'reviewServiceArea')} value={state.serviceArea} onChange={(v) => onChange({ ...state, serviceArea: v })} />
+      <Field label={uiString(lang, 'reviewHours')} value={state.openingHours} onChange={(v) => onChange({ ...state, openingHours: v })} />
+      <Field label={uiString(lang, 'reviewPrimaryCta')} value={state.primaryCta} onChange={(v) => onChange({ ...state, primaryCta: v })} />
+    </div>
+  );
+}
+
+function FieldWithSuggestions({
+  field,
+  proposals,
+  onAccept,
+  lang,
+  label,
+  value,
+  onChange,
+  textarea,
+  password,
+}: {
+  field: string;
+  proposals: AnswerFixProposal[];
+  onAccept: (p: AnswerFixProposal) => void;
+  lang: string;
+  label: string;
+  value?: string;
+  onChange: (v: string) => void;
+  textarea?: boolean;
+  password?: boolean;
+}) {
+  const fieldProposals = proposalsForField(proposals, field);
+  return (
+    <div>
+      {fieldProposals.map((p) => (
+        <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
+      ))}
+      <Field label={label} value={value} onChange={onChange} textarea={textarea} password={password} />
+    </div>
+  );
+}
+
+function BrandTab({
+  lang,
+  state,
+  onChange,
+}: {
+  lang: string;
+  state: OnboardingState;
+  onChange: (s: OnboardingState) => void;
+}) {
+  return (
+    <div className="space-y-6">
+      <OnboardingColorPicker
+        state={state}
+        lang={lang}
+        onConfirm={({ primary, accent, paletteId }) => {
+          onChange({
+            ...state,
+            brandColor: primary,
+            secondaryColor: accent,
+            selectedPaletteId: paletteId,
+            brandColorsConfirmed: true,
+          });
+        }}
+      />
+      <OnboardingLayoutPicker
+        state={state}
+        lang={lang}
+        onConfirm={({ layout, headerVariant, footerVariant }) => {
+          onChange({
+            ...state,
+            layout,
+            headerVariant,
+            footerVariant,
+            layoutConfirmed: true,
+          });
+        }}
+      />
+    </div>
+  );
+}
+
+function ContactTab({
+  lang,
+  state,
+  onChange,
+  proposals,
+  onAccept,
+}: {
+  lang: string;
+  state: OnboardingState;
+  onChange: (s: OnboardingState) => void;
+  proposals: AnswerFixProposal[];
+  onAccept: (p: AnswerFixProposal) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
+      <FieldWithSuggestions field="contactEmail" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
+      <FieldWithSuggestions field="contactPhone" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'reviewPhone')} value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
+    </div>
+  );
+}
+
+function PagesTab({
+  lang,
+  state,
+  onChange,
+  proposals,
+  onAccept,
+}: {
+  lang: string;
+  state: OnboardingState;
+  onChange: (s: OnboardingState) => void;
+  proposals: AnswerFixProposal[];
+  onAccept: (p: AnswerFixProposal) => void;
+}) {
+  const page = (key: PageContentKey) => state.pageContent?.[key];
+  return (
+    <div className="space-y-4">
+      {(['about', 'contact', 'shop'] as const).map((key) => (
+        <div key={key}>
+          {proposalsForField(proposals, `pageContent.${key}`).map((p) => (
+            <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
+          ))}
+          <PageHeroEditor
+            lang={lang}
+            title={key}
+            hero={page(key)}
+            onChange={(hero) =>
+              onChange({
+                ...state,
+                pageContent: { ...state.pageContent, [key]: hero },
+                ...(key === 'about' && hero.intro ? { aboutContent: hero.intro } : {}),
+              })
+            }
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProductsTab({ lang, state }: { lang: string; state: OnboardingState }) {
+  const count = state.products?.length ?? 0;
+  if (state.productsSkipped || count === 0) {
+    return <p className="text-sm text-[var(--muted)]">{uiString(lang, 'reviewProductsEmpty')}</p>;
+  }
+  return (
+    <ul className="space-y-2 text-sm">
+      {state.products.map((p) => (
+        <li key={p.localId} className="rounded-lg border border-[var(--border)] p-3">
+          <span className="font-medium">{p.name}</span>
+          <span className="ml-2 text-[var(--muted)]">R{p.price}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FeaturesTab({
+  lang,
+  state,
+  scripted,
+  proposals,
+  onAccept,
+}: {
+  lang: string;
+  state: OnboardingState;
+  scripted: ReturnType<typeof asScriptedChatLang>;
+  proposals: AnswerFixProposal[];
+  onAccept: (p: AnswerFixProposal) => void;
+}) {
+  return (
+    <ul className="space-y-2 text-sm">
+      {proposalsForTab('features', proposals).map((p) => (
+        <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
+      ))}
+      {FEATURE_CONSENT_CATALOG.filter((f) => {
+        if (f.commerceOnly && state.siteMode === 'news') return false;
+        if (f.newsOnly && state.siteMode !== 'news') return false;
+        return true;
+      }).map((f) => {
+        const accepted = state.featureConsent?.[f.id] === true;
+        const answered = state.featureConsent?.[f.id] !== undefined;
+        return (
+          <li key={f.id} className="flex justify-between gap-2 rounded-lg border border-[var(--border)] p-3">
+            <span>{featureConsentExplanation(scripted, f.id).title}</span>
+            <span className={accepted ? 'text-emerald-600' : 'text-[var(--muted)]'}>
+              {!answered
+                ? uiString(lang, 'featureStatusNotAsked')
+                : accepted
+                  ? uiString(lang, 'featureStatusOn')
+                  : uiString(lang, 'featureStatusOff')}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PlanTab({
+  lang,
+  state,
+  onChange,
+  proposals,
+  onAccept,
+}: {
+  lang: string;
+  state: OnboardingState;
+  onChange: (s: OnboardingState) => void;
+  proposals: AnswerFixProposal[];
+  onAccept: (p: AnswerFixProposal) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <FieldWithSuggestions field="email" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'ownerEmail')} value={state.email} onChange={(v) => onChange({ ...state, email: v, accessToken: undefined, backendCompanyId: undefined })} />
+      <Field label={uiString(lang, 'ownerPassword')} password value={state.password} onChange={(v) => onChange({ ...state, password: v, accessToken: undefined })} />
+      {formatPaidExtrasSummary(state) && (
+        <div className="whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-100">
+          {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -203,43 +531,28 @@ function Field({
 }
 
 function PageHeroEditor({
+  lang,
   title,
   hero,
   onChange,
 }: {
+  lang: string;
   title: string;
   hero?: { title?: string; heading?: string; intro?: string };
   onChange: (hero: { title?: string; heading?: string; intro?: string }) => void;
 }) {
+  const pageLabel =
+    title === 'shop'
+      ? uiString(lang, 'reviewPageShop')
+      : title === 'about'
+        ? uiString(lang, 'reviewPageAbout')
+        : uiString(lang, 'reviewPageContact');
   return (
     <div className="rounded-lg border border-dashed border-[var(--border)] p-3">
-      <p className="mb-2 text-xs font-semibold capitalize">{title} page</p>
-      <Field label="Page title" value={hero?.title} onChange={(v) => onChange({ ...hero, title: v })} />
-      <Field label="Hero heading" value={hero?.heading} onChange={(v) => onChange({ ...hero, heading: v })} />
-      <Field label="Intro" textarea value={hero?.intro} onChange={(v) => onChange({ ...hero, intro: v })} />
-    </div>
-  );
-}
-
-function LivePreviewThumb({ state }: { state: OnboardingState }) {
-  const layout = (state.layout || 'modern') as StoreLayoutId;
-  const color = state.brandColor || '#4F46E5';
-  return (
-    <div className="hidden lg:block">
-      <p className="mb-2 text-xs font-medium text-[var(--muted)]">Live preview</p>
-      <div className="overflow-hidden rounded-xl border border-[var(--border)] shadow-md">
-        <div className="px-2 py-1.5 text-[10px] font-semibold text-white" style={{ backgroundColor: color }}>
-          {state.companyName || 'Site'}
-        </div>
-        <div className="space-y-2 p-2">
-          <div className={cn('h-8 rounded', layout === 'minimal' && 'rounded-none')} style={{ backgroundColor: color + '44' }} />
-          <div className={cn('grid gap-1', layout === 'classic' ? 'grid-cols-4' : 'grid-cols-2')}>
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-6 rounded bg-[var(--muted)]/20" />
-            ))}
-          </div>
-        </div>
-      </div>
+      <p className="mb-2 text-xs font-semibold uppercase text-[var(--muted)]">{pageLabel}</p>
+      <Field label={uiString(lang, 'reviewPageTitle')} value={hero?.title} onChange={(v) => onChange({ ...hero, title: v })} />
+      <Field label={uiString(lang, 'reviewHeroHeading')} value={hero?.heading} onChange={(v) => onChange({ ...hero, heading: v })} />
+      <Field label={uiString(lang, 'reviewPageIntro')} textarea value={hero?.intro} onChange={(v) => onChange({ ...hero, intro: v })} />
     </div>
   );
 }
