@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import {
+  clearOnboardingDraft,
   companyToOnboardingHints,
   loadOnboardingDraftFromDisk,
   saveOnboardingDraft,
@@ -83,4 +84,26 @@ export async function PUT(request: Request) {
   });
 
   return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
+}
+
+const ONBOARDING_AI_COOKIE = 'sb_ai_session_token';
+
+/** Clear unlaunched setup draft + rotate onboarding AI session (not launched site data). */
+export async function DELETE() {
+  const configured = await loadSiteConfigFromDisk();
+  if (configured) {
+    return NextResponse.json(
+      { error: 'Site already launched — setup reset is not available here.' },
+      { status: 403 }
+    );
+  }
+  await clearOnboardingDraft();
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(ONBOARDING_AI_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
+  return res;
 }

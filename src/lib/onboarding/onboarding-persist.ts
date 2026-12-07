@@ -48,6 +48,8 @@ export function clearOnboardingProgress(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
+export { STORAGE_KEY as ONBOARDING_PROGRESS_STORAGE_KEY };
+
 /** @deprecated use saveOnboardingProgress */
 export function saveLaunchState(state: OnboardingState): void {
   const existing = loadOnboardingProgress();
