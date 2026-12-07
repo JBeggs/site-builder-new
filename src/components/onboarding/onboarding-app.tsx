@@ -20,6 +20,12 @@ import {
   saveOnboardingProgress,
   type OnboardingScreen,
 } from '@/lib/onboarding/onboarding-persist';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
+import {
+  languageQuickReplyLabels,
+  seedOpeningMessages,
+} from '@/lib/onboarding/opening-turn';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -46,14 +52,18 @@ export function OnboardingApp() {
     const s = initial?.screen;
     return s && s !== 'progress' ? s : 'chat';
   });
-  const [messages, setMessages] = useState<ChatMessage[]>(() => initial?.messages || []);
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    initial?.messages?.length ? initial.messages : seedOpeningMessages()
+  );
   const [state, setState] = useState<OnboardingState>(() => {
     if (!initial?.state) return emptyOnboardingState();
     return { ...emptyOnboardingState(), ...initial.state, products: initial.state.products || [] };
   });
   const [launchErrorCode, setLaunchErrorCode] = useState<string | null>(null);
   const [input, setInput] = useState('');
-  const [quickReplies, setQuickReplies] = useState<string[]>([]);
+  const [quickReplies, setQuickReplies] = useState<string[]>(() =>
+    initial?.messages?.length ? [] : languageQuickReplyLabels()
+  );
   const [loading, setLoading] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [progressSteps, setProgressSteps] = useState<
@@ -68,11 +78,15 @@ export function OnboardingApp() {
       : []
   );
   const [error, setError] = useState<string | null>(null);
+  const [speakEnabled, setSpeakEnabled] = useState(false);
+  const [lastAssistantText, setLastAssistantText] = useState<string>();
   const [expectedVersion, setExpectedVersion] = useState<number | null>(() =>
     progressDemoActive() ? 1234567890 : null
   );
   const bottomRef = useRef<HTMLDivElement>(null);
-  const booted = useRef(Boolean(initial?.messages?.length));
+
+  const chatLang =
+    state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
 
   const updateState = useCallback(
     (next: OnboardingState) => {
@@ -93,12 +107,11 @@ export function OnboardingApp() {
   const startOver = useCallback(() => {
     clearOnboardingProgress();
     setState(emptyOnboardingState());
-    setMessages([]);
+    setMessages(seedOpeningMessages());
     setScreen('chat');
-    setQuickReplies([]);
+    setQuickReplies(languageQuickReplyLabels());
     setError(null);
     setLaunchErrorCode(null);
-    booted.current = false;
   }, []);
 
   const sendChat = useCallback(
@@ -135,6 +148,7 @@ export function OnboardingApp() {
         setState(data.state);
         setMessages(withAssistant);
         setQuickReplies(data.quickReplies || []);
+        setLastAssistantText(data.assistantMessage);
         setScreen(nextScreen);
         saveOnboardingProgress({
           state: data.state,
@@ -151,27 +165,21 @@ export function OnboardingApp() {
   );
 
   useEffect(() => {
-    if (booted.current || progressDemoActive()) return;
-    booted.current = true;
-    void sendChat('Hello, I want to build my company website.');
-  }, [sendChat]);
-
-  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
   const summary = useMemo(
     () => [
-      { label: 'Company', value: state.companyName },
-      { label: 'Offer', value: state.whatYouSell },
-      { label: 'Email', value: state.contactEmail || state.email },
+      { label: uiString(chatLang, 'companyName'), value: state.companyName },
+      { label: uiString(chatLang, 'whatYouSell'), value: state.whatYouSell },
+      { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail || state.email },
       { label: 'Phone', value: state.contactPhone },
-      { label: 'Address', value: state.addressLine },
-      { label: 'Brand colour', value: state.brandColor },
-      { label: 'Layout', value: state.layout },
+      { label: uiString(chatLang, 'address'), value: state.addressLine },
+      { label: uiString(chatLang, 'brandColor'), value: state.brandColor },
+      { label: uiString(chatLang, 'layout'), value: state.layout },
       { label: 'Products', value: String(state.products.length) },
     ],
-    [state]
+    [chatLang, state]
   );
 
   const pollDeploy = async (version: number) => {
@@ -310,7 +318,7 @@ export function OnboardingApp() {
             {(launchErrorCode === 'email_already_registered' ||
               launchErrorCode === 'email_registered_wrong_password') && (
               <div className="flex flex-col gap-2">
-                <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
+                <Button variant="outline" className="w-full" onClick={() => goToScreen('review')}>
                   Fix password or change email
                 </Button>
               </div>
@@ -320,7 +328,7 @@ export function OnboardingApp() {
                 <Button className="w-full" onClick={launch} disabled={launching}>
                   I verified my email — retry launch
                 </Button>
-                <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
+                <Button variant="outline" className="w-full" onClick={() => goToScreen('review')}>
                   Use a different email I can verify
                 </Button>
               </div>
@@ -345,14 +353,12 @@ export function OnboardingApp() {
               <div className="flex-1">
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <Sparkles className="h-5 w-5 text-indigo-600" />
-                  Site setup assistant
+                  {uiString(chatLang, 'assistantTitle')}
                 </CardTitle>
-                <p className="text-sm text-gray-600">
-                  Answer one question at a time — I&apos;ll handle design ideas and product suggestions.
-                </p>
+                <p className="text-sm text-gray-600">{uiString(chatLang, 'assistantSubtitle')}</p>
               </div>
               <Button type="button" variant="ghost" size="sm" className="shrink-0 text-xs" onClick={startOver}>
-                Start over
+                {uiString(chatLang, 'startOver')}
               </Button>
             </div>
           </CardHeader>
@@ -403,8 +409,16 @@ export function OnboardingApp() {
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type your answer…"
+                placeholder={uiString(chatLang, 'inputPlaceholder')}
                 disabled={loading || launching}
+              />
+              <VoiceChatControls
+                languageCode={state.chatLanguage || 'en'}
+                customLocale={state.chatLanguageCustom}
+                onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+                speakEnabled={speakEnabled}
+                onSpeakEnabledChange={setSpeakEnabled}
+                lastAssistantText={lastAssistantText}
               />
               <Button type="submit" disabled={loading || !input.trim()}>
                 <Send className="h-4 w-4" />
@@ -417,7 +431,7 @@ export function OnboardingApp() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Collected details</CardTitle>
+              <CardTitle className="text-base">{uiString(chatLang, 'collectedDetails')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {summary.map((row) => (
@@ -436,12 +450,12 @@ export function OnboardingApp() {
           {screen === 'review' && (
             <Button className="w-full gap-2" onClick={launch} disabled={launching}>
               <Rocket className="h-4 w-4" />
-              Launch my site
+              {uiString(chatLang, 'launch')}
             </Button>
           )}
           {state.phase !== 'review' && (
-            <Button variant="outline" className="w-full" onClick={() => setScreen('review')}>
-              Jump to review
+            <Button variant="outline" className="w-full" onClick={() => goToScreen('review')}>
+              {uiString(chatLang, 'jumpReview')}
             </Button>
           )}
         </div>
@@ -449,12 +463,10 @@ export function OnboardingApp() {
 
       {screen === 'review' && (
         <ReviewPanel
+          lang={chatLang}
           state={state}
           onChange={updateState}
-          onBack={() => {
-            setScreen('chat');
-            saveOnboardingProgress({ state, messages, screen: 'chat' });
-          }}
+          onBack={() => goToScreen('chat')}
           onLaunch={launch}
           launching={launching}
           error={error}
@@ -465,6 +477,7 @@ export function OnboardingApp() {
 }
 
 function ReviewPanel({
+  lang,
   state,
   onChange,
   onBack,
@@ -472,6 +485,7 @@ function ReviewPanel({
   launching,
   error,
 }: {
+  lang: string;
   state: OnboardingState;
   onChange: (s: OnboardingState) => void;
   onBack: () => void;
@@ -482,12 +496,12 @@ function ReviewPanel({
   return (
     <Card className="mx-auto mt-6 max-w-3xl">
       <CardHeader>
-        <CardTitle>Final review</CardTitle>
-        <p className="text-sm text-gray-600">Edit anything before we publish to your live site.</p>
+        <CardTitle>{uiString(lang, 'reviewTitle')}</CardTitle>
+        <p className="text-sm text-gray-600">{uiString(lang, 'reviewSubtitle')}</p>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm">
-          Owner account email
+          {uiString(lang, 'ownerEmail')}
           <Input
             type="email"
             className="mt-1"
@@ -503,7 +517,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm">
-          Owner password
+          {uiString(lang, 'ownerPassword')}
           <Input
             type="password"
             className="mt-1"
@@ -512,7 +526,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm">
-          Company name
+          {uiString(lang, 'companyName')}
           <Input
             className="mt-1"
             value={state.companyName || ''}
@@ -520,7 +534,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm">
-          Contact email
+          {uiString(lang, 'contactEmail')}
           <Input
             className="mt-1"
             value={state.contactEmail || state.email || ''}
@@ -528,7 +542,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm sm:col-span-2">
-          What you sell
+          {uiString(lang, 'whatYouSell')}
           <Textarea
             className="mt-1"
             value={state.whatYouSell || ''}
@@ -536,7 +550,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm sm:col-span-2">
-          Address
+          {uiString(lang, 'address')}
           <Input
             className="mt-1"
             value={state.addressLine || ''}
@@ -544,7 +558,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm">
-          Brand colour
+          {uiString(lang, 'brandColor')}
           <Input
             className="mt-1"
             value={state.brandColor || '#2563EB'}
@@ -552,7 +566,7 @@ function ReviewPanel({
           />
         </label>
         <label className="text-sm">
-          Layout
+          {uiString(lang, 'layout')}
           <select
             className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
             value={state.layout || 'modern'}
@@ -567,11 +581,11 @@ function ReviewPanel({
         </label>
         <div className="sm:col-span-2 flex gap-3">
           <Button variant="outline" onClick={onBack}>
-            Back to chat
+            {uiString(lang, 'backToChat')}
           </Button>
           <Button className="gap-2" onClick={onLaunch} disabled={launching}>
             {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-            Launch my site
+            {uiString(lang, 'launch')}
           </Button>
         </div>
         {error && <p className="sm:col-span-2 text-sm text-red-600">{error}</p>}

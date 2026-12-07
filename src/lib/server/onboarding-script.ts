@@ -6,6 +6,13 @@ import {
   type DraftProduct,
 } from '@/lib/onboarding/types';
 import type { StoreLayoutId } from '@/lib/site-config';
+import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
+import {
+  languageQuickReplyLabels,
+  ONBOARDING_LANGUAGE_PROMPT,
+} from '@/lib/onboarding/opening-turn';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+import { aiConfigured } from './ai-client';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
   modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
@@ -52,12 +59,24 @@ function suggestProducts(whatYouSell: string): DraftProduct[] {
   }));
 }
 
+const SCRIPTED_CHAT_LANGS = new Set(['en', 'af', 'zu']);
+
+export { ONBOARDING_LANGUAGE_PROMPT, languageQuickReplyLabels as languageQuickReplies };
+
 export function runScriptedOnboardingTurn(
   messages: ChatMessage[],
   state: OnboardingState = emptyOnboardingState()
 ): { assistantMessage: string; state: OnboardingState; quickReplies?: string[] } {
   const input = lastUserMessage(messages);
   const next = { ...state, products: [...state.products] };
+
+  if (!messages.length && next.phase === 'language') {
+    return {
+      assistantMessage: ONBOARDING_LANGUAGE_PROMPT,
+      quickReplies: languageQuickReplyLabels(),
+      state: next,
+    };
+  }
 
   const advance = (
     phase: OnboardingState['phase'],
@@ -69,6 +88,40 @@ export function runScriptedOnboardingTurn(
   };
 
   switch (next.phase) {
+    case 'language': {
+      const pick = LANGUAGE_OPTIONS.find(
+        (l) =>
+          input.toLowerCase() === l.label.toLowerCase() ||
+          input.toLowerCase() === l.code ||
+          input.toLowerCase().includes(l.label.toLowerCase())
+      );
+      if (pick) {
+        next.chatLanguage = pick.code;
+      } else if (input) {
+        next.chatLanguage = 'other';
+        next.chatLanguageCustom = input;
+      }
+      if (!next.chatLanguage) {
+        return {
+          assistantMessage: 'Please pick a language from the buttons or type one.',
+          quickReplies: LANGUAGE_OPTIONS.map((l) => l.label),
+          state: next,
+        };
+      }
+      const lang = next.chatLanguage;
+      if (!SCRIPTED_CHAT_LANGS.has(lang) && !aiConfigured()) {
+        return {
+          assistantMessage: uiString('en', 'moreLanguagesNeedAi'),
+          quickReplies: ['English', 'Afrikaans', 'isiZulu'],
+          state: { ...next, chatLanguage: undefined },
+        };
+      }
+      const langCode = SCRIPTED_CHAT_LANGS.has(lang) ? lang : 'en';
+      return advance(
+        'account',
+        `${uiString(langCode, 'assistantSubtitle')} ${uiString(langCode, 'ownerEmail')}? (email / password)`
+      );
+    }
     case 'greeting':
       return advance(
         'account',

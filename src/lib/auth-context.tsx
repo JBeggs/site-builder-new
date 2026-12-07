@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<LoginProfile | null>(null);
   const [company, setCompany] = useState<Company | null>(null);
   const [isCompanyOwner, setIsCompanyOwner] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   const canManageCompany = userCanManageCompany(isCompanyOwner, profile?.role);
 
@@ -68,10 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const initAuth = async () => {
       if (!auth.isAuthenticated()) {
-        setIsLoading(false);
         return;
       }
 
+      setIsLoading(true);
       const meta = getAuthSessionMeta();
       if (meta) {
         setIsCompanyOwner(meta.isCompanyOwner);

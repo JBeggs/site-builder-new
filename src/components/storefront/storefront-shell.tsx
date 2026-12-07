@@ -105,6 +105,7 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
             {navLink('/shop', 'Shop', view === 'shop')}
             {navLink('/about', 'About', view === 'about')}
             {navLink('/contact', 'Contact', view === 'contact')}
+            {navLink('/blog', 'Blog', false)}
           </nav>
         </div>
       </header>

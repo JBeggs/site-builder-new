@@ -1,6 +1,7 @@
 import type { StoreLayoutId } from '@/lib/site-config';
 
 export type OnboardingPhase =
+  | 'language'
   | 'greeting'
   | 'account'
   | 'company_name'
@@ -35,6 +36,8 @@ export interface OnboardingSocialLinks {
 
 export interface OnboardingState {
   phase: OnboardingPhase;
+  chatLanguage?: string;
+  chatLanguageCustom?: string;
   email?: string;
   password?: string;
   firstName?: string;
@@ -64,7 +67,7 @@ export interface OnboardingState {
 }
 
 export const emptyOnboardingState = (): OnboardingState => ({
-  phase: 'greeting',
+  phase: 'language',
   products: [],
   layoutOptionsOffered: ['modern', 'classic', 'minimal'],
 });

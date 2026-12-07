@@ -12,6 +12,7 @@ import {
   serverPatchCompany,
 } from '@/lib/server/backend-server';
 import { BackendApiError } from '@/lib/server/backend-api-error';
+import { languageLabel } from '@/lib/i18n/onboarding-languages';
 
 export const maxDuration = 300;
 
@@ -87,6 +88,8 @@ export async function POST(request: Request) {
     const publish = await commitSiteConfigToRepo({
       state,
       ...provisioned,
+      preferredLanguage: state.chatLanguage,
+      preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
     });
 
     return NextResponse.json({

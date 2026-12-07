@@ -221,4 +221,73 @@ export async function serverGetCompany(
   }>('/v1/companies/me/', { accessToken, companyId });
 }
 
+export async function serverPatchProduct(
+  accessToken: string,
+  companyId: string,
+  productId: string,
+  patch: Partial<{ name: string; description: string; price: string }>
+) {
+  if (mockApiEnabled()) return mockBackend.patchProduct(productId, patch);
+  return apiFetch(`/v1/products/${productId}/`, {
+    method: 'PATCH',
+    accessToken,
+    companyId,
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function serverListNewsCategories(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return [{ id: 'news-cat-1', slug: 'news', name: 'News' }];
+  const payload = await apiFetch<unknown>('/news/categories/', { accessToken, companyId });
+  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string }[];
+  if (payload && typeof payload === 'object' && 'results' in payload) {
+    return (payload as { results: { id: string }[] }).results;
+  }
+  return [];
+}
+
+export async function serverCreateArticle(
+  accessToken: string,
+  companyId: string,
+  body: {
+    title: string;
+    content: string;
+    excerpt?: string;
+    status: 'draft' | 'published';
+    category_id?: string;
+  }
+) {
+  if (mockApiEnabled()) return mockBackend.createArticle(body);
+  return apiFetch('/news/articles/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({
+      title: body.title,
+      content: body.content,
+      excerpt: body.excerpt,
+      status: body.status,
+      category_id: body.category_id,
+    }),
+  });
+}
+
+export async function serverListPublishedArticles(companyId: string) {
+  if (mockApiEnabled()) return mockBackend.listArticles();
+  const res = await fetch(
+    `${API_BASE_URL}/news/articles/?status=published`,
+    { headers: { 'X-Company-Id': companyId }, next: { revalidate: 30 } }
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  const list = Array.isArray(data) ? data : data.results || [];
+  return list as {
+    id: string;
+    slug: string;
+    title: string;
+    excerpt?: string;
+    published_at?: string;
+  }[];
+}
+
 export { BackendApiError };

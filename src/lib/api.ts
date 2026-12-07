@@ -158,6 +158,23 @@ async function refreshToken(refresh: string): Promise<AuthTokens> {
 
 export const auth = {
   async login(email: string, password: string): Promise<LoginResponse> {
+    if (mockPublicEnabled()) {
+      const response: LoginResponse = {
+        access: 'mock-access',
+        refresh: 'mock-refresh',
+        user: { id: 1, email, is_owner: true },
+        company: {
+          id: '00000000-0000-4000-8000-000000000101',
+          slug: 'demo-bakery',
+          name: 'Sunrise Bakery',
+          is_owner: true,
+        } as Company,
+      };
+      storeTokens({ access: response.access, refresh: response.refresh });
+      storeCompanyId(response.company!.id);
+      storeAuthSessionMeta({ isCompanyOwner: true, profileRole: null });
+      return response;
+    }
     const response = await fetchApi<LoginResponse>(
       '/auth/login/',
       {
@@ -268,6 +285,15 @@ export const companies = {
   },
 
   async getCurrent(): Promise<Company> {
+    if (mockPublicEnabled()) {
+      return {
+        id: '00000000-0000-4000-8000-000000000101',
+        slug: 'demo-bakery',
+        name: 'Sunrise Bakery',
+        email: 'hello@sunrisebakery.test',
+        is_owner: true,
+      } as Company;
+    }
     const response = await fetchApi<
       Company | { success?: boolean; data?: Company }
     >('/v1/companies/me/');

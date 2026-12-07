@@ -1,4 +1,32 @@
 {
-  "version": 1,
-  "configured": false
+  "version": 1796624866193,
+  "configured": true,
+  "companyId": "00000000-0000-4000-8000-000000000101",
+  "companySlug": "demo-bakery",
+  "layout": "modern",
+  "brandColor": "#D97706",
+  "secondaryColor": "#111827",
+  "logoUrl": "https://placehold.co/120x120/png?text=SB",
+  "name": "Sunrise Bakery",
+  "tagline": "Fresh every morning",
+  "description": "Artisan bread and pastries baked daily in Cape Town.",
+  "about": "We are a neighbourhood bakery focused on slow-fermented loaves and buttery pastries.",
+  "contact": {
+    "email": "hello@sunrisebakery.test",
+    "phone": "+27 21 555 0101",
+    "addressLine": "12 Main Road, Cape Town, ZA"
+  },
+  "productRefs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "slug": "sourdough-loaf"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "slug": "butter-croissant"
+    }
+  ],
+  "preferredLanguage": "af",
+  "preferredLanguageLabel": "Afrikaans",
+  "publishedAt": "2026-12-07T06:27:46.193Z"
 }
