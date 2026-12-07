@@ -88,13 +88,13 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     priceZarMonthly: AI_PLANS.news.priceZar,
     planId: 'news',
     configured: true,
-    gentleMention: `News publisher plan (PROPOSED in config) — R${AI_PLANS.news.priceZar}/month with ${AI_PLANS.news.monthlyEdits} AI edits for writing, images, and social posts. Built for small SA newsrooms; upgrade only if you need the extra capacity.`,
+    gentleMention: `News publisher plan — R${AI_PLANS.news.priceZar}/month with ${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} AI edits for writing, images, and social posts. Built for small SA newsrooms; upgrade only if you need the extra capacity.`,
   },
   credit_pack: {
     id: 'credit_pack',
     label: 'Extra AI credits',
     configured: true,
-    gentleMention: `Credit packs: ${AI_CREDIT_PACKS.map((p) => `${p.label} R${p.priceZar}`).join(', ')} (from ai-allowances.ts).`,
+    gentleMention: `Credit packs: ${AI_CREDIT_PACKS.map((p) => `${p.label} R${p.priceZar}`).join(', ')}.`,
   },
   online_payments: {
     id: 'online_payments',

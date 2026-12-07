@@ -25,6 +25,45 @@ describe('onboarding news site type', () => {
     assert.ok(AI_PLANS.news.monthlyEdits > AI_PLANS.business.monthlyEdits);
   });
 
+  it('password confirmation never becomes company name through news flow', () => {
+    const passwordMsg = 'Password saved securely';
+    let state = {
+      ...emptyOnboardingState(),
+      phase: 'account_password' as const,
+      chatLanguage: 'en',
+      email: 'editor@news.co.za',
+      password: 'a-secure-password-12',
+    };
+    const afterPassword = runScriptedOnboardingTurn(
+      [{ id: '1', role: 'user', content: passwordMsg, createdAt: 1 }],
+      state
+    );
+    assert.equal(afterPassword.state.phase, 'company_name');
+    assert.equal(afterPassword.state.companyName, undefined);
+    assert.ok(!afterPassword.assistantMessage.includes('Password saved securely cover'));
+
+    const afterName = runScriptedOnboardingTurn(
+      [
+        { id: '1', role: 'user', content: passwordMsg, createdAt: 1 },
+        { id: '2', role: 'user', content: 'Valley Voice', createdAt: 2 },
+      ],
+      afterPassword.state
+    );
+    assert.equal(afterName.state.companyName, 'Valley Voice');
+
+    const afterNewsType = runScriptedOnboardingTurn(
+      [
+        { id: '1', role: 'user', content: passwordMsg, createdAt: 1 },
+        { id: '2', role: 'user', content: 'Valley Voice', createdAt: 2 },
+        { id: '3', role: 'user', content: NEWS_MAGAZINE_BUSINESS_TYPE, createdAt: 3 },
+      ],
+      afterName.state
+    );
+    assert.equal(afterNewsType.state.phase, 'news_coverage');
+    assert.match(afterNewsType.assistantMessage, /Valley Voice/);
+    assert.ok(!afterNewsType.assistantMessage.includes('Password saved'));
+  });
+
   it('script enters news coverage after business type pick', () => {
     let state = {
       ...emptyOnboardingState(),

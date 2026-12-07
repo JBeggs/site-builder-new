@@ -51,6 +51,10 @@ import {
   paymentsProviderPrompt,
 } from '@/lib/onboarding/onboarding-pricing';
 import type { ProductCollectStep } from '@/lib/onboarding/types';
+import {
+  shouldIgnoreForSlotFilling,
+  slotFillingUserInput,
+} from '@/lib/onboarding/onboarding-slot-input';
 
 const LAYOUT_BLURBS: Record<StoreLayoutId, string> = {
   modern: 'Modern — roomy cards, rounded corners, friendly and bright.',
@@ -148,9 +152,10 @@ export function runScriptedOnboardingTurn(
   }
 
   const rawInput = input;
-  const normalizedInput = input
-    ? normalizeOnboardingQuickReply(input, next.phase)
-    : input;
+  const slotInput = slotFillingUserInput(rawInput, next);
+  const normalizedInput = slotInput
+    ? normalizeOnboardingQuickReply(slotInput, next.phase)
+    : '';
 
   const advance = (
     phase: OnboardingState['phase'],
@@ -169,6 +174,18 @@ export function runScriptedOnboardingTurn(
       quickReplies: quickReplies ?? opts.options,
     };
   };
+
+  if (
+    next.password &&
+    !next.companyName &&
+    shouldIgnoreForSlotFilling(rawInput, next)
+  ) {
+    const langCode = scriptedLang(next);
+    return advance(
+      'company_name',
+      `${uiString(langCode, 'passwordSaved')}. What is your company or shop name?`
+    );
+  }
 
   switch (next.phase) {
     case 'language': {
@@ -278,10 +295,10 @@ export function runScriptedOnboardingTurn(
       };
     }
     case 'company_name': {
-      if (rawInput) {
-        const followUp = typedIntentReply(rawInput, 'company_name', next);
+      if (slotInput) {
+        const followUp = typedIntentReply(slotInput, 'company_name', next);
         if (followUp) return followUp;
-        const intent = interpretQuickReply(rawInput, 'company_name', next);
+        const intent = interpretQuickReply(slotInput, 'company_name', next);
         if (intent.kind === 'value' && intent.value.trim()) {
           next.companyName = intent.value.trim();
         }
@@ -300,10 +317,10 @@ export function runScriptedOnboardingTurn(
       );
     }
     case 'what_you_sell': {
-      if (rawInput) {
-        const followUp = typedIntentReply(rawInput, 'what_you_sell', next);
+      if (slotInput) {
+        const followUp = typedIntentReply(slotInput, 'what_you_sell', next);
         if (followUp) return followUp;
-        const intent = interpretQuickReply(rawInput, 'what_you_sell', next);
+        const intent = interpretQuickReply(slotInput, 'what_you_sell', next);
         if (intent.kind === 'value' && intent.value.trim()) {
           next.whatYouSell = intent.value.trim();
           next = applyNewsBusinessSelection(next);
@@ -331,7 +348,7 @@ export function runScriptedOnboardingTurn(
       return advance('address', uiString(langAfterSell, 'addressIntroPrompt'));
     }
     case 'news_coverage': {
-      if (rawInput?.trim()) next.newsCoverageAreas = rawInput.trim();
+      if (slotInput) next.newsCoverageAreas = slotInput;
       if (!next.newsCoverageAreas) {
         return {
           assistantMessage: 'Which towns, suburbs, or regions should readers associate with your paper?',
@@ -345,7 +362,7 @@ export function runScriptedOnboardingTurn(
       );
     }
     case 'news_sections': {
-      if (rawInput?.trim()) next.newsSectionsRaw = rawInput.trim();
+      if (slotInput) next.newsSectionsRaw = slotInput;
       if (!next.newsSectionsRaw) {
         return {
           assistantMessage: 'List your news sections or categories (comma-separated).',
@@ -359,7 +376,7 @@ export function runScriptedOnboardingTurn(
       );
     }
     case 'news_editors': {
-      if (rawInput?.trim()) next.newsEditorsRaw = rawInput.trim();
+      if (slotInput) next.newsEditorsRaw = slotInput;
       if (!next.newsEditorsRaw) {
         return {
           assistantMessage: 'Add at least one editor or author name (comma-separated is fine).',
