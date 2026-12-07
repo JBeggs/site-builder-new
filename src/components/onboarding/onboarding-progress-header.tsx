@@ -24,12 +24,26 @@ export function OnboardingProgressHeader({
         <span className="font-medium text-[var(--foreground)]">
           {sectionLabel}
           <span className="ml-1.5 font-normal text-[var(--muted)]">
-            · {language === 'af' ? 'Afdeling' : language === 'zu' ? 'Isigaba' : 'Section'}{' '}
+            ·{' '}
+            {language === 'af'
+              ? 'Afdeling'
+              : language === 'zu'
+                ? 'Isigaba'
+                : language === 'xh'
+                  ? 'Icandelo'
+                  : 'Section'}{' '}
             {sectionIndex}/{sectionTotal}
           </span>
         </span>
         <span>
-          {language === 'af' ? 'Stap' : language === 'zu' ? 'Isinyathelo' : 'Step'} {stepInSection} /{' '}
+          {language === 'af'
+            ? 'Stap'
+            : language === 'zu'
+              ? 'Isinyathelo'
+              : language === 'xh'
+                ? 'Inyathelo'
+                : 'Step'}{' '}
+          {stepInSection} /{' '}
           {stepsInSection}
         </span>
       </div>

@@ -1,4 +1,5 @@
 import type { OnboardingState } from './types';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export type ContextCollectField =
   | 'target_customers'
@@ -21,7 +22,7 @@ export const CONTEXT_FIELD_ORDER: ContextCollectField[] = [
   'cta',
 ];
 
-export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'zu'): string {
+export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang): string {
   const en: Record<ContextCollectField, string> = {
     target_customers:
       'Who are your ideal customers? (e.g. families in Durban, small businesses, tourists)',
@@ -53,6 +54,19 @@ export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'z
       hours: 'Amahora okuvula noma ukutholakala? (noma Yeqa)',
       social: 'Izixhumanisi zokuxhumana (ngokuzithola) — namathisela i-URL noma Yeqa',
       cta: 'Isenzo esiyinhloko esayithini? (isb. Bhukha manje)',
+    }[field];
+  }
+  if (lang === 'xh') {
+    return {
+      target_customers:
+        'Ngubani amakhasimende akho afanelekileyo? (umz. imindeni eThekwini, amashishini amancinci, abatyeleli)',
+      tone: 'Ilizwi lebrandi yakho malithe njani? (lumnandi, eliphezulu, elidlikisayo, lobuchwepheshe — okanye chaza)',
+      usp: 'Yintoni eyenze ukuba uhlukile kubakhuphisani bakho?',
+      service_area: 'Usebenza phi kwakhasimende? (iilali, ama sixeko, ku-intanethi kwilizwe lonke, njl.)',
+      hours: 'Amaxesha okuvula okanye ukufumaneka? (umz. Mso–Lwi 9–17, okanye Yeqa)',
+      social:
+        'Iikhonkco zokunxulumana (ukungafuneki): namathisela i-Facebook, i-Instagram okanye i-URL yesayithi — okanye Yeqa',
+      cta: 'Isenzo esiphambili kwisayithi? (umz. Bhukha ngoku, Thenqa ku-intanethi, Sifowunele)',
     }[field];
   }
   return en[field];
