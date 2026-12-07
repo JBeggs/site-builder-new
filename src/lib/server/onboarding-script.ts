@@ -30,6 +30,11 @@ import {
   ONBOARDING_LANGUAGE_PROMPT,
 } from '@/lib/onboarding/opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import {
+  asScriptedChatLang,
+  isScriptedChatLang,
+  type ScriptedChatLang,
+} from '@/lib/i18n/scripted-chat-lang';
 import { aiConfigured } from './ai-client';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import {
@@ -91,14 +96,11 @@ function parsePrice(text: string): string | null {
   return m ? m[1] : null;
 }
 
-const SCRIPTED_CHAT_LANGS = new Set(['en', 'af', 'zu']);
-
-function scriptedLang(state: OnboardingState): 'en' | 'af' | 'zu' {
-  const lang = state.chatLanguage || 'en';
-  return SCRIPTED_CHAT_LANGS.has(lang) ? (lang as 'en' | 'af' | 'zu') : 'en';
+function scriptedLang(state: OnboardingState): ScriptedChatLang {
+  return asScriptedChatLang(state.chatLanguage);
 }
 
-function addressPrompt(lang: 'en' | 'af' | 'zu', field?: AddressCollectField): string {
+function addressPrompt(lang: ScriptedChatLang, field?: AddressCollectField): string {
   if (!field) return uiString(lang, 'addressIntroPrompt');
   if (field === 'street') return uiString(lang, 'addressStreetPrompt');
   if (field === 'suburb') return uiString(lang, 'addressSuburbPrompt');
@@ -106,7 +108,7 @@ function addressPrompt(lang: 'en' | 'af' | 'zu', field?: AddressCollectField): s
   return uiString(lang, 'addressPostalPrompt');
 }
 
-function productStepPrompt(lang: 'en' | 'af' | 'zu', state: OnboardingState, step: ProductCollectStep): string {
+function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step: ProductCollectStep): string {
   const svc = isServiceOffering(state);
   switch (step) {
     case 'intro':
@@ -139,7 +141,7 @@ function syncAboutFromPageContent(state: OnboardingState): void {
 
 function afterLayoutContentPhase(
   next: OnboardingState,
-  langCode: 'en' | 'af' | 'zu',
+  langCode: ScriptedChatLang,
   advance: (
     phase: OnboardingState['phase'],
     assistantMessage: string,
@@ -187,7 +189,12 @@ export { ONBOARDING_LANGUAGE_PROMPT, languageQuickReplyLabels as languageQuickRe
 export function runScriptedOnboardingTurn(
   messages: ChatMessage[],
   state: OnboardingState = emptyOnboardingState()
-): { assistantMessage: string; state: OnboardingState; quickReplies?: string[] } {
+): {
+  assistantMessage: string;
+  state: OnboardingState;
+  quickReplies?: string[];
+  embedPricingPlans?: boolean;
+} {
   const input = lastUserMessage(messages);
   let next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
 
@@ -284,17 +291,22 @@ export function runScriptedOnboardingTurn(
         };
       }
       const lang = next.chatLanguage;
-      if (!SCRIPTED_CHAT_LANGS.has(lang) && !aiConfigured()) {
+      if (!isScriptedChatLang(lang) && !aiConfigured()) {
         return {
           assistantMessage: uiString('en', 'moreLanguagesNeedAi'),
-          quickReplies: ['English', 'Afrikaans', 'isiZulu'],
+          quickReplies: languageQuickReplyLabels(),
           state: { ...next, chatLanguage: undefined },
         };
       }
-      const langCode = SCRIPTED_CHAT_LANGS.has(lang) ? lang : 'en';
+      const langCode = isScriptedChatLang(lang) ? lang : asScriptedChatLang('en');
       const turned = advance('account_email', uiString(langCode, 'accountEmailPrompt'));
       const withIntro = appendPricingIntroOnce(turned.assistantMessage, turned.state);
-      return { ...turned, assistantMessage: withIntro.text, state: withIntro.state };
+      return {
+        ...turned,
+        assistantMessage: withIntro.text,
+        state: withIntro.state,
+        embedPricingPlans: withIntro.embedPricingPlans,
+      };
     }
     case 'account_email': {
       const langCode = scriptedLang(next);
@@ -330,12 +342,17 @@ export function runScriptedOnboardingTurn(
       };
     }
     case 'account_password': {
-      const langCode = SCRIPTED_CHAT_LANGS.has(next.chatLanguage || '') ? next.chatLanguage! : 'en';
+      const langCode = scriptedLang(next);
       if (next.password) {
-        return advance(
-          'company_name',
-          `${uiString(langCode, 'passwordSaved')}. What is your company or shop name?`
-        );
+        const companyQ =
+          langCode === 'af'
+            ? 'Wat is jou maatskappy- of winkelnaam?'
+            : langCode === 'zu'
+              ? 'Liyini igama lenkampani noma esitolo sakho?'
+              : langCode === 'xh'
+                ? 'Lithini igama lenkampani okanye evenkile yakho?'
+                : 'What is your company or shop name?';
+        return advance('company_name', `${uiString(langCode, 'passwordSaved')}. ${companyQ}`);
       }
       return {
         assistantMessage: uiString(langCode, 'accountPasswordPrompt'),
@@ -566,7 +583,7 @@ export function runScriptedOnboardingTurn(
 
       if (isContactComplete(next)) {
         next.contactCollectField = undefined;
-        return advance('social', 'Any social links to show on your site?');
+        return advance('brand_colors', 'Pick brand colours using the palette picker below.');
       }
 
       const opts = onboardingOptionsForPhase('contact', next);

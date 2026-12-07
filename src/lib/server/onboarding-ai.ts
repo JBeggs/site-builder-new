@@ -1,6 +1,7 @@
 import type { ChatMessage } from '@/lib/onboarding/types';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { runScriptedOnboardingTurn } from './onboarding-script';
+import { localizeScriptedTurnResult } from './onboarding-ai-i18n';
 import { aiConfigured, chatCompletion } from './ai-client';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import {
@@ -48,12 +49,21 @@ export async function runOnboardingAiTurn(params: {
   assistantMessage: string;
   state: OnboardingState;
   quickReplies?: string[];
+  embedPricingPlans?: boolean;
+  pricingPlans?: { id: string; title: string; lines: string[] }[];
+  pricingPlansLead?: string;
   usedAi: boolean;
 }> {
   const resolved = resolvePhaseFromAnswers(params.state);
 
+  const scripted = async () =>
+    localizeScriptedTurnResult({
+      ...runScriptedOnboardingTurn(params.messages, resolved),
+      usedAi: false as const,
+    });
+
   if (mustChooseLanguageFirst(resolved)) {
-    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
+    return scripted();
   }
 
   if (
@@ -61,15 +71,18 @@ export async function runOnboardingAiTurn(params: {
     resolved.phase === 'account_email' ||
     resolved.phase === 'products'
   ) {
-    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
+    return scripted();
   }
 
   if (!aiConfigured()) {
-    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
+    return scripted();
   }
 
   const lang = resolved.chatLanguage || 'en';
-  const langName = languageLabel(lang);
+  const langName =
+    lang === 'other' && resolved.chatLanguageCustom?.trim()
+      ? resolved.chatLanguageCustom.trim()
+      : languageLabel(lang);
 
   try {
     const system = `You are a friendly website onboarding assistant.
@@ -108,7 +121,10 @@ Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
     const opts = onboardingOptionsForPhase(phase, state);
     let base = content || 'Thanks — pick one of the options below or type your own answer.';
     if (messageAsksForPassword(base) || /site setup assistant/i.test(base)) {
-      return { ...runScriptedOnboardingTurn(params.messages, state), usedAi: false };
+      return localizeScriptedTurnResult({
+        ...runScriptedOnboardingTurn(params.messages, state),
+        usedAi: false,
+      });
     }
     base = sanitizeAssistantReply(base, state);
     return {
@@ -118,6 +134,9 @@ Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
       usedAi: true,
     };
   } catch {
-    return { ...runScriptedOnboardingTurn(params.messages, resolved), usedAi: false };
+    return localizeScriptedTurnResult({
+      ...runScriptedOnboardingTurn(params.messages, resolved),
+      usedAi: false,
+    });
   }
 }

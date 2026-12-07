@@ -36,8 +36,8 @@ function scan(label: string, text: string) {
 }
 
 describe('user-facing onboarding copy hygiene', () => {
-  it('onboarding UI strings (en/af/zu) have no dev placeholders', () => {
-    for (const lang of ['en', 'af', 'zu'] as const) {
+  it('onboarding UI strings (en/af/zu/xh) have no dev placeholders', () => {
+    for (const lang of ['en', 'af', 'zu', 'xh'] as const) {
       for (const key of ONBOARDING_UI_KEYS) {
         scan(`onboarding-ui ${lang}.${key}`, uiString(lang, key));
       }
@@ -45,7 +45,7 @@ describe('user-facing onboarding copy hygiene', () => {
   });
 
   it('AI usage UI strings have no dev placeholders', () => {
-    for (const lang of ['en', 'af', 'zu'] as const) {
+    for (const lang of ['en', 'af', 'zu', 'xh'] as const) {
       for (const key of AI_USAGE_KEYS) {
         scan(`ai-usage-ui ${lang}.${key}`, aiUsageUiString(lang, key, { used: 1, limit: 10, credits: 2, date: '1 Jan' }));
       }
@@ -62,8 +62,8 @@ describe('user-facing onboarding copy hygiene', () => {
     }
   });
 
-  it('news plan mention is localized (en/af/zu) at final price', () => {
-    for (const lang of ['en', 'af', 'zu'] as const) {
+  it('news plan mention is localized (en/af/zu/xh) at final price', () => {
+    for (const lang of ['en', 'af', 'zu', 'xh'] as const) {
       const mention = newsPlanGentleMention(lang);
       scan(`newsPlan ${lang}`, mention);
       assert.ok(mention.includes('1,298'));

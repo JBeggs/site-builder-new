@@ -32,7 +32,8 @@ describe('onboarding pricing awareness', () => {
     ];
     const turn = runScriptedOnboardingTurn(messages, emptyOnboardingState());
     assert.equal(turn.state.pricingIntroShown, true);
-    assert.ok(turn.assistantMessage.includes('Free plan'));
+    assert.equal(turn.embedPricingPlans, true);
+    assert.ok(!turn.assistantMessage.includes('Paid plans (Start'));
     const again = runScriptedOnboardingTurn(
       [...messages, { id: '2', role: 'user', content: 'jody@gmail.com', createdAt: 2 }],
       turn.state

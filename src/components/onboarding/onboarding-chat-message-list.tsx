@@ -2,21 +2,29 @@
 
 import { Loader2 } from 'lucide-react';
 import type { ChatMessage } from '@/lib/onboarding/types';
+import { OnboardingPricingPlanCards } from '@/components/onboarding/onboarding-pricing-plan-cards';
 import { cn } from '@/lib/utils';
 
 export function OnboardingChatMessageList({
   messages,
   loading,
   bottomRef,
+  chatLanguage,
 }: {
   messages: ChatMessage[];
   loading: boolean;
   bottomRef: React.RefObject<HTMLDivElement | null>;
+  chatLanguage?: string;
 }) {
   return (
     <div className="flex-1 space-y-4 overflow-y-auto scroll-smooth px-4 py-4">
       {messages.map((m) => (
-        <MessageBubble key={m.id} role={m.role} content={m.content} />
+        <MessageBubble
+          key={m.id}
+          role={m.role}
+          message={m}
+          chatLanguage={chatLanguage}
+        />
       ))}
       {loading && (
         <div
@@ -37,20 +45,46 @@ export function OnboardingChatMessageList({
   );
 }
 
-function MessageBubble({ role, content }: { role: string; content: string }) {
+function MessageBubble({
+  role,
+  message,
+  chatLanguage,
+}: {
+  role: string;
+  message: ChatMessage;
+  chatLanguage?: string;
+}) {
   const isUser = role === 'user';
+  const paragraphs = formatAssistantParagraphs(message.content);
   return (
     <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
-          'max-w-[min(85%,28rem)] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
+          'max-w-[min(92%,32rem)] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
           isUser
-            ? 'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]'
-            : 'border border-indigo-100/80 bg-gradient-to-br from-indigo-50/90 to-white/90 text-[var(--foreground)] dark:border-indigo-900/50 dark:from-indigo-950/40 dark:to-[var(--surface)]'
+            ? 'border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100'
+            : 'border border-indigo-100/90 bg-gradient-to-br from-indigo-50 via-white to-slate-50 text-[var(--foreground)] shadow-sm dark:border-indigo-900/40 dark:from-indigo-950/50 dark:via-[var(--surface)] dark:to-slate-950/40'
         )}
       >
-        <p className="whitespace-pre-wrap">{content.replace(/\*\*/g, '')}</p>
+        {paragraphs.map((p, i) => (
+          <p key={i} className={cn('whitespace-pre-wrap', i > 0 && 'mt-2')}>
+            {p.replace(/\*\*/g, '')}
+          </p>
+        ))}
+        {!isUser && message.embedPricingPlans && (
+          <OnboardingPricingPlanCards
+            language={chatLanguage}
+            plans={message.pricingPlans}
+            lead={message.pricingPlansLead}
+          />
+        )}
       </div>
     </div>
   );
+}
+
+function formatAssistantParagraphs(content: string): string[] {
+  const trimmed = content.trim();
+  if (!trimmed) return [''];
+  return trimmed.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
 }

@@ -56,8 +56,8 @@ describe('onboarding design refresh', () => {
       email: 'a@b.co',
       password: 'long-enough-password',
     });
-    assert.ok(p.step >= 1);
-    assert.ok(p.total >= p.step);
+    assert.ok(p.stepInSection >= 1);
+    assert.ok(p.stepsInSection >= p.stepInSection);
     assert.ok(p.sectionLabel);
   });
 
@@ -111,6 +111,7 @@ describe('onboarding design refresh', () => {
         usp: true,
         service_area: true,
         hours: true,
+        social: true,
         cta: true,
       },
     };

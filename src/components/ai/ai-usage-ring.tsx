@@ -8,6 +8,7 @@ import {
   aiUsageRingTone,
   type AiUsageRingModel,
 } from '@/lib/ai/ai-usage-display';
+import { defaultOnboardingAiUsage } from '@/lib/ai/default-ai-usage';
 import { useAiUsage } from '@/lib/ai/use-ai-usage';
 import { aiUsageUiString, formatResetDate } from '@/lib/i18n/ai-usage-ui';
 
@@ -65,7 +66,8 @@ export function AiUsageRing({
       : null,
   ].filter(Boolean) as string[];
 
-  const labelVisible = size !== 'sm';
+  const labelVisible = true;
+  const compactLabel = size === 'sm';
 
   return (
     <div
@@ -110,9 +112,14 @@ export function AiUsageRing({
           />
         </svg>
         {labelVisible && (
-          <span className={cn('font-medium text-[var(--foreground)]', size === 'lg' ? 'text-sm' : 'text-xs')}>
-            {countLabel}
-            {usage.creditBalance > 0 && (
+          <span
+            className={cn(
+              'font-medium text-[var(--foreground)]',
+              compactLabel ? 'text-[10px] leading-tight' : size === 'lg' ? 'text-sm' : 'text-xs'
+            )}
+          >
+            {compactLabel ? `${usage.monthlyUsed}/${usage.monthlyLimit}` : countLabel}
+            {!compactLabel && usage.creditBalance > 0 && (
               <span className="ml-1 text-[var(--muted)]">+{usage.creditBalance}</span>
             )}
           </span>
@@ -151,9 +158,13 @@ export function AiUsageRingLive({
   ownerHeaders?: () => Record<string, string>;
 }) {
   const { usage, loading } = useAiUsage({ ownerHeaders });
-  if (loading && !usage) return null;
-  if (!usage) return null;
+  const display = usage ?? defaultOnboardingAiUsage();
   return (
-    <AiUsageRing usage={usage} language={language} size={size} className={className} />
+    <AiUsageRing
+      usage={display}
+      language={language}
+      size={size}
+      className={cn(loading && 'opacity-80', className)}
+    />
   );
 }

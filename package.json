@@ -20,7 +20,7 @@
     "test:onboarding-contact": "npx tsx --test src/lib/onboarding/onboarding-contact-step.test.ts",
     "test:onboarding-quick-replies": "npx tsx --test src/lib/onboarding/onboarding-quick-reply-policy.test.ts",
     "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts",
-    "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts",
+    "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts src/lib/onboarding/onboarding-pricing-plans.test.ts",
     "test:brand-assets": "npx tsx --test src/lib/server/brand-assets-repo.test.ts",
     "test:onboarding-news": "npx tsx --test src/lib/onboarding/onboarding-news.test.ts",
     "test:plan-features": "npx tsx --test src/config/plan-features.test.ts",
@@ -30,7 +30,7 @@
     "test:chat-composer": "npx tsx --test src/lib/chat/chat-composer.test.ts",
     "test:onboarding-allowance": "npx tsx --test src/lib/onboarding/onboarding-chat-allowance.test.ts src/lib/onboarding/onboarding-user-message.test.ts src/lib/server/onboarding-ai-usage.test.ts",
     "test:ai-usage-ring": "npx tsx --test src/lib/ai/ai-usage-display.test.ts src/lib/ai/ai-usage-api.test.ts",
-    "test:onboarding-copy": "npx tsx --test src/lib/onboarding/onboarding-user-facing-copy.test.ts src/lib/onboarding/onboarding-slot-input.test.ts",
+    "test:onboarding-copy": "npx tsx --test src/lib/onboarding/onboarding-user-facing-copy.test.ts src/lib/onboarding/onboarding-slot-input.test.ts src/lib/onboarding/onboarding-languages.test.ts",
     "test:onboarding-design": "npx tsx --test src/lib/onboarding/onboarding-design.test.ts src/lib/color/contrast.test.ts"
   },
   "dependencies": {

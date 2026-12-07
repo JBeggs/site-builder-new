@@ -25,9 +25,13 @@ export async function POST(request: Request) {
   try {
     const result = await runOnboardingAiTurn({ messages, state });
     const { usedAi: _u, ...payload } = result;
+    const assistantMessage = sanitizeAssistantReply(payload.assistantMessage, payload.state);
     return NextResponse.json({
       ...payload,
-      assistantMessage: sanitizeAssistantReply(payload.assistantMessage, payload.state),
+      assistantMessage,
+      embedPricingPlans: payload.embedPricingPlans,
+      pricingPlans: payload.pricingPlans,
+      pricingPlansLead: payload.pricingPlansLead,
     });
   } catch (err) {
     return NextResponse.json(
