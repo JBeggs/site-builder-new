@@ -12,6 +12,10 @@ import {
   refundReservedAiEdit,
   reserveOnboardingAiEdit,
 } from '@/lib/server/ai-usage-guard';
+import {
+  sanitizeAssistantReply,
+  sanitizeMessagesForServer,
+} from '@/lib/onboarding/onboarding-chat-sanitize';
 
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
@@ -23,8 +27,8 @@ export async function POST(request: Request) {
     messages?: ChatMessage[];
     state?: OnboardingState;
   };
-  const messages = body.messages || [];
   const state = resolvePhaseFromAnswers(body.state || emptyOnboardingState());
+  const messages = sanitizeMessagesForServer(body.messages || [], state);
 
   let consumptionId: string | undefined;
   let backendCommitted: boolean | undefined;
@@ -42,7 +46,10 @@ export async function POST(request: Request) {
       await refundReservedAiEdit(usageKey, undefined, consumptionId, backendCommitted);
     }
     const { usedAi: _u, ...payload } = result;
-    return NextResponse.json(payload);
+    return NextResponse.json({
+      ...payload,
+      assistantMessage: sanitizeAssistantReply(payload.assistantMessage, payload.state),
+    });
   } catch (err) {
     if (consumptionId && usageKey) {
       await refundReservedAiEdit(usageKey, undefined, consumptionId, backendCommitted).catch(

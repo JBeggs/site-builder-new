@@ -35,6 +35,7 @@ import {
 import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
+import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal'];
 
@@ -70,9 +71,10 @@ function bootstrapFromLocal() {
     products: initial.state.products || [],
   };
   const gated = ensureLanguageFirst(merged, initial.messages || []);
+  const messages = normalizeOnboardingMessages(gated.messages);
   return {
     screen: (initial.screen && initial.screen !== 'progress' ? initial.screen : 'chat') as Screen,
-    messages: gated.messages,
+    messages,
     state: gated.state,
     quickReplies: gated.quickReplies ?? (initial.messages?.length ? [] : languageQuickReplyLabels()),
   };
@@ -274,7 +276,7 @@ export function OnboardingApp() {
         const draftMessages = data.draft.messages?.length ? data.draft.messages : messages;
         const gated = ensureLanguageFirst(merged, draftMessages);
         setState(gated.state);
-        setMessages(gated.messages);
+        setMessages(normalizeOnboardingMessages(gated.messages));
         if (gated.quickReplies) setQuickReplies(gated.quickReplies);
         if (data.draft.screen && !mustChooseLanguageFirst(gated.state)) {
           setScreen(data.draft.screen);
