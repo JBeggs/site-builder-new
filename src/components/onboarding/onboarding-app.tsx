@@ -66,6 +66,7 @@ import {
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
 import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
+import { useOnboardingChatScroll } from '@/lib/onboarding/use-onboarding-chat-scroll';
 
 type Screen = OnboardingScreen;
 
@@ -142,7 +143,7 @@ export function OnboardingApp() {
     progressDemoActive() ? 1234567890 : null
   );
   const [siteLaunched, setSiteLaunched] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const { scrollRef: messagesScrollRef, onMessagesScroll } = useOnboardingChatScroll(messages);
   const hydratedServer = useRef(false);
   const brandFileRef = useRef<HTMLInputElement>(null);
   const sendChatInFlight = useRef(false);
@@ -442,10 +443,6 @@ export function OnboardingApp() {
     }, 1200);
     return () => window.clearTimeout(handle);
   }, [messages, screen, state]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, loading]);
 
   useEffect(() => {
     const pending = state.pendingImageGeneration;
@@ -788,11 +785,14 @@ export function OnboardingApp() {
             </div>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-0 overflow-hidden p-0">
-            <div className="min-h-0 flex-1 overflow-y-auto scroll-smooth">
+            <div
+              ref={messagesScrollRef}
+              className="min-h-0 flex-1 overflow-y-auto scroll-smooth overscroll-y-contain"
+              onScroll={onMessagesScroll}
+            >
               <OnboardingChatMessageList
                 messages={messages}
                 loading={loading}
-                bottomRef={bottomRef}
                 chatLanguage={chatLang}
                 phase={state.phase}
               />

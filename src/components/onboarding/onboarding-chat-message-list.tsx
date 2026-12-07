@@ -10,14 +10,12 @@ import type { OnboardingPhase } from '@/lib/onboarding/types';
 export function OnboardingChatMessageList({
   messages,
   loading,
-  bottomRef,
   chatLanguage,
   phase,
   className,
 }: {
   messages: ChatMessage[];
   loading: boolean;
-  bottomRef: React.RefObject<HTMLDivElement | null>;
   chatLanguage?: string;
   phase?: OnboardingPhase;
   /** When nested in a parent scroll container, omit overflow here. */
@@ -48,7 +46,6 @@ export function OnboardingChatMessageList({
           <span>Thinking…</span>
         </div>
       )}
-      <div ref={bottomRef} />
     </div>
   );
 }
