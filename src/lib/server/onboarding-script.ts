@@ -48,6 +48,7 @@ import {
   imageGenerationPricingNote,
   recordPaidExtra,
   reviewFeatureToPricingId,
+  paymentsProviderPrompt,
 } from '@/lib/onboarding/onboarding-pricing';
 import type { ProductCollectStep } from '@/lib/onboarding/types';
 
@@ -795,12 +796,48 @@ export function runScriptedOnboardingTurn(
         state: next,
       };
     }
-  case 'review': {
+    case 'payments_providers': {
+      const text = (normalizedInput || rawInput).toLowerCase();
+      if (text.includes('yoco') && text.includes('payfast')) next.paymentProviderChoice = 'both';
+      else if (text.includes('payfast') || text === '__pay_payfast__') next.paymentProviderChoice = 'payfast';
+      else if (text.includes('yoco') || text === '__pay_yoco__') next.paymentProviderChoice = 'yoco';
+      else if (/later|decide/.test(text) || text === '__pay_later__') next.paymentProviderChoice = 'undecided';
+      else if (rawInput?.trim()) {
+        return {
+          assistantMessage: paymentsProviderPrompt(),
+          quickReplies: onboardingOptionsForPhase('payments_providers', next).options,
+          state: next,
+        };
+      }
+      if (!next.paymentProviderChoice) {
+        return {
+          assistantMessage: paymentsProviderPrompt(),
+          quickReplies: onboardingOptionsForPhase('payments_providers', next).options,
+          state: next,
+        };
+      }
+      const summary = formatPaidExtrasSummary(next);
+      return advance(
+        'review',
+        summary
+          ? `${summary}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).`
+          : "Noted — we'll configure payments after launch. Back to review when you're ready."
+      );
+    }
+    case 'review': {
       if (rawInput) {
         const featureId = reviewFeatureToPricingId(rawInput);
         if (featureId) {
           const { state: withExtra, mention } = recordPaidExtra(next, featureId);
           next.paidExtrasSelections = withExtra.paidExtrasSelections;
+          if (featureId === 'online_payments' && !next.paymentProviderChoice) {
+            const opts = onboardingOptionsForPhase('payments_providers', next);
+            return {
+              assistantMessage: `${mention || paymentsProviderPrompt()}\n\nWhich gateway would you like our team to set up first?`,
+              quickReplies: opts.options,
+              state: { ...next, phase: 'payments_providers' },
+            };
+          }
           if (mention) {
             const summary = formatPaidExtrasSummary(next);
             return {

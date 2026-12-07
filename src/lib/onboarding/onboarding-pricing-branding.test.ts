@@ -40,15 +40,19 @@ describe('onboarding pricing awareness', () => {
     assert.ok(!again.assistantMessage.includes('Start R99') || turn.state.pricingIntroShown);
   });
 
-  it('mentions online payments without inventing a monthly price', () => {
-    const id = reviewFeatureToPricingId('Cart, checkout & payments');
-    assert.equal(id, 'online_payments');
-    const entry = catalogEntry('online_payments');
-    assert.equal(entry.priceZarMonthly, undefined);
-    assert.ok(FEATURES_NOT_PRICED_IN_REPO.includes('online_payments'));
+  it('maps checkout and domain to Start R99 and newsletter to Grow R249', () => {
+    assert.equal(reviewFeatureToPricingId('Cart, checkout & payments'), 'online_payments');
+    assert.equal(reviewFeatureToPricingId('Custom domain'), 'custom_domain');
+    const pay = catalogEntry('online_payments');
+    assert.equal(pay.priceZarMonthly, AI_PLANS.start.priceZar);
+    assert.equal(pay.planId, 'start');
+    assert.ok(!FEATURES_NOT_PRICED_IN_REPO.includes('online_payments'));
     const { mention } = recordPaidExtra(emptyOnboardingState(), 'online_payments');
-    assert.ok(mention);
-    assert.ok(!mention!.match(/R\d+\/month/));
+    assert.ok(mention?.includes(`R${AI_PLANS.start.priceZar}`));
+    const news = catalogEntry('newsletter_booking');
+    assert.equal(news.priceZarMonthly, AI_PLANS.grow.priceZar);
+    const { mention: growMention } = recordPaidExtra(emptyOnboardingState(), 'newsletter_booking');
+    assert.ok(growMention?.includes(`R${AI_PLANS.grow.priceZar}`));
   });
 
   it('catalog AI prices match ai-allowances.ts', () => {

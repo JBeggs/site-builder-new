@@ -22,7 +22,8 @@
     "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts",
     "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts",
     "test:brand-assets": "npx tsx --test src/lib/server/brand-assets-repo.test.ts",
-    "test:onboarding-news": "npx tsx --test src/lib/onboarding/onboarding-news.test.ts"
+    "test:onboarding-news": "npx tsx --test src/lib/onboarding/onboarding-news.test.ts",
+    "test:plan-features": "npx tsx --test src/config/plan-features.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

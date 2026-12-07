@@ -6,6 +6,8 @@ import {
   seoSettingsSchema,
 } from './site-config-commerce';
 
+export const billingPlanIdSchema = z.enum(['free', 'start', 'grow', 'business', 'news']);
+
 export const storeLayoutSchema = z.enum(['modern', 'classic', 'minimal', 'bold']);
 
 export const siteModeSchema = z.enum(['commerce', 'news']).default('commerce');
@@ -33,6 +35,8 @@ export const siteConfigSchema = z.object({
   configured: z.boolean(),
   companyId: z.string().min(1),
   companySlug: z.string().min(1),
+  /** Active billing tier — gates checkout, domains, etc. (defaults to Free at launch). */
+  billingPlanId: billingPlanIdSchema.default('free'),
   siteMode: siteModeSchema.optional(),
   layout: storeLayoutSchema,
   brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),

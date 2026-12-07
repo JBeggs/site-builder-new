@@ -41,8 +41,9 @@ export function StorefrontFrame({
 }: StorefrontFrameProps) {
   const brandColor = config.brandColor || '#3B82F6';
   const [cartOpen, setCartOpen] = useState(false);
-  const commerce = mergeCommerceSettings(config.commerce);
   const isNews = config.siteMode === 'news';
+  const commerce = mergeCommerceSettings(config.commerce);
+  const checkoutOn = commerce.onlineCheckoutEnabled;
   const navLink = (href: string, label: string, active: boolean) => (
     <Link
       href={href}
@@ -79,7 +80,7 @@ export function StorefrontFrame({
               {navLink('/contact', 'Contact', activeNav === 'contact')}
             </nav>
             <StorefrontAccountNav brandColor={brandColor} />
-            {!isNews && (
+            {!isNews && checkoutOn && (
               <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
             )}
             <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
@@ -88,7 +89,9 @@ export function StorefrontFrame({
           </div>
         </div>
       </header>
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
+      {checkoutOn && (
+        <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
+      )}
 
       <main className={mainClassName}>{children}</main>
 

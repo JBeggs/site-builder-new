@@ -11,6 +11,7 @@ export type OnboardingPhase =
   | 'news_coverage'
   | 'news_sections'
   | 'news_editors'
+  | 'payments_providers'
   | 'address'
   | 'contact'
   | 'social'
@@ -93,6 +94,8 @@ export interface OnboardingState {
   newsSectionsRaw?: string;
   newsEditorsRaw?: string;
   newsBreakingHeadline?: string;
+  /** Yoco / PayFast preference — setup task only, not stored in chat as secrets */
+  paymentProviderChoice?: 'yoco' | 'payfast' | 'both' | 'undecided';
   addressLine?: string;
   addressParts?: OnboardingAddressParts;
   addressCollectField?: AddressCollectField;

@@ -30,6 +30,9 @@ import {
   serverEnsureNewsCategories,
 } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
+import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+import type { AiPlanId } from '@/config/ai-allowances';
+import { requestMerchantSetupTask } from './merchant-setup-task';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -90,6 +93,7 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
         heroUrl: state.bannerDataUrl?.startsWith('http') ? state.bannerDataUrl : undefined,
       });
     }
+    await maybeRequestMerchantSetup(state, accessToken, companyId);
     return {
       accessToken,
       companyId,
@@ -131,7 +135,23 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
     }
   }
 
+  await maybeRequestMerchantSetup(state, accessToken, companyId);
   return { accessToken, companyId, company, categoryId, productRefs };
+}
+
+async function maybeRequestMerchantSetup(
+  state: OnboardingState,
+  accessToken: string,
+  companyId: string
+) {
+  if (!state.paymentProviderChoice || state.paymentProviderChoice === 'undecided') return;
+  const choice = state.paymentProviderChoice === 'both' ? 'both' : state.paymentProviderChoice;
+  await requestMerchantSetupTask({
+    accessToken,
+    companyId,
+    choice,
+    companyName: state.companyName,
+  });
 }
 
 export async function commitSiteConfigToRepo(params: {
@@ -162,8 +182,10 @@ export async function commitSiteConfigToRepo(params: {
   };
 
   const newsSettings = buildNewsSettingsFromState(params.state);
+  const billingPlanId: AiPlanId = 'free';
   const config = buildSiteConfig({
     company: companyForSite,
+    billingPlanId,
     siteMode: isNewsSite(params.state) ? 'news' : 'commerce',
     news: newsSettings,
     layout: params.state.layout || 'modern',
@@ -177,7 +199,7 @@ export async function commitSiteConfigToRepo(params: {
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
-    commerce: existingConfig?.commerce,
+    commerce: commerceSettingsForBillingPlan(billingPlanId, existingConfig?.commerce),
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
       ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),

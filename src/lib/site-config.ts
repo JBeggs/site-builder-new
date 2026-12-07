@@ -26,6 +26,7 @@ export type SiteConfigCompanySource = {
 
 export function buildSiteConfig(input: {
   company: SiteConfigCompanySource;
+  billingPlanId?: SiteConfig['billingPlanId'];
   siteMode?: SiteConfig['siteMode'];
   news?: SiteConfig['news'];
   layout: StoreLayoutId;
@@ -55,6 +56,7 @@ export function buildSiteConfig(input: {
     configured: true,
     companyId: input.company.id,
     companySlug: input.company.slug,
+    billingPlanId: input.billingPlanId ?? 'free',
     siteMode: input.siteMode ?? 'commerce',
     news: input.news,
     layout: input.layout,

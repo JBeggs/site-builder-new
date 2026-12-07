@@ -4,6 +4,10 @@ import {
   type AiPlanId,
   getCreditPack,
 } from './ai-allowances';
+import { PLAN_FEATURES } from './plan-features';
+
+const start = PLAN_FEATURES.start;
+const grow = PLAN_FEATURES.grow;
 
 /** Billable or plan-gated capabilities referenced during onboarding. */
 export type OnboardingPricingFeatureId =
@@ -92,24 +96,27 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
   },
   online_payments: {
     id: 'online_payments',
-    label: 'Online checkout (PayFast / Yoco)',
-    configured: false,
-    gentleMention:
-      'Card checkout and PayFast/Yoco are configured after launch (tenant credentials on the backend). No public plan price is defined in this repo — you can keep cash/card-offline on Free and enable payments when ready.',
+    label: 'Online checkout (Yoco & PayFast)',
+    priceZarMonthly: start.priceZarMonthly,
+    planId: 'start',
+    configured: true,
+    gentleMention: `Online card checkout needs the Start plan — R${start.priceZarMonthly}/month includes your own custom domain, Yoco **and** PayFast (same price — you can use either or both). Free sites use WhatsApp/email enquiries instead. Our team sets up your merchant accounts after signup; you won't paste API keys in this chat.`,
   },
   custom_domain: {
     id: 'custom_domain',
     label: 'Custom domain',
-    configured: false,
-    gentleMention:
-      'Custom domains are not priced in this repository yet. Your site works on the default URL until you connect a domain later.',
+    priceZarMonthly: start.priceZarMonthly,
+    planId: 'start',
+    configured: true,
+    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free uses your subdomain with builder branding).`,
   },
   newsletter_booking: {
     id: 'newsletter_booking',
-    label: 'Newsletter & Cal.com booking',
-    configured: false,
-    gentleMention:
-      'Newsletter and Cal.com integrations are optional add-ons — enable them in owner settings after launch (no fixed monthly price in site-builder config).',
+    label: 'Newsletter, bookings & Courier Guy',
+    priceZarMonthly: grow.priceZarMonthly,
+    planId: 'grow',
+    configured: true,
+    gentleMention: `Newsletter signup, Cal.com bookings, and Courier Guy shipping are on Grow — R${grow.priceZarMonthly}/month (up to ${grow.maxProducts} products). Totally fine to launch on Free and add these later.`,
   },
 };
 
