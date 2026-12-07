@@ -32,7 +32,10 @@ import {
 import { mockApiEnabled } from './mock-backend';
 import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
 import type { AiPlanId } from '@/config/ai-allowances';
-import { requestMerchantSetupTask } from './merchant-setup-task';
+import {
+  paymentPreferenceTaskTitle,
+  requestOwnerAdminTask,
+} from './admin-task-request';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -93,7 +96,7 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
         heroUrl: state.bannerDataUrl?.startsWith('http') ? state.bannerDataUrl : undefined,
       });
     }
-    await maybeRequestMerchantSetup(state, accessToken, companyId);
+    await maybeRequestOnboardingAdminTasks(state, accessToken, companyId);
     return {
       accessToken,
       companyId,
@@ -135,23 +138,43 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
     }
   }
 
-  await maybeRequestMerchantSetup(state, accessToken, companyId);
+  await maybeRequestOnboardingAdminTasks(state, accessToken, companyId);
   return { accessToken, companyId, company, categoryId, productRefs };
 }
 
-async function maybeRequestMerchantSetup(
+/** Owner admin tasks — not payment/Vercel setup (backend auto-creates those on registration). */
+async function maybeRequestOnboardingAdminTasks(
   state: OnboardingState,
   accessToken: string,
   companyId: string
 ) {
-  if (!state.paymentProviderChoice || state.paymentProviderChoice === 'undecided') return;
-  const choice = state.paymentProviderChoice === 'both' ? 'both' : state.paymentProviderChoice;
-  await requestMerchantSetupTask({
-    accessToken,
-    companyId,
-    choice,
-    companyName: state.companyName,
-  });
+  if (isNewsSite(state)) {
+    await requestOwnerAdminTask({
+      accessToken,
+      companyId,
+      kind: 'news_setup',
+    });
+  }
+
+  const domain = state.requestedCustomDomain?.trim();
+  if (domain) {
+    await requestOwnerAdminTask({
+      accessToken,
+      companyId,
+      kind: 'custom_domain_dns',
+      metadata: { domain },
+    });
+  }
+
+  const choice = state.paymentProviderChoice;
+  if (choice && choice !== 'undecided') {
+    await requestOwnerAdminTask({
+      accessToken,
+      companyId,
+      kind: 'custom',
+      title: paymentPreferenceTaskTitle(choice),
+    });
+  }
 }
 
 export async function commitSiteConfigToRepo(params: {

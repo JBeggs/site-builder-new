@@ -12,6 +12,7 @@ export type OnboardingPhase =
   | 'news_sections'
   | 'news_editors'
   | 'payments_providers'
+  | 'custom_domain_name'
   | 'address'
   | 'contact'
   | 'social'
@@ -96,6 +97,8 @@ export interface OnboardingState {
   newsBreakingHeadline?: string;
   /** Yoco / PayFast preference — setup task only, not stored in chat as secrets */
   paymentProviderChoice?: 'yoco' | 'payfast' | 'both' | 'undecided';
+  /** FQDN for custom_domain_dns admin task (Start plan). */
+  requestedCustomDomain?: string;
   addressLine?: string;
   addressParts?: OnboardingAddressParts;
   addressCollectField?: AddressCollectField;

@@ -63,7 +63,7 @@ export function reviewFeatureToPricingId(text: string): OnboardingPricingFeature
 export function paymentsProviderPrompt(): string {
   return (
     '**Yoco** suits in-person + online card payments with a simple SA dashboard. **PayFast** is a well-known SA gateway many shoppers already trust. ' +
-    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both; our team configures whichever you use after signup (you keep your own merchant account; no API keys here).'
+    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both to tell our team what to prioritise. Registration already opens Yoco/PayFast setup tasks for us; you keep your own merchant account and never paste API keys in this chat.'
   );
 }
 

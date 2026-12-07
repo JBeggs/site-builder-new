@@ -796,6 +796,25 @@ export function runScriptedOnboardingTurn(
         state: next,
       };
     }
+    case 'custom_domain_name': {
+      if (rawInput?.trim()) {
+        next.requestedCustomDomain = rawInput.trim().replace(/^https?:\/\//i, '').split('/')[0];
+      }
+      if (!next.requestedCustomDomain) {
+        return {
+          assistantMessage: 'Type the domain you want on Start (example: shop.mybusiness.co.za).',
+          quickReplies: [],
+          state: next,
+        };
+      }
+      const summary = formatPaidExtrasSummary(next);
+      return advance(
+        'review',
+        summary
+          ? `${summary}\n\nWe'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
+          : `We'll request DNS setup for **${next.requestedCustomDomain}** after launch.`
+      );
+    }
     case 'payments_providers': {
       const text = (normalizedInput || rawInput).toLowerCase();
       if (text.includes('yoco') && text.includes('payfast')) next.paymentProviderChoice = 'both';
@@ -830,6 +849,13 @@ export function runScriptedOnboardingTurn(
         if (featureId) {
           const { state: withExtra, mention } = recordPaidExtra(next, featureId);
           next.paidExtrasSelections = withExtra.paidExtrasSelections;
+          if (featureId === 'custom_domain' && !next.requestedCustomDomain) {
+            return {
+              assistantMessage: `${mention || ''}\n\nWhat domain name do you want? (e.g. www.mysite.co.za)`,
+              quickReplies: [],
+              state: { ...next, phase: 'custom_domain_name' },
+            };
+          }
           if (featureId === 'online_payments' && !next.paymentProviderChoice) {
             const opts = onboardingOptionsForPhase('payments_providers', next);
             return {
