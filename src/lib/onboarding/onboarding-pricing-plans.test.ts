@@ -36,7 +36,8 @@ describe('onboarding pricing plan cards', () => {
     const { lead, plans } = buildOnboardingPricingPlanCards('xh');
     assert.match(lead, /Simahla ukwakha/i);
     assert.match(plans[0].title, /R0/);
-    assert.ok(plans[2].lines.some((l) => /Courier Guy/i.test(l)));
+    assert.ok(plans[2].lines.some((l) => /Opsioneel|Optional|Courier Guy/i.test(l)));
+    assert.ok(!plans[2].lines.some((l) => /^Courier Guy shipping rates$/i.test(l)));
   });
 
   it('language pick embeds plan cards flag without paragraph blurb', () => {

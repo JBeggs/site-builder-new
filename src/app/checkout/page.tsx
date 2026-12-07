@@ -357,7 +357,7 @@ export default function CheckoutPage() {
                 )}
                 {commerce?.courierGuyRates && (
                   <p className="text-xs text-[var(--muted)]">
-                    Courier Guy live rates use the 3pillars backend when public cart is enabled.
+                    Courier Guy live rates appear when you have connected shipping in owner settings.
                   </p>
                 )}
               </section>
