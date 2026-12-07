@@ -333,6 +333,27 @@ export const products = {
   },
 
   async create(data: ProductCreatePayload): Promise<Product> {
+    if (typeof window !== 'undefined') {
+      const tokens = getStoredTokens();
+      const companyId = getStoredCompanyId();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) headers['X-Company-Id'] = companyId;
+      const response = await fetch('/api/owner/products', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(data),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new ApiError(
+          (payload as { error?: string }).error || 'Could not create product',
+          response.status,
+          payload
+        );
+      }
+      return unwrapData<Product>((payload as { product?: Product }).product ?? payload);
+    }
     const response = await fetchApi<unknown>('/v1/products/', {
       method: 'POST',
       body: JSON.stringify(data),

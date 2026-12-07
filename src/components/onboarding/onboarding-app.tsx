@@ -691,26 +691,71 @@ export function OnboardingApp() {
             </div>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-0 overflow-hidden p-0">
-            <OnboardingChatMessageList
-              messages={messages}
-              loading={loading}
-              bottomRef={bottomRef}
-              chatLanguage={chatLang}
-            />
-            {state.phase === 'brand_colors' && (
-              <OnboardingColorPicker
-                state={state}
-                disabled={loading || launching}
-                onApply={({ message }) => void sendChat(message)}
+            <div className="min-h-0 flex-1 overflow-y-auto scroll-smooth">
+              <OnboardingChatMessageList
+                messages={messages}
+                loading={loading}
+                bottomRef={bottomRef}
+                chatLanguage={chatLang}
               />
-            )}
-            {state.phase === 'layout' && (
-              <OnboardingLayoutPicker
-                state={state}
-                disabled={loading || launching}
-                onApply={({ message }) => void sendChat(message)}
-              />
-            )}
+              {state.phase === 'brand_colors' && (
+                <OnboardingColorPicker
+                  state={state}
+                  disabled={loading || launching}
+                  onApply={({ message }) => void sendChat(message)}
+                />
+              )}
+              {state.phase === 'layout' && (
+                <OnboardingLayoutPicker
+                  state={state}
+                  disabled={loading || launching}
+                  onApply={({ message }) => void sendChat(message)}
+                />
+              )}
+              {state.brandingStep === 'logo_pick' &&
+                (state.generatedLogoCandidates?.length ?? 0) > 0 && (
+                  <OnboardingBrandImagePicker
+                    title="Pick a logo"
+                    images={state.generatedLogoCandidates!}
+                    disabled={loading}
+                    onPick={(src) => void sendChat(src)}
+                    onRegenerate={() => void regenerateBrandImages('logo')}
+                  />
+                )}
+              {state.brandingStep === 'banner_pick' &&
+                (state.generatedBannerCandidates?.length ?? 0) > 0 && (
+                  <OnboardingBrandImagePicker
+                    title="Pick a homepage banner"
+                    images={state.generatedBannerCandidates!}
+                    disabled={loading}
+                    onPick={(src) => void sendChat(src)}
+                    onRegenerate={() => void regenerateBrandImages('banner')}
+                  />
+                )}
+              {state.phase === 'account_password' && (
+                <div className="flex flex-col gap-2 border-t px-4 pt-3 sm:flex-row sm:items-center">
+                  <p className="text-xs text-gray-600 sm:flex-1">
+                    {uiString(chatLang, 'accountPasswordPrompt')}
+                  </p>
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    className="sm:max-w-xs"
+                    value={passwordDraft}
+                    onChange={(e) => setPasswordDraft(e.target.value)}
+                    placeholder={uiString(chatLang, 'passwordFieldPlaceholder')}
+                    disabled={loading || launching}
+                  />
+                  <Button
+                    type="button"
+                    disabled={loading || passwordDraft.length < 8}
+                    onClick={() => void submitPassword()}
+                  >
+                    {uiString(chatLang, 'savePassword')}
+                  </Button>
+                </div>
+              )}
+            </div>
             <ChatQuickOptions
               hint={phaseOptions.hint}
               options={visibleOptions}
@@ -742,48 +787,6 @@ export function OnboardingApp() {
                 e.target.value = '';
               }}
             />
-            {state.brandingStep === 'logo_pick' && (state.generatedLogoCandidates?.length ?? 0) > 0 && (
-              <OnboardingBrandImagePicker
-                title="Pick a logo"
-                images={state.generatedLogoCandidates!}
-                disabled={loading}
-                onPick={(src) => void sendChat(src)}
-                onRegenerate={() => void regenerateBrandImages('logo')}
-              />
-            )}
-            {state.brandingStep === 'banner_pick' &&
-              (state.generatedBannerCandidates?.length ?? 0) > 0 && (
-                <OnboardingBrandImagePicker
-                  title="Pick a homepage banner"
-                  images={state.generatedBannerCandidates!}
-                  disabled={loading}
-                  onPick={(src) => void sendChat(src)}
-                  onRegenerate={() => void regenerateBrandImages('banner')}
-                />
-              )}
-            {state.phase === 'account_password' && (
-              <div className="flex flex-col gap-2 border-t px-4 pt-3 sm:flex-row sm:items-center">
-                <p className="text-xs text-gray-600 sm:flex-1">
-                  {uiString(chatLang, 'accountPasswordPrompt')}
-                </p>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  className="sm:max-w-xs"
-                  value={passwordDraft}
-                  onChange={(e) => setPasswordDraft(e.target.value)}
-                  placeholder={uiString(chatLang, 'passwordFieldPlaceholder')}
-                  disabled={loading || launching}
-                />
-                <Button
-                  type="button"
-                  disabled={loading || passwordDraft.length < 8}
-                  onClick={() => void submitPassword()}
-                >
-                  {uiString(chatLang, 'savePassword')}
-                </Button>
-              </div>
-            )}
             <div className="border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-4 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)]">
               {!siteLaunched && (
                 <Button

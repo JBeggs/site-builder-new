@@ -27,6 +27,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { AppImage } from '@/components/ui/app-image';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
+import Link from 'next/link';
+import type { ProductLimitSnapshot } from '@/lib/commerce/product-limits';
 
 type TabId = 'quick' | 'list' | 'bulk';
 
@@ -87,12 +89,36 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
   const [bulkRows, setBulkRows] = useState<ProductCsvRow[]>([emptyBulkRow(), emptyBulkRow()]);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
+  const [limitSnapshot, setLimitSnapshot] = useState<ProductLimitSnapshot | null>(null);
 
   const categoryBySlug = useMemo(() => {
     const map = new Map<string, Category>();
     cats.forEach((c) => map.set(c.slug, c));
     return map;
   }, [cats]);
+
+  const loadLimitSnapshot = useCallback(async () => {
+    try {
+      const tokens =
+        typeof window !== 'undefined' ? localStorage.getItem('auth_tokens') : null;
+      const companyId =
+        typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
+      if (!tokens || !companyId) return;
+      const parsed = JSON.parse(tokens) as { access?: string };
+      if (!parsed.access) return;
+      const res = await fetch('/api/owner/products', {
+        headers: {
+          Authorization: `Bearer ${parsed.access}`,
+          'X-Company-Id': companyId,
+        },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { snapshot: ProductLimitSnapshot };
+      setLimitSnapshot(data.snapshot);
+    } catch {
+      /* non-fatal */
+    }
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoadingList(true);
@@ -104,12 +130,13 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       ]);
       setItems(productList);
       setCats(categoryList);
+      await loadLimitSnapshot();
     } catch {
       setGlobalError('Could not load products. Check your connection and try again.');
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [loadLimitSnapshot]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-only data fetch
@@ -194,6 +221,12 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         return;
       }
       if (err instanceof ApiError) {
+        const data = err.data as { code?: string; error?: string } | undefined;
+        if (data?.code === 'product_limit_exceeded') {
+          setGlobalError(data.error || err.message);
+          await loadLimitSnapshot();
+          return;
+        }
         setQuickErrors(parseApiFieldErrors(err.data));
         if (Object.keys(parseApiFieldErrors(err.data)).length === 0) {
           setGlobalError(err.message);
@@ -277,6 +310,13 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
 
   const runBulkCreate = async (rows: ProductCsvRow[]) => {
     if (readOnly) return;
+    const validRows = rows.filter((r) => r.name.trim());
+    if (limitSnapshot && validRows.length > limitSnapshot.remaining) {
+      setBulkResult(
+        `This import would add ${validRows.length} products, but your plan has ${limitSnapshot.remaining} slot(s) left. Remove some rows or upgrade when ready.`
+      );
+      return;
+    }
     setBulkSaving(true);
     setBulkResult(null);
     let ok = 0;
@@ -337,8 +377,33 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
     { id: 'bulk', label: 'Bulk add', icon: Rows3 },
   ];
 
+  const atLimit = limitSnapshot?.atLimit ?? false;
+
   return (
     <div className={cn('space-y-4', compact ? '' : 'mx-auto max-w-5xl')}>
+      {limitSnapshot && (
+        <p
+          className={cn(
+            'rounded-lg border px-3 py-2 text-sm',
+            atLimit
+              ? 'border-amber-200/80 bg-amber-50/90 text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100'
+              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+          )}
+        >
+          {limitSnapshot.currentCount} / {limitSnapshot.limit} products on your{' '}
+          {limitSnapshot.planLabel} plan.
+          {atLimit ? (
+            <>
+              {' '}
+              You can keep editing existing products. To add more, upgrade in{' '}
+              <Link href="/settings" className="font-medium text-indigo-600 hover:underline dark:text-indigo-300">
+                Settings → Plan
+              </Link>{' '}
+              when it suits you.
+            </>
+          ) : null}
+        </p>
+      )}
       {!compact && (
         <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
           {tabs.map((t) => {
@@ -470,7 +535,12 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 )}
               </div>
               <div className="sm:col-span-2">
-                <Button type="submit" disabled={readOnly} isLoading={quickSaving} className="w-full sm:w-auto">
+                <Button
+                  type="submit"
+                  disabled={readOnly || atLimit}
+                  isLoading={quickSaving}
+                  className="w-full sm:w-auto"
+                >
                   Add product
                 </Button>
               </div>

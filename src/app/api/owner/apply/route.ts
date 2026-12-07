@@ -11,6 +11,7 @@ import {
   refundReservedAiEdit,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
+import { ProductLimitError } from '@/lib/commerce/product-limits';
 
 export const maxDuration = 300;
 
@@ -46,6 +47,18 @@ export async function POST(request: Request) {
     if (consumptionId && authCompanyId) {
       await refundReservedAiEdit(authCompanyId, auth, consumptionId, backendCommitted).catch(
         () => undefined
+      );
+    }
+    if (err instanceof ProductLimitError) {
+      return NextResponse.json(
+        {
+          error: err.message,
+          code: err.code,
+          snapshot: err.block.snapshot,
+          upgradePlanId: err.block.upgradePlanId,
+          upgradeLimit: err.block.upgradeLimit,
+        },
+        { status: err.status }
       );
     }
     if (isAiAllowanceError(err)) {

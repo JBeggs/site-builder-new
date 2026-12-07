@@ -15,6 +15,7 @@ import {
 import { BackendApiError } from '@/lib/server/backend-api-error';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import { clearOnboardingDraft } from '@/lib/server/onboarding-draft-store';
+import { ProductLimitError } from '@/lib/commerce/product-limits';
 
 export const maxDuration = 300;
 
@@ -106,6 +107,19 @@ export async function POST(request: Request) {
       state,
     });
   } catch (err) {
+    if (err instanceof ProductLimitError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: err.message,
+          code: err.code,
+          snapshot: err.block.snapshot,
+          upgradePlanId: err.block.upgradePlanId,
+          upgradeLimit: err.block.upgradeLimit,
+        },
+        { status: err.status }
+      );
+    }
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ success: false, error: err.message }, { status: err.status });
     }
@@ -137,6 +151,15 @@ export async function PATCH(request: Request) {
     const category = await serverCreateCategory(owner.accessToken, owner.companyId, 'Shop');
     const productRefs: { id: string; slug: string }[] = [];
     const publishProducts = ownerProductsForPublish(body.state);
+    if (publishProducts.length > 0) {
+      const { billingPlanIdForOwnerCatalog, ownerProductCount } = await import(
+        '@/lib/server/product-limit-context'
+      );
+      const { throwIfCannotAddProducts } = await import('@/lib/commerce/product-limits');
+      const planId = await billingPlanIdForOwnerCatalog();
+      const count = await ownerProductCount(owner.accessToken, owner.companyId);
+      throwIfCannotAddProducts(planId, count, publishProducts.length);
+    }
     for (const p of publishProducts) {
       const created = await serverCreateProduct(owner.accessToken, owner.companyId, {
         name: p.name,
@@ -170,6 +193,19 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ success: true, ...publish });
   } catch (err) {
+    if (err instanceof ProductLimitError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: err.message,
+          code: err.code,
+          snapshot: err.block.snapshot,
+          upgradePlanId: err.block.upgradePlanId,
+          upgradeLimit: err.block.upgradeLimit,
+        },
+        { status: err.status }
+      );
+    }
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ success: false, error: err.message }, { status: err.status });
     }

@@ -66,6 +66,7 @@ import {
   isProductsPhaseComplete,
   isServiceOffering,
   isUseDraftDescriptionIntent,
+  onboardingProductLimitMessage,
 } from '@/lib/onboarding/onboarding-products';
 import {
   applyNewsBusinessSelection,
@@ -971,6 +972,14 @@ export function runScriptedOnboardingTurn(
             next.productCollectStep = 'stock';
             step = 'stock';
           } else if (step === 'stock') {
+            const limitMsg = onboardingProductLimitMessage(next);
+            if (limitMsg) {
+              return {
+                assistantMessage: limitMsg,
+                quickReplies: [],
+                state: next,
+              };
+            }
             const saved = finalizeDraftAsProduct(draft);
             if (saved) next.products.push(saved);
             next.productDraft = undefined;
@@ -1021,6 +1030,14 @@ export function runScriptedOnboardingTurn(
           step = 'stock';
         } else if (step === 'stock' && rawInput.trim()) {
           draft.stockNote = rawInput.trim();
+          const limitMsg = onboardingProductLimitMessage(next);
+          if (limitMsg) {
+            return {
+              assistantMessage: limitMsg,
+              quickReplies: [],
+              state: next,
+            };
+          }
           const saved = finalizeDraftAsProduct(draft);
           if (saved) next.products.push(saved);
           next.productDraft = undefined;

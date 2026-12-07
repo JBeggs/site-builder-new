@@ -1,5 +1,7 @@
+import { throwIfCannotAddProducts } from '@/lib/commerce/product-limits';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
+import { billingPlanIdForOwnerCatalog, ownerProductCount } from './product-limit-context';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -186,8 +188,14 @@ export async function serverCreateProduct(
     price: string;
     image: string;
     category: string;
-  }
+  },
+  options?: { skipProductLimitCheck?: boolean }
 ) {
+  if (!options?.skipProductLimitCheck) {
+    const planId = await billingPlanIdForOwnerCatalog();
+    const count = await ownerProductCount(accessToken, companyId);
+    throwIfCannotAddProducts(planId, count, 1);
+  }
   if (mockApiEnabled()) return mockBackend.createProduct(payload);
   return apiFetch<{ id: string; slug: string }>('/v1/products/', {
     method: 'POST',

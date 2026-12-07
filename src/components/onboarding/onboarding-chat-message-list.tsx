@@ -10,14 +10,17 @@ export function OnboardingChatMessageList({
   loading,
   bottomRef,
   chatLanguage,
+  className,
 }: {
   messages: ChatMessage[];
   loading: boolean;
   bottomRef: React.RefObject<HTMLDivElement | null>;
   chatLanguage?: string;
+  /** When nested in a parent scroll container, omit overflow here. */
+  className?: string;
 }) {
   return (
-    <div className="flex-1 space-y-4 overflow-y-auto scroll-smooth px-4 py-4">
+    <div className={cn('space-y-4 px-4 py-4', className)}>
       {messages.map((m) => (
         <MessageBubble
           key={m.id}

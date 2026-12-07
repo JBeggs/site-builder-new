@@ -112,6 +112,11 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   const products = ownerProductsForPublish(state);
 
   if (productRefs.length < products.length) {
+    const { billingPlanIdForOwnerCatalog } = await import('./product-limit-context');
+    const { throwIfCannotAddProducts } = await import('@/lib/commerce/product-limits');
+    const planId = await billingPlanIdForOwnerCatalog();
+    const adding = products.length - productRefs.length;
+    throwIfCannotAddProducts(planId, productRefs.length, adding);
     for (let i = productRefs.length; i < products.length; i += 1) {
       const draft = products[i];
       let imageUrl = company.logo_url || '';
