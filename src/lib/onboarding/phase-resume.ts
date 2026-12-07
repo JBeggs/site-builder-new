@@ -2,6 +2,7 @@ import type { OnboardingPhase, OnboardingState } from './types';
 import { isAddressComplete } from './onboarding-address';
 import { isContactComplete } from './onboarding-contact';
 import { isProductsPhaseComplete } from './onboarding-products';
+import { isNewsSite } from './onboarding-news';
 
 /** Move phase forward for fields already collected so we never re-ask. */
 export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState {
@@ -32,6 +33,20 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('what_you_sell');
     return { ...next, phase };
   }
+  if (isNewsSite(next)) {
+    if (!next.newsCoverageAreas) {
+      jump('news_coverage');
+      return { ...next, phase };
+    }
+    if (!next.newsSectionsRaw) {
+      jump('news_sections');
+      return { ...next, phase };
+    }
+    if (!next.newsEditorsRaw) {
+      jump('news_editors');
+      return { ...next, phase };
+    }
+  }
   if (!isAddressComplete(next)) {
     jump('address');
     return { ...next, phase };
@@ -51,7 +66,7 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('layout');
     return { ...next, phase };
   }
-  if (!isProductsPhaseComplete(next)) {
+  if (!isNewsSite(next) && !isProductsPhaseComplete(next)) {
     jump('products');
     return { ...next, phase };
   }

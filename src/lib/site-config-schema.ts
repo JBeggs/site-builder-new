@@ -8,11 +8,32 @@ import {
 
 export const storeLayoutSchema = z.enum(['modern', 'classic', 'minimal', 'bold']);
 
+export const siteModeSchema = z.enum(['commerce', 'news']).default('commerce');
+
+export const newsSettingsSchema = z.object({
+  coverageAreas: z.string().max(500),
+  sections: z.array(
+    z.object({
+      slug: z.string().min(1),
+      name: z.string().min(1),
+      color: z.string().optional(),
+    })
+  ),
+  editors: z.array(
+    z.object({
+      slug: z.string().min(1),
+      name: z.string().min(1),
+    })
+  ),
+  breakingHeadline: z.string().max(300).optional(),
+});
+
 export const siteConfigSchema = z.object({
   version: z.number().int().positive(),
   configured: z.boolean(),
   companyId: z.string().min(1),
   companySlug: z.string().min(1),
+  siteMode: siteModeSchema.optional(),
   layout: storeLayoutSchema,
   brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
@@ -51,6 +72,7 @@ export const siteConfigSchema = z.object({
   seo: seoSettingsSchema.optional(),
   analytics: analyticsSettingsSchema.optional(),
   integrations: integrationsSettingsSchema.optional(),
+  news: newsSettingsSchema.optional(),
 });
 
 export type SiteConfigParsed = z.infer<typeof siteConfigSchema>;

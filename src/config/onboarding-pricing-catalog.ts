@@ -12,6 +12,7 @@ export type OnboardingPricingFeatureId =
   | 'plan_start'
   | 'plan_grow'
   | 'plan_business'
+  | 'plan_news'
   | 'credit_pack'
   | 'online_payments'
   | 'custom_domain'
@@ -74,6 +75,14 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     planId: 'business',
     configured: true,
     gentleMention: planMention('business'),
+  },
+  plan_news: {
+    id: 'plan_news',
+    label: AI_PLANS.news.label,
+    priceZarMonthly: AI_PLANS.news.priceZar,
+    planId: 'news',
+    configured: true,
+    gentleMention: `News publisher plan (PROPOSED in config) — R${AI_PLANS.news.priceZar}/month with ${AI_PLANS.news.monthlyEdits} AI edits for writing, images, and social posts. Built for small SA newsrooms; upgrade only if you need the extra capacity.`,
   },
   credit_pack: {
     id: 'credit_pack',

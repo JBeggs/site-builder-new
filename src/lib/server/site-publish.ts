@@ -19,6 +19,17 @@ import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-au
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { BackendApiError } from './backend-api-error';
 import { brandAssetsForRepoCommit } from './brand-assets-repo';
+import {
+  buildNewsSettingsFromState,
+  isNewsSite,
+  newsEditorsFromState,
+  newsSectionsFromState,
+} from '@/lib/onboarding/onboarding-news';
+import {
+  mockSeedWelcomeArticle,
+  serverEnsureNewsCategories,
+} from './news-backend';
+import { mockApiEnabled } from './mock-backend';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -66,6 +77,27 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   // Logo is committed to the site repo under public/images/brand/ at publish time.
   await serverPatchCompany(accessToken, companyId, patch);
   company = await serverGetCompany(accessToken, companyId);
+
+  if (isNewsSite(state)) {
+    const sections = newsSectionsFromState(state);
+    await serverEnsureNewsCategories(accessToken, companyId, sections);
+    const editors = newsEditorsFromState(state);
+    if (mockApiEnabled()) {
+      mockSeedWelcomeArticle({
+        publicationName: state.companyName || 'News',
+        coverage: state.newsCoverageAreas || 'local news',
+        editorName: editors[0]?.name || 'Editor',
+        heroUrl: state.bannerDataUrl?.startsWith('http') ? state.bannerDataUrl : undefined,
+      });
+    }
+    return {
+      accessToken,
+      companyId,
+      company,
+      categoryId: '',
+      productRefs: [],
+    };
+  }
 
   const categoryId = await ensureShopCategory(accessToken, companyId, state.categoryId);
   const productRefs: { id: string; slug: string }[] = [...(state.productRefs || [])];
@@ -129,8 +161,11 @@ export async function commitSiteConfigToRepo(params: {
     logo_url: brandAssets.logoPublicPath || params.company.logo_url || '',
   };
 
+  const newsSettings = buildNewsSettingsFromState(params.state);
   const config = buildSiteConfig({
     company: companyForSite,
+    siteMode: isNewsSite(params.state) ? 'news' : 'commerce',
+    news: newsSettings,
     layout: params.state.layout || 'modern',
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,

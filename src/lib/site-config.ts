@@ -26,6 +26,8 @@ export type SiteConfigCompanySource = {
 
 export function buildSiteConfig(input: {
   company: SiteConfigCompanySource;
+  siteMode?: SiteConfig['siteMode'];
+  news?: SiteConfig['news'];
   layout: StoreLayoutId;
   brandColor: string;
   secondaryColor?: string;
@@ -53,6 +55,8 @@ export function buildSiteConfig(input: {
     configured: true,
     companyId: input.company.id,
     companySlug: input.company.slug,
+    siteMode: input.siteMode ?? 'commerce',
+    news: input.news,
     layout: input.layout,
     brandColor: input.brandColor,
     secondaryColor: input.secondaryColor,

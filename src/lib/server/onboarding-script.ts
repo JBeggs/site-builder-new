@@ -39,6 +39,10 @@ import {
   isUseDraftDescriptionIntent,
 } from '@/lib/onboarding/onboarding-products';
 import {
+  applyNewsBusinessSelection,
+  isNewsSite,
+} from '@/lib/onboarding/onboarding-news';
+import {
   appendPricingIntroOnce,
   formatPaidExtrasSummary,
   imageGenerationPricingNote,
@@ -131,7 +135,7 @@ export function runScriptedOnboardingTurn(
   state: OnboardingState = emptyOnboardingState()
 ): { assistantMessage: string; state: OnboardingState; quickReplies?: string[] } {
   const input = lastUserMessage(messages);
-  const next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
+  let next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
 
   if (!messages.length && next.phase === 'language') {
     const opts = onboardingOptionsForPhase('language', next);
@@ -301,19 +305,69 @@ export function runScriptedOnboardingTurn(
         const intent = interpretQuickReply(rawInput, 'what_you_sell', next);
         if (intent.kind === 'value' && intent.value.trim()) {
           next.whatYouSell = intent.value.trim();
+          next = applyNewsBusinessSelection(next);
         }
       }
       if (!next.whatYouSell) {
         const opts = onboardingOptionsForPhase('what_you_sell', next);
         return {
-          assistantMessage: 'What do you sell or offer?',
+          assistantMessage: 'What type of site is this?',
           quickReplies: opts.options,
           state: next,
         };
       }
+      next = applyNewsBusinessSelection(next);
       next.description = next.whatYouSell;
       const langAfterSell = scriptedLang(next);
+      if (isNewsSite(next)) {
+        const { state: withPlan, mention } = recordPaidExtra(next, 'plan_news');
+        next = withPlan;
+        const intro = mention
+          ? `${mention}\n\nWhat areas or communities does ${next.companyName || 'your publication'} cover?`
+          : `What areas or communities does ${next.companyName || 'your publication'} cover?`;
+        return advance('news_coverage', intro);
+      }
       return advance('address', uiString(langAfterSell, 'addressIntroPrompt'));
+    }
+    case 'news_coverage': {
+      if (rawInput?.trim()) next.newsCoverageAreas = rawInput.trim();
+      if (!next.newsCoverageAreas) {
+        return {
+          assistantMessage: 'Which towns, suburbs, or regions should readers associate with your paper?',
+          quickReplies: [],
+          state: next,
+        };
+      }
+      return advance(
+        'news_sections',
+        'Which sections or categories do you want on the homepage? (e.g. Local news, Sport, Business — comma-separated)'
+      );
+    }
+    case 'news_sections': {
+      if (rawInput?.trim()) next.newsSectionsRaw = rawInput.trim();
+      if (!next.newsSectionsRaw) {
+        return {
+          assistantMessage: 'List your news sections or categories (comma-separated).',
+          quickReplies: [],
+          state: next,
+        };
+      }
+      return advance(
+        'news_editors',
+        'Who are your editors or regular authors? (names, comma-separated)'
+      );
+    }
+    case 'news_editors': {
+      if (rawInput?.trim()) next.newsEditorsRaw = rawInput.trim();
+      if (!next.newsEditorsRaw) {
+        return {
+          assistantMessage: 'Add at least one editor or author name (comma-separated is fine).',
+          quickReplies: [],
+          state: next,
+        };
+      }
+      const langAfterNews = scriptedLang(next);
+      return advance('address', uiString(langAfterNews, 'addressIntroPrompt'));
     }
     case 'address': {
       const langCode = scriptedLang(next);
@@ -612,6 +666,15 @@ export function runScriptedOnboardingTurn(
               ? 'bold'
               : 'modern';
       next.layout = pick as StoreLayoutId;
+      if (isNewsSite(next)) {
+        next.productsSkipped = true;
+        next.aboutContent = next.description;
+        const summary = formatPaidExtrasSummary(next);
+        const msg = summary
+          ? `${summary}\n\nNewsroom setup is ready — open the review panel and launch when you are happy.`
+          : 'Newsroom setup is ready — open the review panel and launch when you are happy.';
+        return advance('review', msg);
+      }
       next.productCollectStep = 'intro';
       next.phase = 'products';
       const layoutLang = scriptedLang(next);

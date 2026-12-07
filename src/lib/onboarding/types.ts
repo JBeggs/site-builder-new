@@ -1,11 +1,16 @@
 import type { StoreLayoutId } from '@/lib/site-config';
 
+export type SiteMode = 'commerce' | 'news';
+
 export type OnboardingPhase =
   | 'language'
   | 'account_email'
   | 'account_password'
   | 'company_name'
   | 'what_you_sell'
+  | 'news_coverage'
+  | 'news_sections'
+  | 'news_editors'
   | 'address'
   | 'contact'
   | 'social'
@@ -83,6 +88,11 @@ export interface OnboardingState {
   tagline?: string;
   description?: string;
   whatYouSell?: string;
+  siteMode?: SiteMode;
+  newsCoverageAreas?: string;
+  newsSectionsRaw?: string;
+  newsEditorsRaw?: string;
+  newsBreakingHeadline?: string;
   addressLine?: string;
   addressParts?: OnboardingAddressParts;
   addressCollectField?: AddressCollectField;

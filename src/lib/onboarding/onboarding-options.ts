@@ -20,7 +20,10 @@ function optionsHint(state: OnboardingState): string {
   return uiString(state.chatLanguage, 'quickOptionsHint');
 }
 
+export const NEWS_MAGAZINE_BUSINESS_TYPE = 'News / magazine site' as const;
+
 export const BUSINESS_TYPE_OPTIONS = [
+  NEWS_MAGAZINE_BUSINESS_TYPE,
   'Bakery & food',
   'Fashion & retail',
   'Beauty & wellness',

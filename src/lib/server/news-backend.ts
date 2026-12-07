@@ -1,0 +1,224 @@
+import { randomUUID } from 'crypto';
+import type { NewsArticle, NewsArticleStatus, NewsSection } from '@/lib/news/article-types';
+import { slugifyNews } from '@/lib/news/article-types';
+import { mockApiEnabled } from './mock-backend';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init.headers as Record<string, string>),
+  };
+  if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
+  if (init.companyId) headers['X-Company-Id'] = init.companyId;
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data === 'object' && data && 'detail' in data ? String((data as { detail: unknown }).detail) : res.statusText);
+  if (data && typeof data === 'object' && 'data' in data) return (data as { data: T }).data;
+  return data as T;
+}
+
+const mockCategories: { id: string; slug: string; name: string; color?: string }[] = [];
+const mockArticles: NewsArticle[] = [];
+
+export function mockNewsReset() {
+  mockCategories.length = 0;
+  mockArticles.length = 0;
+}
+
+export async function serverEnsureNewsCategories(
+  accessToken: string,
+  companyId: string,
+  sections: NewsSection[]
+) {
+  if (mockApiEnabled()) {
+    for (const s of sections) {
+      if (!mockCategories.some((c) => c.slug === s.slug)) {
+        mockCategories.push({
+          id: randomUUID(),
+          slug: s.slug,
+          name: s.name,
+          color: s.color,
+        });
+      }
+    }
+    return mockCategories;
+  }
+  for (const s of sections) {
+    try {
+      await apiFetch('/news/categories/', {
+        method: 'POST',
+        accessToken,
+        companyId,
+        body: JSON.stringify({ slug: s.slug, name: s.name, color: s.color }),
+      });
+    } catch {
+      /* category may exist */
+    }
+  }
+  const list = await serverListNewsCategories(accessToken, companyId);
+  return list;
+}
+
+export async function serverListNewsCategories(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return mockCategories;
+  const payload = await apiFetch<unknown>('/news/categories/', { accessToken, companyId });
+  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string; color?: string }[];
+  if (payload && typeof payload === 'object' && 'results' in payload) {
+    return (payload as { results: { id: string; slug: string; name: string }[] }).results;
+  }
+  return [];
+}
+
+type ArticleWriteBody = {
+  title: string;
+  content: string;
+  excerpt?: string;
+  status: NewsArticleStatus;
+  category_id?: string;
+  category_slug?: string;
+  author_name?: string;
+  tags?: string[];
+  hero_image_url?: string;
+  published_at?: string;
+  scheduled_at?: string;
+  is_breaking_news?: boolean;
+  is_featured?: boolean;
+};
+
+function mockWriteArticle(body: ArticleWriteBody, existingId?: string): NewsArticle {
+  const id = existingId || randomUUID();
+  const slug = slugifyNews(body.title);
+  const cat = body.category_slug
+    ? mockCategories.find((c) => c.slug === body.category_slug)
+    : mockCategories[0];
+  const row: NewsArticle = {
+    id,
+    slug,
+    title: body.title,
+    content: body.content,
+    excerpt: body.excerpt || body.content.replace(/<[^>]+>/g, '').slice(0, 200),
+    status: body.status,
+    published_at:
+      body.status === 'published'
+        ? body.published_at || new Date().toISOString()
+        : body.published_at,
+    scheduled_at: body.scheduled_at,
+    author_name: body.author_name || 'Editor',
+    author_slug: slugifyNews(body.author_name || 'editor'),
+    category: cat ? { slug: cat.slug, name: cat.name, color: cat.color } : undefined,
+    tags: body.tags,
+    hero_image_url: body.hero_image_url,
+    is_breaking_news: body.is_breaking_news,
+    is_featured: body.is_featured,
+  };
+  const idx = mockArticles.findIndex((a) => a.id === id);
+  if (idx >= 0) mockArticles[idx] = row;
+  else mockArticles.push(row);
+  return row;
+}
+
+export async function serverCreateArticle(
+  accessToken: string,
+  companyId: string,
+  body: ArticleWriteBody
+) {
+  if (mockApiEnabled()) return mockWriteArticle(body);
+  return apiFetch('/news/articles/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify(body),
+  });
+}
+
+export async function serverUpdateArticle(
+  accessToken: string,
+  companyId: string,
+  articleId: string,
+  body: Partial<ArticleWriteBody>
+) {
+  if (mockApiEnabled()) {
+    const prev = mockArticles.find((a) => a.id === articleId);
+    if (!prev) throw new Error('Article not found');
+    return mockWriteArticle(
+      {
+        title: body.title ?? prev.title,
+        content: body.content ?? prev.content,
+        excerpt: body.excerpt ?? prev.excerpt,
+        status: body.status ?? prev.status,
+        category_slug: body.category_slug ?? prev.category?.slug,
+        author_name: body.author_name ?? prev.author_name,
+        tags: body.tags ?? prev.tags,
+        hero_image_url: body.hero_image_url ?? prev.hero_image_url,
+        published_at: body.published_at ?? prev.published_at,
+        scheduled_at: body.scheduled_at ?? prev.scheduled_at,
+        is_breaking_news: body.is_breaking_news ?? prev.is_breaking_news,
+        is_featured: body.is_featured ?? prev.is_featured,
+      },
+      articleId
+    );
+  }
+  return apiFetch(`/news/articles/${articleId}/`, {
+    method: 'PATCH',
+    accessToken,
+    companyId,
+    body: JSON.stringify(body),
+  });
+}
+
+export async function serverListOwnerArticles(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return [...mockArticles];
+  const payload = await apiFetch<unknown>('/news/articles/', { accessToken, companyId });
+  if (Array.isArray(payload)) return payload as NewsArticle[];
+  if (payload && typeof payload === 'object' && 'results' in payload) {
+    return (payload as { results: NewsArticle[] }).results;
+  }
+  return [];
+}
+
+export async function serverListPublishedArticles(companyId: string) {
+  if (mockApiEnabled()) {
+    return mockArticles.filter((a) => a.status === 'published');
+  }
+  const { normalizeApiList } = await import('./normalize-api-list');
+  try {
+    const res = await fetch(`${API_BASE_URL}/news/articles/?status=published`, {
+      headers: { 'X-Company-Id': companyId },
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+    const data: unknown = await res.json().catch(() => null);
+    return normalizeApiList<NewsArticle>(data);
+  } catch {
+    return [];
+  }
+}
+
+export async function serverGetPublishedArticleBySlug(companyId: string, slug: string) {
+  const posts = await serverListPublishedArticles(companyId);
+  return posts.find((p) => p.slug === slug) ?? null;
+}
+
+export function mockSeedWelcomeArticle(params: {
+  publicationName: string;
+  coverage: string;
+  editorName: string;
+  heroUrl?: string;
+}) {
+  const section = mockCategories[0];
+  mockWriteArticle({
+    title: `Welcome to ${params.publicationName}`,
+    content: `<p>Your new local news site is live. We cover ${params.coverage}. Stories from <strong>${params.editorName}</strong> and the team will appear here.</p>`,
+    excerpt: `Coverage for ${params.coverage}.`,
+    status: 'published',
+    author_name: params.editorName,
+    category_slug: section?.slug,
+    hero_image_url: params.heroUrl,
+    is_featured: true,
+  });
+}
