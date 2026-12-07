@@ -201,6 +201,9 @@ export function OnboardingApp() {
           role: 'assistant',
           content: data.assistantMessage,
           createdAt: Date.now(),
+          embedPricingPlans: data.embedPricingPlans,
+          pricingPlans: data.pricingPlans,
+          pricingPlansLead: data.pricingPlansLead,
         };
         const withAssistant = [...nextMessages, assistantMsg];
         const nextScreen: Screen = data.state.phase === 'review' ? 'review' : screen;
@@ -688,7 +691,12 @@ export function OnboardingApp() {
             </div>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-0 overflow-hidden p-0">
-            <OnboardingChatMessageList messages={messages} loading={loading} bottomRef={bottomRef} />
+            <OnboardingChatMessageList
+              messages={messages}
+              loading={loading}
+              bottomRef={bottomRef}
+              chatLanguage={chatLang}
+            />
             {state.phase === 'brand_colors' && (
               <OnboardingColorPicker
                 state={state}

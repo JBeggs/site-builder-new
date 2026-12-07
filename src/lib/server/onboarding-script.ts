@@ -189,7 +189,12 @@ export { ONBOARDING_LANGUAGE_PROMPT, languageQuickReplyLabels as languageQuickRe
 export function runScriptedOnboardingTurn(
   messages: ChatMessage[],
   state: OnboardingState = emptyOnboardingState()
-): { assistantMessage: string; state: OnboardingState; quickReplies?: string[] } {
+): {
+  assistantMessage: string;
+  state: OnboardingState;
+  quickReplies?: string[];
+  embedPricingPlans?: boolean;
+} {
   const input = lastUserMessage(messages);
   let next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
 
@@ -296,7 +301,12 @@ export function runScriptedOnboardingTurn(
       const langCode = isScriptedChatLang(lang) ? lang : asScriptedChatLang('en');
       const turned = advance('account_email', uiString(langCode, 'accountEmailPrompt'));
       const withIntro = appendPricingIntroOnce(turned.assistantMessage, turned.state);
-      return { ...turned, assistantMessage: withIntro.text, state: withIntro.state };
+      return {
+        ...turned,
+        assistantMessage: withIntro.text,
+        state: withIntro.state,
+        embedPricingPlans: withIntro.embedPricingPlans,
+      };
     }
     case 'account_email': {
       const langCode = scriptedLang(next);

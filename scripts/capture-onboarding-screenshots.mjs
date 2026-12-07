@@ -216,6 +216,29 @@ const chatPage = await seedContext(await browser.newContext(), {
 await chatPage.waitForSelector('text=0/10', { timeout: 15000 });
 await chatPage.screenshot({ path: `${OUT}/onboarding-chat-refreshed.png`, fullPage: true });
 
+const pricingPage = await seedContext(await browser.newContext(), {
+  state: {
+    ...sharedState,
+    phase: 'account_email',
+    chatLanguage: 'en',
+    pricingIntroShown: true,
+  },
+  messages: [
+    ...chatHistory({ phase: 'account_email' }),
+    {
+      id: 'm10',
+      role: 'assistant',
+      content: 'What email should we use for your owner account?',
+      embedPricingPlans: true,
+      createdAt: 10,
+    },
+  ],
+  screen: 'chat',
+});
+await pricingPage.waitForSelector('[data-testid="onboarding-pricing-plans"]', { timeout: 15000 });
+await pricingPage.waitForSelector('text=Free, R0', { timeout: 5000 });
+await pricingPage.screenshot({ path: `${OUT}/onboarding-pricing-plans.png`, fullPage: true });
+
 try {
   siteCfg.configured = true;
   writeFileSync(cfgPath, `${JSON.stringify(siteCfg, null, 2)}\n`);

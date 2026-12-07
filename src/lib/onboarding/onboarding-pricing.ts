@@ -18,11 +18,15 @@ export type PaidExtraSelection = {
   planId?: AiPlanId;
 };
 
-export function appendPricingIntroOnce(message: string, state: OnboardingState): { text: string; state: OnboardingState } {
-  if (state.pricingIntroShown) return { text: message, state };
+export function appendPricingIntroOnce(
+  message: string,
+  state: OnboardingState
+): { text: string; state: OnboardingState; embedPricingPlans: boolean } {
+  if (state.pricingIntroShown) return { text: message, state, embedPricingPlans: false };
   return {
-    text: `${message}\n\n${pricingWelcomeBlurb(state.chatLanguage)}`,
+    text: message,
     state: { ...state, pricingIntroShown: true },
+    embedPricingPlans: true,
   };
 }
 
