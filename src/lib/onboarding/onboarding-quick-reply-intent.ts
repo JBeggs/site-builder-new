@@ -4,6 +4,11 @@ import {
   isOnlineOnlyAddressIntent,
   ONLINE_ONLY_ADDRESS_OPTION,
 } from './onboarding-address';
+import {
+  parseEmailInput,
+  parseHttpUrlInput,
+  parseSaPhoneInput,
+} from './onboarding-field-validation';
 
 export const EXAMPLE_OWNER_EMAIL = 'hello@myshop.co.za';
 
@@ -22,16 +27,17 @@ export type QuickReplyIntent =
       kind: 'ask_typed';
       reason: 'email' | 'company' | 'business' | 'hex' | 'logo' | 'generic' | 'social';
     }
+  | {
+      kind: 'invalid';
+      reason: 'email' | 'phone' | 'url';
+    }
   | { kind: 'example_email' };
 
 function norm(s: string): string {
   return s.trim().toLowerCase();
 }
 
-export function extractEmail(text: string): string | null {
-  const m = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
-  return m ? m[0] : null;
-}
+export { extractEmail } from './onboarding-field-validation';
 
 export function isExampleOwnerEmail(email: string): boolean {
   return norm(email) === norm(EXAMPLE_OWNER_EMAIL);
@@ -53,11 +59,12 @@ export function interpretQuickReply(
     if (lower === norm(EXAMPLE_OWNER_EMAIL)) {
       return { kind: 'example_email' };
     }
-    const email = extractEmail(t);
-    if (email && isExampleOwnerEmail(email)) {
+    const parsed = parseEmailInput(t);
+    if (parsed.ok && isExampleOwnerEmail(parsed.value)) {
       return { kind: 'example_email' };
     }
-    if (email) return { kind: 'value', value: email };
+    if (parsed.ok) return { kind: 'value', value: parsed.value };
+    if (t.length > 0) return { kind: 'invalid', reason: 'email' };
     return { kind: 'ask_typed', reason: 'email' };
   }
 
@@ -93,8 +100,15 @@ export function interpretQuickReply(
     if (/^\s*skip\b/i.test(t) || t === '__contact_skip__') {
       return { kind: 'value', value: '__contact_skip__' };
     }
-    if (lower === norm(EXAMPLE_OWNER_EMAIL) || (extractEmail(t) && isExampleOwnerEmail(extractEmail(t)!))) {
+    const contactEmail = parseEmailInput(t);
+    if (contactEmail.ok && isExampleOwnerEmail(contactEmail.value)) {
       return { kind: 'ask_typed', reason: 'email' };
+    }
+    if (contactEmail.ok) return { kind: 'value', value: contactEmail.value };
+    const phone = parseSaPhoneInput(t);
+    if (phone.ok) return { kind: 'value', value: phone.value };
+    if (t.length > 0) {
+      return { kind: 'invalid', reason: t.includes('@') ? 'email' : 'phone' };
     }
     return { kind: 'value', value: t };
   }
@@ -108,6 +122,11 @@ export function interpretQuickReply(
     }
     if (/instagram/i.test(t) || t === '__social_instagram__') {
       return { kind: 'ask_typed', reason: 'social' };
+    }
+    if (t.length > 0) {
+      const url = parseHttpUrlInput(t);
+      if (url.ok) return { kind: 'value', value: url.value };
+      return { kind: 'invalid', reason: 'url' };
     }
     return { kind: 'value', value: t };
   }

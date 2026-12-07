@@ -42,7 +42,12 @@ import {
   onboardingOptionsForPhase,
   normalizeOnboardingQuickReply,
 } from '@/lib/onboarding/onboarding-options';
-import { extractEmail, interpretQuickReply } from '@/lib/onboarding/onboarding-quick-reply-intent';
+import { interpretQuickReply } from '@/lib/onboarding/onboarding-quick-reply-intent';
+import {
+  parseEmailInput,
+  parseHttpUrlInput,
+  parseSaPhoneInput,
+} from '@/lib/onboarding/onboarding-field-validation';
 import { messageForQuickReplyIntent } from '@/lib/onboarding/onboarding-quick-reply-messages';
 import type { AddressCollectField } from '@/lib/onboarding/types';
 import {
@@ -319,20 +324,30 @@ export function runScriptedOnboardingTurn(
             state: next,
           };
         }
+        if (intent.kind === 'invalid') {
+          const opts = onboardingOptionsForPhase('account_email', next);
+          return {
+            assistantMessage: messageForQuickReplyIntent(intent, next.chatLanguage),
+            quickReplies: opts.options,
+            state: next,
+          };
+        }
         if (intent.kind === 'value') {
-          next.email = intent.value;
+          const parsed = parseEmailInput(intent.value);
+          if (!parsed.ok) {
+            const opts = onboardingOptionsForPhase('account_email', next);
+            return {
+              assistantMessage: messageForQuickReplyIntent(
+                { kind: 'invalid', reason: 'email' },
+                next.chatLanguage
+              ),
+              quickReplies: opts.options,
+              state: next,
+            };
+          }
+          next.email = parsed.value;
           return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
         }
-        const loose = extractEmail(rawInput);
-        if (loose) {
-          next.email = loose;
-          return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
-        }
-        return {
-          assistantMessage: uiString(langCode, 'ownerEmailInvalid'),
-          quickReplies: [],
-          state: next,
-        };
       }
       const opts = onboardingOptionsForPhase('account_email', next);
       return {
@@ -423,7 +438,22 @@ export function runScriptedOnboardingTurn(
         };
       }
       if (slotInput && field) {
-        next = applyContextInput(next, field, slotInput);
+        if (field === 'social' && !/^\s*skip\b/i.test(slotInput)) {
+          const url = parseHttpUrlInput(slotInput);
+          if (!url.ok) {
+            return {
+              assistantMessage: messageForQuickReplyIntent(
+                { kind: 'invalid', reason: 'url' },
+                next.chatLanguage
+              ),
+              quickReplies: onboardingOptionsForPhase('business_context', next).options,
+              state: next,
+            };
+          }
+          next = applyContextInput(next, field, url.value);
+        } else {
+          next = applyContextInput(next, field, slotInput);
+        }
         next.contextCollectField = nextContextField(next) || undefined;
       }
       if (!isBusinessContextComplete(next)) {
@@ -566,17 +596,29 @@ export function runScriptedOnboardingTurn(
           if (next.email && !next.contactEmail) next.contactEmail = next.email;
         }
       } else if (rawInput) {
-        const text = normalizedInput || rawInput;
-        const email = text.match(/[\w.+-]+@[\w.-]+\.\w+/);
-        const phone = text.match(/\+?\d[\d\s()-]{7,}/);
+        const text = (normalizedInput || rawInput).trim();
+        if (intent?.kind === 'invalid') {
+          const field = next.contactCollectField === 'phone' ? 'phone' : 'email';
+          return {
+            assistantMessage: messageForQuickReplyIntent(
+              { kind: 'invalid', reason: field },
+              next.chatLanguage
+            ),
+            quickReplies: onboardingOptionsForPhase('contact', next).options,
+            state: next,
+          };
+        }
         if (isUseOwnerEmailContactIntent(text, next.email)) {
           next.contactEmail = next.email;
           next.contactCollectField = 'phone';
-        } else {
-          if (email && !next.contactEmail) next.contactEmail = email[0];
-          if (phone) next.contactPhone = phone[0].trim();
-          if (next.contactEmail && !next.contactPhone && !phone && !next.contactCollectField) {
-            next.contactCollectField = 'phone';
+        } else if (intent?.kind === 'value') {
+          const emailParsed = parseEmailInput(text);
+          const phoneParsed = parseSaPhoneInput(text);
+          if (emailParsed.ok && !next.contactEmail) {
+            next.contactEmail = emailParsed.value;
+            if (!phoneParsed.ok) next.contactCollectField = 'phone';
+          } else if (phoneParsed.ok) {
+            next.contactPhone = phoneParsed.value;
           }
         }
       }
@@ -613,26 +655,58 @@ export function runScriptedOnboardingTurn(
         }
       }
       const text = (normalizedInput || rawInput).trim();
-      if (next.socialAwaitingLink && text && /^https?:\/\//i.test(text)) {
-        next.social = {
-          ...next.social,
-          ...(next.socialAwaitingLink === 'facebook' ? { facebook: text } : {}),
-          ...(next.socialAwaitingLink === 'instagram' ? { instagram: text } : {}),
+      const intent = text ? interpretQuickReply(text, 'social', next) : null;
+      if (intent?.kind === 'invalid') {
+        return {
+          assistantMessage: messageForQuickReplyIntent(intent, next.chatLanguage),
+          quickReplies: [],
+          state: next,
         };
-        next.socialAwaitingLink = undefined;
-        return advance('brand_colors', 'Pick a brand colour for your storefront.');
+      }
+      if (next.socialAwaitingLink && text) {
+        const url = parseHttpUrlInput(text);
+        if (url.ok) {
+          next.social = {
+            ...next.social,
+            ...(next.socialAwaitingLink === 'facebook' ? { facebook: url.value } : {}),
+            ...(next.socialAwaitingLink === 'instagram' ? { instagram: url.value } : {}),
+          };
+          next.socialAwaitingLink = undefined;
+          return advance('brand_colors', 'Pick a brand colour for your storefront.');
+        }
+        return {
+          assistantMessage: messageForQuickReplyIntent(
+            { kind: 'invalid', reason: 'url' },
+            next.chatLanguage
+          ),
+          quickReplies: [],
+          state: next,
+        };
       }
       if (/^\s*skip\b/i.test(text) || text === 'skip') {
         next.socialAwaitingLink = undefined;
         return advance('brand_colors', 'Pick a brand colour for your storefront.');
       }
-      if (text && !next.socialAwaitingLink && /^https?:\/\//i.test(text)) {
-        next.social = {
-          ...(text.match(/facebook\.com/i) ? { facebook: text } : {}),
-          ...(text.match(/instagram\.com/i) ? { instagram: text } : {}),
-          ...(text.match(/linkedin\.com/i) ? { linkedin: text } : {}),
-        };
-        return advance('brand_colors', 'Pick a brand colour for your storefront.');
+      if (text && !next.socialAwaitingLink) {
+        const url = parseHttpUrlInput(text);
+        if (url.ok) {
+          next.social = {
+            ...(url.value.match(/facebook\.com/i) ? { facebook: url.value } : {}),
+            ...(url.value.match(/instagram\.com/i) ? { instagram: url.value } : {}),
+            ...(url.value.match(/linkedin\.com/i) ? { linkedin: url.value } : {}),
+          };
+          return advance('brand_colors', 'Pick a brand colour for your storefront.');
+        }
+        if (text.length > 0) {
+          return {
+            assistantMessage: messageForQuickReplyIntent(
+              { kind: 'invalid', reason: 'url' },
+              next.chatLanguage
+            ),
+            quickReplies: onboardingOptionsForPhase('social', next).options,
+            state: next,
+          };
+        }
       }
       const opts = onboardingOptionsForPhase('social', next);
       return {

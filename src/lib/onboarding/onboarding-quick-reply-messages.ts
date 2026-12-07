@@ -10,6 +10,10 @@ export function messageForQuickReplyIntent(
   switch (intent.kind) {
     case 'example_email':
       return uiString(lang, 'ownerEmailExampleTap');
+    case 'invalid':
+      if (intent.reason === 'email') return uiString(lang, 'ownerEmailInvalid');
+      if (intent.reason === 'phone') return uiString(lang, 'contactPhoneInvalid');
+      return uiString(lang, 'socialUrlInvalid');
     case 'ask_typed':
       if (intent.reason === 'email') return uiString(lang, 'ownerEmailTypePrompt');
       if (intent.reason === 'company') return uiString(lang, 'companyNameTypePrompt');
