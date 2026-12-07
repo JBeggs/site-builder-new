@@ -4,12 +4,21 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   FileText,
+  Inbox,
   LayoutDashboard,
   Package,
   Radio,
+  Settings2,
+  ShoppingCart,
   Sparkles,
   Store,
 } from 'lucide-react';
+import {
+  OwnerLeadsPanel,
+  OwnerOrdersPanel,
+  OwnerSettingsPanel,
+  OwnerStatsCard,
+} from '@/components/owner/owner-commerce-panels';
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -26,7 +35,7 @@ type Overview = {
   brandColor: string;
 };
 
-type NavId = 'overview' | 'editor';
+type NavId = 'overview' | 'editor' | 'orders' | 'leads' | 'settings';
 
 export function OwnerDashboard({
   config,
@@ -64,6 +73,9 @@ export function OwnerDashboard({
 
   const navItems: { id: NavId; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'orders', label: 'Orders', icon: ShoppingCart },
+    { id: 'leads', label: 'Leads', icon: Inbox },
+    { id: 'settings', label: 'Commerce & SEO', icon: Settings2 },
     { id: 'editor', label: 'AI editor', icon: Sparkles },
   ];
 
@@ -135,8 +147,12 @@ export function OwnerDashboard({
                 <p className="text-sm text-amber-600 dark:text-amber-400">{loadError}</p>
               )}
               <OverviewCards overview={overview} config={config} />
+              <OwnerStatsCard />
             </>
           )}
+          {nav === 'orders' && <OwnerOrdersPanel />}
+          {nav === 'leads' && <OwnerLeadsPanel />}
+          {nav === 'settings' && <OwnerSettingsPanel />}
           {nav === 'editor' && (
             <div className="space-y-4">
               <div>

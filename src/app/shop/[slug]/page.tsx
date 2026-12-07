@@ -4,6 +4,9 @@ import { requireSiteConfig } from '@/components/storefront/with-storefront';
 import { fetchPublicProducts } from '@/lib/server/public-api';
 import { AppImage } from '@/components/ui/app-image';
 import { formatCurrency } from '@/lib/utils';
+import { AddToCartButton } from '@/components/storefront/add-to-cart-button';
+import Script from 'next/script';
+import { productJsonLd } from '@/lib/seo/metadata';
 
 export default async function ProductDetailPage({
   params,
@@ -18,8 +21,16 @@ export default async function ProductDetailPage({
   const product = products.find((p) => p.slug === slug);
   if (!product) notFound();
 
+  const jsonLd = productJsonLd(product, config);
+
   return (
-    <div className="min-h-screen bg-white">
+  <>
+    <Script
+      id="product-jsonld"
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+    />
+    <div className="min-h-screen bg-[var(--background)]">
       <header className="border-b px-4 py-4">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <Link href="/shop" className="text-sm font-medium" style={{ color: config.brandColor }}>
@@ -39,9 +50,11 @@ export default async function ProductDetailPage({
           <p className="mt-4 text-2xl font-semibold" style={{ color: config.brandColor }}>
             {formatCurrency(product.price)}
           </p>
-          <p className="mt-6 text-gray-700 whitespace-pre-wrap">{product.description}</p>
+          <p className="mt-6 text-gray-700 dark:text-[var(--muted)] whitespace-pre-wrap">{product.description}</p>
+          <AddToCartButton product={product} brandColor={config.brandColor} />
         </div>
       </main>
     </div>
+  </>
   );
 }

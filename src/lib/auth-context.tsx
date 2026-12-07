@@ -133,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         company,
         isCompanyOwner,
         canManageCompany,
-        isAuthenticated: auth.isAuthenticated(),
+        isAuthenticated: Boolean(user) || auth.isAuthenticated(),
         isLoading,
         login,
         register,

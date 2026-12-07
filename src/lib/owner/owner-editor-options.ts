@@ -57,6 +57,36 @@ export const OWNER_QUICK_ACTIONS: OwnerQuickAction[] = [
     description: 'Publish news',
     message: 'Add blog post: Welcome: Thanks for visiting our new site!',
   },
+  {
+    id: 'payments-yoco',
+    label: 'Payments',
+    description: 'Enable Yoco checkout',
+    message: 'Enable Yoco and cash payments for checkout',
+  },
+  {
+    id: 'shipping-flat',
+    label: 'Shipping',
+    description: 'Flat rate R89',
+    message: 'Set flat-rate shipping to R89 and allow collection',
+  },
+  {
+    id: 'seo-title',
+    label: 'SEO',
+    description: 'Homepage meta',
+    message: 'Set SEO site title and meta description for the homepage',
+  },
+  {
+    id: 'calcom',
+    label: 'Booking',
+    description: 'Cal.com link',
+    message: 'Set Cal.com booking embed URL on the contact page',
+  },
+  {
+    id: 'newsletter-brevo',
+    label: 'Newsletter',
+    description: 'Footer signup',
+    message: 'Enable newsletter signup with Brevo provider',
+  },
 ];
 
 export const OWNER_NO_AI_HINT =

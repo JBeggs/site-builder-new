@@ -13,10 +13,12 @@ export function OwnerPageClient({
   config,
   language,
   demoEditor = false,
+  mockOwner = false,
 }: {
   config: SiteConfig | null;
   language: string;
   demoEditor?: boolean;
+  mockOwner?: boolean;
 }) {
   const { isAuthenticated, isLoading, login, canManageCompany } = useAuth();
   const [email, setEmail] = useState('');
@@ -50,10 +52,14 @@ export function OwnerPageClient({
     );
   }
 
-  if (isLoading) {
+  if (isLoading && !mockOwner) {
     return (
       <OwnerShell className="text-sm text-[var(--muted)]">Loading…</OwnerShell>
     );
+  }
+
+  if (mockOwner && config) {
+    return <OwnerDashboard config={config} language={language} />;
   }
 
   if (!isAuthenticated || !canManageCompany) {

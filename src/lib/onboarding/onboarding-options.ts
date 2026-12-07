@@ -35,6 +35,10 @@ export const SITE_FEATURE_OPTIONS = [
   'Shop + contact page',
   'Shop + blog',
   'Shop + about story',
+  'Cart, checkout & payments',
+  'Contact leads inbox',
+  'SEO & analytics',
+  'Newsletter & Cal.com booking',
   'All of the above',
 ] as const;
 

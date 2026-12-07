@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  analyticsSettingsSchema,
+  commerceSettingsSchema,
+  integrationsSettingsSchema,
+  seoSettingsSchema,
+} from './site-config-commerce';
 
 export const storeLayoutSchema = z.enum(['modern', 'classic', 'minimal', 'bold']);
 
@@ -41,6 +47,10 @@ export const siteConfigSchema = z.object({
   deployId: z.string().optional(),
   preferredLanguage: z.string().max(20).optional(),
   preferredLanguageLabel: z.string().max(80).optional(),
+  commerce: commerceSettingsSchema.optional(),
+  seo: seoSettingsSchema.optional(),
+  analytics: analyticsSettingsSchema.optional(),
+  integrations: integrationsSettingsSchema.optional(),
 });
 
 export type SiteConfigParsed = z.infer<typeof siteConfigSchema>;

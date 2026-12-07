@@ -1,0 +1,307 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { auth } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
+
+function authHeaders(): Record<string, string> {
+  const tokens = auth.getTokens();
+  const companyId = localStorage.getItem('company_id');
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
+  if (companyId) h['X-Company-Id'] = companyId;
+  return h;
+}
+
+export function OwnerOrdersPanel() {
+  const [orders, setOrders] = useState<StoreOrder[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/owner/orders', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.error) throw new Error(d.error);
+        setOrders(d.orders || []);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Failed'));
+  }, []);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Orders</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {error && <p className="text-sm text-amber-600">{error}</p>}
+        {!orders.length && !error && <p className="text-sm text-[var(--muted)]">No orders yet.</p>}
+        {orders.map((o) => (
+          <div key={o.id} className="rounded-lg border border-[var(--border)] p-3 text-sm">
+            <div className="flex justify-between font-medium">
+              <span>{o.orderNumber}</span>
+              <span>R{o.total}</span>
+            </div>
+            <p className="text-[var(--muted)]">
+              {o.customerName} · {o.paymentMethod} · {o.paymentStatus}
+            </p>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function OwnerLeadsPanel() {
+  const [leads, setLeads] = useState<ContactLead[]>([]);
+
+  useEffect(() => {
+    fetch('/api/owner/leads', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((d) => setLeads(d.leads || []));
+  }, []);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Leads inbox</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {!leads.length && <p className="text-sm text-[var(--muted)]">No leads yet.</p>}
+        {leads.map((l) => (
+          <div key={l.id} className="rounded-lg border border-[var(--border)] p-3 text-sm">
+            <p className="text-xs text-[var(--muted)]">{new Date(l.createdAt).toLocaleString()}</p>
+            <ul className="mt-1 space-y-0.5">
+              {Object.entries(l.payload).map(([k, v]) => (
+                <li key={k}>
+                  <span className="font-medium">{k}:</span> {v}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function OwnerSettingsPanel() {
+  const [commerce, setCommerce] = useState({
+    paymentProviders: ['cash', 'yoco'] as string[],
+    flatRateShippingZar: 0,
+    collectionEnabled: true,
+    courierGuyRates: false,
+  });
+  const [seo, setSeo] = useState({ siteTitle: '', metaDescription: '', noIndex: false });
+  const [analytics, setAnalytics] = useState({ vercelAnalytics: false });
+  const [integrations, setIntegrations] = useState({
+    calcomUrl: '',
+    newsletterProvider: 'none',
+  });
+  const [saved, setSaved] = useState(false);
+
+  const load = useCallback(() => {
+    fetch('/api/owner/settings', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.commerce) setCommerce((c) => ({ ...c, ...d.commerce }));
+        if (d.seo) setSeo((s) => ({ ...s, ...d.seo }));
+        if (d.analytics) setAnalytics((a) => ({ ...a, ...d.analytics }));
+        if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
+      });
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function save() {
+    await fetch('/api/owner/settings', {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ commerce, seo, analytics, integrations }),
+    });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  }
+
+  const togglePayment = (id: string) => {
+    setCommerce((c) => {
+      const has = c.paymentProviders.includes(id);
+      return {
+        ...c,
+        paymentProviders: has
+          ? c.paymentProviders.filter((p) => p !== id)
+          : [...c.paymentProviders, id],
+      };
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Commerce & payments</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm">
+          <p className="text-[var(--muted)]">
+            Payment API keys live in server env or 3pillars integration settings — choose which
+            methods customers see here.
+          </p>
+          {['cash', 'yoco', 'payfast'].map((p) => (
+            <label key={p} className="flex items-center gap-2 capitalize">
+              <input
+                type="checkbox"
+                checked={commerce.paymentProviders.includes(p)}
+                onChange={() => togglePayment(p)}
+              />
+              {p}
+            </label>
+          ))}
+          <label className="block">
+            Flat-rate shipping (ZAR)
+            <Input
+              type="number"
+              min={0}
+              className="mt-1"
+              value={commerce.flatRateShippingZar}
+              onChange={(e) =>
+                setCommerce((c) => ({ ...c, flatRateShippingZar: Number(e.target.value) }))
+              }
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={commerce.collectionEnabled}
+              onChange={(e) =>
+                setCommerce((c) => ({ ...c, collectionEnabled: e.target.checked }))
+              }
+            />
+            Collection at checkout
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={commerce.courierGuyRates}
+              onChange={(e) =>
+                setCommerce((c) => ({ ...c, courierGuyRates: e.target.checked }))
+              }
+            />
+            Courier Guy live rates (backend)
+          </label>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>SEO</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Input
+            placeholder="Site title (≤70 chars)"
+            value={seo.siteTitle}
+            onChange={(e) => setSeo((s) => ({ ...s, siteTitle: e.target.value }))}
+          />
+          <Textarea
+            placeholder="Meta description"
+            value={seo.metaDescription}
+            onChange={(e) => setSeo((s) => ({ ...s, metaDescription: e.target.value }))}
+          />
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={seo.noIndex}
+              onChange={(e) => setSeo((s) => ({ ...s, noIndex: e.target.checked }))}
+            />
+            Hide from search engines (noindex)
+          </label>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Integrations</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <label className="block">
+            Cal.com booking link
+            <Input
+              className="mt-1"
+              placeholder="https://cal.com/your-link"
+              value={integrations.calcomUrl}
+              onChange={(e) =>
+                setIntegrations((i) => ({ ...i, calcomUrl: e.target.value }))
+              }
+            />
+          </label>
+          <label className="block">
+            Newsletter provider
+            <select
+              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
+              value={integrations.newsletterProvider}
+              onChange={(e) =>
+                setIntegrations((i) => ({ ...i, newsletterProvider: e.target.value }))
+              }
+            >
+              <option value="none">Disabled</option>
+              <option value="brevo">Brevo (free tier)</option>
+              <option value="mailchimp">Mailchimp (free tier)</option>
+              <option value="backend">3pillars backend (when available)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={analytics.vercelAnalytics}
+              onChange={(e) =>
+                setAnalytics((a) => ({ ...a, vercelAnalytics: e.target.checked }))
+              }
+            />
+            Vercel Analytics snippet
+          </label>
+        </CardContent>
+      </Card>
+
+      <Button onClick={() => void save()}>{saved ? 'Saved' : 'Save settings'}</Button>
+    </div>
+  );
+}
+
+export function OwnerStatsCard() {
+  const [stats, setStats] = useState<{ visits7d?: number | null; orders7d?: number | null; leads7d?: number | null; message?: string } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/owner/stats', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then(setStats);
+  }, []);
+
+  if (!stats) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Stats (7 days)</CardTitle>
+      </CardHeader>
+      <CardContent className="grid grid-cols-3 gap-2 text-center text-sm">
+        <div>
+          <p className="text-2xl font-semibold">{stats.visits7d ?? '—'}</p>
+          <p className="text-[var(--muted)]">Visits</p>
+        </div>
+        <div>
+          <p className="text-2xl font-semibold">{stats.orders7d ?? '—'}</p>
+          <p className="text-[var(--muted)]">Orders</p>
+        </div>
+        <div>
+          <p className="text-2xl font-semibold">{stats.leads7d ?? '—'}</p>
+          <p className="text-[var(--muted)]">Leads</p>
+        </div>
+        {stats.message && <p className="col-span-3 text-xs text-[var(--muted)]">{stats.message}</p>}
+      </CardContent>
+    </Card>
+  );
+}

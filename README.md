@@ -7,7 +7,7 @@ Self-updating company website on **Next.js App Router + TypeScript + Tailwind**,
 | Mode | When | Home page |
 |------|------|-----------|
 | **Onboarding** | No `site-config.json`, or `"configured": false` | AI chat wizard (summary panel, review, launch) |
-| **Site** | Valid `site-config.json` with `"configured": true` | Public storefront (home, shop, product, about, contact, blog) |
+| **Site** | Valid `site-config.json` with `"configured": true` | Public storefront (home, shop, cart/checkout, about, contact, blog) |
 
 Owners can sign in at `/owner` for the **AI chat editor** (preview → Apply → API + GitHub publish) or the full setup wizard.
 
@@ -51,6 +51,12 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
 | `MOCK_API` | No | `true` — mock 3pillars backend (local QA) |
 | `NEXT_PUBLIC_MOCK_API` | No | `true` — mock public product lists in the browser |
+| `NEXT_PUBLIC_SITE_URL` | Yes (commerce) | Canonical URL for sitemap, PayFast return URLs |
+| `STORE_USE_BACKEND_CART` | No | `true` after 3pillars ships **public guest cart** (see `docs/BACKEND_COMMERCE.md`) |
+| `PAYFAST_*` | No | Server-only PayFast redirect + ITN signature check |
+| `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
+| `NEXT_PUBLIC_GA_ID` | No | Google Analytics |
+| `BREVO_*` / `MAILCHIMP_*` | No | Newsletter providers (owner picks in `/owner`) |
 
 **GitHub token scopes:** classic PAT needs `repo` (or fine-grained: **Contents** read/write on this repository). Do **not** grant Vercel API tokens to this app.
 
@@ -68,7 +74,10 @@ npm run dev
 MOCK_API=true NEXT_PUBLIC_MOCK_API=true npm run dev
 # separate terminal:
 node scripts/onboarding-screenshots.mjs
+node scripts/commerce-screenshots.mjs
 ```
+
+Commerce, SEO, and owner panels are documented in [`docs/BACKEND_COMMERCE.md`](docs/BACKEND_COMMERCE.md) (what the 3pillars backend already exposes vs gaps).
 
 Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 

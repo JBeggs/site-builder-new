@@ -1,0 +1,59 @@
+import { z } from 'zod';
+
+export const paymentProviderSchema = z.enum(['payfast', 'yoco', 'cash']);
+
+export const commerceSettingsSchema = z.object({
+  paymentProviders: z.array(paymentProviderSchema).default(['cash', 'yoco']),
+  flatRateShippingZar: z.number().min(0).default(0),
+  collectionEnabled: z.boolean().default(true),
+  /** When true, checkout calls backend Courier Guy quote APIs (requires backend keys). */
+  courierGuyRates: z.boolean().default(false),
+});
+
+export const seoSettingsSchema = z.object({
+  siteTitle: z.string().max(70).optional(),
+  metaDescription: z.string().max(160).optional(),
+  ogImageUrl: z.string().optional(),
+  twitterHandle: z.string().max(40).optional(),
+  noIndex: z.boolean().default(false),
+});
+
+export const analyticsSettingsSchema = z.object({
+  vercelAnalytics: z.boolean().default(false),
+});
+
+export const integrationsSettingsSchema = z.object({
+  calcomUrl: z.string().max(500).optional(),
+  newsletterProvider: z.enum(['none', 'brevo', 'mailchimp', 'backend']).default('none'),
+});
+
+export type CommerceSettings = z.infer<typeof commerceSettingsSchema>;
+export type SeoSettings = z.infer<typeof seoSettingsSchema>;
+export type AnalyticsSettings = z.infer<typeof analyticsSettingsSchema>;
+export type IntegrationsSettings = z.infer<typeof integrationsSettingsSchema>;
+
+export function defaultCommerceSettings(): CommerceSettings {
+  return commerceSettingsSchema.parse({});
+}
+
+export function mergeCommerceSettings(
+  input?: Partial<CommerceSettings> | null
+): CommerceSettings {
+  return commerceSettingsSchema.parse({ ...(input || {}) });
+}
+
+export function mergeSeoSettings(input?: Partial<SeoSettings> | null): SeoSettings {
+  return seoSettingsSchema.parse({ ...(input || {}) });
+}
+
+export function mergeAnalyticsSettings(
+  input?: Partial<AnalyticsSettings> | null
+): AnalyticsSettings {
+  return analyticsSettingsSchema.parse({ ...(input || {}) });
+}
+
+export function mergeIntegrationsSettings(
+  input?: Partial<IntegrationsSettings> | null
+): IntegrationsSettings {
+  return integrationsSettingsSchema.parse({ ...(input || {}) });
+}

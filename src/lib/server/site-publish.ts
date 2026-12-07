@@ -13,6 +13,7 @@ import {
 } from './backend-server';
 import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
+import { loadSiteConfigFromDisk } from './load-site-config';
 import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
 import { BackendApiError } from './backend-api-error';
 
@@ -129,6 +130,7 @@ export async function commitSiteConfigToRepo(params: {
   ];
 
   const deployId = `deploy-${Date.now()}`;
+  const existingConfig = await loadSiteConfigFromDisk();
   const config = buildSiteConfig({
     company: params.company,
     layout: params.state.layout || 'modern',
@@ -142,6 +144,10 @@ export async function commitSiteConfigToRepo(params: {
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
+    commerce: existingConfig?.commerce,
+    seo: existingConfig?.seo,
+    analytics: existingConfig?.analytics,
+    integrations: existingConfig?.integrations,
   });
 
   parseSiteConfig(config);

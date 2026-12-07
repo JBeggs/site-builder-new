@@ -3,6 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Mail, MapPin, Phone, ShoppingBag } from 'lucide-react';
+import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
+import { ContactForm } from '@/components/storefront/contact-form';
+import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
+import {
+  mergeCommerceSettings,
+  mergeIntegrationsSettings,
+} from '@/lib/site-config-commerce';
 import { publicApi } from '@/lib/api';
 import type { SiteConfig, StoreLayoutId } from '@/lib/site-config';
 import type { Category, Product } from '@/lib/types';
@@ -53,6 +60,9 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cartOpen, setCartOpen] = useState(false);
+  const integrations = mergeIntegrationsSettings(config.integrations);
+  const commerce = mergeCommerceSettings(config.commerce);
 
   useEffect(() => {
     if (!slug) {
@@ -109,12 +119,14 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
               {navLink('/contact', 'Contact', view === 'contact')}
               {navLink('/blog', 'Blog', false)}
             </nav>
+            <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
             <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
               <ThemeToggle />
             </div>
           </div>
         </div>
       </header>
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
 
       <main className="mx-auto max-w-6xl px-4 py-10">
         {view === 'home' && (
@@ -203,7 +215,7 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
 
         {view === 'contact' && (
           <section className="mx-auto max-w-lg space-y-4">
-            <h2 className="text-2xl font-bold text-gray-900">Contact us</h2>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-[var(--foreground)]">Contact us</h2>
             {config.contact.email && (
               <p className="flex items-center gap-2 text-gray-700">
                 <Mail className="h-4 w-4" /> {config.contact.email}
@@ -219,12 +231,31 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {config.contact.addressLine}
               </p>
             )}
+            <ContactForm brandColor={brandColor} />
+            {integrations.calcomUrl ? (
+              <div className="pt-6">
+                <h3 className="text-lg font-semibold text-[var(--foreground)]">Book a time</h3>
+                <iframe
+                  title="Book with Cal.com"
+                  src={integrations.calcomUrl}
+                  className="mt-3 h-[480px] w-full rounded-xl border border-[var(--border)]"
+                />
+              </div>
+            ) : null}
           </section>
         )}
       </main>
 
-      <footer className="mt-16 border-t py-8 text-center text-sm text-gray-500">
-        © {config.name}. Powered by 3Pillars.
+      <footer className="mt-16 border-t border-[var(--border)] px-4 py-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
+          <p className="text-sm text-[var(--muted)]">© {config.name}. Powered by 3Pillars.</p>
+          {commerce.paymentProviders.length > 0 && (
+            <div className="max-w-md space-y-2">
+              <p className="text-sm font-medium text-[var(--foreground)]">Newsletter</p>
+              <NewsletterSignup brandColor={brandColor} />
+            </div>
+          )}
+        </div>
       </footer>
     </div>
   );
