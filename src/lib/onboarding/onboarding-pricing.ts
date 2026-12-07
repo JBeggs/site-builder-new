@@ -63,7 +63,10 @@ export function reviewFeatureToPricingId(text: string): OnboardingPricingFeature
   const t = text.toLowerCase();
   if (t.includes('cart') || t.includes('checkout') || t.includes('payment')) return 'online_payments';
   if (t.includes('custom domain') || t.includes('own domain')) return 'custom_domain';
-  if (t.includes('newsletter') || t.includes('cal.com') || t.includes('booking')) return 'newsletter_booking';
+  if (t.includes('cal.com') || t.includes('courier guy') || t.includes('courier')) {
+    return 'newsletter_booking';
+  }
+  if (t.includes('booking') && !t.includes('newsletter')) return 'newsletter_booking';
   if (t.includes('all of the above')) return 'online_payments';
   return null;
 }

@@ -27,7 +27,7 @@ const EN: Record<FeatureConsentId, Copy> = {
   newsletter_signup: {
     title: 'Newsletter sign-up',
     body: 'A simple email sign-up form in your storefront footer so visitors can join your mailing list.',
-    planNote: 'Requires Grow plan or higher.',
+    planNote: 'Included on every plan (opt-in at setup).',
   },
   calcom_bookings: {
     title: 'Cal.com bookings',
@@ -75,7 +75,7 @@ const AF: Record<FeatureConsentId, Copy> = {
   newsletter_signup: {
     title: 'Nuusbrief-intekening',
     body: '’n Eenvoudige e-posintekenvorm in jou winkel se voetnoot sodat besoekers kan aansluit.',
-    planNote: 'Vereis Groei-plan of hoër.',
+    planNote: 'Ingesluit op elke plan (opt-in by opstelling).',
   },
   calcom_bookings: {
     title: 'Cal.com-besprekings',
@@ -123,7 +123,7 @@ const ZU: Record<FeatureConsentId, Copy> = {
   newsletter_signup: {
     title: 'Ukubhalisela incwadi yezindaba',
     body: 'Ifomu elilula lokubhalisela i-imeyili ezansi kwesitolo sakho ukuze izivakashi zijoyine uhlu lwakho.',
-    planNote: 'Idinga iplani ye-Grow noma ephakeme.',
+    planNote: 'Kufakiwe kuwo wonke amaplani (ukukhetha ekusethweni).',
   },
   calcom_bookings: {
     title: 'Ukubhuka nge-Cal.com',
@@ -171,7 +171,7 @@ const XH: Record<FeatureConsentId, Copy> = {
   newsletter_signup: {
     title: 'Ukubhalisela incwadi yezindaba',
     body: 'Ifomu elula lokubhalisela i-imeyile efooter yesitolo ukuze undwendwe lungene kuluhlu lwakho.',
-    planNote: 'Ifuna iplani ye-Grow okanye ephezulu.',
+    planNote: 'Ifakwe kuzo zonke iiplani (ukhetho ekusetyweni).',
   },
   calcom_bookings: {
     title: 'Ukubhukisha nge-Cal.com',

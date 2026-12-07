@@ -41,9 +41,11 @@ describe('onboarding pricing awareness', () => {
     assert.ok(!again.assistantMessage.includes('Start R99') || turn.state.pricingIntroShown);
   });
 
-  it('maps checkout and domain to Start R99 and newsletter to Grow R249', () => {
+  it('maps checkout and domain to Start R99 and bookings to Grow R249', () => {
     assert.equal(reviewFeatureToPricingId('Cart, checkout & payments'), 'online_payments');
     assert.equal(reviewFeatureToPricingId('Custom domain'), 'custom_domain');
+    assert.equal(reviewFeatureToPricingId('Newsletter sign-up'), null);
+    assert.equal(reviewFeatureToPricingId('Cal.com bookings'), 'newsletter_booking');
     const pay = catalogEntry('online_payments');
     assert.equal(pay.priceZarMonthly, AI_PLANS.start.priceZar);
     assert.equal(pay.planId, 'start');
@@ -54,6 +56,7 @@ describe('onboarding pricing awareness', () => {
     assert.equal(news.priceZarMonthly, AI_PLANS.grow.priceZar);
     const { mention: growMention } = recordPaidExtra(emptyOnboardingState(), 'newsletter_booking');
     assert.ok(growMention?.includes(`R${AI_PLANS.grow.priceZar}`));
+    assert.ok(growMention?.includes('every plan'));
   });
 
   it('catalog AI prices match ai-allowances.ts', () => {

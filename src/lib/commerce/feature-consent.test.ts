@@ -42,11 +42,11 @@ describe('feature consent', () => {
     assert.equal(free.onlineCheckoutEnabled, false);
   });
 
-  it('gates newsletter to grow+ with consent', () => {
-    const on = integrationsFromFeatureConsent('grow', { newsletter_signup: true });
-    assert.notEqual(on.newsletterProvider, 'none');
-    const start = integrationsFromFeatureConsent('start', { newsletter_signup: true });
-    assert.equal(start.newsletterProvider, 'none');
+  it('enables newsletter provider on all plans with consent', () => {
+    for (const planId of ['free', 'start', 'grow'] as const) {
+      const integrations = integrationsFromFeatureConsent(planId, { newsletter_signup: true });
+      assert.equal(integrations.newsletterProvider, 'backend', planId);
+    }
   });
 
   it('walks onboarding feature queue', () => {
@@ -69,17 +69,17 @@ describe('feature consent', () => {
         },
         'newsletter_signup'
       ),
-      false
+      true
     );
     assert.equal(
       featureConsentAccepted(
         {
           billingPlanId: 'grow',
-          featureConsent: { newsletter_signup: true },
+          featureConsent: { newsletter_signup: false },
         },
         'newsletter_signup'
       ),
-      true
+      false
     );
   });
 });

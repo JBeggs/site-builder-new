@@ -32,7 +32,7 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     yocoIncluded: false,
     payfastIncluded: false,
     courierGuyShipping: false,
-    newsletter: false,
+    newsletter: true,
     bookings: false,
   },
   start: {
@@ -45,7 +45,7 @@ export const PLAN_FEATURES: Record<AiPlanId, PlanFeatureSet> = {
     yocoIncluded: true,
     payfastIncluded: true,
     courierGuyShipping: false,
-    newsletter: false,
+    newsletter: true,
     bookings: false,
   },
   grow: {

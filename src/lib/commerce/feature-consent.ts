@@ -63,7 +63,7 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
   {
     id: 'newsletter_signup',
     label: 'Newsletter sign-up in your storefront footer',
-    minPlan: 'grow',
+    minPlan: 'free',
     commerceOnly: true,
   },
   {
