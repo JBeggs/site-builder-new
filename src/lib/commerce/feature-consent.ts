@@ -173,12 +173,14 @@ export function commerceFromFeatureConsent(
   const base = mergeCommerceSettings(existing);
   const checkoutOk =
     consent.online_card_checkout === true && checkoutEnabledForPlan(billingPlanId);
+  const enquiriesOk = consent.whatsapp_email_enquiries === true;
   const providers = checkoutOk ? paymentProvidersForPlan(billingPlanId) : (['cash'] as const);
   const courierOk =
     consent.courier_guy_shipping === true && planFeatures(billingPlanId).courierGuyShipping;
   return mergeCommerceSettings({
     ...base,
     onlineCheckoutEnabled: checkoutOk,
+    whatsappEmailEnquiriesEnabled: enquiriesOk,
     paymentProviders: [...providers],
     courierGuyRates: courierOk,
   });

@@ -9,6 +9,7 @@ import { StorefrontBuiltInFooterAuth } from '@/components/storefront/storefront-
 import type { SiteConfig } from '@/lib/site-config';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
+import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import { AppImage } from '@/components/ui/app-image';
 import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
 import { cn } from '@/lib/utils';
@@ -46,7 +47,7 @@ export function StorefrontFrame({
   const [cartOpen, setCartOpen] = useState(false);
   const isNews = config.siteMode === 'news';
   const commerce = resolveCommerceForSite(config);
-  const checkoutOn = commerce.onlineCheckoutEnabled;
+  const cartOn = storefrontCartEnabled(commerce);
   const showNewsletter =
     featureConsentAccepted(config, 'newsletter_signup') && footerVariant !== 'minimal';
   const showBuilderCredit = featureConsentAccepted(config, 'builder_subdomain_branding');
@@ -98,7 +99,7 @@ export function StorefrontFrame({
               {navLink('/contact', 'Contact', activeNav === 'contact')}
             </nav>
             <StorefrontAccountNav brandColor={brandColor} />
-            {!isNews && checkoutOn && (
+            {!isNews && cartOn && (
               <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />
             )}
             <div className="rounded-lg bg-white/15 p-0.5 backdrop-blur-sm">
@@ -107,7 +108,7 @@ export function StorefrontFrame({
           </div>
         </div>
       </header>
-      {checkoutOn && (
+      {cartOn && (
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
       )}
 

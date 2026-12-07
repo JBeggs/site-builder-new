@@ -23,7 +23,16 @@ describe('feature consent', () => {
   it('defaults commerce off without consent', () => {
     const commerce = commerceFromFeatureConsent('grow', {});
     assert.equal(commerce.onlineCheckoutEnabled, false);
+    assert.equal(commerce.whatsappEmailEnquiriesEnabled, false);
     assert.equal(commerce.courierGuyRates, false);
+  });
+
+  it('enables enquiry cart checkout with consent', () => {
+    const commerce = commerceFromFeatureConsent('free', {
+      whatsapp_email_enquiries: true,
+    });
+    assert.equal(commerce.whatsappEmailEnquiriesEnabled, true);
+    assert.equal(commerce.onlineCheckoutEnabled, false);
   });
 
   it('enables checkout only with consent and plan', () => {

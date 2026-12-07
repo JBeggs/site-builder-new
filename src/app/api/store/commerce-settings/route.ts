@@ -12,5 +12,9 @@ export async function GET() {
     flatRateShippingZar: settings.flatRateShippingZar,
     collectionEnabled: settings.collectionEnabled,
     courierGuyRates: settings.courierGuyRates,
+    onlineCheckoutEnabled: settings.onlineCheckoutEnabled,
+    whatsappEmailEnquiriesEnabled: settings.whatsappEmailEnquiriesEnabled,
+    contactPhone: config?.contact?.phone ?? null,
+    contactEmail: config?.contact?.email ?? null,
   });
 }

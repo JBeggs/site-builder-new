@@ -14,12 +14,21 @@ import type { CustomerSession } from '@/lib/customer-auth/types';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 import { cartFetch } from '@/lib/store/cart-client';
 import { submitPayfastCheckout } from '@/lib/client/payfast-submit';
+import { EnquiryOrderActions } from '@/components/checkout/enquiry-order-actions';
+import {
+  enquiryCheckoutOnly,
+  storefrontCartEnabled,
+} from '@/lib/store/storefront-cart-policy';
 
 type CommercePublic = {
   paymentProviders: PaymentMethod[];
   flatRateShippingZar: number;
   collectionEnabled: boolean;
   courierGuyRates: boolean;
+  onlineCheckoutEnabled: boolean;
+  whatsappEmailEnquiriesEnabled: boolean;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
 };
 
 export default function CheckoutPage() {
@@ -149,7 +158,29 @@ export default function CheckoutPage() {
     }
   }
 
-  if (loading) return <p className="p-8 text-center text-[var(--muted)]">Loading cart…</p>;
+  if (loading || !commerce) {
+    return <p className="p-8 text-center text-[var(--muted)]">Loading cart…</p>;
+  }
+
+  const cartAllowed = storefrontCartEnabled(commerce);
+  const enquiryOnly = enquiryCheckoutOnly(commerce);
+
+  if (!cartAllowed) {
+    return (
+      <div className="min-h-screen bg-[var(--background)] px-4 py-10">
+        <div className="mx-auto max-w-lg space-y-4 text-center">
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Checkout</h1>
+          <p className="text-[var(--muted)]">
+            Cart and checkout are not available on this site. Please contact the shop to place an
+            order.
+          </p>
+          <Link href="/contact" className="text-sm text-[var(--accent)] underline">
+            Go to contact page
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--background)] px-4 py-10">
@@ -164,7 +195,10 @@ export default function CheckoutPage() {
         {cart.lines.length === 0 ? (
           <p className="text-[var(--muted)]">Your cart is empty.</p>
         ) : (
-          <form onSubmit={onSubmit} className="grid gap-8 md:grid-cols-5">
+          <form
+            onSubmit={enquiryOnly ? (e) => e.preventDefault() : onSubmit}
+            className="grid gap-8 md:grid-cols-5"
+          >
             <div className="md:col-span-3 space-y-6">
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -226,8 +260,14 @@ export default function CheckoutPage() {
                     }
                   />
                 </div>
-                {!isAuthenticated && (
-                  <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                <textarea
+                  className="min-h-[80px] w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm sm:col-span-2"
+                  placeholder="Order notes (optional)"
+                  value={form.notes}
+                  onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+                />
+                {!enquiryOnly && !isAuthenticated && (
+                  <div className="space-y-3 border-t border-[var(--border)] pt-3 sm:col-span-2">
                     <label className="flex items-center gap-2 text-sm">
                       <input
                         type="checkbox"
@@ -322,20 +362,22 @@ export default function CheckoutPage() {
                 )}
               </section>
 
-              <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
-                <h2 className="font-semibold">Payment</h2>
-                {(commerce?.paymentProviders || ['cash']).map((p) => (
-                  <label key={p} className="flex items-center gap-2 text-sm capitalize">
-                    <input
-                      type="radio"
-                      name="payment"
-                      checked={form.paymentMethod === p}
-                      onChange={() => setForm((f) => ({ ...f, paymentMethod: p }))}
-                    />
-                    {p === 'payfast' ? 'PayFast (redirect)' : p}
-                  </label>
-                ))}
-              </section>
+              {!enquiryOnly && (
+                <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
+                  <h2 className="font-semibold">Payment</h2>
+                  {(commerce.paymentProviders || ['cash']).map((p) => (
+                    <label key={p} className="flex items-center gap-2 text-sm capitalize">
+                      <input
+                        type="radio"
+                        name="payment"
+                        checked={form.paymentMethod === p}
+                        onChange={() => setForm((f) => ({ ...f, paymentMethod: p }))}
+                      />
+                      {p === 'payfast' ? 'PayFast (redirect)' : p}
+                    </label>
+                  ))}
+                </section>
+              )}
             </div>
 
             <div className="md:col-span-2 rounded-xl border border-[var(--border)] p-4 h-fit space-y-3">
@@ -362,10 +404,26 @@ export default function CheckoutPage() {
                 <span>Total</span>
                 <span>{formatCurrency(cart.total)}</span>
               </div>
-              {error && <p className="text-sm text-red-600">{error}</p>}
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Placing order…' : 'Place order'}
-              </Button>
+              {enquiryOnly ? (
+                <EnquiryOrderActions
+                  lines={cart.lines}
+                  subtotal={cart.subtotal}
+                  shipping={cart.shipping}
+                  total={cart.total}
+                  customer={form.customer}
+                  notes={form.notes}
+                  deliveryMethod={form.deliveryMethod}
+                  contactPhone={commerce.contactPhone}
+                  contactEmail={commerce.contactEmail}
+                />
+              ) : (
+                <>
+                  {error && <p className="text-sm text-red-600">{error}</p>}
+                  <Button type="submit" className="w-full" disabled={submitting}>
+                    {submitting ? 'Placing order…' : 'Place order'}
+                  </Button>
+                </>
+              )}
             </div>
           </form>
         )}

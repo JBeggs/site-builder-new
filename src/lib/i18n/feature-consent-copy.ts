@@ -6,7 +6,7 @@ type Copy = { title: string; body: string; planNote: string };
 const EN: Record<FeatureConsentId, Copy> = {
   whatsapp_email_enquiries: {
     title: 'WhatsApp & email enquiries',
-    body: 'Shoppers tap WhatsApp or email on product pages instead of paying online. Good for Free sites and simple quotes.',
+    body: 'Shoppers add items to a cart and send the order to you by WhatsApp or email at checkout, instead of paying online. Good for Free sites and quotes.',
     planNote: 'Included on Free.',
   },
   builder_subdomain_branding: {
@@ -59,7 +59,7 @@ const EN: Record<FeatureConsentId, Copy> = {
 const AF: Record<FeatureConsentId, Copy> = {
   whatsapp_email_enquiries: {
     title: 'WhatsApp- & e-posnavrae',
-    body: 'Kopers tik WhatsApp of e-pos op produkbladsye in plaas van aanlyn te betaal. Goed vir Gratis werwe en eenvoudige kwotasies.',
+    body: 'Kopers voeg items by ’n mandjie en stuur die bestelling per WhatsApp of e-pos by checkout, in plaas van aanlyn te betaal. Goed vir Gratis werwe en kwotasies.',
     planNote: 'Ingesluit op Gratis.',
   },
   builder_subdomain_branding: {
@@ -112,7 +112,7 @@ const AF: Record<FeatureConsentId, Copy> = {
 const ZU: Record<FeatureConsentId, Copy> = {
   whatsapp_email_enquiries: {
     title: 'Imibuzo ye-WhatsApp ne-imeyili',
-    body: 'Abathengi bachofoze i-WhatsApp noma i-imeyili emakhasini emikhiqizo esikhundleni sokukhokha ku-inthanethi. Kuhle kumasayithi Amahhala nezicelo ezilula.',
+    body: 'Abathengi engeza izinto ekalishini bese bathumela i-oda nge-WhatsApp noma i-imeyili e-checkout, esikhundleni sokukhokha ku-inthanethi. Kuhle kumasayithi Amahhala nezicazo.',
     planNote: 'Kufakiwe ku-Mahhala.',
   },
   builder_subdomain_branding: {
@@ -165,7 +165,7 @@ const ZU: Record<FeatureConsentId, Copy> = {
 const XH: Record<FeatureConsentId, Copy> = {
   whatsapp_email_enquiries: {
     title: 'Imibuzo ye-WhatsApp ne-imeyile',
-    body: 'Abathengi bachofoza i-WhatsApp okanye i-imeyile kwimaphepha emveliso endaweni yokuhlawula ku-intanethi. Ilungile kwiisayithi zasimahla nezicelo ezilula.',
+    body: 'Abathengi bongeza izinto ekalishini kwaye bathumele i-odolo nge-WhatsApp okanye i-imeyile kwi-checkout, endaweni yokuhlawula ku-intanethi. Ilungile kwiisayithi zasimahla nezicelo.',
     planNote: 'Ifakwe kwiplani yasimahla.',
   },
   builder_subdomain_branding: {

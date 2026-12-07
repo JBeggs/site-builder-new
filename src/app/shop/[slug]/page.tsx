@@ -4,8 +4,8 @@ import { fetchPublicProducts } from '@/lib/server/public-api';
 import { AppImage } from '@/components/ui/app-image';
 import { formatCurrency } from '@/lib/utils';
 import { ProductPurchaseCta } from '@/components/storefront/product-purchase-cta';
-import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
+import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import Script from 'next/script';
 import { productJsonLd } from '@/lib/seo/metadata';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
@@ -25,7 +25,7 @@ export default async function ProductDetailPage({
 
   const jsonLd = productJsonLd(product, config);
   const commerce = resolveCommerceForSite(config);
-  const enquiriesOn = featureConsentAccepted(config, 'whatsapp_email_enquiries');
+  const cartEnabled = storefrontCartEnabled(commerce);
 
   return (
     <>
@@ -52,10 +52,7 @@ export default async function ProductDetailPage({
             <ProductPurchaseCta
               product={product}
               brandColor={config.brandColor}
-              onlineCheckoutEnabled={commerce.onlineCheckoutEnabled}
-              enquiriesEnabled={enquiriesOn}
-              contactPhone={config.contact.phone}
-              contactEmail={config.contact.email}
+              cartEnabled={cartEnabled}
             />
           </div>
         </div>

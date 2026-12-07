@@ -10,6 +10,8 @@ export const commerceSettingsSchema = z.object({
   courierGuyRates: z.boolean().default(false),
   /** Card/checkout flows (Yoco/PayFast). False on Free — enquiry/WhatsApp instead. */
   onlineCheckoutEnabled: z.boolean().default(false),
+  /** Cart + checkout with WhatsApp/email order handoff (no card payment). */
+  whatsappEmailEnquiriesEnabled: z.boolean().default(false),
 });
 
 export const seoSettingsSchema = z.object({
