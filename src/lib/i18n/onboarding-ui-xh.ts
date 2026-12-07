@@ -124,6 +124,11 @@ export const xh: Record<UiKey, string> = {
   answerReviewAcceptAll: 'Yamkela konke',
   answerReviewCurrent: 'Okwangoku',
   answerReviewSuggested: 'Okucetyiswayo',
+  answerReviewAiPartialNote:
+    'Iimvavanyo ezenzekelayo zibonakala ngezantsi. Iziphakamiso ze-AI ezingezi zaye zangasebenzi — ungaqhubeka.',
+  answerReviewUnavailable:
+    'Asikwazanga ukujonga iimpendulo ngoku. Zama kwakhona okanye uqhubeke kuphononongo.',
+  answerReviewTryAgain: 'Zama kwakhona',
   featureConsentHint: 'Ewe ivula. Hayi okanye Yeqa iyishiya icinyiwe.',
   accountPasswordFieldHint: 'Sebenzisa indawo yephasiwedi ekhuselekileyo engezantsi (hayi ibhokisi yencoko).',
   reviewSectionBusiness: 'Ishishini',

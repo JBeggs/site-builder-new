@@ -9,6 +9,8 @@ import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-revie
 import { applyAcceptedAnswerFixes } from '@/lib/onboarding/apply-answer-fix';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 
+type ReviewAiStatus = 'none' | 'ok' | 'failed';
+
 export function OnboardingAnswerReviewPanel({
   lang,
   state,
@@ -23,24 +25,37 @@ export function OnboardingAnswerReviewPanel({
   onBack: () => void;
 }) {
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [fatal, setFatal] = useState(false);
+  const [aiStatus, setAiStatus] = useState<ReviewAiStatus>('none');
   const [proposals, setProposals] = useState<AnswerFixProposal[]>([]);
   const [decisions, setDecisions] = useState<Record<string, 'accepted' | 'rejected'>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFatal(false);
+    setAiStatus('none');
     try {
       const res = await fetch('/api/onboarding/answer-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not run review');
-      setProposals(data.proposals || []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Review failed');
+      const data = (await res.json()) as {
+        proposals?: AnswerFixProposal[];
+        aiStatus?: ReviewAiStatus;
+        errorCode?: string;
+      };
+      if (data.proposals) {
+        setProposals(data.proposals);
+        setAiStatus(data.aiStatus ?? 'none');
+        setFatal(false);
+        return;
+      }
+      setProposals([]);
+      setFatal(true);
+    } catch {
+      setProposals([]);
+      setFatal(true);
     } finally {
       setLoading(false);
     }
@@ -60,6 +75,15 @@ export function OnboardingAnswerReviewPanel({
       next[p.id] = 'accepted';
     });
     setDecisions(next);
+  };
+
+  const skipToReview = () => {
+    onChange({
+      ...state,
+      answerReview: { proposals: [], decisions: {}, completed: true },
+      phase: 'review',
+    });
+    onContinue();
   };
 
   const applyAndContinue = () => {
@@ -85,8 +109,15 @@ export function OnboardingAnswerReviewPanel({
               <Loader2 className="h-4 w-4 animate-spin" /> {uiString(lang, 'answerReviewReviewing')}
             </p>
           )}
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {!loading && !error && proposals.length === 0 && (
+          {!loading && fatal && (
+            <p className="text-sm text-amber-800 dark:text-amber-200">
+              {uiString(lang, 'answerReviewUnavailable')}
+            </p>
+          )}
+          {!loading && !fatal && aiStatus === 'failed' && (
+            <p className="text-sm text-[var(--muted)]">{uiString(lang, 'answerReviewAiPartialNote')}</p>
+          )}
+          {!loading && !fatal && proposals.length === 0 && (
             <p className="text-sm text-emerald-700">{uiString(lang, 'answerReviewNoIssues')}</p>
           )}
           {!loading &&
@@ -135,7 +166,12 @@ export function OnboardingAnswerReviewPanel({
             <Button variant="outline" onClick={onBack}>
               {uiString(lang, 'backToChat')}
             </Button>
-            {proposals.length > 0 && (
+            {!loading && fatal && (
+              <Button type="button" variant="outline" onClick={() => void load()}>
+                {uiString(lang, 'answerReviewTryAgain')}
+              </Button>
+            )}
+            {proposals.length > 0 && !fatal && (
               <Button type="button" variant="outline" onClick={acceptAll}>
                 {uiString(lang, 'answerReviewAcceptAll')}
               </Button>
@@ -144,13 +180,8 @@ export function OnboardingAnswerReviewPanel({
               type="button"
               disabled={loading}
               onClick={() => {
-                if (proposals.length === 0) {
-                  onChange({
-                    ...state,
-                    answerReview: { proposals: [], decisions: {}, completed: true },
-                    phase: 'review',
-                  });
-                  onContinue();
+                if (proposals.length === 0 || fatal) {
+                  skipToReview();
                   return;
                 }
                 applyAndContinue();

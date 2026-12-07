@@ -107,6 +107,9 @@ export type UiKey =
   | 'answerReviewAcceptAll'
   | 'answerReviewCurrent'
   | 'answerReviewSuggested'
+  | 'answerReviewAiPartialNote'
+  | 'answerReviewUnavailable'
+  | 'answerReviewTryAgain'
   | 'featureConsentHint'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
@@ -253,6 +256,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'answerReviewAcceptAll',
   'answerReviewCurrent',
   'answerReviewSuggested',
+  'answerReviewAiPartialNote',
+  'answerReviewUnavailable',
+  'answerReviewTryAgain',
   'featureConsentHint',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
@@ -417,6 +423,11 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   answerReviewAcceptAll: 'Accept all',
   answerReviewCurrent: 'Current',
   answerReviewSuggested: 'Suggested',
+  answerReviewAiPartialNote:
+    'Automated checks are shown below. Extra AI suggestions could not run — you can still continue.',
+  answerReviewUnavailable:
+    'We could not run the answer check right now. You can try again or continue to review.',
+  answerReviewTryAgain: 'Try again',
   featureConsentHint: 'Yes turns it on. No or Skip leaves it off.',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
@@ -583,6 +594,11 @@ const af: Record<UiKey, string> = {
   answerReviewAcceptAll: 'Aanvaar alles',
   answerReviewCurrent: 'Huidige',
   answerReviewSuggested: 'Voorgestelde',
+  answerReviewAiPartialNote:
+    'Outomatiese kontroles word hieronder gewys. Ekstra KI-voorstelle kon nie loop nie — jy kan steeds voortgaan.',
+  answerReviewUnavailable:
+    'Ons kon nie nou die antwoord-nagaan loop nie. Probeer weer of gaan voort na hersiening.',
+  answerReviewTryAgain: 'Probeer weer',
   featureConsentHint: 'Ja skakel dit aan. Nee of Slaan oor laat dit af.',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
@@ -747,6 +763,11 @@ const zu: Record<UiKey, string> = {
   answerReviewAcceptAll: 'Yamukela konke',
   answerReviewCurrent: 'Okwamanje',
   answerReviewSuggested: 'Okuphakanyisiwe',
+  answerReviewAiPartialNote:
+    'Izihlolo ezenzakalelayo zivezwa ngezansi. Iziphakamiso ze-AI ezingeziwe azikwazanga ukusebenza — usengaqhubeka.',
+  answerReviewUnavailable:
+    'Asikwazanga ukuhlola izimpendulo manje. Zama futhi noma qhubeka nokubuyekeza.',
+  answerReviewTryAgain: 'Zama futhi',
   featureConsentHint: 'Yebo ivula. Cha noma Yeqa kuyishiya icishiwe.',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
