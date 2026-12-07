@@ -1,33 +1,63 @@
 import type { MetadataRoute } from 'next';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { fetchPublicProducts } from '@/lib/server/public-api';
-import { mockApiEnabled, mockBackend } from '@/lib/server/mock-backend';
+import { serverListPublishedArticles } from '@/lib/server/backend-server';
+import { normalizeApiList } from '@/lib/server/normalize-api-list';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const config = await loadSiteConfigFromDisk();
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  if (!config) return [];
+/** Do not prerender at build — backend may be unreachable on Vercel build workers. */
+export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
-  const staticRoutes = ['', '/shop', '/about', '/contact', '/blog', '/checkout'].map((path) => ({
+function staticSitemapEntries(base: string): MetadataRoute.Sitemap {
+  return ['', '/shop', '/about', '/contact', '/blog', '/checkout'].map((path) => ({
     url: `${base}${path}`,
     lastModified: new Date(),
   }));
+}
 
-  let products: { slug: string }[] = [];
+function slugEntries(
+  base: string,
+  prefix: string,
+  items: unknown
+): MetadataRoute.Sitemap {
+  return normalizeApiList<{ slug?: string | null }>(items)
+    .filter((item) => item && typeof item.slug === 'string' && item.slug.length > 0)
+    .map((item) => ({
+      url: `${base}${prefix}/${item.slug}`,
+      lastModified: new Date(),
+    }));
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const staticRoutes = staticSitemapEntries(base);
+
+  let config: Awaited<ReturnType<typeof loadSiteConfigFromDisk>>;
   try {
-    const fetched = await fetchPublicProducts(config.companySlug);
-    products = Array.isArray(fetched) ? fetched : [];
+    config = await loadSiteConfigFromDisk();
   } catch {
-    if (mockApiEnabled()) {
-      const mock = await mockBackend.publicProducts(config.companySlug);
-      products = Array.isArray(mock) ? mock : [];
-    }
+    return staticRoutes;
   }
 
-  const productRoutes = products.map((p) => ({
-    url: `${base}/shop/${p.slug}`,
-    lastModified: new Date(),
-  }));
+  if (!config) {
+    return staticRoutes;
+  }
 
-  return [...staticRoutes, ...productRoutes];
+  let productRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const products = await fetchPublicProducts(config.companySlug);
+    productRoutes = slugEntries(base, '/shop', products);
+  } catch {
+    productRoutes = [];
+  }
+
+  let blogRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const posts = await serverListPublishedArticles(config.companyId);
+    blogRoutes = slugEntries(base, '/blog', posts);
+  } catch {
+    blogRoutes = [];
+  }
+
+  return [...staticRoutes, ...productRoutes, ...blogRoutes];
 }

@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 export default async function BlogPage() {
   const config = await requireSiteConfig();
   if (!config) notFound();
-  const posts = await serverListPublishedArticles(config.companyId);
+  const posts = (await serverListPublishedArticles(config.companyId)) ?? [];
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">

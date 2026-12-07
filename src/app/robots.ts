@@ -1,4 +1,7 @@
 import type { MetadataRoute } from 'next';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { mergeSeoSettings } from '@/lib/site-config-commerce';
 
