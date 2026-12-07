@@ -1,3 +1,4 @@
+import type { AiPlanId } from '@/config/ai-allowances';
 import type {
   FooterVariantId,
   HeaderVariantId,
@@ -111,7 +112,7 @@ export interface OnboardingState {
   contextCollectField?: string;
   contextSkipped?: Partial<
     Record<
-      'target_customers' | 'tone' | 'usp' | 'service_area' | 'hours' | 'cta',
+      'target_customers' | 'tone' | 'usp' | 'service_area' | 'hours' | 'social' | 'cta',
       boolean
     >
   >;
@@ -178,9 +179,19 @@ export const emptyOnboardingState = (): OnboardingState => ({
   layoutOptionsOffered: ['modern', 'classic', 'minimal', 'bold', 'grid', 'story'],
 });
 
+export type OnboardingPricingPlanCardPayload = {
+  id: AiPlanId;
+  title: string;
+  lines: string[];
+};
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: number;
+  /** Rich plan breakdown shown under this assistant bubble (after language pick). */
+  embedPricingPlans?: boolean;
+  pricingPlans?: OnboardingPricingPlanCardPayload[];
+  pricingPlansLead?: string;
 }

@@ -1,6 +1,8 @@
 import type { OnboardingLanguageCode } from './onboarding-languages';
+import { isScriptedChatLang, type ScriptedChatLang } from './scripted-chat-lang';
+import { xh } from './onboarding-ui-xh';
 
-type UiKey =
+export type UiKey =
   | 'startOver'
   | 'startOverConfirm'
   | 'startOverHint'
@@ -38,6 +40,8 @@ type UiKey =
   | 'ownerEmailTypePrompt'
   | 'ownerEmailExampleTap'
   | 'ownerEmailInvalid'
+  | 'contactPhoneInvalid'
+  | 'socialUrlInvalid'
   | 'companyNameTypePrompt'
   | 'businessTypeTypePrompt'
   | 'brandColorTypePrompt'
@@ -75,7 +79,85 @@ type UiKey =
   | 'productsAddAnother'
   | 'productsUseDraftDescription';
 
-const en: Record<UiKey, string> = {
+export const ONBOARDING_UI_KEYS: UiKey[] = [
+  'startOver',
+  'startOverConfirm',
+  'startOverHint',
+  'resetMySite',
+  'resetExplain',
+  'resetConfirmDialog',
+  'resetPendingMessage',
+  'resetRemoveProducts',
+  'shiftEnterNewLine',
+  'reviewTitle',
+  'reviewSubtitle',
+  'ownerEmail',
+  'ownerPassword',
+  'companyName',
+  'contactEmail',
+  'whatYouSell',
+  'address',
+  'brandColor',
+  'layout',
+  'launch',
+  'backToChat',
+  'jumpReview',
+  'collectedDetails',
+  'assistantTitle',
+  'assistantSubtitle',
+  'inputPlaceholder',
+  'moreLanguagesNeedAi',
+  'accountEmailPrompt',
+  'accountPasswordPrompt',
+  'passwordFieldPlaceholder',
+  'savePassword',
+  'passwordSaved',
+  'micUnavailableTooltip',
+  'micRecordNoTranscribe',
+  'ownerEmailTypePrompt',
+  'ownerEmailExampleTap',
+  'ownerEmailInvalid',
+  'contactPhoneInvalid',
+  'socialUrlInvalid',
+  'companyNameTypePrompt',
+  'businessTypeTypePrompt',
+  'brandColorTypePrompt',
+  'logoDescribePrompt',
+  'typeYourAnswer',
+  'quickOptionsHint',
+  'addressIntroPrompt',
+  'addressStreetPrompt',
+  'addressSuburbPrompt',
+  'addressCityPrompt',
+  'addressPostalPrompt',
+  'contactIntroPrompt',
+  'contactTypeDetailsPrompt',
+  'contactEmailPrompt',
+  'contactPhonePrompt',
+  'contactSkipOption',
+  'useOwnerEmailContact',
+  'useGmailIntentLabel',
+  'typeCompanyNameIntentLabel',
+  'socialFacebookIntent',
+  'socialInstagramIntent',
+  'socialSkipOption',
+  'socialUrlPrompt',
+  'productsIntroPrompt',
+  'productsIntroServicesPrompt',
+  'productsNamePrompt',
+  'productsNameServicesPrompt',
+  'productsPricePrompt',
+  'productsDescriptionPrompt',
+  'productsDescriptionConfirmPrompt',
+  'productsPhotoPrompt',
+  'productsStockPrompt',
+  'productsAfterItemPrompt',
+  'productsAddLater',
+  'productsAddAnother',
+  'productsUseDraftDescription',
+];
+
+export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   startOver: 'Start over',
   startOverConfirm: 'Start over? This clears your answers so far.',
   startOverHint: 'Clears setup chat only — not your launched site.',
@@ -108,7 +190,12 @@ const en: Record<UiKey, string> = {
   ownerEmailTypePrompt: 'Great — type the email address you want for your owner account.',
   ownerEmailExampleTap:
     'That button is just an example. Type the real email address you want to use.',
-  ownerEmailInvalid: 'That does not look like an email address. Example: you@gmail.com',
+  ownerEmailInvalid:
+    "That doesn't look like an email address. Please type one like name@example.com.",
+  contactPhoneInvalid:
+    "That doesn't look like a South African phone number. Try 082 123 4567 or +27 82 123 4567.",
+  socialUrlInvalid:
+    "That doesn't look like a web link. Please paste a full URL like https://example.com/page.",
   companyNameTypePrompt: 'What is your company or shop name? Type it below.',
   businessTypeTypePrompt: 'Tell me what you sell or offer in your own words.',
   brandColorTypePrompt: 'Type a brand colour as hex, e.g. #4F46E5',
@@ -164,7 +251,9 @@ const en: Record<UiKey, string> = {
     'Recorded audio, but this browser cannot transcribe speech. Please type your answer.',
 };
 
-const af: Partial<Record<UiKey, string>> = {
+const en = ONBOARDING_UI_EN;
+
+const af: Record<UiKey, string> = {
   startOver: 'Begin voor',
   startOverConfirm: 'Begin voor? Dit vee jou antwoorde tot dusver uit.',
   startOverHint: 'Vee net die opstel-klets uit — nie \'n gepubliseerde werf nie.',
@@ -198,9 +287,67 @@ const af: Partial<Record<UiKey, string>> = {
   passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
   savePassword: 'Stoor wagwoord',
   passwordSaved: 'Wagwoord veilig gestoor',
+  quickOptionsHint: 'Tik \'n opsie of tik hieronder',
+  ownerEmailTypePrompt: 'Mooi — tik die e-posadres vir jou eienaarsrekening.',
+  ownerEmailExampleTap:
+    'Daardie knoppie is net \'n voorbeeld. Tik die regte e-posadres wat jy wil gebruik.',
+  ownerEmailInvalid:
+    'Dit lyk nie soos \'n e-posadres nie. Tik een soos naam@example.com.',
+  contactPhoneInvalid:
+    'Dit lyk nie soos \'n SA-foonnommer nie. Probeer 082 123 4567 of +27 82 123 4567.',
+  socialUrlInvalid:
+    'Dit lyk nie soos \'n webskakel nie. Plak \'n volledige URL soos https://example.com/bladsy.',
+  companyNameTypePrompt: 'Wat is jou maatskappy- of winkelnaam? Tik dit hieronder.',
+  businessTypeTypePrompt: 'Vertel in jou eie woorde wat jy verkoop of aanbied.',
+  brandColorTypePrompt: 'Tik \'n handelsmerk kleur as hex, bv. #4F46E5',
+  logoDescribePrompt: 'Beskryf jou logo kortliks, of slaan vir nou oor.',
+  typeYourAnswer: 'Tik jou antwoord hieronder.',
+  addressIntroPrompt:
+    'Waar is jy geleë? Tik straat, voorstad, stad en poskode in een boodskap — of tik Slegs aanlyn as jy geen straatadres het nie.',
+  addressStreetPrompt: 'Wat is jou straatadres?',
+  addressSuburbPrompt: 'Watter voorstad? (Tik Slaan oor indien nie nodig nie)',
+  addressCityPrompt: 'Watter stad of dorp?',
+  addressPostalPrompt: 'Wat is die poskode? (Tik Slaan oor indien nie nodig nie)',
+  contactIntroPrompt:
+    'Watter kontak-e-pos en foon moet kliënte sien? Tik dit hieronder (een of albei).',
+  contactTypeDetailsPrompt: 'Tik die kontak-e-pos en/of foonnommer wat kliënte moet sien.',
+  contactEmailPrompt: 'Watter kontak-e-pos moet kliënte sien?',
+  contactPhonePrompt: 'Watter foonnommer moet kliënte sien?',
+  contactSkipOption: 'Slaan oor',
+  useOwnerEmailContact: 'Gebruik eienaars-e-pos',
+  useGmailIntentLabel: 'Gebruik \'n Gmail wat ek daagliks lees',
+  typeCompanyNameIntentLabel: 'Tik my maatskappy se naam',
+  socialSkipOption: 'Slaan vir nou oor',
+  socialFacebookIntent: 'Voeg Facebook-skakel by',
+  socialInstagramIntent: 'Voeg Instagram-skakel by',
+  socialUrlPrompt: 'Plak die volledige skakel (begin met https://).',
+  productsIntroPrompt:
+    'Voeg by wat jy verkoop by jou winkel. Tik \'n produknaam, of tik Ek sal later produkte byvoeg.',
+  productsIntroServicesPrompt:
+    'Voeg \'n diens of bespreking by jou werf. Tik die diensnaam, of tik Ek sal later produkte byvoeg.',
+  productsNamePrompt: 'Wat word hierdie produk genoem?',
+  productsNameServicesPrompt: 'Wat word hierdie diens of pakket genoem?',
+  productsPricePrompt: 'Wat is die prys in ZAR (slegs syfers, bv. 199 of 199.50)?',
+  productsDescriptionPrompt: 'Beskryf dit in jou eie woorde (\'n paar sinne).',
+  productsDescriptionConfirmPrompt:
+    'Hier is \'n konsep gebaseer op wat jy getik het. Wysig in die klets of tik Gebruik hierdie beskrywing.',
+  productsPhotoPrompt:
+    'Opsioneel: plak \'n produktfoto-boodskap as jou klets dit ondersteun, of tik Slaan oor.',
+  productsStockPrompt:
+    'Opsioneel: noem voorraad of variante (bv. Groottes S/M/L), of tik Slaan oor.',
+  productsAfterItemPrompt: 'Produk gestoor. Voeg nog een by of voltooi opstel.',
+  productsAddLater: 'Ek sal later produkte byvoeg',
+  productsAddAnother: 'Voeg nog \'n produk by',
+  productsUseDraftDescription: 'Gebruik hierdie beskrywing',
+  moreLanguagesNeedAi:
+    'Meer tale werk volledig wanneer AI_API_KEY gestel is (bv. gratis Google Gemini). Kies Engels, Afrikaans, isiZulu of isiXhosa, of stel AI op vir ander tale.',
+  micUnavailableTooltip:
+    'Stemtik benodig Chrome of Edge. Jy kan steeds jou antwoord tik.',
+  micRecordNoTranscribe:
+    'Klank is opgeneem, maar hierdie blaaier kan nie spraak transkribeer nie. Tik asseblief jou antwoord.',
 };
 
-const zu: Partial<Record<UiKey, string>> = {
+const zu: Record<UiKey, string> = {
   startOver: 'Qala phansi',
   startOverConfirm: 'Qala phansi? Lokhu kususa izimpendulo zakho ezivele zikhona.',
   startOverHint: 'Kususa ingxoxo yokusetha kuphela — hhayi isayithi esishicilelwe.',
@@ -234,16 +381,79 @@ const zu: Partial<Record<UiKey, string>> = {
   passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',
   savePassword: 'Londoloza iphasiwedi',
   passwordSaved: 'Iphasiwedi ilondoloziwe',
+  quickOptionsHint: 'Thepha inketho noma thayipha ngezansi',
+  ownerEmailTypePrompt: 'Kuhle — thayipha ikheli le-imeyili oyifunayo lomninimboni.',
+  ownerEmailExampleTap:
+    'Lelo qhuba ayisibonelo kuphela. Thayipha ikheli le-imeyili elinyani oyifunayo.',
+  ownerEmailInvalid:
+    'Akubonakali njenge-imeyili. Sicela uthayiphe njenge-gama@example.com.',
+  contactPhoneInvalid:
+    'Akubonakali njengenombolo yefoni eNingizimu Afrika. Zama u-082 123 4567 noma u-+27 82 123 4567.',
+  socialUrlInvalid:
+    'Akubonakali njengesixhumanisi sewebhu. Namathisela i-URL ephelele njenge-https://example.com/page.',
+  companyNameTypePrompt: 'Liyini igama lenkampani noma esitolo sakho? Thayipha ngezansi.',
+  businessTypeTypePrompt: 'Ngitshele ngamagama akho okuthengisayo noma okunikezayo.',
+  brandColorTypePrompt: 'Thayipha umbala wemkhiqizo njenge-hex, isb. #4F46E5',
+  logoDescribePrompt: 'Chaza ilogo ngokufushane, noma yeqa okwamanje.',
+  typeYourAnswer: 'Thayipha impendulo yakho ngezansi.',
+  addressIntroPrompt:
+    'Uhlala kuphi? Thayipha umgwaqo, isigodi, idolophu nekhodi yeposi kwisinye umlayezo — noma thayipha Ku-inthanethi kuphela uma ungenayo ikheli lomgwaqo.',
+  addressStreetPrompt: 'Yikuphi ikheli lakho lomgwaqo?',
+  addressSuburbPrompt: 'Liphi isigodi sakho? (Thinta Yeqa uma kungadingeki)',
+  addressCityPrompt: 'Iyiphi idolophu noma idolobha?',
+  addressPostalPrompt: 'Iyini ikhodi yeposi? (Thinta Yeqa uma ingadingeki)',
+  contactIntroPrompt:
+    'Yimaphi i-imeyili ne/okanye ifoni okumele amakhasimende awabone? Thayipha ngezansi (okukodwa noma kokubili).',
+  contactTypeDetailsPrompt: 'Thayipha i-imeyili yokuxhumana ne/okanye inombolo yefoni amakhasimende azobona.',
+  contactEmailPrompt: 'Iyiphi i-imeyili yokuxhumana amakhasimende azoyibona?',
+  contactPhonePrompt: 'Iyiphi inombolo yefoni amakhasimende azoyibona?',
+  contactSkipOption: 'Yeqa',
+  useOwnerEmailContact: 'Sebenzisa i-imeyili yomninimboni',
+  useGmailIntentLabel: 'Sebenzisa i-Gmail ngiyibheka nsuku zonke',
+  typeCompanyNameIntentLabel: 'Thayipha igama lenkampani yami',
+  socialSkipOption: 'Yeqa okwamanje',
+  socialFacebookIntent: 'Engeza isixhumanisi se-Facebook',
+  socialInstagramIntent: 'Engeza isixhumanisi se-Instagram',
+  socialUrlPrompt: 'Namathisela isixhumanisi esiphelele (siqala ngo-https://).',
+  productsIntroPrompt:
+    'Engeza okuthengisayo esitolo sakho. Thayipha igama lomkhiqizo, noma uthinte Ngizongeza imikhiqizo kamuva.',
+  productsIntroServicesPrompt:
+    'Engeza isevisi noma ukubhuka kwisayithi lakho. Thayipha igama lesevisi, noma uthinte Ngizongeza imikhiqizo kamuva.',
+  productsNamePrompt: 'Lubizwa ngani lo mkhiqizo?',
+  productsNameServicesPrompt: 'Lubizwa ngani le sevisi noma iphekhi?',
+  productsPricePrompt: 'Litsho malini nge-ZAR (izinombolo kuphela, isb. 199 noma 199.50)?',
+  productsDescriptionPrompt: 'Chaza ngamagama akho (imisho embalwa).',
+  productsDescriptionConfirmPrompt:
+    'Nansi uhlaka olususelwe kuphela kuloko okuthayiphile. Hlela engxoxweni noma uthinte Sebenzisa le ncazelo.',
+  productsPhotoPrompt:
+    'Okungakhethwa: namathisela umlayezo wesithombe somkhiqizo uma ingxoxo yakho isekela, noma uthinte Yeqa.',
+  productsStockPrompt:
+    'Okungakhethwa: bhala inani lesitoko noma okuhlukile (isb. Usayizi S/M/L), noma uthinte Yeqa.',
+  productsAfterItemPrompt: 'Umkhiqizo ulondoloziwe. Engeza omunye noma qeda ukusetha.',
+  productsAddLater: 'Ngizongeza imikhiqizo kamuva',
+  productsAddAnother: 'Engeza omunye umkhiqizo',
+  productsUseDraftDescription: 'Sebenzisa le ncazelo',
+  moreLanguagesNeedAi:
+    'Izilimi eziningi zisebenza ngokuphelele uma i-AI_API_KEY isethiwe (isb. i-Google Gemini yamahhala). Khetha ulimi olufakiwe noma sebenzisa i-AI yokuhumusha.',
+  micUnavailableTooltip:
+    'Ukuthayipha ngezwi kudinga i-Chrome noma i-Edge. Usengathayipha impendulo yakho.',
+  micRecordNoTranscribe:
+    'Sirekhode umsindo, kodwa lesesiphequluli asikwazi ukuguqula inkulumo. Sicela uthayiphe impendulo yakho.',
 };
 
-const tables: Partial<Record<OnboardingLanguageCode, Partial<Record<UiKey, string>>>> = {
-  en: en,
+const scriptedTables: Record<ScriptedChatLang, Record<UiKey, string>> = {
+  en,
   af,
   zu,
+  xh,
 };
 
 export function uiString(lang: string | undefined, key: UiKey): string {
   const code = (lang || 'en') as OnboardingLanguageCode;
   if (code === 'en') return en[key];
-  return tables[code]?.[key] || en[key];
+  if (isScriptedChatLang(code)) return scriptedTables[code][key];
+  if (typeof console !== 'undefined') {
+    console.warn(`[onboarding-ui] no static copy for ${code}.${key}`);
+  }
+  return en[key];
 }

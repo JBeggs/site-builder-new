@@ -1,4 +1,4 @@
-import type { OnboardingLanguageCode } from './onboarding-languages';
+import { asScriptedChatLang, type ScriptedChatLang } from './scripted-chat-lang';
 
 type AiUsageUiKey =
   | 'usageCountLabel'
@@ -28,6 +28,16 @@ const AF: Record<AiUsageUiKey, string> = {
   ariaUsage: '{used} van {limit} KI-redigeringe gebruik',
 };
 
+const XH: Record<AiUsageUiKey, string> = {
+  usageCountLabel: '{used} / {limit} ukulungiswa nge-AI',
+  tooltipTitle: 'Isabelo sokulungiswa nge-AI',
+  tooltipReset: 'Isabelo sanyanga sivuselelwa ngo-{date}.',
+  tooltipCounts:
+    'Kusebenzisa ukulungiswa okukodwa: ilogo ye-AI, ibhena, kunye notshintsho lwesayithi emva kokupapasha. Incoko yokuseta ayihlawulwanga.',
+  tooltipCredits: 'Unamakhredithi angu-{credits} ongathengiweyo.',
+  ariaUsage: 'Usebenzise {used} kwangu-{limit} ukulungiswa nge-AI',
+};
+
 const ZU: Record<AiUsageUiKey, string> = {
   usageCountLabel: '{used} / {limit} ukulungisa nge-AI',
   tooltipTitle: 'Isabelo sokulungisa nge-AI',
@@ -38,10 +48,11 @@ const ZU: Record<AiUsageUiKey, string> = {
   ariaUsage: 'Usebenzise {used} kwangu-{limit} ukulungisa nge-AI',
 };
 
-const MAP: Record<string, Record<AiUsageUiKey, string>> = {
+const MAP: Record<ScriptedChatLang, Record<AiUsageUiKey, string>> = {
   en: EN,
   af: AF,
   zu: ZU,
+  xh: XH,
 };
 
 export function aiUsageUiString(
@@ -49,8 +60,8 @@ export function aiUsageUiString(
   key: AiUsageUiKey,
   vars?: Record<string, string | number>
 ): string {
-  const code = (language === 'af' || language === 'zu' ? language : 'en') as OnboardingLanguageCode;
-  let text = MAP[code]?.[key] ?? EN[key];
+  const code = asScriptedChatLang(language);
+  let text = MAP[code][key];
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
@@ -60,7 +71,9 @@ export function aiUsageUiString(
 }
 
 export function formatResetDate(date: Date, language: string | undefined): string {
-  const locale = language === 'af' ? 'af-ZA' : language === 'zu' ? 'zu-ZA' : 'en-ZA';
+  const code = asScriptedChatLang(language);
+  const locale =
+    code === 'af' ? 'af-ZA' : code === 'zu' ? 'zu-ZA' : code === 'xh' ? 'xh-ZA' : 'en-ZA';
   try {
     return new Intl.DateTimeFormat(locale, {
       day: 'numeric',

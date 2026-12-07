@@ -1,4 +1,5 @@
 import type { OnboardingState, PageHeroContent, PageContentKey } from './types';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
 export const PAGE_CONTENT_WRITE = 'Write it for me';
@@ -21,7 +22,7 @@ export function isPageContentComplete(state: OnboardingState): boolean {
   return nextPageContentKey(state) === null;
 }
 
-export function pageContentPrompt(key: PageContentKey, lang: 'en' | 'af' | 'zu'): string {
+export function pageContentPrompt(key: PageContentKey, lang: ScriptedChatLang): string {
   const labels: Record<PageContentKey, string> = {
     about: 'About page',
     contact: 'Contact page',
@@ -33,6 +34,14 @@ export function pageContentPrompt(key: PageContentKey, lang: 'en' | 'af' | 'zu')
   }
   if (lang === 'zu') {
     return `Setha **${labels[key]}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **${PAGE_CONTENT_WRITE}** (mahhala) noma **${PAGE_CONTENT_SKIP}**.`;
+  }
+  if (lang === 'xh') {
+    const xhLabels: Record<PageContentKey, string> = {
+      about: 'Iphepha leNkcazo',
+      contact: 'Iphepha loNxulumano',
+      shop: 'Iphepha leMikhiqizo / evenkile',
+    };
+    return `Misela **${xhLabels[key]}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **${PAGE_CONTENT_WRITE}** (simahla) okanye **${PAGE_CONTENT_SKIP}**.`;
   }
   return en;
 }

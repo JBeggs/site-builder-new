@@ -1,13 +1,4 @@
-export type OnboardingLanguageCode =
-  | 'en'
-  | 'af'
-  | 'zu'
-  | 'xh'
-  | 'st'
-  | 'pt'
-  | 'fr'
-  | 'es'
-  | 'other';
+export type OnboardingLanguageCode = 'en' | 'af' | 'zu' | 'xh' | 'other';
 
 export type LanguageOption = {
   code: OnboardingLanguageCode;
@@ -15,15 +6,12 @@ export type LanguageOption = {
   speechLocale: string;
 };
 
+/** Only languages with full scripted copy or explicit AI translation for "other". */
 export const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: 'en', label: 'English', speechLocale: 'en-ZA' },
   { code: 'af', label: 'Afrikaans', speechLocale: 'af-ZA' },
   { code: 'zu', label: 'isiZulu', speechLocale: 'zu-ZA' },
   { code: 'xh', label: 'isiXhosa', speechLocale: 'xh-ZA' },
-  { code: 'st', label: 'Sesotho', speechLocale: 'st-ZA' },
-  { code: 'pt', label: 'Portuguese', speechLocale: 'pt-BR' },
-  { code: 'fr', label: 'French', speechLocale: 'fr-FR' },
-  { code: 'es', label: 'Spanish', speechLocale: 'es-ES' },
   { code: 'other', label: 'Other (type yours)', speechLocale: 'en-ZA' },
 ];
 

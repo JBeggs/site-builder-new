@@ -6,7 +6,9 @@ import {
   catalogEntry,
   type OnboardingPricingFeatureId,
 } from '@/config/onboarding-pricing-catalog';
-import { newsPlanGentleMention } from '@/lib/i18n/onboarding-pricing-copy';
+import { newsPlanGentleMention, pricingWelcomeBlurb } from '@/lib/i18n/onboarding-pricing-copy';
+
+export { pricingWelcomeBlurb };
 import type { OnboardingState } from './types';
 
 export type PaidExtraSelection = {
@@ -16,18 +18,15 @@ export type PaidExtraSelection = {
   planId?: AiPlanId;
 };
 
-export function pricingWelcomeBlurb(): string {
-  return (
-    `You can build and launch on the Free plan (${AI_PLANS.free.monthlyEdits} AI-assisted edits/month). ` +
-    `Paid plans (Start R${AI_PLANS.start.priceZar}, Grow R${AI_PLANS.grow.priceZar}, Business R${AI_PLANS.business.priceZar}/month) unlock more AI capacity — no pressure, decide anytime.`
-  );
-}
-
-export function appendPricingIntroOnce(message: string, state: OnboardingState): { text: string; state: OnboardingState } {
-  if (state.pricingIntroShown) return { text: message, state };
+export function appendPricingIntroOnce(
+  message: string,
+  state: OnboardingState
+): { text: string; state: OnboardingState; embedPricingPlans: boolean } {
+  if (state.pricingIntroShown) return { text: message, state, embedPricingPlans: false };
   return {
-    text: `${message}\n\n${pricingWelcomeBlurb()}`,
+    text: message,
     state: { ...state, pricingIntroShown: true },
+    embedPricingPlans: true,
   };
 }
 

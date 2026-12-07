@@ -60,6 +60,22 @@ describe('onboarding email step quick replies', () => {
     assert.equal(turn.quickReplies?.length ?? 0, 0);
   });
 
+  it('invalid free text at owner email is rejected with localized error', () => {
+    const messages: ChatMessage[] = [
+      ...seedOpeningMessages(),
+      userMsg('isiXhosa'),
+      userMsg('dfdf'),
+    ];
+    let state: OnboardingState = { ...emptyOnboardingState(), chatLanguage: 'xh' };
+    state = runScriptedOnboardingTurn(messages.slice(0, 2), state).state;
+    const turn = runScriptedOnboardingTurn(messages, state);
+    assert.equal(turn.state.phase, 'account_email');
+    assert.equal(turn.state.email, undefined);
+    assert.match(turn.assistantMessage, /imeyile|email/i);
+    assert.match(turn.assistantMessage, /example\.com/i);
+    assert.ok(!/Great — type the email/i.test(turn.assistantMessage));
+  });
+
   it('stripOnboardingHintFromBubble removes legacy hint copy', () => {
     const messy =
       'Hello!\n\nWhat can I do here? Tap an option below or type your own answer.\n• English';

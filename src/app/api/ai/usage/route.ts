@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { defaultOnboardingAiUsage } from '@/lib/ai/default-ai-usage';
+import { AI_PLANS } from '@/config/ai-allowances';
 import { resolveAiUsageForRequest } from '@/lib/server/resolve-ai-usage';
 
 /** Non-blocking AI allowance snapshot for onboarding session or owner company. */
@@ -6,7 +8,13 @@ export async function GET(request: Request) {
   try {
     const usage = await resolveAiUsageForRequest(request);
     if (!usage) {
-      return NextResponse.json({ available: false });
+      const fallback = defaultOnboardingAiUsage();
+      return NextResponse.json({
+        available: true,
+        ...fallback,
+        planLabel: AI_PLANS.free.label,
+        estimated: true,
+      });
     }
     return NextResponse.json({
       available: true,

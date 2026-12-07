@@ -1,4 +1,5 @@
 import type { OnboardingState } from './types';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export type ContextCollectField =
   | 'target_customers'
@@ -6,6 +7,7 @@ export type ContextCollectField =
   | 'usp'
   | 'service_area'
   | 'hours'
+  | 'social'
   | 'cta';
 
 export const CONTEXT_SKIP = 'Skip';
@@ -16,10 +18,11 @@ export const CONTEXT_FIELD_ORDER: ContextCollectField[] = [
   'usp',
   'service_area',
   'hours',
+  'social',
   'cta',
 ];
 
-export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'zu'): string {
+export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang): string {
   const en: Record<ContextCollectField, string> = {
     target_customers:
       'Who are your ideal customers? (e.g. families in Durban, small businesses, tourists)',
@@ -27,6 +30,8 @@ export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'z
     usp: 'What makes you different from competitors? (your unique selling points)',
     service_area: 'Where do you serve customers? (suburbs, cities, online nationwide, etc.)',
     hours: 'Opening hours or availability? (e.g. Mon–Fri 9–5, or Skip if not relevant)',
+    social:
+      'Social links (optional): paste a Facebook, Instagram, or website URL — or Skip',
     cta: 'Main call to action on your site? (e.g. Book now, Shop online, Call us, Get a quote)',
   };
   if (lang === 'af') {
@@ -36,6 +41,7 @@ export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'z
       usp: 'Wat maak jou anders as mededingers?',
       service_area: 'Waar bedien jy kliënte?',
       hours: 'Openingstye of beskikbaarheid? (of Slaan oor)',
+      social: 'Sosiale skakels (opsioneel) — plak \'n URL of Slaan oor',
       cta: 'Hoof handeling op jou werf? (bv. Bespreek nou, Winkel aanlyn)',
     }[field];
   }
@@ -46,7 +52,21 @@ export function contextPrompt(field: ContextCollectField, lang: 'en' | 'af' | 'z
       usp: 'Yini ekwenza uhlukile ezikhungweni?',
       service_area: 'Usebenzela kuphi amakhasimende?',
       hours: 'Amahora okuvula noma ukutholakala? (noma Yeqa)',
+      social: 'Izixhumanisi zokuxhumana (ngokuzithola) — namathisela i-URL noma Yeqa',
       cta: 'Isenzo esiyinhloko esayithini? (isb. Bhukha manje)',
+    }[field];
+  }
+  if (lang === 'xh') {
+    return {
+      target_customers:
+        'Ngubani amakhasimende akho afanelekileyo? (umz. imindeni eThekwini, amashishini amancinci, abatyeleli)',
+      tone: 'Ilizwi lebrandi yakho malithe njani? (lumnandi, eliphezulu, elidlikisayo, lobuchwepheshe — okanye chaza)',
+      usp: 'Yintoni eyenze ukuba uhlukile kubakhuphisani bakho?',
+      service_area: 'Usebenza phi kwakhasimende? (iilali, ama sixeko, ku-intanethi kwilizwe lonke, njl.)',
+      hours: 'Amaxesha okuvula okanye ukufumaneka? (umz. Mso–Lwi 9–17, okanye Yeqa)',
+      social:
+        'Iikhonkco zokunxulumana (ukungafuneki): namathisela i-Facebook, i-Instagram okanye i-URL yesayithi — okanye Yeqa',
+      cta: 'Isenzo esiphambili kwisayithi? (umz. Bhukha ngoku, Thenqa ku-intanethi, Sifowunele)',
     }[field];
   }
   return en[field];
@@ -75,6 +95,8 @@ export function contextFieldFilled(state: OnboardingState, field: ContextCollect
       return Boolean(state.serviceArea) || Boolean(state.contextSkipped?.service_area);
     case 'hours':
       return Boolean(state.openingHours) || Boolean(state.contextSkipped?.hours);
+    case 'social':
+      return hasSocialLinks(state) || Boolean(state.contextSkipped?.social);
     case 'cta':
       return Boolean(state.primaryCta) || Boolean(state.contextSkipped?.cta);
     default:
@@ -103,5 +125,23 @@ export function applyContextInput(
   if (field === 'service_area') next.serviceArea = text;
   if (field === 'hours') next.openingHours = text;
   if (field === 'cta') next.primaryCta = text;
+  if (field === 'social' && text) {
+    next.social = {
+      ...(text.match(/facebook\.com/i) ? { facebook: text } : {}),
+      ...(text.match(/instagram\.com/i) ? { instagram: text } : {}),
+      ...(text.match(/linkedin\.com/i) ? { linkedin: text } : {}),
+      ...(!/facebook|instagram|linkedin/i.test(text) && /^https?:\/\//i.test(text)
+        ? { website: text }
+        : {}),
+    };
+  }
   return next;
+}
+
+function hasSocialLinks(state: OnboardingState): boolean {
+  const s = state.social;
+  if (!s) return false;
+  return Boolean(
+    s.facebook || s.instagram || s.twitter || s.linkedin || s.tiktok || s.website
+  );
 }

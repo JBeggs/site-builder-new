@@ -12,6 +12,7 @@ type ChatQuickOptionsProps = {
   hint: string;
   options: QuickOption[];
   variant?: 'chips' | 'cards';
+  className?: string;
   onPick: (message: string) => void;
   disabled?: boolean;
   /** Maps display label to message sent (defaults to label) */
@@ -25,6 +26,7 @@ export function ChatQuickOptions({
   onPick,
   disabled,
   resolveMessage,
+  className,
 }: ChatQuickOptionsProps) {
   const pickedRef = useRef(false);
 
@@ -42,7 +44,7 @@ export function ChatQuickOptions({
   };
 
   return (
-    <div className="space-y-2 border-t border-[var(--border)] px-4 py-3">
+    <div className={cn('space-y-2 border-t border-[var(--border)]/70 px-4 py-3', className)}>
       <p className="text-xs font-medium text-[var(--muted)]">{hint}</p>
       {variant === 'cards' ? (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -75,8 +77,8 @@ export function ChatQuickOptions({
               disabled={disabled}
               onClick={() => send(opt.label)}
               className={cn(
-                'rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium',
-                'text-[var(--foreground)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]',
+                'rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-xs font-medium shadow-sm',
+                'text-[var(--foreground)] hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-900/60 dark:bg-[var(--surface)]',
                 'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
                 disabled && 'pointer-events-none opacity-50'
               )}

@@ -1,22 +1,19 @@
-import type { OnboardingLanguageCode } from '@/lib/i18n/onboarding-languages';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import type { QuickReplyIntent } from './onboarding-quick-reply-intent';
-
-type Lang = OnboardingLanguageCode | 'other' | string | undefined;
-
-function langCode(chatLanguage: Lang): OnboardingLanguageCode {
-  if (chatLanguage === 'af' || chatLanguage === 'zu') return chatLanguage;
-  return 'en';
-}
 
 export function messageForQuickReplyIntent(
   intent: QuickReplyIntent,
-  chatLanguage: Lang
+  chatLanguage: string | undefined
 ): string {
-  const lang = langCode(chatLanguage);
+  const lang = asScriptedChatLang(chatLanguage);
   switch (intent.kind) {
     case 'example_email':
       return uiString(lang, 'ownerEmailExampleTap');
+    case 'invalid':
+      if (intent.reason === 'email') return uiString(lang, 'ownerEmailInvalid');
+      if (intent.reason === 'phone') return uiString(lang, 'contactPhoneInvalid');
+      return uiString(lang, 'socialUrlInvalid');
     case 'ask_typed':
       if (intent.reason === 'email') return uiString(lang, 'ownerEmailTypePrompt');
       if (intent.reason === 'company') return uiString(lang, 'companyNameTypePrompt');

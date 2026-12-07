@@ -39,7 +39,18 @@ export function AiUsageWidget() {
   const refresh = useCallback(() => {
     fetch('/api/owner/ai-usage', { headers: headers() })
       .then((r) => r.json())
-      .then((d) => setUsage(d))
+      .then((d) => {
+        if (
+          d &&
+          typeof d.monthlyLimit === 'number' &&
+          Array.isArray(d.creditPacks) &&
+          Array.isArray(d.plans)
+        ) {
+          setUsage(d as UsageResponse);
+          return;
+        }
+        setUsage(null);
+      })
       .catch(() => setUsage(null));
   }, [headers]);
 

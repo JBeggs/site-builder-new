@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { AiUsageRingModel } from './ai-usage-display';
+import { defaultOnboardingAiUsage } from './default-ai-usage';
 import { AI_USAGE_REFRESH_EVENT } from './ai-usage-events';
 
 export type AiUsageSnapshot = AiUsageRingModel & {
@@ -27,10 +28,10 @@ export function useAiUsage(options?: {
         if (d.available) {
           setUsage(d as AiUsageSnapshot);
         } else {
-          setUsage(null);
+          setUsage({ ...defaultOnboardingAiUsage(), planLabel: 'Free' });
         }
       })
-      .catch(() => setUsage(null))
+      .catch(() => setUsage({ ...defaultOnboardingAiUsage(), planLabel: 'Free' }))
       .finally(() => setLoading(false));
   }, [options?.ownerHeaders]);
 
