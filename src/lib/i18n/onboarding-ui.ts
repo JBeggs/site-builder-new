@@ -247,11 +247,11 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   ownerEmailExampleTap:
     'That button is just an example. Type the real email address you want to use.',
   ownerEmailInvalid:
-    "That doesn't look like an email address. Please type one like name@example.com.",
+    "That doesn't look like an email address. Use your address with @ and a domain (e.g. you@yourbusiness.co.za).",
   contactPhoneInvalid:
-    "That doesn't look like a South African phone number. Try 082 123 4567 or +27 82 123 4567.",
+    "That doesn't look like a South African phone number. Use a 10-digit number starting with 0, or start with +27.",
   socialUrlInvalid:
-    "That doesn't look like a web link. Please paste a full URL like https://example.com/page.",
+    "That doesn't look like a web link. Paste a full URL starting with https://.",
   companyNameTypePrompt: 'What is your company or shop name? Type it below.',
   businessTypeTypePrompt: 'Tell me what you sell or offer in your own words.',
   brandColorTypePrompt: 'Type a brand colour as hex, e.g. #4F46E5',
@@ -377,11 +377,11 @@ const af: Record<UiKey, string> = {
   ownerEmailExampleTap:
     'Daardie knoppie is net \'n voorbeeld. Tik die regte e-posadres wat jy wil gebruik.',
   ownerEmailInvalid:
-    'Dit lyk nie soos \'n e-posadres nie. Tik een soos naam@example.com.',
+    'Dit lyk nie soos \'n e-posadres nie. Gebruik jou adres met @ en \'n domein (bv. jy@joubesigheid.co.za).',
   contactPhoneInvalid:
-    'Dit lyk nie soos \'n SA-foonnommer nie. Probeer 082 123 4567 of +27 82 123 4567.',
+    'Dit lyk nie soos \'n SA-foonnommer nie. Gebruik 10 syfers wat met 0 begin, of begin met +27.',
   socialUrlInvalid:
-    'Dit lyk nie soos \'n webskakel nie. Plak \'n volledige URL soos https://example.com/bladsy.',
+    'Dit lyk nie soos \'n webskakel nie. Plak \'n volledige URL wat met https:// begin.',
   companyNameTypePrompt: 'Wat is jou maatskappy- of winkelnaam? Tik dit hieronder.',
   businessTypeTypePrompt: 'Vertel in jou eie woorde wat jy verkoop of aanbied.',
   brandColorTypePrompt: 'Tik \'n handelsmerk kleur as hex, bv. #4F46E5',
@@ -500,11 +500,11 @@ const zu: Record<UiKey, string> = {
   ownerEmailExampleTap:
     'Lelo qhuba ayisibonelo kuphela. Thayipha ikheli le-imeyili elinyani oyifunayo.',
   ownerEmailInvalid:
-    'Akubonakali njenge-imeyili. Sicela uthayiphe njenge-gama@example.com.',
+    'Akubonakali njenge-imeyili. Sebenzisa ikheli lakho eline-@ nedomeyni (isb. wena@ibhizinisi.co.za).',
   contactPhoneInvalid:
-    'Akubonakali njengenombolo yefoni eNingizimu Afrika. Zama u-082 123 4567 noma u-+27 82 123 4567.',
+    'Akubonakali njengenombolo yefoni eNingizimu Afrika. Sebenzisa izinombolo eziyi-10 eziqala ngo-0, noma uqale ngo-+27.',
   socialUrlInvalid:
-    'Akubonakali njengesixhumanisi sewebhu. Namathisela i-URL ephelele njenge-https://example.com/page.',
+    'Akubonakali njengesixhumanisi sewebhu. Namathisela i-URL ephelele eqala ngo-https://.',
   companyNameTypePrompt: 'Liyini igama lenkampani noma esitolo sakho? Thayipha ngezansi.',
   businessTypeTypePrompt: 'Ngitshele ngamagama akho okuthengisayo noma okunikezayo.',
   brandColorTypePrompt: 'Thayipha umbala wemkhiqizo njenge-hex, isb. #4F46E5',

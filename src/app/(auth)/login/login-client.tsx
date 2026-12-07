@@ -77,7 +77,7 @@ function LoginPageInner() {
           onBlur={() => {
             if (email && !isValidEmail(email)) setEmailError('Enter a valid email address');
           }}
-          placeholder="you@example.com"
+          placeholder="you@yourbusiness.co.za"
           required
           autoComplete="email"
           autoFocus

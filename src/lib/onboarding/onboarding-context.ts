@@ -25,7 +25,7 @@ export const CONTEXT_FIELD_ORDER: ContextCollectField[] = [
 export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang): string {
   const en: Record<ContextCollectField, string> = {
     target_customers:
-      'Who are your ideal customers? (e.g. families in Durban, small businesses, tourists)',
+      'Who are your ideal customers? (describe them in your own words)',
     tone: 'How should your brand sound? (friendly, premium, playful, professional — or describe)',
     usp: 'What makes you different from competitors? (your unique selling points)',
     service_area: 'Where do you serve customers? (suburbs, cities, online nationwide, etc.)',

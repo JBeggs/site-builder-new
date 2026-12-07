@@ -26,7 +26,7 @@ const EN: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Custom domain',
-    body: 'Use your own domain (e.g. www.yourbusiness.co.za). We handle DNS with your host after launch.',
+    body: 'Use your own domain name instead of the default subdomain. We handle DNS with your host after launch.',
     planNote: 'Requires Start plan or higher.',
   },
   newsletter_signup: {
@@ -79,7 +79,7 @@ const AF: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Pasgemaakte domein',
-    body: 'Gebruik jou eie domein (bv. www.joubesigheid.co.za). Ons hanteer DNS met jou host na lansering.',
+    body: 'Gebruik jou eie domeinnaam in plaas van die verstek subdomein. Ons hanteer DNS met jou host na lansering.',
     planNote: 'Vereis Begin-plan of hoër.',
   },
   newsletter_signup: {
@@ -132,7 +132,7 @@ const ZU: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Isizinda esikhethekile',
-    body: 'Sebenzisa isizinda sakho (isb. www.ibhizinisi lakho.co.za). Sibheke i-DNS nehost yakho ngemuva kokuphuma.',
+    body: 'Sebenzisa igama lesizinda sakho esikhundleni se-subdomain evamile. Sibheke i-DNS nehost yakho ngemuva kokuphuma.',
     planNote: 'Idinga iplani ye-Start noma ephakeme.',
   },
   newsletter_signup: {
@@ -185,7 +185,7 @@ const XH: Record<FeatureConsentId, Copy> = {
   },
   custom_domain: {
     title: 'Isizinda esikhethekileyo',
-    body: 'Sebenzisa isizinda sakho (umz. www.ishishini lakho.co.za). Sijongana ne-DNS nomphathi wakho emva kokupapasha.',
+    body: 'Sebenzisa igama lesizinda lakho endaweni ye-subdomain emiselweyo. Sijongana ne-DNS nomphathi wakho emva kokupapasha.',
     planNote: 'Ifuna iplani ye-Start okanye ephezulu.',
   },
   newsletter_signup: {

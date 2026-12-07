@@ -188,7 +188,7 @@ export function SignupClient() {
                 }));
               }
             }}
-            placeholder="you@example.com"
+            placeholder="you@yourbusiness.co.za"
             required
             autoComplete="email"
             error={fieldErrors.email}

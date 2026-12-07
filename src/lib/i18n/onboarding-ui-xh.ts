@@ -36,11 +36,11 @@ export const xh: Record<UiKey, string> = {
   ownerEmailExampleTap:
     'Elo qhosho lisimzekelo kuphela. Chwetheza idilesi ye-imeyile yangempela oyifunayo.',
   ownerEmailInvalid:
-    'Ayibonakali njenge-imeyile. Nceda uchwetheze enjenge-gama@example.com.',
+    'Ayibonakali njenge-imeyile. Sebenzisa idilesi yakho ene-@ nedomeyini (umz. wena@ishishini.co.za).',
   contactPhoneInvalid:
-    'Ayibonakali njengenombolo yefowuni yoMzantsi Afrika. Zama u-082 123 4567 okanye u-+27 82 123 4567.',
+    'Ayibonakali njengenombolo yefowuni yoMzantsi Afrika. Sebenzisa amanani ali-10 aqala ngo-0, okanye uqale ngo-+27.',
   socialUrlInvalid:
-    'Ayibonakali njengekhonkco lewebhu. Namathisela i-URL epheleleyo njenge-https://example.com/page.',
+    'Ayibonakali njengekhonkco lewebhu. Namathisela i-URL epheleleyo eqala ngo-https://.',
   companyNameTypePrompt: 'Lithini igama lenkampani okanye evenkile yakho? Chwetheza ngezantsi.',
   businessTypeTypePrompt: 'Sixele into oyithengisayo okanye enikwayo ngamagama akho.',
   brandColorTypePrompt: 'Chwetheza umbala welogo njenge-hex, umz. #4F46E5',
