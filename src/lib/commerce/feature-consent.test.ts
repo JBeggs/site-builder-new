@@ -15,6 +15,9 @@ describe('feature consent', () => {
     assert.equal(parseFeatureConsentReply('No'), false);
     assert.equal(parseFeatureConsentReply('Skip'), false);
     assert.equal(parseFeatureConsentReply('maybe'), null);
+    assert.equal(parseFeatureConsentReply('Ja', 'af'), true);
+    assert.equal(parseFeatureConsentReply('Yebo', 'zu'), true);
+    assert.equal(parseFeatureConsentReply('Hayi', 'xh'), false);
   });
 
   it('defaults commerce off without consent', () => {

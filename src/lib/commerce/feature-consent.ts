@@ -9,6 +9,9 @@ import {
 import { mergeCommerceSettings, mergeIntegrationsSettings } from '@/lib/site-config-commerce';
 import { isNewsSite } from '@/lib/onboarding/onboarding-news';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import { featureConsentIntro } from '@/lib/i18n/feature-consent-copy';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export const FEATURE_CONSENT_IDS = [
   'whatsapp_email_enquiries',
@@ -127,12 +130,16 @@ export function isFeatureConsentPhaseComplete(state: OnboardingState): boolean {
   return nextFeatureConsentPrompt(state) === null;
 }
 
-export function beginFeatureConsentIntro(): string {
-  return 'Before we wrap up, I will ask about each optional feature in plain language. Nothing turns on unless you tap Yes. Skip or No means leave it off.';
+export function beginFeatureConsentIntro(lang: ScriptedChatLang = 'en'): string {
+  return featureConsentIntro(lang);
 }
 
-export function parseFeatureConsentReply(text: string): boolean | null {
-  const t = text.trim().toLowerCase();
+export function parseFeatureConsentReply(
+  text: string,
+  chatLanguage?: string
+): boolean | null {
+  const canonical = canonicalizeOnboardingOption(text.trim(), chatLanguage);
+  const t = canonical.toLowerCase();
   if (t === 'yes' || t === '__feature_yes__') return true;
   if (t === 'no' || t === 'skip' || t === '__feature_no__' || t === '__feature_skip__') return false;
   return null;

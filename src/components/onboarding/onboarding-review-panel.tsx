@@ -11,6 +11,8 @@ import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
 import { FEATURE_CONSENT_CATALOG } from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 
@@ -32,6 +34,7 @@ export function OnboardingReviewPanel({
   error: string | null;
 }) {
   const page = (key: PageContentKey) => state.pageContent?.[key];
+  const scripted = asScriptedChatLang(lang);
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/40 backdrop-blur-sm p-4 pt-16">
@@ -43,18 +46,18 @@ export function OnboardingReviewPanel({
         <CardContent className="space-y-4 p-4 sm:p-6">
           <div className="grid gap-4 lg:grid-cols-[1fr_200px]">
             <div className="space-y-4">
-              <ReviewSection title="Business">
+              <ReviewSection title={uiString(lang, 'reviewSectionBusiness')}>
                 <Field label={uiString(lang, 'companyName')} value={state.companyName} onChange={(v) => onChange({ ...state, companyName: v })} />
                 <Field label={uiString(lang, 'whatYouSell')} textarea value={state.whatYouSell} onChange={(v) => onChange({ ...state, whatYouSell: v, description: v })} />
-                <Field label="Ideal customers" value={state.targetCustomers} onChange={(v) => onChange({ ...state, targetCustomers: v })} />
-                <Field label="Tone of voice" value={state.toneOfVoice} onChange={(v) => onChange({ ...state, toneOfVoice: v })} />
-                <Field label="What makes you unique" textarea value={state.uniqueSellingPoints} onChange={(v) => onChange({ ...state, uniqueSellingPoints: v })} />
-                <Field label="Service area" value={state.serviceArea} onChange={(v) => onChange({ ...state, serviceArea: v })} />
-                <Field label="Hours" value={state.openingHours} onChange={(v) => onChange({ ...state, openingHours: v })} />
-                <Field label="Main call to action" value={state.primaryCta} onChange={(v) => onChange({ ...state, primaryCta: v })} />
+                <Field label={uiString(lang, 'reviewIdealCustomers')} value={state.targetCustomers} onChange={(v) => onChange({ ...state, targetCustomers: v })} />
+                <Field label={uiString(lang, 'reviewTone')} value={state.toneOfVoice} onChange={(v) => onChange({ ...state, toneOfVoice: v })} />
+                <Field label={uiString(lang, 'reviewUnique')} textarea value={state.uniqueSellingPoints} onChange={(v) => onChange({ ...state, uniqueSellingPoints: v })} />
+                <Field label={uiString(lang, 'reviewServiceArea')} value={state.serviceArea} onChange={(v) => onChange({ ...state, serviceArea: v })} />
+                <Field label={uiString(lang, 'reviewHours')} value={state.openingHours} onChange={(v) => onChange({ ...state, openingHours: v })} />
+                <Field label={uiString(lang, 'reviewPrimaryCta')} value={state.primaryCta} onChange={(v) => onChange({ ...state, primaryCta: v })} />
               </ReviewSection>
 
-              <ReviewSection title="Brand">
+              <ReviewSection title={uiString(lang, 'reviewSectionBrand')}>
                 <OnboardingColorPicker
                   state={state}
                   onApply={({ primary, accent }) => {
@@ -78,7 +81,7 @@ export function OnboardingReviewPanel({
                 />
               </ReviewSection>
 
-              <ReviewSection title="Pages">
+              <ReviewSection title={uiString(lang, 'reviewSectionPages')}>
                 {(['about', 'contact', 'shop'] as const).map((key) => (
                   <PageHeroEditor
                     key={key}
@@ -95,13 +98,13 @@ export function OnboardingReviewPanel({
                 ))}
               </ReviewSection>
 
-              <ReviewSection title="Location & contact">
+              <ReviewSection title={uiString(lang, 'reviewSectionLocation')}>
                 <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
                 <Field label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
-                <Field label="Phone" value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
+                <Field label={uiString(lang, 'reviewPhone')} value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
               </ReviewSection>
 
-              <ReviewSection title="Feature choices">
+              <ReviewSection title={uiString(lang, 'reviewSectionFeatures')}>
                 <ul className="space-y-1 text-sm">
                   {FEATURE_CONSENT_CATALOG.filter((f) => {
                     if (f.commerceOnly && state.siteMode === 'news') return false;
@@ -112,9 +115,13 @@ export function OnboardingReviewPanel({
                     const answered = state.featureConsent?.[f.id] !== undefined;
                     return (
                       <li key={f.id} className="flex justify-between gap-2">
-                        <span>{f.label}</span>
+                        <span>{featureConsentExplanation(scripted, f.id).title}</span>
                         <span className={accepted ? 'text-emerald-600' : 'text-[var(--muted)]'}>
-                          {!answered ? 'Not asked' : accepted ? 'On' : 'Off'}
+                          {!answered
+                            ? uiString(lang, 'featureStatusNotAsked')
+                            : accepted
+                              ? uiString(lang, 'featureStatusOn')
+                              : uiString(lang, 'featureStatusOff')}
                         </span>
                       </li>
                     );

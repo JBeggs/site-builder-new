@@ -12,6 +12,34 @@ import {
   PRODUCTS_ADD_LATER_OPTION,
   PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
 } from './onboarding-products';
+import {
+  BRAND_COLOR_OPTIONS,
+  BUSINESS_TYPE_OPTIONS,
+  LAYOUT_OPTIONS,
+  PAYMENT_PROVIDER_OPTIONS,
+  REVIEW_OPTIONS,
+  SITE_FEATURE_OPTIONS,
+  SOCIAL_FACEBOOK_INTENT,
+  SOCIAL_INSTAGRAM_INTENT,
+  SOCIAL_SKIP_OPTION,
+} from './onboarding-option-lists';
+import {
+  canonicalizeOnboardingOption,
+  localizeOnboardingOption,
+  localizeOnboardingOptions,
+} from '@/lib/i18n/onboarding-option-copy';
+export {
+  NEWS_MAGAZINE_BUSINESS_TYPE,
+  BUSINESS_TYPE_OPTIONS,
+  BRAND_COLOR_OPTIONS,
+  LAYOUT_OPTIONS,
+  SITE_FEATURE_OPTIONS,
+  PAYMENT_PROVIDER_OPTIONS,
+  SOCIAL_SKIP_OPTION,
+  SOCIAL_FACEBOOK_INTENT,
+  SOCIAL_INSTAGRAM_INTENT,
+  REVIEW_OPTIONS,
+} from './onboarding-option-lists';
 
 /** Shown only in the quick-options chrome — never in assistant bubbles. */
 export const OPTIONS_HINT_EN = 'Tap an option or type below';
@@ -19,62 +47,6 @@ export const OPTIONS_HINT_EN = 'Tap an option or type below';
 function optionsHint(state: OnboardingState): string {
   return uiString(state.chatLanguage, 'quickOptionsHint');
 }
-
-export const NEWS_MAGAZINE_BUSINESS_TYPE = 'News / magazine site' as const;
-
-export const BUSINESS_TYPE_OPTIONS = [
-  NEWS_MAGAZINE_BUSINESS_TYPE,
-  'Bakery & food',
-  'Fashion & retail',
-  'Beauty & wellness',
-  'Services & consulting',
-  'Home & garden',
-  'Tech & digital',
-  'Other (type yours)',
-] as const;
-
-export const BRAND_COLOR_OPTIONS = [
-  'Indigo #4F46E5',
-  'Green #059669',
-  'Amber #D97706',
-  'Purple #7C3AED',
-  'Rose #E11D48',
-  'Custom (type hex)',
-] as const;
-
-export const LAYOUT_OPTIONS = [
-  'Modern layout',
-  'Bold hero layout',
-  'Minimal layout',
-  'Classic shop layout',
-  'Grid showcase layout',
-  'Story layout',
-] as const;
-
-export const SITE_FEATURE_OPTIONS = [
-  'Shop + contact page',
-  'Shop + blog',
-  'Shop + about story',
-  'Cart, checkout & payments',
-  'Custom domain',
-  'Contact leads inbox',
-  'SEO & analytics',
-  'Newsletter & Cal.com booking',
-  'All of the above',
-] as const;
-
-export const PAYMENT_PROVIDER_OPTIONS = [
-  'Yoco',
-  'PayFast',
-  'Both Yoco and PayFast',
-  'Decide later',
-] as const;
-
-export const SOCIAL_SKIP_OPTION = 'Skip for now';
-export const SOCIAL_FACEBOOK_INTENT = 'Add Facebook link';
-export const SOCIAL_INSTAGRAM_INTENT = 'Add Instagram link';
-
-export const REVIEW_OPTIONS = ['Jump to review panel', 'Keep chatting'];
 
 export type PhaseOptions = {
   hint: string;
@@ -101,7 +73,7 @@ export function onboardingOptionsForPhase(
       };
     case 'account_password':
       return {
-        hint: 'Use the secure password field below (not the chat box).',
+        hint: uiString(state.chatLanguage, 'accountPasswordFieldHint'),
         options: [],
         variant: 'chips',
       };
@@ -114,19 +86,19 @@ export function onboardingOptionsForPhase(
     case 'what_you_sell':
       return {
         hint: optionsHint(state),
-        options: [...BUSINESS_TYPE_OPTIONS],
+        options: localizeOnboardingOptions([...BUSINESS_TYPE_OPTIONS], state.chatLanguage),
         variant: 'cards',
       };
     case 'business_context':
       return {
         hint: optionsHint(state),
-        options: ['Skip'],
+        options: localizeOnboardingOptions(['Skip'], state.chatLanguage),
         variant: 'chips',
       };
     case 'page_content':
       return {
         hint: optionsHint(state),
-        options: ['Write it for me', 'Skip'],
+        options: localizeOnboardingOptions(['Write it for me', 'Skip'], state.chatLanguage),
         variant: 'chips',
       };
     case 'address': {
@@ -137,7 +109,7 @@ export function onboardingOptionsForPhase(
       }
       return {
         hint: optionsHint(state),
-        options,
+        options: localizeOnboardingOptions(options, state.chatLanguage),
         variant: 'chips',
       };
     }
@@ -153,7 +125,11 @@ export function onboardingOptionsForPhase(
       }
       return {
         hint: optionsHint(state),
-        options,
+        options: options.map((o) =>
+          o.startsWith('Use owner email:')
+            ? o
+            : localizeOnboardingOption(o, state.chatLanguage)
+        ),
         variant: 'chips',
       };
     }
@@ -170,7 +146,7 @@ export function onboardingOptionsForPhase(
     case 'brand_colors':
       return {
         hint: optionsHint(state),
-        options: [...BRAND_COLOR_OPTIONS],
+        options: localizeOnboardingOptions([...BRAND_COLOR_OPTIONS], state.chatLanguage),
         variant: 'cards',
       };
     case 'logo': {
@@ -187,14 +163,14 @@ export function onboardingOptionsForPhase(
       }
       return {
         hint: optionsHint(state),
-        options,
+        options: localizeOnboardingOptions(options, state.chatLanguage),
         variant: 'chips',
       };
     }
     case 'layout':
       return {
         hint: optionsHint(state),
-        options: [...LAYOUT_OPTIONS],
+        options: localizeOnboardingOptions([...LAYOUT_OPTIONS], state.chatLanguage),
         variant: 'cards',
       };
     case 'products': {
@@ -221,19 +197,22 @@ export function onboardingOptionsForPhase(
     case 'review':
       return {
         hint: optionsHint(state),
-        options: [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
+        options: localizeOnboardingOptions(
+          [...SITE_FEATURE_OPTIONS, ...REVIEW_OPTIONS],
+          state.chatLanguage
+        ),
         variant: 'cards',
       };
     case 'payments_providers':
       return {
         hint: optionsHint(state),
-        options: [...PAYMENT_PROVIDER_OPTIONS],
+        options: localizeOnboardingOptions([...PAYMENT_PROVIDER_OPTIONS], state.chatLanguage),
         variant: 'chips',
       };
     case 'feature_consent':
       return {
-        hint: 'Yes turns it on. No or Skip leaves it off.',
-        options: ['Yes', 'No', 'Skip'],
+        hint: uiString(state.chatLanguage, 'featureConsentHint'),
+        options: localizeOnboardingOptions(['Yes', 'No', 'Skip'], state.chatLanguage),
         variant: 'chips',
       };
     default:
@@ -242,8 +221,12 @@ export function onboardingOptionsForPhase(
 }
 
 /** Map UI option labels to values the scripted flow understands. */
-export function normalizeOnboardingQuickReply(label: string, phase: OnboardingPhase): string {
-  const t = label.trim();
+export function normalizeOnboardingQuickReply(
+  label: string,
+  phase: OnboardingPhase,
+  chatLanguage?: string
+): string {
+  const t = canonicalizeOnboardingOption(label.trim(), chatLanguage);
   if (t === 'Type my own name' || /^type my company name$/i.test(t) || t === 'Continue') return '';
   if (t === ONLINE_ONLY_ADDRESS_OPTION) return ONLINE_ONLY_ADDRESS_OPTION;
   if (t === ADDRESS_SKIP_OPTION) return ADDRESS_SKIP_OPTION;

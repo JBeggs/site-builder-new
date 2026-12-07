@@ -1,5 +1,6 @@
 import type { OnboardingPhase } from './types';
 import { normalizeOnboardingQuickReply } from './onboarding-options';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 
 const OUTBOUND_LABELS: Record<string, string> = {
   __gen_logo__: 'Generate logo with AI',
@@ -22,16 +23,23 @@ const OUTBOUND_LABELS: Record<string, string> = {
 };
 
 /** Text shown in the user chat bubble (never internal quick-reply tokens). */
-export function userMessageDisplayText(raw: string, phase: OnboardingPhase): string {
+export function userMessageDisplayText(
+  raw: string,
+  phase: OnboardingPhase,
+  chatLanguage?: string
+): string {
   const trimmed = raw.trim();
   if (!trimmed) return trimmed;
 
-  const normalized = normalizeOnboardingQuickReply(trimmed, phase);
-  if (normalized && normalized !== trimmed) {
+  const normalized = normalizeOnboardingQuickReply(trimmed, phase, chatLanguage);
+  if (normalized && normalized !== trimmed && !normalized.startsWith('__')) {
     return trimmed;
   }
 
-  return OUTBOUND_LABELS[trimmed] ?? OUTBOUND_LABELS[normalized] ?? trimmed;
+  const english = OUTBOUND_LABELS[trimmed] ?? OUTBOUND_LABELS[normalized];
+  if (english) return localizeOnboardingOption(english, chatLanguage);
+
+  return localizeOnboardingOption(trimmed, chatLanguage);
 }
 
 export function logoAllowanceExceededMessage(params: {

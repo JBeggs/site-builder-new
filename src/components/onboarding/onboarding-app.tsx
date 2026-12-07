@@ -248,13 +248,13 @@ export function OnboardingApp() {
         goToScreen(state.answerReview?.completed ? 'review' : 'answer_review');
         return;
       }
-      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase);
+      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase, state.chatLanguage);
       const outbound = normalized !== '' ? normalized : trimmed;
       if (!outbound) return;
       setError(null);
       sendChatInFlight.current = true;
       setLoading(true);
-      const displayContent = userMessageDisplayText(trimmed, state.phase);
+      const displayContent = userMessageDisplayText(trimmed, state.phase, state.chatLanguage);
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',

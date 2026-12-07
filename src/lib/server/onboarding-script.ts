@@ -114,8 +114,9 @@ function scriptedLang(state: OnboardingState): ScriptedChatLang {
 
 function beginFeatureConsentMessage(state: OnboardingState): string {
   const id = nextFeatureConsentPrompt(state);
-  if (!id) return beginFeatureConsentIntro();
-  return `${beginFeatureConsentIntro()}\n\n${featureConsentAssistantMessage(state, id)}`;
+  const lang = scriptedLang(state);
+  if (!id) return beginFeatureConsentIntro(lang);
+  return `${beginFeatureConsentIntro(lang)}\n\n${featureConsentAssistantMessage(state, id)}`;
 }
 
 function featureConsentAssistantMessage(
@@ -249,7 +250,7 @@ export function runScriptedOnboardingTurn(
   const rawInput = input;
   const slotInput = slotFillingUserInput(rawInput, next);
   const normalizedInput = slotInput
-    ? normalizeOnboardingQuickReply(slotInput, next.phase)
+    ? normalizeOnboardingQuickReply(slotInput, next.phase, next.chatLanguage)
     : '';
 
   const advance = (
@@ -1121,7 +1122,10 @@ export function runScriptedOnboardingTurn(
           'Thanks — your feature choices are saved.'
         );
       }
-      const answer = parseFeatureConsentReply(normalizedInput || rawInput);
+      const answer = parseFeatureConsentReply(
+        normalizedInput || rawInput,
+        next.chatLanguage
+      );
       if (answer === null) {
         return {
           assistantMessage: featureConsentAssistantMessage(next, featureId),

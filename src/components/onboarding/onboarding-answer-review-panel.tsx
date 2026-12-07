@@ -76,21 +76,18 @@ export function OnboardingAnswerReviewPanel({
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/40 backdrop-blur-sm p-4 pt-16">
       <Card className="mx-auto max-w-3xl border-[var(--border)] shadow-xl">
         <CardHeader>
-          <CardTitle className="text-xl">Check my answers</CardTitle>
-          <p className="text-sm text-[var(--muted)]">
-            We suggest fixes only — nothing changes until you accept them. This uses the same free
-            setup AI as onboarding chat (not your monthly owner AI edits).
-          </p>
+          <CardTitle className="text-xl">{uiString(lang, 'checkMyAnswers')}</CardTitle>
+          <p className="text-sm text-[var(--muted)]">{uiString(lang, 'answerReviewIntro')}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           {loading && (
             <p className="flex items-center gap-2 text-sm text-[var(--muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" /> Reviewing your answers…
+              <Loader2 className="h-4 w-4 animate-spin" /> {uiString(lang, 'answerReviewReviewing')}
             </p>
           )}
           {error && <p className="text-sm text-red-600">{error}</p>}
           {!loading && !error && proposals.length === 0 && (
-            <p className="text-sm text-emerald-700">No issues found — you can continue to review.</p>
+            <p className="text-sm text-emerald-700">{uiString(lang, 'answerReviewNoIssues')}</p>
           )}
           {!loading &&
             proposals.map((p) => (
@@ -102,11 +99,15 @@ export function OnboardingAnswerReviewPanel({
                 <p className="mt-1 text-[var(--muted)]">{p.reason}</p>
                 <dl className="mt-2 grid gap-1 sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs uppercase text-[var(--muted)]">Current</dt>
+                    <dt className="text-xs uppercase text-[var(--muted)]">
+                      {uiString(lang, 'answerReviewCurrent')}
+                    </dt>
                     <dd className="break-all">{p.currentValue || '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs uppercase text-[var(--muted)]">Suggested</dt>
+                    <dt className="text-xs uppercase text-[var(--muted)]">
+                      {uiString(lang, 'answerReviewSuggested')}
+                    </dt>
                     <dd className="break-all">{p.suggestedValue || '—'}</dd>
                   </div>
                 </dl>
@@ -117,7 +118,7 @@ export function OnboardingAnswerReviewPanel({
                     variant={decisions[p.id] === 'accepted' ? 'primary' : 'outline'}
                     onClick={() => decide(p.id, 'accepted')}
                   >
-                    <Check className="mr-1 h-3 w-3" /> Accept
+                    <Check className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewAccept')}
                   </Button>
                   <Button
                     type="button"
@@ -125,7 +126,7 @@ export function OnboardingAnswerReviewPanel({
                     variant={decisions[p.id] === 'rejected' ? 'primary' : 'outline'}
                     onClick={() => decide(p.id, 'rejected')}
                   >
-                    <X className="mr-1 h-3 w-3" /> Reject
+                    <X className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewReject')}
                   </Button>
                 </div>
               </div>
@@ -136,7 +137,7 @@ export function OnboardingAnswerReviewPanel({
             </Button>
             {proposals.length > 0 && (
               <Button type="button" variant="outline" onClick={acceptAll}>
-                Accept all
+                {uiString(lang, 'answerReviewAcceptAll')}
               </Button>
             )}
             <Button
@@ -155,7 +156,7 @@ export function OnboardingAnswerReviewPanel({
                 applyAndContinue();
               }}
             >
-              Continue to review
+              {uiString(lang, 'answerReviewContinue')}
             </Button>
           </div>
         </CardContent>

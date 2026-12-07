@@ -77,7 +77,34 @@ export type UiKey =
   | 'productsAfterItemPrompt'
   | 'productsAddLater'
   | 'productsAddAnother'
-  | 'productsUseDraftDescription';
+  | 'productsUseDraftDescription'
+  | 'checkMyAnswers'
+  | 'answerReviewIntro'
+  | 'answerReviewReviewing'
+  | 'answerReviewNoIssues'
+  | 'answerReviewContinue'
+  | 'answerReviewAccept'
+  | 'answerReviewReject'
+  | 'answerReviewAcceptAll'
+  | 'answerReviewCurrent'
+  | 'answerReviewSuggested'
+  | 'featureConsentHint'
+  | 'accountPasswordFieldHint'
+  | 'reviewSectionBusiness'
+  | 'reviewSectionBrand'
+  | 'reviewSectionPages'
+  | 'reviewSectionLocation'
+  | 'reviewSectionFeatures'
+  | 'reviewIdealCustomers'
+  | 'reviewTone'
+  | 'reviewUnique'
+  | 'reviewServiceArea'
+  | 'reviewHours'
+  | 'reviewPrimaryCta'
+  | 'reviewPhone'
+  | 'featureStatusOn'
+  | 'featureStatusOff'
+  | 'featureStatusNotAsked';
 
 export const ONBOARDING_UI_KEYS: UiKey[] = [
   'startOver',
@@ -155,6 +182,33 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'productsAddLater',
   'productsAddAnother',
   'productsUseDraftDescription',
+  'checkMyAnswers',
+  'answerReviewIntro',
+  'answerReviewReviewing',
+  'answerReviewNoIssues',
+  'answerReviewContinue',
+  'answerReviewAccept',
+  'answerReviewReject',
+  'answerReviewAcceptAll',
+  'answerReviewCurrent',
+  'answerReviewSuggested',
+  'featureConsentHint',
+  'accountPasswordFieldHint',
+  'reviewSectionBusiness',
+  'reviewSectionBrand',
+  'reviewSectionPages',
+  'reviewSectionLocation',
+  'reviewSectionFeatures',
+  'reviewIdealCustomers',
+  'reviewTone',
+  'reviewUnique',
+  'reviewServiceArea',
+  'reviewHours',
+  'reviewPrimaryCta',
+  'reviewPhone',
+  'featureStatusOn',
+  'featureStatusOff',
+  'featureStatusNotAsked',
 ];
 
 export const ONBOARDING_UI_EN: Record<UiKey, string> = {
@@ -249,6 +303,34 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'Voice typing needs Chrome or Edge. You can still type your answer.',
   micRecordNoTranscribe:
     'Recorded audio, but this browser cannot transcribe speech. Please type your answer.',
+  checkMyAnswers: 'Check my answers',
+  answerReviewIntro:
+    'We suggest fixes only — nothing changes until you accept them. This uses the same free setup AI as onboarding chat (not your monthly owner AI edits).',
+  answerReviewReviewing: 'Reviewing your answers…',
+  answerReviewNoIssues: 'No issues found — you can continue to review.',
+  answerReviewContinue: 'Continue to review',
+  answerReviewAccept: 'Accept',
+  answerReviewReject: 'Reject',
+  answerReviewAcceptAll: 'Accept all',
+  answerReviewCurrent: 'Current',
+  answerReviewSuggested: 'Suggested',
+  featureConsentHint: 'Yes turns it on. No or Skip leaves it off.',
+  accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
+  reviewSectionBusiness: 'Business',
+  reviewSectionBrand: 'Brand',
+  reviewSectionPages: 'Pages',
+  reviewSectionLocation: 'Location & contact',
+  reviewSectionFeatures: 'Feature choices',
+  reviewIdealCustomers: 'Ideal customers',
+  reviewTone: 'Tone of voice',
+  reviewUnique: 'What makes you unique',
+  reviewServiceArea: 'Service area',
+  reviewHours: 'Hours',
+  reviewPrimaryCta: 'Main call to action',
+  reviewPhone: 'Phone',
+  featureStatusOn: 'On',
+  featureStatusOff: 'Off',
+  featureStatusNotAsked: 'Not asked',
 };
 
 const en = ONBOARDING_UI_EN;
@@ -345,6 +427,34 @@ const af: Record<UiKey, string> = {
     'Stemtik benodig Chrome of Edge. Jy kan steeds jou antwoord tik.',
   micRecordNoTranscribe:
     'Klank is opgeneem, maar hierdie blaaier kan nie spraak transkribeer nie. Tik asseblief jou antwoord.',
+  checkMyAnswers: 'Gaan jou antwoorde na',
+  answerReviewIntro:
+    'Ons stel slegs regstellings voor — niks verander totdat jy aanvaar nie. Dieselfde gratis opstel-KI as die klets (nie jou maandelikse eienaars-KI-redigeringe nie).',
+  answerReviewReviewing: 'Jou antwoorde word nagegaan…',
+  answerReviewNoIssues: 'Geen probleme gevind nie — jy kan voortgaan na hersiening.',
+  answerReviewContinue: 'Gaan voort na hersiening',
+  answerReviewAccept: 'Aanvaar',
+  answerReviewReject: 'Verwerp',
+  answerReviewAcceptAll: 'Aanvaar alles',
+  answerReviewCurrent: 'Huidige',
+  answerReviewSuggested: 'Voorgestelde',
+  featureConsentHint: 'Ja skakel dit aan. Nee of Slaan oor laat dit af.',
+  accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
+  reviewSectionBusiness: 'Besigheid',
+  reviewSectionBrand: 'Handelsmerk',
+  reviewSectionPages: 'Bladsye',
+  reviewSectionLocation: 'Ligging & kontak',
+  reviewSectionFeatures: 'Kenmerk-keuses',
+  reviewIdealCustomers: 'Ideale kliënte',
+  reviewTone: 'Toon van stem',
+  reviewUnique: 'Wat maak jou uniek',
+  reviewServiceArea: 'Diensgebied',
+  reviewHours: 'Ure',
+  reviewPrimaryCta: 'Hoof aksie',
+  reviewPhone: 'Foon',
+  featureStatusOn: 'Aan',
+  featureStatusOff: 'Af',
+  featureStatusNotAsked: 'Nie gevra nie',
 };
 
 const zu: Record<UiKey, string> = {
@@ -439,6 +549,34 @@ const zu: Record<UiKey, string> = {
     'Ukuthayipha ngezwi kudinga i-Chrome noma i-Edge. Usengathayipha impendulo yakho.',
   micRecordNoTranscribe:
     'Sirekhode umsindo, kodwa lesesiphequluli asikwazi ukuguqula inkulumo. Sicela uthayiphe impendulo yakho.',
+  checkMyAnswers: 'Hlola izimpendulo zami',
+  answerReviewIntro:
+    'Siphakamisa ukulungisa kuphela — akukho okushintsha size uvumele. I-AI yokusetha yamahhala efana nekuxoxa (hhayi ama-edits akho anyangeni).',
+  answerReviewReviewing: 'Ihlola izimpendulo zakho…',
+  answerReviewNoIssues: 'Akukho zinkinga — ungaqhubeka nokubuyekeza.',
+  answerReviewContinue: 'Qhubeka nokubuyekeza',
+  answerReviewAccept: 'Yamukela',
+  answerReviewReject: 'Yenqaba',
+  answerReviewAcceptAll: 'Yamukela konke',
+  answerReviewCurrent: 'Okwamanje',
+  answerReviewSuggested: 'Okuphakanyisiwe',
+  featureConsentHint: 'Yebo ivula. Cha noma Yeqa kuyishiya icishiwe.',
+  accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
+  reviewSectionBusiness: 'Ibhizinisi',
+  reviewSectionBrand: 'Ibhrendi',
+  reviewSectionPages: 'Amakhasi',
+  reviewSectionLocation: 'Indawo nokuxhumana',
+  reviewSectionFeatures: 'Izinketho zezici',
+  reviewIdealCustomers: 'Amakhasimende afanele',
+  reviewTone: 'Itoni lezwi',
+  reviewUnique: 'Okwenza uhlukile',
+  reviewServiceArea: 'Indawo yesevisi',
+  reviewHours: 'Amahora',
+  reviewPrimaryCta: 'Isenzo esiyinhloko',
+  reviewPhone: 'Ifoni',
+  featureStatusOn: 'Vuliwe',
+  featureStatusOff: 'Valiwe',
+  featureStatusNotAsked: 'Akubuzwanga',
 };
 
 const scriptedTables: Record<ScriptedChatLang, Record<UiKey, string>> = {
