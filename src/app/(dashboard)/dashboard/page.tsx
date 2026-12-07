@@ -1,7 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { Wand2, Share2, Calendar, Store, ArrowRight, TrendingUp, Users, ShoppingBag } from 'lucide-react';
+import {
+  Wand2,
+  Share2,
+  Calendar,
+  Store,
+  ArrowRight,
+  TrendingUp,
+  Users,
+  ShoppingBag,
+  Pencil,
+} from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,13 +72,21 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">
-          {greeting()}, {user?.first_name || company?.name || 'there'}!
-        </h1>
-        <p className="mt-1 text-gray-600">
-          Here&apos;s what&apos;s happening with your business today.
-        </p>
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {greeting()}, {user?.first_name || company?.name || 'there'}!
+          </h1>
+          <p className="mt-1 text-gray-600">
+            Here&apos;s what&apos;s happening with your business today.
+          </p>
+        </div>
+        <Link href="/owner">
+          <Button size="lg" className="gap-2 shadow-sm">
+            <Pencil className="h-4 w-4" />
+            Edit site
+          </Button>
+        </Link>
       </div>
 
       {!company?.logo_url && !company?.brand_color && (

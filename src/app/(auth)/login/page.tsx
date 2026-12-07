@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { Wand2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
@@ -10,8 +11,10 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { ApiError } from '@/lib/api';
 
-export default function LoginPage() {
+function LoginPageInner() {
   const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get('next') || '/dashboard';
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +29,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push('/dashboard');
+      router.push(next.startsWith('/') ? next : '/dashboard');
     } catch (err) {
       if (err instanceof ApiError) {
         const data = err.data as { code?: string } | undefined;
@@ -58,8 +61,8 @@ export default function LoginPage() {
 
       <Card className="w-full max-w-md">
         <CardContent className="pt-6">
-          <h1 className="mb-2 text-2xl font-bold text-gray-900">Welcome back</h1>
-          <p className="mb-6 text-gray-600">Sign in to your account to continue</p>
+          <h1 className="mb-2 text-2xl font-bold text-gray-900">Owner sign in</h1>
+          <p className="mb-6 text-gray-600">Sign in to manage your store and dashboard</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
@@ -119,8 +122,22 @@ export default function LoginPage() {
               Sign up for free
             </Link>
           </p>
+          <p className="mt-3 text-center text-sm text-gray-500">
+            Shopping here?{' '}
+            <Link href="/account/login" className="text-blue-600 hover:text-blue-700">
+              Customer sign in
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading…</div>}>
+      <LoginPageInner />
+    </Suspense>
   );
 }

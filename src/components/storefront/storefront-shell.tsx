@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
+import { loginUrlWithReturn } from '@/lib/auth-redirect';
 
 const layoutStyles = {
   modern: {
@@ -261,6 +262,12 @@ export function StorefrontShell({ config, view, demoSlug }: StorefrontShellProps
               </Link>
               <Link href="/account" className="hover:text-[var(--foreground)]">
                 My account
+              </Link>
+              <Link
+                href={loginUrlWithReturn('/dashboard')}
+                className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
+              >
+                Owner login
               </Link>
             </div>
           </div>

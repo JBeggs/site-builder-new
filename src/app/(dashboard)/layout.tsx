@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Navbar } from '@/components/layout/navbar';
+import { loginUrlWithReturn } from '@/lib/auth-redirect';
+import { usePathname } from 'next/navigation';
 
 export default function DashboardLayout({
   children,
@@ -11,13 +13,15 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { isAuthenticated, isLoading } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      const returnTo = pathname && pathname !== '/login' ? pathname : '/dashboard';
+      router.push(loginUrlWithReturn(returnTo));
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, pathname, router]);
 
   if (isLoading) {
     return (

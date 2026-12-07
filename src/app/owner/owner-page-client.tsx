@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth-context';
-import { OwnerDashboard } from '@/components/owner/owner-dashboard';
-import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
+import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth-context';
+import { loginUrlWithReturn } from '@/lib/auth-redirect';
+import { OwnerDashboard } from '@/components/owner/owner-dashboard';
+import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import type { SiteConfig } from '@/lib/site-config';
 
 export function OwnerPageClient({
@@ -20,10 +22,15 @@ export function OwnerPageClient({
   demoEditor?: boolean;
   mockOwner?: boolean;
 }) {
-  const { isAuthenticated, isLoading, login, canManageCompany } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { isAuthenticated, isLoading, canManageCompany } = useAuth();
+
+  useEffect(() => {
+    if (mockOwner || demoEditor) return;
+    if (!isLoading && (!isAuthenticated || !canManageCompany)) {
+      router.replace(loginUrlWithReturn('/owner'));
+    }
+  }, [canManageCompany, demoEditor, isAuthenticated, isLoading, mockOwner, router]);
 
   if (demoEditor && process.env.NEXT_PUBLIC_MOCK_API === 'true') {
     return (
@@ -62,56 +69,10 @@ export function OwnerPageClient({
     return <OwnerDashboard config={config} language={language} />;
   }
 
-  if (!isAuthenticated || !canManageCompany) {
+  if (!mockOwner && (!isAuthenticated || !canManageCompany)) {
     return (
-      <OwnerShell>
-        <div className="mb-6 flex justify-end">
-          <ThemeToggle />
-        </div>
-        <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">Owner sign in</h1>
-          <p className="text-sm text-[var(--muted)]">
-            Sign in to manage {config.name} and trigger deploys.
-          </p>
-          <label className="block text-sm text-[var(--foreground)]">
-            Email
-            <input
-              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className="block text-sm text-[var(--foreground)]">
-            Password
-            <input
-              type="password"
-              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <Button
-            className="w-full"
-            onClick={async () => {
-              try {
-                await login(email, password);
-              } catch (err) {
-                const e = err as Error & { data?: { code?: string } };
-                if (e.data?.code === 'email_not_verified') {
-                  setError('Verify your email, then sign in again.');
-                } else {
-                  setError(e.message);
-                }
-              }
-            }}
-          >
-            Sign in
-          </Button>
-          <Link href="/" className="block text-center text-sm text-[var(--muted)]">
-            ← Back to site
-          </Link>
-        </div>
+      <OwnerShell className="text-sm text-[var(--muted)]">
+        Redirecting to sign in…
       </OwnerShell>
     );
   }

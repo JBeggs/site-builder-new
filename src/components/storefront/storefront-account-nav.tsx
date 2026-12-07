@@ -4,10 +4,19 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ChevronDown, Menu, User, X } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
+import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 
 export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
-  const { isAuthenticated, profile, isStoreOwner, logout } = useCustomerAuth();
+  const { isAuthenticated, profile, isStoreOwner, logout: customerLogout } = useCustomerAuth();
+  const {
+    isAuthenticated: ownerAuthed,
+    canManageCompany,
+    user: ownerUser,
+    logout: ownerLogout,
+  } = useAuth();
+  const showOwnerLinks = isStoreOwner || (ownerAuthed && canManageCompany);
+  const showAccountNav = isAuthenticated || (ownerAuthed && canManageCompany);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -30,7 +39,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
       >
         My orders
       </Link>
-      {isStoreOwner && (
+      {showOwnerLinks && (
         <>
           <Link
             href="/owner"
@@ -52,7 +61,8 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
         type="button"
         className="block w-full px-3 py-2 text-left text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
         onClick={() => {
-          logout();
+          if (isAuthenticated) customerLogout();
+          if (ownerAuthed) ownerLogout();
           setAccountOpen(false);
         }}
       >
@@ -64,7 +74,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
   return (
     <>
       <div className="hidden items-center gap-1 sm:flex">
-        {!isAuthenticated ? (
+        {!showAccountNav ? (
           <>
             <Link href="/account/login" className={linkClass}>
               Login
@@ -90,7 +100,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
             {accountOpen && (
               <div className="absolute right-0 z-50 mt-2 min-w-[12rem] rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 text-sm shadow-lg">
                 <p className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)]">
-                  {profile?.email}
+                  {profile?.email || ownerUser?.email}
                 </p>
                 {accountMenuItems}
               </div>
@@ -115,7 +125,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
             style={{ borderLeft: `3px solid ${brandColor}` }}
             onClick={(e) => e.stopPropagation()}
           >
-            {!isAuthenticated ? (
+            {!showAccountNav ? (
               <>
                 <Link
                   href="/account/login"
@@ -135,7 +145,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
               </>
             ) : (
               <>
-                <p className="text-sm text-[var(--muted)]">{profile?.email}</p>
+                <p className="text-sm text-[var(--muted)]">{profile?.email || ownerUser?.email}</p>
                 {accountMenuItems}
               </>
             )}
