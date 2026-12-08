@@ -10,7 +10,9 @@ export async function chatCompletion(params: {
 }): Promise<{ content: string; toolCalls?: { name: string; arguments: string }[] }> {
   const key = process.env.AI_API_KEY;
   if (!key) throw new Error('AI not configured');
-  const baseUrl = process.env.AI_BASE_URL || 'https://api.openai.com/v1';
+  const baseUrl =
+    process.env.AI_BASE_URL ||
+    'https://generativelanguage.googleapis.com/v1beta/openai/';
   const model = process.env.AI_MODEL || 'gemini-2.0-flash';
 
   const body: Record<string, unknown> = {

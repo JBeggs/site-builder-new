@@ -49,12 +49,12 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `GITHUB_TOKEN` | Yes (prod) | PAT with **Contents: Read and write** on `JBeggs/site-builder-new` only |
 | `GITHUB_REPO` | Yes | `JBeggs/site-builder-new` |
 | `AI_API_KEY` | No | OpenAI-compatible key for onboarding chat, bilingual translation (UI language → English storage), and `/owner` AI editor |
-| `AI_BASE_URL` | No | Default `https://api.openai.com/v1`. **Free tier:** Google Gemini OpenAI-compatible endpoint: `https://generativelanguage.googleapis.com/v1beta/openai/` |
-| `AI_MODEL` | No | Default `gemini-2.0-flash` (works with Gemini endpoint above). OpenAI example: `gpt-4o-mini` |
-| `ONBOARDING_SECRET` | No | If set, first-time `/api/onboarding/confirm` requires header `X-Onboarding-Secret` |
+| `AI_BASE_URL` | No | Default Gemini OpenAI-compatible `https://generativelanguage.googleapis.com/v1beta/openai/` — must match `AI_MODEL` |
+| `AI_MODEL` | No | Default `gemini-2.0-flash`. OpenAI: set **both** `AI_BASE_URL=https://api.openai.com/v1` and `AI_MODEL=gpt-4o-mini` |
+| `ONBOARDING_SECRET` | No | Optional bypass secret when owner auth fails on **republish** only (first-time launch never requires it) |
 | `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
-| `MOCK_API` | No | `true` — mock 3pillars backend (local QA) |
-| `NEXT_PUBLIC_MOCK_API` | No | `true` — mock public product lists in the browser |
+| `MOCK_API` | No | Default `false`. Set `true` for mock 3pillars backend (local QA) |
+| `NEXT_PUBLIC_MOCK_API` | No | Default `false`. Set `true` to mock public product lists in the browser |
 | `NEXT_PUBLIC_SITE_URL` | Yes (commerce) | Canonical URL for sitemap, PayFast return URLs |
 | `PAYFAST_*` | No | Server-only PayFast redirect + ITN signature check |
 | `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
@@ -101,13 +101,13 @@ Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 ## Publish flow
 
 1. Chat fills typed onboarding state (`/api/onboarding/chat` — AI or scripted fallback). Answers sync to `onboarding-draft.json` (disk/repo) and company fields when authenticated; resume via `GET /api/onboarding/progress`. Before the review panel, **Check my answers** (`/api/onboarding/answer-review`) proposes fixes (rules + optional setup AI); owners accept or reject each change — it does **not** consume the `/owner` monthly AI edit allowance.
-2. **Launch** calls `/api/onboarding/confirm`: register/login → PATCH company → media → category + products → commit `site-config.json` (+ `content/about.md`) via branch → merge to `main`.
+2. **Launch** calls `/api/onboarding/confirm`: register/login → PATCH company → media → category + products → commit `site-config.json` (+ `content/about.md`) via branch → merge to `main`. If `GITHUB_TOKEN` / `GITHUB_REPO` are missing, launch stops with a clear owner message and opens an admin task (no silent mock publish).
 3. Vercel auto-deploys; UI polls `/api/site-version?version=…` until live.
 
 ## Security
 
 - Secrets stay server-side.
-- Confirm/publish allowed when the site is unconfigured, for authenticated owner (matching `companyId`), or with `ONBOARDING_SECRET`.
+- First-time confirm needs no prior site config. Republish requires authenticated owner (matching `companyId`), or valid `X-Onboarding-Secret` when `ONBOARDING_SECRET` is set.
 - Config is Zod-validated before commit.
 
 ## Scripts

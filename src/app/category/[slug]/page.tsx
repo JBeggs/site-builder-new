@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { serverListPublishedArticles } from '@/lib/server/news-backend';
+import { NewsEmptyPanel } from '@/components/news/news-empty-panel';
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const config = await loadSiteConfigFromDisk();
@@ -13,18 +14,42 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const articles = (await serverListPublishedArticles(config.companyId)).filter(
     (a) => a.category?.slug === slug
   );
+  const brandColor = config.brandColor || '#DC2626';
+
   return (
-    <StorefrontChildPage activeNav="articles">
-      <h1 className="text-3xl font-bold">{section.name}</h1>
-      <ul className="mt-6 space-y-4">
-        {articles.map((a) => (
-          <li key={a.id}>
-            <Link href={`/articles/${a.slug}`} className="font-medium hover:underline">
-              {a.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-6xl px-4 py-10">
+      <p
+        className="text-xs font-semibold uppercase tracking-widest"
+        style={{ color: section.color || brandColor }}
+      >
+        Section
+      </p>
+      <h1 className="mt-2 text-3xl font-bold">{section.name}</h1>
+      {articles.length === 0 ? (
+        <div className="mt-8">
+          <NewsEmptyPanel
+            title="No stories in this section yet"
+            body="Publish articles with this category in Newsroom and they will appear here."
+          />
+        </div>
+      ) : (
+        <ul className="mt-8 grid gap-6 sm:grid-cols-2">
+          {articles.map((a) => (
+            <li
+              key={a.id}
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5"
+            >
+              <Link href={`/articles/${a.slug}`} className="group block">
+                <p className="text-lg font-semibold group-hover:underline">{a.title}</p>
+                {a.excerpt ? (
+                  <p className="mt-2 text-sm text-[var(--muted)] line-clamp-3">{a.excerpt}</p>
+                ) : null}
+                <p className="mt-3 text-xs text-[var(--muted)]">{a.author_name}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </StorefrontChildPage>
   );
 }

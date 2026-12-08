@@ -30,6 +30,23 @@ export function mockNewsReset() {
   mockArticles.length = 0;
 }
 
+/** Load fixture articles for local screenshots / QA (does not run on publish). */
+export function mockLoadPublishedArticles(articles: NewsArticle[], sections?: NewsSection[]) {
+  mockArticles.length = 0;
+  mockArticles.push(...articles.map((a) => ({ ...a })));
+  if (sections?.length) {
+    mockCategories.length = 0;
+    for (const s of sections) {
+      mockCategories.push({
+        id: randomUUID(),
+        slug: s.slug,
+        name: s.name,
+        color: s.color,
+      });
+    }
+  }
+}
+
 export async function serverEnsureNewsCategories(
   accessToken: string,
   companyId: string,
@@ -181,8 +198,15 @@ export async function serverListOwnerArticles(accessToken: string, companyId: st
   return [];
 }
 
+async function ensureMockNewsDemoCatalog() {
+  if (!mockApiEnabled() || mockArticles.length > 0) return;
+  const { newsDemoArticles, newsDemoConfig } = await import('@/lib/storefront/news-demo-fixture');
+  mockLoadPublishedArticles(newsDemoArticles, newsDemoConfig.news?.sections);
+}
+
 export async function serverListPublishedArticles(companyId: string) {
   if (mockApiEnabled()) {
+    await ensureMockNewsDemoCatalog();
     return mockArticles.filter((a) => a.status === 'published');
   }
   const { normalizeApiList } = await import('./normalize-api-list');

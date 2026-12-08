@@ -30,10 +30,10 @@ export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang
     tone: 'How should your brand sound? (friendly, premium, playful, professional — or describe)',
     usp: 'What makes you different from competitors? (your unique selling points)',
     service_area: 'Where do you serve customers? (suburbs, cities, online nationwide, etc.)',
-    hours: 'Opening hours or availability? (e.g. Mon–Fri 9–5, or Skip if not relevant)',
+    hours: 'Opening hours or availability? (describe in your own words, or Skip if not relevant)',
     social:
       'Social links (optional): paste a Facebook, Instagram, or website URL — or Skip',
-    cta: 'Main call to action on your site? (e.g. Book now, Shop online, Call us, Get a quote)',
+    cta: 'Main call to action on your site? (your own phrase, or Skip)',
   };
   if (lang === 'af') {
     return {
@@ -43,7 +43,7 @@ export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang
       service_area: 'Waar bedien jy kliënte?',
       hours: 'Openingstye of beskikbaarheid? (of Slaan oor)',
       social: 'Sosiale skakels (opsioneel) — plak \'n URL of Slaan oor',
-      cta: 'Hoof handeling op jou werf? (bv. Bespreek nou, Winkel aanlyn)',
+      cta: 'Hoof handeling op jou werf? (jou eie frase, of Slaan oor)',
     }[field];
   }
   if (lang === 'zu') {
@@ -54,20 +54,20 @@ export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang
       service_area: 'Usebenzela kuphi amakhasimende?',
       hours: 'Amahora okuvula noma ukutholakala? (noma Yeqa)',
       social: 'Izixhumanisi zokuxhumana (ngokuzithola) — namathisela i-URL noma Yeqa',
-      cta: 'Isenzo esiyinhloko esayithini? (isb. Bhukha manje)',
+      cta: 'Isenzo esiyinhloko esayithini? (amagama akho, noma Yeqa)',
     }[field];
   }
   if (lang === 'xh') {
     return {
       target_customers:
-        'Ngubani amakhasimende akho afanelekileyo? (umz. imindeni eThekwini, amashishini amancinci, abatyeleli)',
+        'Ngubani amakhasimende akho afanelekileyo? (chaza ngamagama akho)',
       tone: 'Ilizwi lebrandi yakho malithe njani? (lumnandi, eliphezulu, elidlikisayo, lobuchwepheshe — okanye chaza)',
       usp: 'Yintoni eyenze ukuba uhlukile kubakhuphisani bakho?',
       service_area: 'Usebenza phi kwakhasimende? (iilali, ama sixeko, ku-intanethi kwilizwe lonke, njl.)',
-      hours: 'Amaxesha okuvula okanye ukufumaneka? (umz. Mso–Lwi 9–17, okanye Yeqa)',
+      hours: 'Amaxesha okuvula okanye ukufumaneka? (chaza, okanye Yeqa)',
       social:
         'Iikhonkco zokunxulumana (ukungafuneki): namathisela i-Facebook, i-Instagram okanye i-URL yesayithi — okanye Yeqa',
-      cta: 'Isenzo esiphambili kwisayithi? (umz. Bhukha ngoku, Thenqa ku-intanethi, Sifowunele)',
+      cta: 'Isenzo esiphambili kwisayithi? (amagama akho, okanye Yeqa)',
     }[field];
   }
   return en[field];

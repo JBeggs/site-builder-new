@@ -57,8 +57,8 @@ export function ChatQuickOptions({
               disabled={disabled}
               onClick={() => send(opt.label)}
               className={cn(
-                'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left text-sm shadow-sm transition-all',
-                'hover:border-indigo-200 hover:bg-indigo-50/50 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/30',
+                'surface-card rounded-xl p-3 text-left text-sm transition-all',
+                'hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]',
                 'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
                 disabled && 'pointer-events-none opacity-50'
               )}
@@ -79,8 +79,7 @@ export function ChatQuickOptions({
               disabled={disabled}
               onClick={() => send(opt.label)}
               className={cn(
-                'rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-xs font-medium shadow-sm',
-                'text-[var(--foreground)] hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-900/60 dark:bg-[var(--surface)]',
+                'chat-chip rounded-full px-3.5 py-1.5 text-xs font-medium shadow-sm transition-colors',
                 'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
                 disabled && 'pointer-events-none opacity-50'
               )}

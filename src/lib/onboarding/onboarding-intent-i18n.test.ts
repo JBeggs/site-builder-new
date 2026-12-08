@@ -34,7 +34,7 @@ describe('onboarding intent — canonical values (af, zu, xh)', () => {
       const turn = runScriptedOnboardingTurn([userMsg(label)], stateAtProductsPhase(lang));
       assert.equal(turn.state.productsSkipped, true);
       assert.equal(turn.state.products.length, 0);
-      assert.equal(turn.state.phase, 'feature_consent');
+      assert.equal(turn.state.phase, 'optional_extras');
       assert.ok(!turn.assistantMessage.toLowerCase().includes('zar'));
     });
 

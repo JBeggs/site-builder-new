@@ -560,6 +560,13 @@ export function runScriptedOnboardingTurn(
       return advance('address', uiString(langCode, 'addressIntroPrompt'));
     }
     case 'news_coverage': {
+      if (rawInput && isOnboardingSkipIntent(rawInput, scriptedLang(next))) {
+        next.newsCoverageSkipped = true;
+        return advance(
+          'news_sections',
+          assistantMessage(scriptedLang(next), 'newsSectionsPrompt')
+        );
+      }
       if (slotInput) next.newsCoverageAreas = slotInput;
       if (!next.newsCoverageAreas) {
         return {
@@ -574,6 +581,13 @@ export function runScriptedOnboardingTurn(
       );
     }
     case 'news_sections': {
+      if (rawInput && isOnboardingSkipIntent(rawInput, scriptedLang(next))) {
+        next.newsSectionsSkipped = true;
+        return advance(
+          'news_editors',
+          assistantMessage(scriptedLang(next), 'newsEditorsPrompt')
+        );
+      }
       if (slotInput) next.newsSectionsRaw = slotInput;
       if (!next.newsSectionsRaw) {
         return {
@@ -588,6 +602,11 @@ export function runScriptedOnboardingTurn(
       );
     }
     case 'news_editors': {
+      if (rawInput && isOnboardingSkipIntent(rawInput, scriptedLang(next))) {
+        next.newsEditorsSkipped = true;
+        const langAfterNews = scriptedLang(next);
+        return advance('address', uiString(langAfterNews, 'addressIntroPrompt'));
+      }
       if (slotInput) next.newsEditorsRaw = slotInput;
       if (!next.newsEditorsRaw) {
         return {

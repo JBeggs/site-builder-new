@@ -6,13 +6,12 @@ export async function assertCanMutateSite(request: Request): Promise<{
   owner?: { companyId: string; accessToken: string; company: PublishCompany };
 }> {
   const config = await loadSiteConfigFromDisk();
-  const secret = process.env.ONBOARDING_SECRET;
+  const secret = process.env.ONBOARDING_SECRET?.trim();
   const providedSecret = request.headers.get('x-onboarding-secret');
 
   if (!config) {
-    if (secret && providedSecret !== secret) {
-      throw new PublishAuthError('Invalid onboarding secret', 403);
-    }
+    // First-time launch authenticates via registration in the same confirm request.
+    // ONBOARDING_SECRET must not block normal owner onboarding when unset or unsettable on the client.
     return { isFirstSetup: true };
   }
 

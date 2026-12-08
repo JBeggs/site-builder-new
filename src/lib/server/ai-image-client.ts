@@ -49,7 +49,9 @@ export async function generateOnboardingBrandImages(params: {
   }
 
   const model = process.env.AI_IMAGE_MODEL || 'gemini-2.5-flash-image';
-  const baseUrl = process.env.AI_BASE_URL || 'https://api.openai.com/v1';
+  const baseUrl =
+    process.env.AI_BASE_URL ||
+    'https://generativelanguage.googleapis.com/v1beta/openai/';
   const prompt =
     params.kind === 'logo'
       ? `Simple flat logo icon for "${params.businessName}", a business that sells ${params.whatYouSell}. Brand colour ${color}. White or transparent-friendly background, no text watermark.`

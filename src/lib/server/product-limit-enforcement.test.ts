@@ -3,16 +3,24 @@ import { describe, it, before, after } from 'node:test';
 import { mockBackend } from './mock-backend';
 import { serverCreateProduct } from './backend-server';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PLAN_FEATURES } from '@/config/plan-features';
 
 describe('server product limit enforcement (mock api)', () => {
   const prev = process.env.MOCK_API;
+  const cfgPath = join(process.cwd(), 'site-config.json');
+  const cfgBackup = readFileSync(cfgPath, 'utf8');
 
   before(() => {
     process.env.MOCK_API = 'true';
+    const cfg = JSON.parse(cfgBackup) as Record<string, unknown>;
+    cfg.billingPlanId = 'start';
+    writeFileSync(cfgPath, `${JSON.stringify(cfg, null, 2)}\n`);
   });
 
   after(() => {
+    writeFileSync(cfgPath, cfgBackup);
     if (prev === undefined) delete process.env.MOCK_API;
     else process.env.MOCK_API = prev;
   });

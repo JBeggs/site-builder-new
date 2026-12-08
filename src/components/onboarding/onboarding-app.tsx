@@ -839,12 +839,12 @@ export function OnboardingApp() {
               </div>
             ))}
             {expectedVersion && (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[var(--muted)]">
                 Waiting for deploy version {expectedVersion}…
               </p>
             )}
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
                 {launchErrorCode && (
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-600">
                     {launchErrorCode.replace(/_/g, ' ')}
@@ -909,29 +909,33 @@ export function OnboardingApp() {
         <Card className="flex h-[min(85vh,780px)] flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5">
           <OnboardingProgressHeader state={state} language={chatLang} />
           <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)] pb-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Sparkles className="h-5 w-5 text-indigo-600" />
-                  {uiString(chatLang, 'assistantTitle')}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <CardTitle className="flex items-center gap-2 text-lg leading-snug">
+                  <Sparkles className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                  <span className="min-w-0">{uiString(chatLang, 'assistantTitle')}</span>
                 </CardTitle>
-                <p className="text-sm text-gray-600">{uiString(chatLang, 'assistantSubtitle')}</p>
+                <p className="mt-1 text-sm leading-snug text-[var(--muted)]">
+                  {uiString(chatLang, 'assistantSubtitle')}
+                </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
                 <AiUsageRingLive language={chatLang} size="sm" />
-                <ThemeToggle />
-                {!siteLaunched && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs"
-                    title={uiString(chatLang, 'startOverHint')}
-                    onClick={() => void startOver()}
-                  >
-                    {uiString(chatLang, 'startOver')}
-                  </Button>
-                )}
+                <div className="flex shrink-0 items-center gap-2">
+                  <ThemeToggle />
+                  {!siteLaunched && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="whitespace-nowrap text-xs"
+                      title={uiString(chatLang, 'startOverHint')}
+                      onClick={() => void startOver()}
+                    >
+                      {uiString(chatLang, 'startOver')}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -1012,7 +1016,7 @@ export function OnboardingApp() {
                 )}
               {state.phase === 'account_password' && (
                 <div className="flex flex-col gap-2 border-t px-4 pt-3 sm:flex-row sm:items-center">
-                  <p className="text-xs text-gray-600 sm:flex-1">
+                  <p className="text-xs text-[var(--muted)] sm:flex-1">
                     {uiString(chatLang, 'accountPasswordPrompt')}
                   </p>
                   <Input
@@ -1109,18 +1113,6 @@ export function OnboardingApp() {
               }}
             />
             <div className="border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-4 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)]">
-              {!siteLaunched && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mb-2 shrink-0 sm:hidden"
-                  title={uiString(chatLang, 'startOverHint')}
-                  onClick={() => void startOver()}
-                >
-                  {uiString(chatLang, 'startOver')}
-                </Button>
-              )}
               <BuilderChatComposer
                 value={input}
                 onChange={setInput}
@@ -1160,7 +1152,9 @@ export function OnboardingApp() {
                 }
               />
             </div>
-            {error && <p className="px-4 pb-3 text-sm text-red-600">{error}</p>}
+            {error && (
+              <p className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">{error}</p>
+            )}
           </CardContent>
         </Card>
 
@@ -1171,9 +1165,12 @@ export function OnboardingApp() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {summary.map((row) => (
-                <div key={row.label} className="flex justify-between gap-3 border-b border-gray-50 pb-2">
-                  <span className="text-gray-500">{row.label}</span>
-                  <span className="text-right font-medium text-gray-900">
+                <div
+                  key={row.label}
+                  className="flex justify-between gap-3 border-b border-[var(--border)]/60 pb-2"
+                >
+                  <span className="text-[var(--muted)]">{row.label}</span>
+                  <span className="text-right font-medium text-[var(--foreground)]">
                     {row.value || '—'}
                   </span>
                 </div>
@@ -1232,12 +1229,12 @@ function StepDot({ state }: { state: string }) {
   if (state === 'running') {
     return <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />;
   }
-  return <span className="h-2.5 w-2.5 rounded-full bg-gray-300" />;
+  return <span className="h-2.5 w-2.5 rounded-full bg-[var(--border)]" />;
 }
 
 function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50/80 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-slate-950/50">
+    <div className="min-h-screen bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-[var(--surface-elevated)]/30">
       {children}
     </div>
   );

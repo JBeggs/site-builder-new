@@ -13,6 +13,7 @@ export function resolveIntegrationsForSite(config: SiteConfig) {
   return integrationsForBillingPlan(planId, config.integrations, config.featureConsent);
 }
 
+/** Public news chrome is tied to onboarding site type; optional extras (newsletter, etc.) stay consent-gated. */
 export function showNewsPublisherSite(config: SiteConfig): boolean {
-  return config.siteMode === 'news' && featureConsentAccepted(config, 'news_publisher_site');
+  return config.siteMode === 'news';
 }

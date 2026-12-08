@@ -2,7 +2,6 @@ import { buildSiteConfig } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import {
   isGithubRepoConfigured,
-  mockPublishFiles,
   publishFilesToMainRepo,
 } from './github-single-repo';
 import {
@@ -22,14 +21,10 @@ import { brandAssetsForRepoCommit } from './brand-assets-repo';
 import {
   buildNewsSettingsFromState,
   isNewsSite,
-  newsEditorsFromState,
   newsSectionsFromState,
 } from '@/lib/onboarding/onboarding-news';
 import { AI_PLANS } from '@/config/ai-allowances';
-import {
-  mockSeedWelcomeArticle,
-  serverEnsureNewsCategories,
-} from './news-backend';
+import { serverEnsureNewsCategories } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
 import {
   commerceSettingsForBillingPlan,
@@ -41,6 +36,7 @@ import {
   requestOwnerAdminTask,
 } from './admin-task-request';
 import { buildPolicyPagesForConfig } from '@/lib/storefront/build-policy-pages';
+import { billingPlanIdForLaunch } from '@/lib/onboarding/billing-plan-launch';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -92,15 +88,6 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   if (isNewsSite(state)) {
     const sections = newsSectionsFromState(state);
     await serverEnsureNewsCategories(accessToken, companyId, sections);
-    const editors = newsEditorsFromState(state);
-    if (mockApiEnabled()) {
-      mockSeedWelcomeArticle({
-        publicationName: state.companyName || 'News',
-        coverage: state.newsCoverageAreas || 'local news',
-        editorName: editors[0]?.name || 'Editor',
-        heroUrl: state.bannerDataUrl?.startsWith('http') ? state.bannerDataUrl : undefined,
-      });
-    }
     await maybeRequestOnboardingAdminTasks(state, accessToken, companyId);
     return {
       accessToken,
@@ -221,7 +208,7 @@ export async function commitSiteConfigToRepo(params: {
   };
 
   const newsSettings = buildNewsSettingsFromState(params.state);
-  const billingPlanId: AiPlanId = 'free';
+  const billingPlanId: AiPlanId = billingPlanIdForLaunch(params.state);
   const policyNameContact = {
     name: params.state.companyName || params.company.name,
     contact: {
@@ -279,11 +266,25 @@ export async function commitSiteConfigToRepo(params: {
   let commitSha: string;
   try {
     if (!isGithubRepoConfigured()) {
-      const mock = await mockPublishFiles();
-      commitSha = mock.commitSha;
-      steps.find((s) => s.id === 'commit')!.state = 'done';
-      steps.find((s) => s.id === 'merge')!.state = 'done';
-      steps.find((s) => s.id === 'deploy')!.state = 'done';
+      steps.find((s) => s.id === 'commit')!.state = 'error';
+      steps.find((s) => s.id === 'commit')!.detail = 'GitHub publish is not configured on this server';
+      await requestOwnerAdminTask({
+        accessToken: params.accessToken,
+        companyId: params.companyId,
+        kind: 'custom',
+        title: 'Enable GitHub publish for site-builder',
+        description:
+          'Launch failed because GITHUB_TOKEN and/or GITHUB_REPO are missing on the site-builder deployment. ' +
+          'Configure them so site-config.json can be committed to main and Vercel can deploy.',
+        metadata: { companyName: params.state.companyName },
+      });
+      throw new BackendApiError({
+        status: 503,
+        code: 'github_publish_not_configured',
+        userMessage:
+          'Your account and shop setup completed, but this server cannot publish your site to GitHub yet. ' +
+          'We opened a task for our team — you will get a live site once publishing is enabled on this environment.',
+      });
     } else {
       const published = await publishFilesToMainRepo({
         message: `chore: publish site for ${config.name}`,

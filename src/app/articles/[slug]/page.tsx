@@ -2,10 +2,13 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { serverGetPublishedArticleBySlug } from '@/lib/server/news-backend';
+import { serverGetPublishedArticleBySlug, serverListPublishedArticles } from '@/lib/server/news-backend';
 import { ArticleShareRow } from '@/components/news/article-share-row';
 import { newsArticleJsonLd } from '@/lib/news/news-seo';
-import { AppImage } from '@/components/ui/app-image';
+import { NewsArticleHero } from '@/components/news/news-article-hero';
+import { NewsCategoryLabel } from '@/components/news/news-category-label';
+
+export const dynamic = 'force-dynamic';
 
 export default async function NewsArticlePage({
   params,
@@ -18,26 +21,59 @@ export default async function NewsArticlePage({
   const article = await serverGetPublishedArticleBySlug(config.companyId, slug);
   if (!article) notFound();
 
+  const all = await serverListPublishedArticles(config.companyId);
+  const related = all
+    .filter((a) => a.id !== article.id && a.category?.slug === article.category?.slug)
+    .slice(0, 3);
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://example.com';
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
   const jsonLd = newsArticleJsonLd(article, config, siteUrl);
+  const brandColor = config.brandColor || '#DC2626';
 
   return (
     <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-3xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Link href="/" className="text-sm font-medium" style={{ color: config.brandColor }}>
-        ← Home
-      </Link>
+      <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
+        <ol className="flex flex-wrap items-center gap-2">
+          <li>
+            <Link href="/" className="hover:text-[var(--foreground)]">
+              Home
+            </Link>
+          </li>
+          <li aria-hidden>/</li>
+          <li>
+            <Link href="/articles" className="hover:text-[var(--foreground)]">
+              Articles
+            </Link>
+          </li>
+          {article.category ? (
+            <>
+              <li aria-hidden>/</li>
+              <li>
+                <Link
+                  href={`/category/${article.category.slug}`}
+                  className="hover:text-[var(--foreground)]"
+                >
+                  {article.category.name}
+                </Link>
+              </li>
+            </>
+          ) : null}
+        </ol>
+      </nav>
       {article.category && (
-        <Link
-          href={`/category/${article.category.slug}`}
-          className="mt-4 block text-sm font-semibold uppercase"
-          style={{ color: article.category.color || config.brandColor }}
-        >
-          {article.category.name}
+        <Link href={`/category/${article.category.slug}`} className="inline-block">
+          <NewsCategoryLabel
+            name={article.category.name}
+            color={article.category.color || brandColor}
+            className="text-sm"
+          />
         </Link>
       )}
-      <h1 className="mt-2 text-4xl font-bold text-[var(--foreground)]">{article.title}</h1>
+      <h1 className="mt-2 break-words text-3xl font-bold leading-snug text-[var(--foreground)] sm:text-4xl">
+        {article.title}
+      </h1>
       <p className="mt-2 text-sm text-[var(--muted)]">
         <Link href={`/author/${article.author_slug || 'editor'}`} className="hover:underline">
           {article.author_name}
@@ -54,20 +90,31 @@ export default async function NewsArticlePage({
       {article.tags && article.tags.length > 0 && (
         <p className="mt-2 text-sm text-[var(--muted)]">Tags: {article.tags.join(', ')}</p>
       )}
-      {article.hero_image_url && (
-        <AppImage
-          src={article.hero_image_url}
-          alt=""
-          className="mt-6 w-full rounded-xl object-cover"
-          width={1200}
-          height={630}
-        />
-      )}
+      <NewsArticleHero
+        src={article.hero_image_url}
+        title={article.title}
+        brandColor={brandColor}
+        priority
+      />
       <div
-        className="prose mt-8 max-w-none"
+        className="prose mt-8 max-w-none dark:prose-invert"
         dangerouslySetInnerHTML={{ __html: article.content }}
       />
       <ArticleShareRow title={article.title} url={articleUrl} />
+      {related.length > 0 ? (
+        <section className="mt-12 border-t border-[var(--border)] pt-8">
+          <h2 className="text-lg font-bold">More in {article.category?.name}</h2>
+          <ul className="mt-4 space-y-3">
+            {related.map((r) => (
+              <li key={r.id}>
+                <Link href={`/articles/${r.slug}`} className="font-medium hover:underline">
+                  {r.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </StorefrontChildPage>
   );
 }

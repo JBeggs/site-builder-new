@@ -51,7 +51,7 @@ export const newsDemoArticles: NewsArticle[] = [
     author_slug: 'jody-beggs',
     category: { slug: 'local', name: 'Local', color: '#B91C1C' },
     tags: ['council', 'community'],
-    hero_image_url: 'https://placehold.co/1200x630/png?text=Community+Hall',
+    hero_image_url: 'https://placehold.co/1200x630/1f2633/a9b6c8/png?text=Community+Hall',
     is_breaking_news: true,
     is_featured: true,
   },

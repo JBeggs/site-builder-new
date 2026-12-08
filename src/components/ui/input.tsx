@@ -30,7 +30,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             'w-full rounded-lg border px-3 py-2 text-sm transition-colors',
             'focus:outline-none focus:ring-2 focus:ring-offset-0',
             error
-              ? 'border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500'
+              ? 'border-red-400 text-red-900 placeholder-red-400 focus:border-red-500 focus:ring-red-500 dark:border-red-500 dark:text-red-100 dark:placeholder-red-400/80'
               : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-[var(--ring)]',
             props.disabled && 'cursor-not-allowed opacity-60',
             className
@@ -40,12 +40,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           {...props}
         />
         {error && (
-          <p id={`${inputId}-error`} className="mt-1 text-sm text-red-600">
+          <p id={`${inputId}-error`} className="mt-1 text-sm text-red-600 dark:text-red-300">
             {error}
           </p>
         )}
         {helperText && !error && (
-          <p id={`${inputId}-helper`} className="mt-1 text-sm text-gray-500">
+          <p id={`${inputId}-helper`} className="mt-1 text-sm text-[var(--muted)]">
             {helperText}
           </p>
         )}

@@ -29,7 +29,7 @@ export function HouseHomeHero({ config }: { config: SiteConfig }) {
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-[var(--foreground)] shadow-md"
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-md hover:bg-slate-100"
             >
               <ShoppingBag className="h-4 w-4" />
               Shop the Collection

@@ -52,7 +52,7 @@ export const policyPagesSchema = z.object({
 export const siteModeSchema = z.enum(['commerce', 'news']).default('commerce');
 
 export const newsSettingsSchema = z.object({
-  coverageAreas: z.string().max(500),
+  coverageAreas: z.string().max(500).optional(),
   sections: z.array(
     z.object({
       slug: z.string().min(1),

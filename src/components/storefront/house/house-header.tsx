@@ -17,6 +17,8 @@ import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
 import { cn } from '@/lib/utils';
 import type { StorefrontNavId } from '@/components/storefront/storefront-frame';
+import { useTheme } from '@/components/theme/theme-provider';
+import { brandLinkColor } from '@/lib/theme/brand-ui';
 
 export function HouseHeader({
   config,
@@ -28,6 +30,8 @@ export function HouseHeader({
   hasArticles?: boolean;
 }) {
   const brandColor = config.brandColor || '#3B82F6';
+  const { resolvedDark } = useTheme();
+  const navAccent = brandLinkColor(brandColor, resolvedDark);
   const commerce = resolveCommerceForSite(config);
   const cartOn = storefrontCartEnabled(commerce);
   const [cartOpen, setCartOpen] = useState(false);
@@ -98,7 +102,7 @@ export function HouseHeader({
                     ? 'text-[var(--foreground)]'
                     : 'text-[var(--muted)] hover:text-[var(--foreground)]'
                 )}
-                style={activeNav === item.id ? { color: brandColor } : undefined}
+                style={activeNav === item.id ? { color: navAccent } : undefined}
               >
                 {item.label}
               </Link>
@@ -127,9 +131,10 @@ export function HouseHeader({
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
                 className={cn(
-                  'rounded-lg px-3 py-2 text-sm font-medium',
-                  activeNav === item.id ? 'bg-black/5 dark:bg-white/10' : ''
+                  'rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]',
+                  activeNav === item.id && 'bg-[var(--accent-soft)] font-semibold'
                 )}
+                style={activeNav === item.id ? { color: navAccent } : undefined}
               >
                 {item.label}
               </Link>

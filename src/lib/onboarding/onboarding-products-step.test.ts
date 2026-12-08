@@ -22,7 +22,7 @@ describe('onboarding products — no suggested defaults', () => {
     const turn = runScriptedOnboardingTurn([userMsg(PRODUCTS_ADD_LATER_OPTION)], stateAtProductsPhase());
     assert.equal(turn.state.products.length, 0);
     assert.equal(turn.state.productsSkipped, true);
-    assert.equal(turn.state.phase, 'feature_consent');
+    assert.equal(turn.state.phase, 'optional_extras');
   });
 
   it('owner-entered product is stored only after full guided input', () => {

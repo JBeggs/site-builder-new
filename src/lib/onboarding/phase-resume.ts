@@ -41,15 +41,15 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     return { ...next, phase };
   }
   if (isNewsSite(next)) {
-    if (!next.newsCoverageAreas) {
+    if (!next.newsCoverageAreas && !next.newsCoverageSkipped) {
       jump('news_coverage');
       return { ...next, phase };
     }
-    if (!next.newsSectionsRaw) {
+    if (!next.newsSectionsRaw && !next.newsSectionsSkipped) {
       jump('news_sections');
       return { ...next, phase };
     }
-    if (!next.newsEditorsRaw) {
+    if (!next.newsEditorsRaw && !next.newsEditorsSkipped) {
       jump('news_editors');
       return { ...next, phase };
     }
