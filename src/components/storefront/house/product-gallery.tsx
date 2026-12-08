@@ -19,7 +19,7 @@ export function ProductGallery({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-[var(--accent-soft)]">
+      <div className="media-placeholder relative aspect-square overflow-hidden rounded-2xl">
         {main ? (
           <AppImage src={main} alt={name} fill className="object-cover" />
         ) : (

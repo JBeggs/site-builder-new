@@ -279,7 +279,7 @@ function ProductGrid({
       {products.map((product) => (
         <Link href={`/shop/${product.slug}`} key={product.id}>
           <Card className={cn('overflow-hidden', styles.card)}>
-            <div className={cn('relative aspect-square bg-[var(--accent-soft)]', styles.image)}>
+            <div className={cn('media-placeholder relative aspect-square', styles.image)}>
               {product.image_thumbnail || product.image ? (
                 <AppImage
                   src={product.image_thumbnail || product.image}

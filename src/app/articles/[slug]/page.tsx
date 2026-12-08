@@ -68,7 +68,9 @@ export default async function NewsArticlePage({
           {article.category.name}
         </Link>
       )}
-      <h1 className="mt-2 text-4xl font-bold text-[var(--foreground)]">{article.title}</h1>
+      <h1 className="mt-2 break-words text-3xl font-bold leading-snug text-[var(--foreground)] sm:text-4xl">
+        {article.title}
+      </h1>
       <p className="mt-2 text-sm text-[var(--muted)]">
         <Link href={`/author/${article.author_slug || 'editor'}`} className="hover:underline">
           {article.author_name}
@@ -85,7 +87,12 @@ export default async function NewsArticlePage({
       {article.tags && article.tags.length > 0 && (
         <p className="mt-2 text-sm text-[var(--muted)]">Tags: {article.tags.join(', ')}</p>
       )}
-      <NewsArticleHero src={article.hero_image_url} title={article.title} brandColor={brandColor} />
+      <NewsArticleHero
+        src={article.hero_image_url}
+        title={article.title}
+        brandColor={brandColor}
+        priority
+      />
       <div
         className="prose mt-8 max-w-none dark:prose-invert"
         dangerouslySetInnerHTML={{ __html: article.content }}

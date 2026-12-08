@@ -16,6 +16,7 @@
   --chip-bg: #ffffff;
   --chip-border: #e0e7ff;
   --hero-scrim: rgb(15 23 42 / 0.45);
+  --image-placeholder: #e2e8f0;
 }
 
 .dark {
@@ -32,6 +33,7 @@
   --chip-bg: #1f2633;
   --chip-border: #556b8a;
   --hero-scrim: rgb(8 12 18 / 0.55);
+  --image-placeholder: #252d42;
 }
 
 @theme inline {
@@ -94,6 +96,10 @@ body {
   .chat-chip:hover {
     border-color: var(--accent);
     background: var(--accent-soft);
+  }
+
+  .media-placeholder {
+    background-color: var(--image-placeholder);
   }
 }
 

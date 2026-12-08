@@ -93,7 +93,7 @@ export function HouseCategoryShelves({
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {shelf.products.map((product) => (
                 <Link key={product.id} href={`/shop/${product.slug}`} className="group">
-                  <div className="relative aspect-square overflow-hidden rounded-xl bg-[var(--accent-soft)]">
+                  <div className="media-placeholder relative aspect-square overflow-hidden rounded-xl">
                     {product.image_thumbnail || product.image ? (
                       <AppImage
                         src={product.image_thumbnail || product.image}

@@ -102,8 +102,24 @@ async function prepareDarkPage(page, { viewport } = {}) {
   await forceDark(page);
 }
 
+async function assertNoHorizontalOverflow(page, label) {
+  const overflow = await page.evaluate(() => {
+    const doc = document.documentElement;
+    return doc.scrollWidth > doc.clientWidth + 1;
+  });
+  if (overflow) {
+    throw new Error(`Horizontal overflow at 390px dark: ${label}`);
+  }
+}
+
 async function snap(page, name, url, opts = {}) {
-  const { viewport = MOBILE, waitFor, openMenu = false, fullPage = false } = opts;
+  const {
+    viewport = MOBILE,
+    waitFor,
+    openMenu = false,
+    fullPage = false,
+    checkOverflow = true,
+  } = opts;
   await prepareDarkPage(page, { viewport });
   const bust = `darkcap=${Date.now()}`;
   const sep = url.includes('?') ? '&' : '?';
@@ -119,6 +135,9 @@ async function snap(page, name, url, opts = {}) {
       await menu.first().click();
       await page.waitForTimeout(350);
     }
+  }
+  if (checkOverflow && viewport.width <= 400) {
+    await assertNoHorizontalOverflow(page, name);
   }
   const file = `${OUT}/dark-${LABEL}-${name}.png`;
   await page.screenshot({ path: file, fullPage });

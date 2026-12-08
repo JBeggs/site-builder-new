@@ -7,6 +7,7 @@ import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { NewsEmptyPanel } from '@/components/news/news-empty-panel';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
+import { AppImage } from '@/components/ui/app-image';
 
 function formatDate(iso?: string) {
   if (!iso) return '';
@@ -32,13 +33,14 @@ function ArticleCard({
       }
     >
       {layout === 'grid' ? (
-        <div className="relative aspect-[16/10] overflow-hidden bg-[var(--accent-soft)]">
+        <div className="media-placeholder relative aspect-[16/10] overflow-hidden">
           {article.hero_image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- hero URLs may be external
-            <img
+            <AppImage
               src={article.hero_image_url}
               alt=""
-              className="h-full w-full object-cover transition group-hover:scale-[1.02]"
+              fill
+              sizes="(max-width: 640px) 100vw, 33vw"
+              className="object-cover transition group-hover:scale-[1.02]"
             />
           ) : (
             <div
@@ -100,7 +102,7 @@ export function NewsHomeView({
     '';
 
   return (
-    <div className="space-y-12">
+    <div className="min-w-0 space-y-12 overflow-x-hidden">
       {barHeadline ? (
         <BreakingNewsBar
           headline={barHeadline}
@@ -120,11 +122,20 @@ export function NewsHomeView({
         <>
           {lead ? (
             <section className="overflow-hidden rounded-2xl border border-[var(--border)]">
-              <div className="grid gap-0 lg:grid-cols-2">
-                <Link href={`/articles/${lead.slug}`} className="block min-h-[14rem]">
-                  <NewsArticleHero src={lead.hero_image_url} title={lead.title} brandColor={brandColor} />
+              <div className="grid min-w-0 gap-0 lg:grid-cols-2">
+                <Link href={`/articles/${lead.slug}`} className="block min-w-0">
+                  <NewsArticleHero
+                    src={lead.hero_image_url}
+                    title={lead.title}
+                    brandColor={brandColor}
+                    variant="card"
+                    priority
+                  />
                 </Link>
-                <Link href={`/articles/${lead.slug}`} className="group flex flex-col justify-center p-8">
+                <Link
+                  href={`/articles/${lead.slug}`}
+                  className="group flex min-w-0 flex-col justify-center p-6 sm:p-8"
+                >
                   {lead.category ? (
                     <span
                       className="text-xs font-semibold uppercase"
@@ -133,8 +144,12 @@ export function NewsHomeView({
                       {lead.category.name}
                     </span>
                   ) : null}
-                  <h2 className="mt-2 text-3xl font-bold group-hover:underline">{lead.title}</h2>
-                  {lead.excerpt ? <p className="mt-3 text-[var(--muted)]">{lead.excerpt}</p> : null}
+                  <h2 className="mt-2 break-words text-2xl font-bold leading-snug group-hover:underline sm:text-3xl">
+                    {lead.title}
+                  </h2>
+                  {lead.excerpt ? (
+                    <p className="mt-3 break-words text-[var(--muted)]">{lead.excerpt}</p>
+                  ) : null}
                   <p className="mt-4 text-sm text-[var(--muted)]">
                     {lead.author_name}
                     {lead.published_at ? ` · ${formatDate(lead.published_at)}` : ''}
@@ -217,7 +232,7 @@ function CoverageIntro({ config, brandColor }: { config: SiteConfig; brandColor:
         {coverage ? (
           <>
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">Coverage</p>
-            <p className="mt-1 text-lg font-medium">{coverage}</p>
+            <p className="mt-1 break-words text-lg font-medium">{coverage}</p>
           </>
         ) : (
           <p className="text-[var(--muted)]">{config.description}</p>

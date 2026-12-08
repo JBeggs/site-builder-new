@@ -42,6 +42,7 @@
     "test:onboarding-launch": "npx tsx --test src/lib/server/onboarding-launch-mode.test.ts",
     "test:storefront-house": "npx tsx --test src/lib/storefront/storefront-site.test.ts src/lib/storefront/storefront-template.test.ts",
     "test:theme": "npx tsx --test src/lib/theme/theme-contrast.test.ts src/lib/theme/theme-preference.test.ts",
+    "test:viewport-overflow": "node scripts/check-viewport-overflow.mjs",
     "test:onboarding-screen": "npx tsx --test src/lib/onboarding/onboarding-screen-after-turn.test.ts",
     "test:ai-image-errors": "npx tsx --test src/lib/server/ai-image-errors.test.ts",
     "test:onboarding-brand-cursor": "npx tsx --test src/lib/server/onboarding-brand-image-cursor.test.ts"
