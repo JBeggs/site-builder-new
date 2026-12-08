@@ -1235,10 +1235,15 @@ export function OnboardingApp() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-0 overflow-hidden p-0">
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
             <div
               ref={messagesScrollRef}
-              className="min-h-0 flex-1 overflow-y-auto scroll-smooth overscroll-y-contain"
+              className={cn(
+                'min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain',
+                state.phase === 'optional_extras' || state.phase === 'feature_consent'
+                  ? 'max-h-[min(32vh,240px)] shrink-0 border-b border-[var(--border)]/60'
+                  : 'flex-1'
+              )}
               onScroll={onMessagesScroll}
             >
               <OnboardingChatMessageList
