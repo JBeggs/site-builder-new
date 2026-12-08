@@ -839,12 +839,12 @@ export function OnboardingApp() {
               </div>
             ))}
             {expectedVersion && (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[var(--muted)]">
                 Waiting for deploy version {expectedVersion}…
               </p>
             )}
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
                 {launchErrorCode && (
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-600">
                     {launchErrorCode.replace(/_/g, ' ')}
@@ -915,7 +915,9 @@ export function OnboardingApp() {
                   <Sparkles className="h-5 w-5 text-indigo-600" />
                   {uiString(chatLang, 'assistantTitle')}
                 </CardTitle>
-                <p className="text-sm text-gray-600">{uiString(chatLang, 'assistantSubtitle')}</p>
+                <p className="text-sm text-[var(--muted)]">
+                  {uiString(chatLang, 'assistantSubtitle')}
+                </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <AiUsageRingLive language={chatLang} size="sm" />
@@ -1012,7 +1014,7 @@ export function OnboardingApp() {
                 )}
               {state.phase === 'account_password' && (
                 <div className="flex flex-col gap-2 border-t px-4 pt-3 sm:flex-row sm:items-center">
-                  <p className="text-xs text-gray-600 sm:flex-1">
+                  <p className="text-xs text-[var(--muted)] sm:flex-1">
                     {uiString(chatLang, 'accountPasswordPrompt')}
                   </p>
                   <Input
@@ -1160,7 +1162,9 @@ export function OnboardingApp() {
                 }
               />
             </div>
-            {error && <p className="px-4 pb-3 text-sm text-red-600">{error}</p>}
+            {error && (
+              <p className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">{error}</p>
+            )}
           </CardContent>
         </Card>
 
@@ -1171,9 +1175,12 @@ export function OnboardingApp() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {summary.map((row) => (
-                <div key={row.label} className="flex justify-between gap-3 border-b border-gray-50 pb-2">
-                  <span className="text-gray-500">{row.label}</span>
-                  <span className="text-right font-medium text-gray-900">
+                <div
+                  key={row.label}
+                  className="flex justify-between gap-3 border-b border-[var(--border)]/60 pb-2"
+                >
+                  <span className="text-[var(--muted)]">{row.label}</span>
+                  <span className="text-right font-medium text-[var(--foreground)]">
                     {row.value || '—'}
                   </span>
                 </div>
@@ -1232,12 +1239,12 @@ function StepDot({ state }: { state: string }) {
   if (state === 'running') {
     return <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />;
   }
-  return <span className="h-2.5 w-2.5 rounded-full bg-gray-300" />;
+  return <span className="h-2.5 w-2.5 rounded-full bg-[var(--border)]" />;
 }
 
 function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50/80 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-slate-950/50">
+    <div className="min-h-screen bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-[var(--surface-elevated)]/30">
       {children}
     </div>
   );

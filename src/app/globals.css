@@ -7,23 +7,31 @@
   --foreground: #0f172a;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
-  --border: #e2e8f0;
+  --border: #cbd5e1;
   --muted: #64748b;
   --accent: #4f46e5;
   --accent-soft: #eef2ff;
   --ring: #6366f1;
+  --ring-offset: #f8fafc;
+  --chip-bg: #ffffff;
+  --chip-border: #e0e7ff;
+  --hero-scrim: rgb(15 23 42 / 0.45);
 }
 
 .dark {
-  --background: #0b1120;
-  --foreground: #f1f5f9;
-  --surface: #111827;
-  --surface-elevated: #1e293b;
-  --border: #334155;
-  --muted: #94a3b8;
-  --accent: #818cf8;
-  --accent-soft: #1e1b4b;
-  --ring: #a5b4fc;
+  --background: #0f1419;
+  --foreground: #e8edf4;
+  --surface: #171c26;
+  --surface-elevated: #1f2633;
+  --border: #556b8a;
+  --muted: #a9b6c8;
+  --accent: #8b9aff;
+  --accent-soft: #252d42;
+  --ring: #9aa8ff;
+  --ring-offset: #0f1419;
+  --chip-bg: #1f2633;
+  --chip-border: #556b8a;
+  --hero-scrim: rgb(8 12 18 / 0.55);
 }
 
 @theme inline {
@@ -43,6 +51,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+:where(button, a, input, textarea, select, [role='button']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.dark img,
+.dark picture {
+  opacity: 1;
+}
+
 .prose {
   max-width: none;
   color: var(--foreground);
@@ -55,6 +73,27 @@ body {
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  .surface-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  }
+
+  .dark .surface-card {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  .chat-chip {
+    border: 1px solid var(--chip-border);
+    background: var(--chip-bg);
+    color: var(--foreground);
+  }
+
+  .chat-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
 }
 

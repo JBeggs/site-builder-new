@@ -89,7 +89,7 @@ export function OwnerDashboard({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="rounded-lg border border-[var(--border)] p-2 md:hidden"
+              className="rounded-lg border border-[var(--border)] p-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)] md:hidden"
               onClick={() => setMobileNavOpen((v) => !v)}
               aria-label="Toggle menu"
             >

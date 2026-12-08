@@ -10,17 +10,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', isLoading, disabled, children, ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ring-offset)] disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants = {
       primary:
-        'bg-[var(--accent)] text-white hover:opacity-90 focus:ring-[var(--ring)] dark:text-slate-950',
+        'bg-[var(--accent)] text-white hover:brightness-110 dark:text-[#0f1419] dark:hover:brightness-105',
       secondary:
-        'bg-[var(--accent-soft)] text-[var(--foreground)] hover:opacity-90 focus:ring-[var(--ring)]',
+        'bg-[var(--accent-soft)] text-[var(--foreground)] hover:brightness-95 dark:hover:brightness-110',
       outline:
-        'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus:ring-[var(--ring)]',
-      ghost: 'text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus:ring-[var(--ring)]',
-      danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+        'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--accent-soft)] hover:border-[var(--ring)]',
+      ghost:
+        'text-[var(--foreground)] hover:bg-[var(--accent-soft)] data-[active=true]:bg-[var(--accent-soft)]',
+      danger:
+        'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 dark:bg-red-500 dark:hover:bg-red-400',
     };
 
     const sizes = {

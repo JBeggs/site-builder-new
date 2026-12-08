@@ -31,8 +31,9 @@ export function ThemeToggle({ className }: { className?: string }) {
           aria-pressed={preference === id}
           onClick={() => setPreference(id)}
           className={cn(
-            'rounded-md p-2 text-[var(--muted)] transition-colors',
-            preference === id && 'bg-[var(--accent-soft)] text-[var(--accent)]'
+            'rounded-md p-2 text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]',
+            preference === id &&
+              'bg-[var(--accent-soft)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--ring)]/40'
           )}
         >
           <Icon className="h-4 w-4" aria-hidden />

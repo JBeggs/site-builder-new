@@ -59,6 +59,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const dark = resolveDarkMode(preference);
+    setResolvedDark(dark);
+    applyDomDark(dark);
+  }, [preference]);
+
+  useEffect(() => {
     if (preference !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {

@@ -33,7 +33,7 @@ export function OnboardingPricingPlanCards({
         {plans.map((plan) => (
           <li
             key={plan.id}
-            className="rounded-xl border border-indigo-100/90 bg-white/90 px-3 py-2.5 shadow-sm dark:border-indigo-900/50 dark:bg-slate-900/60"
+            className="surface-card rounded-xl px-3 py-2.5"
           >
             <p className="text-sm font-semibold text-[var(--foreground)]">{plan.title}</p>
             <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-[var(--muted)]">

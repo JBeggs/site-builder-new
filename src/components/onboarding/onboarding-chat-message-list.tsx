@@ -72,8 +72,8 @@ function MessageBubble({
         className={cn(
           'max-w-[min(92%,32rem)] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
           isUser
-            ? 'border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100'
-            : 'border border-indigo-100/90 bg-gradient-to-br from-indigo-50 via-white to-slate-50 text-[var(--foreground)] shadow-sm dark:border-indigo-900/40 dark:from-indigo-950/50 dark:via-[var(--surface)] dark:to-slate-950/40'
+            ? 'border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--foreground)]'
+            : 'border border-[var(--chip-border)] bg-[var(--accent-soft)] text-[var(--foreground)] dark:bg-[var(--surface-elevated)]'
         )}
       >
         {paragraphs.map((p, i) => (

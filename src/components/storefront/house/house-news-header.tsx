@@ -10,6 +10,8 @@ import { StorefrontAccountNav } from '@/components/storefront/storefront-account
 import { cn } from '@/lib/utils';
 import type { StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { aboutPageEnabled, policyPageEnabled } from '@/lib/storefront/storefront-site';
+import { useTheme } from '@/components/theme/theme-provider';
+import { brandLinkColor } from '@/lib/theme/brand-ui';
 
 export function HouseNewsHeader({
   config,
@@ -19,6 +21,8 @@ export function HouseNewsHeader({
   activeNav?: StorefrontNavId;
 }) {
   const brandColor = config.brandColor || '#B45309';
+  const { resolvedDark } = useTheme();
+  const navAccent = brandLinkColor(brandColor, resolvedDark);
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = (config.news?.sections || []).slice(0, 5);
   const utility: { href: string; label: string }[] = [{ href: '/contact', label: 'Contact' }];
@@ -91,7 +95,7 @@ export function HouseNewsHeader({
                 )}
                 style={
                   activeNav === item.id && item.id !== 'search'
-                    ? { color: brandColor }
+                    ? { color: navAccent }
                     : undefined
                 }
               >
@@ -107,14 +111,14 @@ export function HouseNewsHeader({
           <Link
             href="/search"
             aria-label="Search"
-            className="rounded-lg p-2 text-[var(--foreground)]"
+            className="rounded-lg p-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
           >
             <Search className="h-5 w-5" />
           </Link>
           <button
             type="button"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            className="rounded-lg p-2"
+            className="rounded-lg p-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
             onClick={() => setMenuOpen(!menuOpen)}
           >
             {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -130,7 +134,11 @@ export function HouseNewsHeader({
                 key={`m-${item.href}-${item.label}`}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium"
+                className={cn(
+                  'rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]',
+                  activeNav === item.id && 'bg-[var(--accent-soft)] font-semibold'
+                )}
+                style={activeNav === item.id ? { color: navAccent } : undefined}
               >
                 {item.label}
               </Link>
