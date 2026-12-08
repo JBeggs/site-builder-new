@@ -53,7 +53,11 @@ import {
   onboardingOptionsForPhase,
 } from '@/lib/onboarding/onboarding-options';
 import { onboardingInputPlaceholder } from '@/lib/onboarding/onboarding-input-placeholder';
-import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
+import {
+  mergeOnboardingStates,
+  sanitizeOnboardingMessagesForServer,
+  sanitizeOnboardingState,
+} from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
@@ -208,7 +212,11 @@ export function OnboardingApp() {
       await fetch('/api/onboarding/progress', {
         method: 'PUT',
         headers,
-        body: JSON.stringify({ state, messages, screen: 'review' }),
+        body: JSON.stringify({
+          state: sanitizeOnboardingState(state),
+          messages: sanitizeOnboardingMessagesForServer(messages),
+          screen: 'review',
+        }),
       });
       setReviewSavedFlash(true);
       window.setTimeout(() => setReviewSavedFlash(false), 2500);
@@ -519,7 +527,18 @@ export function OnboardingApp() {
       void fetch('/api/onboarding/progress', {
         method: 'PUT',
         headers,
-        body: JSON.stringify({ state, messages, screen }),
+        body: JSON.stringify({
+          state: sanitizeOnboardingState(state),
+          messages: sanitizeOnboardingMessagesForServer(messages),
+          screen,
+        }),
+      }).then(async (res) => {
+        if (res.ok) return;
+        const data = (await res.json().catch(() => null)) as {
+          code?: string;
+          error?: string;
+        } | null;
+        console.warn('[onboarding] progress sync failed', data?.code || res.status, data?.error);
       });
     }, 1200);
     return () => window.clearTimeout(handle);

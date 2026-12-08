@@ -149,6 +149,13 @@ export interface OnboardingState {
   brandingStep?: 'logo_intro' | 'logo_pick' | 'banner_intro' | 'banner_pick';
   generatedLogoCandidates?: string[];
   generatedBannerCandidates?: string[];
+  /** Set on server-sanitized drafts; full images stay in browser localStorage. */
+  generatedLogoCandidatesCount?: number;
+  generatedBannerCandidatesCount?: number;
+  generatedLogoCandidatesStoredLocally?: boolean;
+  generatedBannerCandidatesStoredLocally?: boolean;
+  logoStoredLocally?: boolean;
+  bannerStoredLocally?: boolean;
   bannerDataUrl?: string;
   pendingImageGeneration?: 'logo' | 'banner';
   /** Client or server stamp while POST/cursor job runs (for slow hints and timeout). */

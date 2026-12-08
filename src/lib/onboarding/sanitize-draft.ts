@@ -8,19 +8,55 @@ export type OnboardingDraftPayload = {
   screen: 'chat' | 'review' | 'progress';
 };
 
+const LOCAL_IMAGE_PLACEHOLDER = '[stored-in-browser]';
+
+/** Strip secrets and large image blobs before server draft sync (Vercel disk / GitHub). */
 export function sanitizeOnboardingState(state: OnboardingState): OnboardingState {
-  const { password, accessToken, refreshToken, logoDataUrl, ...rest } = state;
+  const {
+    password,
+    accessToken,
+    refreshToken,
+    logoDataUrl,
+    bannerDataUrl,
+    generatedLogoCandidates,
+    generatedBannerCandidates,
+    ...rest
+  } = state;
   void password;
   void accessToken;
   void refreshToken;
   void logoDataUrl;
+  void bannerDataUrl;
+  void generatedLogoCandidates;
+  void generatedBannerCandidates;
   return {
     ...rest,
     products: state.products.map((p) => ({
       ...p,
-      imageDataUrl: p.imageDataUrl ? '[stored-locally]' : undefined,
+      imageDataUrl: p.imageDataUrl ? LOCAL_IMAGE_PLACEHOLDER : undefined,
     })),
+    ...(state.generatedLogoCandidates?.length
+      ? {
+          generatedLogoCandidatesCount: state.generatedLogoCandidates.length,
+          generatedLogoCandidatesStoredLocally: true as const,
+        }
+      : {}),
+    ...(state.generatedBannerCandidates?.length
+      ? {
+          generatedBannerCandidatesCount: state.generatedBannerCandidates.length,
+          generatedBannerCandidatesStoredLocally: true as const,
+        }
+      : {}),
+    ...(logoDataUrl ? { logoStoredLocally: true as const } : {}),
+    ...(bannerDataUrl ? { bannerStoredLocally: true as const } : {}),
   };
+}
+
+export function sanitizeOnboardingMessagesForServer(messages: ChatMessage[]): ChatMessage[] {
+  return messages.slice(-80).map((m) => {
+    if (!m.content.startsWith('data:image')) return m;
+    return { ...m, content: LOCAL_IMAGE_PLACEHOLDER };
+  });
 }
 
 export function mergeOnboardingStates(

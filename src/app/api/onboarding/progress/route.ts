@@ -4,6 +4,7 @@ import {
   clearOnboardingDraft,
   companyToOnboardingHints,
   loadOnboardingDraftFromDisk,
+  OnboardingDraftSaveError,
   saveOnboardingDraft,
 } from '@/lib/server/onboarding-draft-store';
 import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
@@ -12,98 +13,151 @@ import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/typ
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { serverGetCompany } from '@/lib/server/backend-server';
 
+export const maxDuration = 60;
+
+function progressError(
+  status: number,
+  code: string,
+  message: string,
+  extra?: Record<string, unknown>
+) {
+  return NextResponse.json({ ok: false, error: message, code, ...extra }, { status });
+}
+
 export async function GET(request: Request) {
-  const configured = await loadSiteConfigFromDisk();
-  if (configured) {
-    return NextResponse.json({ configured: true, draft: null });
-  }
-
-  const disk = await loadOnboardingDraftFromDisk();
-  let state: OnboardingState = disk?.state
-    ? { ...emptyOnboardingState(), ...disk.state, products: disk.state.products || [] }
-    : emptyOnboardingState();
-  const messages: ChatMessage[] = disk?.messages || [];
-  const screen = disk?.screen || 'chat';
-
-  const authorization = request.headers.get('authorization');
-  const companyId = request.headers.get('x-company-id');
-  if (authorization?.startsWith('Bearer ') && companyId) {
-    try {
-      const company = await serverGetCompany(
-        authorization.slice(7),
-        companyId
-      );
-      state = resolvePhaseFromAnswers(
-        mergeOnboardingStates(state, companyToOnboardingHints(company))
-      );
-    } catch {
-      // ignore — draft file / local only
+  try {
+    const configured = await loadSiteConfigFromDisk();
+    if (configured) {
+      return NextResponse.json({ configured: true, draft: null });
     }
-  }
 
-  return NextResponse.json({
-    configured: false,
-    draft: {
-      state,
-      messages,
-      screen,
-      updatedAt: disk?.updatedAt,
-    },
-  });
+    const disk = await loadOnboardingDraftFromDisk();
+    let state: OnboardingState = disk?.state
+      ? { ...emptyOnboardingState(), ...disk.state, products: disk.state.products || [] }
+      : emptyOnboardingState();
+    const messages: ChatMessage[] = disk?.messages || [];
+    const screen = disk?.screen || 'chat';
+
+    const authorization = request.headers.get('authorization');
+    const companyId = request.headers.get('x-company-id');
+    if (authorization?.startsWith('Bearer ') && companyId) {
+      try {
+        const company = await serverGetCompany(authorization.slice(7), companyId);
+        state = resolvePhaseFromAnswers(
+          mergeOnboardingStates(state, companyToOnboardingHints(company))
+        );
+      } catch {
+        // ignore — draft file / local only
+      }
+    }
+
+    return NextResponse.json({
+      configured: false,
+      draft: {
+        state,
+        messages,
+        screen,
+        updatedAt: disk?.updatedAt,
+      },
+    });
+  } catch (err) {
+    console.error('[onboarding/progress] GET failed', err);
+    return progressError(
+      500,
+      'draft_load_failed',
+      'Could not load onboarding progress. Continue from this browser or try again.'
+    );
+  }
 }
 
 export async function PUT(request: Request) {
-  const configured = await loadSiteConfigFromDisk();
-  if (configured) {
-    return NextResponse.json({ error: 'Site already launched' }, { status: 403 });
+  try {
+    const configured = await loadSiteConfigFromDisk();
+    if (configured) {
+      return progressError(403, 'site_configured', 'Site already launched');
+    }
+
+    let body: {
+      state: OnboardingState;
+      messages: ChatMessage[];
+      screen: 'chat' | 'review' | 'progress';
+      accessToken?: string;
+      companyId?: string;
+      commitToGithub?: boolean;
+    };
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return progressError(
+        400,
+        'draft_body_invalid',
+        'Request body must be JSON onboarding progress.'
+      );
+    }
+
+    if (!body?.state) {
+      return progressError(400, 'draft_state_missing', 'Missing onboarding state in request body.');
+    }
+
+    const authorization = request.headers.get('authorization');
+    const headerCompanyId = request.headers.get('x-company-id');
+    const accessToken =
+      body.accessToken ||
+      (authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined);
+    const companyId = body.companyId || headerCompanyId || undefined;
+
+    const result = await saveOnboardingDraft({
+      state: body.state,
+      messages: body.messages || [],
+      screen: body.screen || 'chat',
+      accessToken,
+      companyId,
+      commitToGithub: Boolean(body.commitToGithub),
+    });
+
+    return NextResponse.json({
+      ok: true,
+      updatedAt: result.updatedAt,
+      persisted: result.persisted,
+      warnings: result.warnings,
+    });
+  } catch (err) {
+    if (err instanceof OnboardingDraftSaveError) {
+      return progressError(400, err.code, err.message);
+    }
+    console.error('[onboarding/progress] PUT failed', err);
+    return progressError(
+      503,
+      'draft_save_failed',
+      'Could not save onboarding progress on the server. Your answers are still kept in this browser.'
+    );
   }
-
-  const body = (await request.json()) as {
-    state: OnboardingState;
-    messages: ChatMessage[];
-    screen: 'chat' | 'review' | 'progress';
-    accessToken?: string;
-    companyId?: string;
-    commitToGithub?: boolean;
-  };
-
-  const authorization = request.headers.get('authorization');
-  const headerCompanyId = request.headers.get('x-company-id');
-  const accessToken =
-    body.accessToken ||
-    (authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined);
-  const companyId = body.companyId || headerCompanyId || undefined;
-
-  const result = await saveOnboardingDraft({
-    state: resolvePhaseFromAnswers(body.state),
-    messages: body.messages || [],
-    screen: body.screen || 'chat',
-    accessToken,
-    companyId,
-    commitToGithub: Boolean(body.commitToGithub),
-  });
-
-  return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
 }
 
 const ONBOARDING_AI_COOKIE = 'sb_ai_session_token';
 
 /** Clear unlaunched setup draft + rotate onboarding AI session (not launched site data). */
 export async function DELETE() {
-  const configured = await loadSiteConfigFromDisk();
-  if (configured) {
-    return NextResponse.json(
-      { error: 'Site already launched — setup reset is not available here.' },
-      { status: 403 }
-    );
+  try {
+    const configured = await loadSiteConfigFromDisk();
+    if (configured) {
+      return progressError(
+        403,
+        'site_configured',
+        'Site already launched — setup reset is not available here.'
+      );
+    }
+    await clearOnboardingDraft();
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set(ONBOARDING_AI_COOKIE, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    });
+    return res;
+  } catch (err) {
+    console.error('[onboarding/progress] DELETE failed', err);
+    return progressError(503, 'draft_clear_failed', 'Could not clear onboarding draft.');
   }
-  await clearOnboardingDraft();
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(ONBOARDING_AI_COOKIE, '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0,
-  });
-  return res;
 }
