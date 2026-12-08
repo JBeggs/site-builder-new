@@ -6,6 +6,8 @@ import { uiString } from '@/lib/i18n/onboarding-ui';
 import { OnboardingPricingPlanCards } from '@/components/onboarding/onboarding-pricing-plan-cards';
 import { cn } from '@/lib/utils';
 import { displayUserChatContent } from '@/lib/onboarding/onboarding-user-message';
+import { readOnboardingImageAttachment } from '@/lib/onboarding/onboarding-image-attachments';
+import { imageUploadChatLabel } from '@/lib/onboarding/onboarding-image-upload-turn';
 import type { OnboardingPhase } from '@/lib/onboarding/types';
 
 export function OnboardingChatMessageList({
@@ -70,8 +72,13 @@ function MessageBubble({
   phase?: OnboardingPhase;
 }) {
   const isUser = role === 'user';
+  const attachmentSrc = message.imageAttachmentId
+    ? readOnboardingImageAttachment(message.imageAttachmentId)
+    : undefined;
   const visibleContent = isUser
-    ? displayUserChatContent(message.content, chatLanguage, phase)
+    ? message.imageAttachmentKind
+      ? imageUploadChatLabel(chatLanguage, message.imageAttachmentKind)
+      : displayUserChatContent(message.content, chatLanguage, phase)
     : message.content;
   const paragraphs = formatAssistantParagraphs(visibleContent);
   return (
@@ -84,11 +91,23 @@ function MessageBubble({
             : 'border border-[var(--chip-border)] bg-[var(--accent-soft)] text-[var(--foreground)] dark:bg-[var(--surface-elevated)]'
         )}
       >
-        {paragraphs.map((p, i) => (
-          <p key={i} className={cn('whitespace-pre-wrap', i > 0 && 'mt-2')}>
-            {p.replace(/\*\*/g, '')}
-          </p>
-        ))}
+        {attachmentSrc ? (
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local data URL thumbnail */}
+            <img
+              src={attachmentSrc}
+              alt=""
+              className="h-14 w-14 shrink-0 rounded-md border border-[var(--border)] object-cover"
+            />
+            <p className="font-medium text-[var(--foreground)]">{paragraphs[0]}</p>
+          </div>
+        ) : (
+          paragraphs.map((p, i) => (
+            <p key={i} className={cn('whitespace-pre-wrap', i > 0 && 'mt-2')}>
+              {p.replace(/\*\*/g, '')}
+            </p>
+          ))
+        )}
         {!isUser && message.embedPricingPlans && (
           <OnboardingPricingPlanCards
             language={chatLanguage}

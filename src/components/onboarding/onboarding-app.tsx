@@ -92,6 +92,17 @@ import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
 import { useOnboardingChatScroll } from '@/lib/onboarding/use-onboarding-chat-scroll';
 import { onboardingLaunchRequestPlan } from '@/lib/onboarding/onboarding-launch-client';
+import {
+  applyImageUploadToState,
+  imageUploadChatLabel,
+  resolveOnboardingImageUploadKind,
+  type OnboardingImageUploadKind,
+} from '@/lib/onboarding/onboarding-image-upload-turn';
+import {
+  isDataImageUrl,
+  stashOnboardingImageAttachment,
+} from '@/lib/onboarding/onboarding-image-attachments';
+import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
 
 type Screen = OnboardingScreen;
 
@@ -439,10 +450,50 @@ export function OnboardingApp() {
     [chatLang, messages, postChatTurn]
   );
 
+  const sendOnboardingImageUpload = useCallback(
+    async (dataUrl: string, kind: OnboardingImageUploadKind) => {
+      if (!dataUrl || loading || sendChatInFlight.current) return;
+      if (state.phase === 'account_password') return;
+      const attachmentId = stashOnboardingImageAttachment(dataUrl, kind);
+      const nextState = applyImageUploadToState(state, kind, dataUrl);
+      const userMsg: ChatMessage = {
+        id: uid(),
+        role: 'user',
+        content: imageUploadChatLabel(chatLang, kind),
+        createdAt: Date.now(),
+        imageAttachmentId: attachmentId,
+        imageAttachmentKind: kind,
+      };
+      const nextMessages = [...messages, userMsg];
+      setState(nextState);
+      setMessages(nextMessages);
+      saveOnboardingProgress({ state: nextState, messages: nextMessages, screen });
+      setError(null);
+      sendChatInFlight.current = true;
+      try {
+        await postChatTurn(
+          onboardingMessagesForScriptedApi(nextMessages),
+          nextState,
+          nextMessages
+        );
+      } finally {
+        sendChatInFlight.current = false;
+      }
+    },
+    [chatLang, loading, messages, postChatTurn, screen, state]
+  );
+
   const sendChat = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || loading || sendChatInFlight.current) return;
+      if (isDataImageUrl(trimmed)) {
+        const kind = resolveOnboardingImageUploadKind(state, trimmed);
+        if (kind) {
+          await sendOnboardingImageUpload(trimmed, kind);
+          return;
+        }
+      }
       if (state.phase === 'account_password') {
         setError(uiString(chatLang, 'accountPasswordPrompt'));
         return;
@@ -471,12 +522,16 @@ export function OnboardingApp() {
         const scriptedMessages = nextMessages.map((m) =>
           m.id === userMsg.id ? { ...m, content: outbound } : m
         );
-        await postChatTurn(scriptedMessages, state, nextMessages);
+        await postChatTurn(
+          onboardingMessagesForScriptedApi(scriptedMessages),
+          state,
+          nextMessages
+        );
       } finally {
         sendChatInFlight.current = false;
       }
     },
-    [chatLang, goToScreen, loading, messages, postChatTurn, state, screen]
+    [chatLang, goToScreen, loading, messages, postChatTurn, sendOnboardingImageUpload, state, screen]
   );
 
   const submitPassword = useCallback(async () => {
@@ -1221,7 +1276,7 @@ export function OnboardingApp() {
                     title="Pick a logo"
                     images={state.generatedLogoCandidates!}
                     disabled={loading}
-                    onPick={(src) => void sendChat(src)}
+                    onPick={(src) => void sendOnboardingImageUpload(src, 'logo')}
                     onRegenerate={() => void regenerateBrandImages('logo')}
                   />
                 )}
@@ -1231,7 +1286,7 @@ export function OnboardingApp() {
                     title="Pick a homepage banner"
                     images={state.generatedBannerCandidates!}
                     disabled={loading}
-                    onPick={(src) => void sendChat(src)}
+                    onPick={(src) => void sendOnboardingImageUpload(src, 'banner')}
                     onRegenerate={() => void regenerateBrandImages('banner')}
                   />
                 )}
@@ -1334,7 +1389,11 @@ export function OnboardingApp() {
                 const reader = new FileReader();
                 reader.onload = () => {
                   const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result) void sendChat(result);
+                  if (!result) return;
+                  const step = onboardingStateRef.current.brandingStep;
+                  const kind: OnboardingImageUploadKind =
+                    step?.startsWith('banner') || step === 'banner_pick' ? 'banner' : 'logo';
+                  void sendOnboardingImageUpload(result, kind);
                 };
                 reader.readAsDataURL(file);
                 e.target.value = '';

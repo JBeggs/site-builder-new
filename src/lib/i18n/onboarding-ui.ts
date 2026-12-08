@@ -128,6 +128,9 @@ export type UiKey =
   | 'imageErrorSkipBanner'
   | 'imageErrorUploadLogo'
   | 'imageErrorUploadBanner'
+  | 'logoUploadedChat'
+  | 'bannerUploadedChat'
+  | 'productPhotoUploadedChat'
   | 'brandImageProgressLogo'
   | 'brandImageProgressBanner'
   | 'brandImageProgressHint'
@@ -321,6 +324,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'imageErrorSkipBanner',
   'imageErrorUploadLogo',
   'imageErrorUploadBanner',
+  'logoUploadedChat',
+  'bannerUploadedChat',
+  'productPhotoUploadedChat',
   'brandImageProgressLogo',
   'brandImageProgressBanner',
   'brandImageProgressHint',
@@ -544,6 +550,9 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Skip banner for now',
   imageErrorUploadLogo: 'Upload my logo',
   imageErrorUploadBanner: 'Upload my banner',
+  logoUploadedChat: 'Logo uploaded',
+  bannerUploadedChat: 'Banner uploaded',
+  productPhotoUploadedChat: 'Product photo uploaded',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
   reviewSectionBrand: 'Brand',
@@ -765,6 +774,9 @@ const af: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
   imageErrorUploadLogo: 'Laai my logo op',
   imageErrorUploadBanner: 'Laai my banier op',
+  logoUploadedChat: 'Logo opgelaai',
+  bannerUploadedChat: 'Banier opgelaai',
+  productPhotoUploadedChat: 'Produktfoto opgelaai',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
   reviewSectionBrand: 'Handelsmerk',
@@ -984,6 +996,9 @@ const zu: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
   imageErrorUploadLogo: 'Layisha ilogo yami',
   imageErrorUploadBanner: 'Layisha ibhanera yami',
+  logoUploadedChat: 'Ilogo ilayishiwe',
+  bannerUploadedChat: 'Ibhanera ilayishiwe',
+  productPhotoUploadedChat: 'Isithombe somkhiqizo silayishiwe',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
   reviewSectionBrand: 'Ibhrendi',

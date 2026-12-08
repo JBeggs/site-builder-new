@@ -1,4 +1,5 @@
 import type { ChatMessage, OnboardingState } from './types';
+import { scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
 
 export type OnboardingDraftPayload = {
   version: 1;
@@ -54,8 +55,11 @@ export function sanitizeOnboardingState(state: OnboardingState): OnboardingState
 
 export function sanitizeOnboardingMessagesForServer(messages: ChatMessage[]): ChatMessage[] {
   return messages.slice(-80).map((m) => {
-    if (!m.content.startsWith('data:image')) return m;
-    return { ...m, content: LOCAL_IMAGE_PLACEHOLDER };
+    const { imageAttachmentId, imageAttachmentKind, ...rest } = m;
+    void imageAttachmentId;
+    const content = scrubChatMessageContentForServer(rest.content, imageAttachmentKind);
+  if (content === rest.content && !imageAttachmentKind) return m;
+    return { ...rest, content };
   });
 }
 

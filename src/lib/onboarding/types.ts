@@ -239,11 +239,16 @@ export type OnboardingPricingPlanCardPayload = {
   lines: string[];
 };
 
+export type OnboardingChatImageKind = 'logo' | 'banner' | 'product';
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: number;
+  /** References onboarding-image-attachments localStorage (never send base64 in content). */
+  imageAttachmentId?: string;
+  imageAttachmentKind?: OnboardingChatImageKind;
   /** Rich plan breakdown shown under this assistant bubble (after language pick). */
   embedPricingPlans?: boolean;
   pricingPlans?: OnboardingPricingPlanCardPayload[];

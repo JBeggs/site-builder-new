@@ -52,6 +52,12 @@ import {
   REGEN_LOGO_TOKEN,
 } from '@/lib/onboarding/onboarding-logo-generation-turn';
 import { sanitizeLogoGenerationNotes } from '@/lib/onboarding/logo-generation-notes';
+import { isDataImageUrl } from '@/lib/onboarding/onboarding-image-attachments';
+import {
+  ONBOARDING_BANNER_IMAGE_TOKEN,
+  ONBOARDING_LOGO_IMAGE_TOKEN,
+  ONBOARDING_PRODUCT_IMAGE_TOKEN,
+} from '@/lib/onboarding/onboarding-image-upload-turn';
 import {
   parseEmailInput,
   parseHttpUrlInput,
@@ -1015,12 +1021,28 @@ export function runScriptedOnboardingTurn(
           };
         }
 
-        if (rawInput.startsWith('data:image')) {
+        const bannerImagePayload =
+          isDataImageUrl(rawInput) && rawInput
+            ? rawInput
+            : rawInput === ONBOARDING_BANNER_IMAGE_TOKEN
+              ? next.bannerDataUrl
+              : undefined;
+        const logoImagePayload =
+          isDataImageUrl(rawInput) && rawInput
+            ? rawInput
+            : rawInput === ONBOARDING_LOGO_IMAGE_TOKEN
+              ? next.logoDataUrl
+              : undefined;
+
+        if (bannerImagePayload) {
           if (step.startsWith('banner') || next.brandingStep === 'banner_pick') {
-            next.bannerDataUrl = rawInput;
+            next.bannerDataUrl = bannerImagePayload;
             return goLayout();
           }
-          next.logoDataUrl = rawInput;
+        }
+
+        if (logoImagePayload) {
+          next.logoDataUrl = logoImagePayload;
           next.generatedLogoCandidates = undefined;
           return startBanner();
         }
@@ -1289,8 +1311,10 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = 'photo';
           step = 'photo';
         } else if (step === 'photo') {
-          if (rawInput.startsWith('data:image')) {
+          if (isDataImageUrl(rawInput)) {
             draft.imageDataUrl = rawInput;
+          } else if (rawInput === ONBOARDING_PRODUCT_IMAGE_TOKEN && next.productDraft?.imageDataUrl) {
+            draft.imageDataUrl = next.productDraft.imageDataUrl;
           }
           next.productDraft = draft;
           next.productCollectStep = 'stock';
