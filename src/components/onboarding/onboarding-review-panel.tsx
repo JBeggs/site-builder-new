@@ -24,6 +24,10 @@ import {
   reviewTabIssueMap,
 } from '@/lib/onboarding/onboarding-review-tabs';
 import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-review-types';
+import {
+  launchPaymentsChecklistVisible,
+  launchPaymentsProviderLabels,
+} from '@/lib/onboarding/launch-payments-checklist';
 import { applySingleAnswerFix } from '@/lib/onboarding/apply-answer-fix';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
@@ -176,6 +180,15 @@ export function OnboardingReviewPanel({
           </aside>
         )}
       </div>
+
+      {launchPaymentsChecklistVisible(state) && (
+        <div className="mx-4 mb-2 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50 sm:mx-6">
+          {uiString(lang, 'reviewLaunchPaymentsChecklist').replace(
+            '{providers}',
+            launchPaymentsProviderLabels(state)
+          )}
+        </div>
+      )}
 
       <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] sm:px-6">
         <Button variant="outline" onClick={onBack}>

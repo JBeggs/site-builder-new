@@ -7,6 +7,11 @@ import {
   serverGetCompany,
 } from '@/lib/server/backend-server';
 import { publicApiCountProducts } from '@/lib/server/owner-overview';
+import { getCommerceSettings } from '@/lib/server/store-commerce';
+import {
+  providersNeedingMerchantSetup,
+  signupUrlForProvider,
+} from '@/lib/commerce/payment-provider-credentials';
 
 export async function GET(request: Request) {
   try {
@@ -34,6 +39,12 @@ export async function GET(request: Request) {
     const articles = await serverListPublishedArticles(config.companyId);
     const productCount = await publicApiCountProducts(config.companySlug);
 
+    const commerce = await getCommerceSettings();
+    const pendingProviders = providersNeedingMerchantSetup(
+      commerce.paymentProviders,
+      commerce.onlineCheckoutEnabled
+    );
+
     return NextResponse.json({
       siteName: config.name,
       companySlug: config.companySlug,
@@ -45,6 +56,10 @@ export async function GET(request: Request) {
       productCount,
       postCount: articles.length,
       companyEmail: company.email,
+      pendingPaymentSetup: pendingProviders.map((provider) => ({
+        provider,
+        signupUrl: signupUrlForProvider(provider),
+      })),
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {

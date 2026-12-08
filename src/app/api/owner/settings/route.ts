@@ -4,6 +4,14 @@ import path from 'path';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import type { AiPlanId } from '@/config/ai-allowances';
 import { applyFeatureConsentToConfigFields } from '@/lib/commerce/feature-consent';
+import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
+import { providersNeedingMerchantSetup } from '@/lib/commerce/payment-provider-credentials';
+import {
+  finishPaymentProviderTaskTitle,
+  paymentMerchantSetupTaskDescription,
+  requestOwnerAdminTask,
+} from '@/lib/server/admin-task-request';
+import { tryMockOwnerContext } from '@/lib/server/publish-auth';
 
 const CONFIG_PATH = path.join(process.cwd(), 'site-config.json');
 
@@ -55,8 +63,37 @@ export async function PATCH(request: Request) {
       json.integrations = { ...(json.integrations as object), ...body.integrations };
     }
     json.version = Date.now();
-    parseSiteConfig(json);
+    const savedConfig = parseSiteConfig(json);
     await writeFile(CONFIG_PATH, JSON.stringify(json, null, 2) + '\n', 'utf8');
+
+    const companyId = request.headers.get('x-company-id');
+    const mock = await tryMockOwnerContext(request);
+    const accessToken =
+      mock?.accessToken ||
+      (auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '');
+    const taskCompanyId = mock?.companyId || companyId;
+    if (taskCompanyId && accessToken) {
+      const planId = (savedConfig.billingPlanId || 'free') as AiPlanId;
+      const commerce = commerceSettingsForBillingPlan(
+        planId,
+        savedConfig.commerce,
+        savedConfig.featureConsent
+      );
+      const pending = providersNeedingMerchantSetup(
+        commerce.paymentProviders,
+        commerce.onlineCheckoutEnabled
+      );
+      for (const provider of pending) {
+        await requestOwnerAdminTask({
+          accessToken,
+          companyId: taskCompanyId,
+          kind: 'custom',
+          title: finishPaymentProviderTaskTitle(provider),
+          description: paymentMerchantSetupTaskDescription(provider),
+        });
+      }
+    }
+
     return NextResponse.json({ ok: true, version: json.version });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Save failed';

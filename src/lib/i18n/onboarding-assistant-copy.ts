@@ -125,7 +125,8 @@ const en: Row = {
   dnsAfterLaunchWithExtras: "{extras}\n\nWe'll request DNS setup for **{domain}** after launch.",
   paymentsNotedWithExtras:
     "{extras}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).",
-  paymentsNoted: "Noted — we'll configure payments after launch.",
+  paymentsNoted:
+    "Noted — we'll help connect payments after launch. Reminder: create and verify your own Yoco/PayFast merchant account and add gateway keys when asked — until then checkout stays on WhatsApp/email.",
   reviewDomainAsk: 'What domain name do you want? (full hostname, including www if you use it)',
   reviewGatewayAsk: 'Which gateway would you like our team to set up first?',
   reviewPanelReady: 'Use the review panel on the right, then launch when ready.',
@@ -141,7 +142,8 @@ const en: Row = {
     "Next we'll **check your answers** for typos and mistakes before the final review.",
   paymentsProviderPrompt:
     '**Yoco** suits in-person + online card payments with a simple SA dashboard. **PayFast** is a well-known SA gateway many shoppers already trust. ' +
-    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both to tell our team what to prioritise. Registration already opens Yoco/PayFast setup tasks for us; you keep your own merchant account and never paste API keys in this chat.',
+    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both to tell our team what to prioritise. ' +
+    '**Before online payments work:** you must create and verify your **own** Yoco or PayFast merchant account and add its keys later (never in this chat). Until keys are set, customers checkout via WhatsApp or email.',
   productLimitBase:
     'Your {planLabel} plan includes up to {limit} products ({current} in your catalog).',
   productLimitNoUpgrade: '{base} Remove a product or contact support if you need more capacity.',
@@ -210,7 +212,8 @@ const af: Row = {
   dnsAfterLaunchWithExtras: '{extras}\n\nOns sal DNS-opstelling vir **{domain}** na lansering aanvra.',
   paymentsNotedWithExtras:
     '{extras}\n\nGenoteer — ons open ’n opstellings taak vir ons span na lansering (geen handelaarsleutels hier nie).',
-  paymentsNoted: 'Genoteer — ons stel betalings na lansering op.',
+  paymentsNoted:
+    'Genoteer — ons help betalings na lansering koppel. Onthou: skep en verifieer jou eie Yoco/PayFast-handelaarsrekening en voeg sleutels by wanneer gevra — tot dan bly checkout op WhatsApp/e-pos.',
   reviewDomainAsk: 'Watter domeinnaam wil jy hê? (volle adres, insluitend www indien jy dit gebruik)',
   reviewGatewayAsk: 'Watter gateway moet ons span eerste opstel?',
   reviewPanelReady: 'Gebruik die hersieningspaneel regs, dan lansering wanneer jy gereed is.',
@@ -226,7 +229,8 @@ const af: Row = {
     'Volgende **gaan ons jou antwoorde na** vir tikfoute en foute voor die finale hersiening.',
   paymentsProviderPrompt:
     '**Yoco** pas by persoonlik + aanlyn kaartbetalings met ’n eenvoudige SA-dashboard. **PayFast** is ’n bekende SA-gateway. ' +
-    'Begin (R99/maand) sluit **beide** in — kies Yoco, PayFast, of beide sodat ons span weet wat om te prioritiseer. Jy hou jou eie handelaarsrekening en plak nooit API-sleutels in hierdie klets nie.',
+    'Begin (R99/maand) sluit **beide** in — kies Yoco, PayFast, of beide sodat ons span weet wat om te prioritiseer. ' +
+    '**Voor aanlyn betalings werk:** skep en verifieer jou **eie** Yoco- of PayFast-handelaarsrekening en voeg sleutels later by (nooit in hierdie klets). Tot sleutels daar is, checkout WhatsApp/e-pos.',
   productLimitBase: 'Jou {planLabel}-plan sluit tot {limit} produkte in ({current} in jou katalogus).',
   productLimitNoUpgrade: '{base} Verwyder ’n produk of kontak ondersteuning as jy meer nodig het.',
   productLimitUpgrade:
@@ -294,7 +298,8 @@ const zu: Row = {
   dnsAfterLaunchWithExtras: '{extras}\n\nSizocela ukusethwa kwe-DNS ye-**{domain}** ngemuva kokuphuma.',
   paymentsNotedWithExtras:
     '{extras}\n\nKuqoshwe — sizovula umsebenzi wokusetha wethimba lethu ngemuva kokuphuma (awudingi izikhiye zomthengisi lapha).',
-  paymentsNoted: 'Kuqoshwe — sizolungiselela izinkokhelo ngemuva kokuphuma.',
+  paymentsNoted:
+    'Kuqoshwe — sizokusiza ukuxhuma izinkokhelo ngemuva kokuphuma. Khumbula: qamba i-akhawunti ye-Yoco/i-PayFast yakho bese wengeza izikhiye — kuze kube yilapho i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yisiphi isizinda osifunayo? (igama eliphelele lehost, kufaka phakathi i-www uma uyisebenzisa)',
   reviewGatewayAsk: 'Yiliphi ivenkile ethi yethimba lethu elingasethwa kuqala?',
   reviewPanelReady: 'Sebenzisa iphaneli yokubuyekeza kwesokudla, bese uyaphuma uma ulungile.',
@@ -310,7 +315,8 @@ const zu: Row = {
     'Okulandelayo **sizohlola izimpendulo zakho** ngamaphutha nokuphazamiseka ngaphambi kokubuyekeza kokugcina.',
   paymentsProviderPrompt:
     'I-**Yoco** ifanele izinkokhelo zekhadi endaweni naku-inthanethi. I-**PayFast** iyivenkile evamile eNingizimu Afrika. ' +
-    'I-Start (R99/inyanga) ibandakanya **kokubili** — khetha i-Yoco, i-PayFast, noma kokubili ukuze ithimba lazi ukuthi likhethani kuqala.',
+    'I-Start (R99/inyanga) ibandakanya **kokubili** — khetha i-Yoco, i-PayFast, noma kokubili. ' +
+    '**Ngaphambi kokuba izinkokhelo zisebenze:** qamba futhi uqinisekise i-akhawunti yakho ye-Yoco noma i-PayFast bese ungeza izikhiye kamuva (hhayi kule chat). Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   productLimitBase: 'Uhlelo lwakho lwe-{planLabel} luhlanganisa imikhiqizo engafika ku-{limit} ({current} ekatalogi yakho).',
   productLimitNoUpgrade: '{base} Susa umkhiqizo noma uxhumane nosizo uma udinga okwengeziwe.',
   productLimitUpgrade:
@@ -379,7 +385,8 @@ const xh: Row = {
   dnsAfterLaunchWithExtras: '{extras}\n\nSiza kucela ukusetywa kwe-DNS ye-**{domain}** emva kokupapasha.',
   paymentsNotedWithExtras:
     '{extras}\n\nKuqoshiwe — siza kuvula umsebenzi wokuseta weqela lethu emva kokupapasha (awudingi izitshixo zomthengisi apha).',
-  paymentsNoted: 'Kuqoshiwe — siza kulungiselela iintlawulo emva kokupapasha.',
+  paymentsNoted:
+    'Kuqoshiwe — siza kukunceda ukudibanisa iintlawulo emva kokupapasha. Khumbula: yenza i-akhawunti ye-Yoco/i-PayFast yakho uze wongeze izitshixo — de kube kuhle i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yiyiphi idilesi yesizinda oyifunayo? (igama elipheleleyo, kuquka i-www ukuba uyisebenzisa)',
   reviewGatewayAsk: 'Luphi unyango olufuna iqela lethu alungiselele kuqala?',
   reviewPanelReady: 'Sebenzisa ipaneli yophononongo kwesokunene, uze upapashe xa ulungile.',
@@ -395,7 +402,8 @@ const xh: Row = {
     'Okulandelayo **siza kujonga iimpendulo zakho** iimpazamo ngaphambi kokuphononongo lokugqibela.',
   paymentsProviderPrompt:
     'I-**Yoco** ilungele iintlawulo zekhadi endaweni naku-intanethi. I-**PayFast** liyivenkile elaziwayo eMzantsi Afrika. ' +
-    'I-Start (R99/inyanga) ibandakanya **zombini** — khetha i-Yoco, i-PayFast, okanye zombini ukuze iqela lakho lazi ukuba luphindelephi kuqala.',
+    'I-Start (R99/inyanga) ibandakanya **zombini** — khetha i-Yoco, i-PayFast, okanye zombini. ' +
+    '**Ngaphambi kokuba iintlawulo zisebenze:** yenza kwaye uqinisekise i-akhawunti yakho ye-Yoco okanye i-PayFast uze ungeze izitshixo kamva (hayi kule ncoko). De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   productLimitBase: 'Iplani yakho ye-{planLabel} ibandakanya imveliso ezimele {limit} ({current} kwikhathalogu yakho).',
   productLimitNoUpgrade: '{base} Susa imveliso okanye uqhagamshelane nenkxaso xa ufuna okungaphezulu.',
   productLimitUpgrade:

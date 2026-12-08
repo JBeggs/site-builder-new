@@ -145,6 +145,7 @@ export type UiKey =
   | 'reviewShowPreview'
   | 'reviewHidePreview'
   | 'reviewLivePreview'
+  | 'reviewLaunchPaymentsChecklist'
   | 'reviewApplySuggestion'
   | 'reviewPageTitle'
   | 'reviewHeroHeading'
@@ -331,6 +332,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewShowPreview',
   'reviewHidePreview',
   'reviewLivePreview',
+  'reviewLaunchPaymentsChecklist',
   'reviewApplySuggestion',
   'reviewPageTitle',
   'reviewHeroHeading',
@@ -539,6 +541,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewShowPreview: 'Show preview',
   reviewHidePreview: 'Hide preview',
   reviewLivePreview: 'Live preview',
+  reviewLaunchPaymentsChecklist:
+    'Online payments ({providers}): create and verify your own Yoco/PayFast merchant account and add gateway keys after launch. Until keys are set, customers checkout via WhatsApp or email — not card.',
   reviewApplySuggestion: 'Apply suggestion',
   reviewPageTitle: 'Page title',
   reviewHeroHeading: 'Header',
@@ -749,6 +753,8 @@ const af: Record<UiKey, string> = {
   reviewShowPreview: 'Wys voorskou',
   reviewHidePreview: 'Versteek voorskou',
   reviewLivePreview: 'Lewendige voorskou',
+  reviewLaunchPaymentsChecklist:
+    'Aanlyn betalings ({providers}): skep en verifieer jou eie Yoco/PayFast-handelaarsrekening en voeg sleutels na lansering by. Tot dan checkout via WhatsApp of e-pos.',
   reviewApplySuggestion: 'Pas voorstel toe',
   reviewPageTitle: 'Bladtitel',
   reviewHeroHeading: 'Opskrif',
@@ -957,6 +963,8 @@ const zu: Record<UiKey, string> = {
   reviewShowPreview: 'Bonisa ukubuka kuqala',
   reviewHidePreview: 'Fihla ukubuka kuqala',
   reviewLivePreview: 'Ukubuka kuqala bukhoma',
+  reviewLaunchPaymentsChecklist:
+    'Izinkokhelo za ku-intanethi ({providers}): qamba i-akhawunti ye-Yoco/i-PayFast bese wengeza izikhiye ngemuva kokuphuma. Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewApplySuggestion: 'Sebenzisa isiphakamiso',
   reviewPageTitle: 'Isihloko sekhasi',
   reviewHeroHeading: 'Isihloko',

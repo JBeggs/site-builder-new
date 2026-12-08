@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
+import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
 
 type Overview = {
   productCount: number;
@@ -144,6 +145,7 @@ export function OwnerDashboard({
         </aside>
 
         <main className="min-w-0 flex-1 space-y-6">
+          <PaymentProviderSetupNotice />
           {nav === 'overview' && (
             <>
               {loadError && (
