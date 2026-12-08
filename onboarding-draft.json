@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T11:45:38.672Z",
+  "updatedAt": "2026-12-08T11:48:23.208Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -52,19 +52,11 @@
         "planId": "free"
       }
     ],
-    "brandImageGenerationStartedAt": 1796730316316,
-    "brandImageCursorJob": {
+    "imageGenerationFallback": false,
+    "imageGenerationError": {
       "kind": "logo",
-      "agentId": "bc-75a318c9-a410-498e-bc57-91501f181109",
-      "runId": "run-1ac39246-932c-49e8-8200-e2e02f6f3d7e",
-      "fileStem": "eat-me-sizmore-2261f3cc",
-      "modelUsed": "composer-2.5",
-      "startedAt": 1796730316316,
-      "usageKey": "onboarding:4456c0af-8674-4704-9455-cc5fb3da4e83:1xatbr:20bTXqJUspNTF-n_P7dCPKwvjcFLnP8JwzhHOJsNdgg",
-      "consumptionId": "",
-      "backendCommitted": true
-    },
-    "imageGenerationFallback": false
+      "code": "image_run_failed"
+    }
   },
   "messages": [
     {
@@ -344,6 +336,24 @@
       "role": "assistant",
       "content": "Generating your logo — this can take up to a minute, please wait…\n\nEach AI image generation uses one of your monthly AI edits (10 free on Free). Need more? Start plan — R99/month (50 AI edits/month) or buy credit packs from R49.",
       "createdAt": 1796730308030
+    },
+    {
+      "id": "1796730353373-5d81bq",
+      "role": "assistant",
+      "content": "The image agent run did not finish successfully. Try again or upload your own image.",
+      "createdAt": 1796730353373
+    },
+    {
+      "id": "1796730500712-xkqjq5",
+      "role": "user",
+      "content": "Brand colours: Rose (#E11D48, #FB7185)",
+      "createdAt": 1796730500712
+    },
+    {
+      "id": "1796730501847-7zz5zz",
+      "role": "assistant",
+      "content": "AI image generation is not available right now — upload an image or skip this step.",
+      "createdAt": 1796730501847
     }
   ],
   "screen": "chat"
