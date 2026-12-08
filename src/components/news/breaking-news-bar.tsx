@@ -19,8 +19,8 @@ export function BreakingNewsBar({
     </>
   );
   return (
-    <div className="w-full min-w-0 overflow-hidden border-b border-red-200 bg-red-50 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/45 dark:text-red-100">
-      <div className="mx-auto flex max-w-6xl min-w-0 items-center gap-3 px-4 py-2">
+    <div className="w-full max-w-full min-w-0 overflow-hidden border-b border-red-200 bg-red-50 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/45 dark:text-red-100">
+      <div className="flex w-full min-w-0 items-center gap-3 py-2">
         {href ? (
           <Link
             href={href}

@@ -6,6 +6,9 @@ import { serverGetPublishedArticleBySlug, serverListPublishedArticles } from '@/
 import { ArticleShareRow } from '@/components/news/article-share-row';
 import { newsArticleJsonLd } from '@/lib/news/news-seo';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
+import { NewsCategoryLabel } from '@/components/news/news-category-label';
+
+export const dynamic = 'force-dynamic';
 
 export default async function NewsArticlePage({
   params,
@@ -60,12 +63,12 @@ export default async function NewsArticlePage({
         </ol>
       </nav>
       {article.category && (
-        <Link
-          href={`/category/${article.category.slug}`}
-          className="text-sm font-semibold uppercase"
-          style={{ color: article.category.color || brandColor }}
-        >
-          {article.category.name}
+        <Link href={`/category/${article.category.slug}`} className="inline-block">
+          <NewsCategoryLabel
+            name={article.category.name}
+            color={article.category.color || brandColor}
+            className="text-sm"
+          />
         </Link>
       )}
       <h1 className="mt-2 break-words text-3xl font-bold leading-snug text-[var(--foreground)] sm:text-4xl">

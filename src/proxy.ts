@@ -10,7 +10,7 @@ const LEGACY_BUILDER_PREFIXES = [
   '/preview',
 ];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (LEGACY_BUILDER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {

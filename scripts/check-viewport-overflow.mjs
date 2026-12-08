@@ -23,10 +23,11 @@ const commerceConfig = {
   secondaryColor: '#312e81',
   logoUrl: '',
   name: 'Sunrise Bakery',
-  description: 'Artisan bread.',
+  tagline: 'Fresh every morning',
+  description: 'Artisan bread daily.',
   contact: { email: 'hello@test.co' },
   productRefs: [{ id: '00000000-0000-4000-8000-000000000201', slug: 'sourdough-loaf' }],
-  featureConsent: {},
+  featureConsent: { storefront_cookie_notice: true },
 };
 
 const newsConfig = {
@@ -53,24 +54,55 @@ const newsConfig = {
   },
 };
 
-async function assertNoOverflow(page, route) {
-  const bad = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-  if (bad) throw new Error(`horizontal overflow: ${route}`);
+async function measureLayout(page) {
+  return page.evaluate(() => {
+    const doc = document.documentElement;
+    let maxRight = 0;
+    const walk = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) maxRight = Math.max(maxRight, r.right);
+      for (const c of el.children) walk(c);
+    };
+    walk(document.body);
+    return {
+      scrollWidth: doc.scrollWidth,
+      clientWidth: doc.clientWidth,
+      innerWidth: window.innerWidth,
+      maxRight: Math.round(maxRight),
+    };
+  });
 }
 
-async function visit(page, cfg, path, waitFor) {
+async function assertNoOverflow(page, route) {
+  const m = await measureLayout(page);
+  const bad =
+    m.scrollWidth > m.clientWidth + 1 ||
+    m.maxRight > m.clientWidth + 1;
+  if (bad) {
+    throw new Error(
+      `horizontal overflow: ${route} scrollWidth=${m.scrollWidth} clientWidth=${m.clientWidth} maxRight=${m.maxRight}`
+    );
+  }
+  return m;
+}
+
+async function visit(page, cfg, route, waitFor) {
   writeFileSync(cfgPath, `${JSON.stringify(cfg, null, 2)}\n`);
   await page.setViewportSize(MOBILE);
-  await page.goto(`${BASE}${path}?v=${Date.now()}`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}${route}?v=${Date.now()}`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
-    localStorage.setItem('sitebuilder-theme', 'dark');
-    document.documentElement.classList.add('dark');
     localStorage.removeItem('sitebuilder_onboarding_progress_v1');
     localStorage.setItem('storefront_cookie_ack', '1');
   });
+  await page.goto(`${BASE}${route}?v=${Date.now()}-b`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    localStorage.setItem('sitebuilder-theme', 'dark');
+    document.documentElement.classList.add('dark');
+  });
   await page.reload({ waitUntil: 'networkidle' });
-  if (waitFor) await page.waitForSelector(waitFor, { timeout: 15000 });
-  await assertNoOverflow(page, path);
+  if (waitFor) await page.waitForSelector(waitFor, { timeout: 25000 });
+  const metrics = await assertNoOverflow(page, route);
+  console.log(route, JSON.stringify(metrics));
 }
 
 const browser = await chromium.launch();

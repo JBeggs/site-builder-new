@@ -103,12 +103,25 @@ async function prepareDarkPage(page, { viewport } = {}) {
 }
 
 async function assertNoHorizontalOverflow(page, label) {
-  const overflow = await page.evaluate(() => {
+  const m = await page.evaluate(() => {
     const doc = document.documentElement;
-    return doc.scrollWidth > doc.clientWidth + 1;
+    let maxRight = 0;
+    const walk = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) maxRight = Math.max(maxRight, r.right);
+      for (const c of el.children) walk(c);
+    };
+    walk(document.body);
+    return {
+      scrollWidth: doc.scrollWidth,
+      clientWidth: doc.clientWidth,
+      maxRight: Math.round(maxRight),
+    };
   });
-  if (overflow) {
-    throw new Error(`Horizontal overflow at 390px dark: ${label}`);
+  if (m.scrollWidth > m.clientWidth + 1 || m.maxRight > m.clientWidth + 1) {
+    throw new Error(
+      `Horizontal overflow at 390px dark: ${label} scrollWidth=${m.scrollWidth} clientWidth=${m.clientWidth} maxRight=${m.maxRight}`
+    );
   }
 }
 

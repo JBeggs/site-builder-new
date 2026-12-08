@@ -40,13 +40,15 @@ export function StorefrontFrame({
   const isNews = config.siteMode === 'news';
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[var(--background)]">
+    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)]">
       {isNews ? (
         <HouseNewsHeader config={config} activeNav={activeNav} />
       ) : (
         <HouseHeader config={config} activeNav={activeNav} hasArticles={hasArticles} />
       )}
-      <main className={`min-w-0 overflow-x-hidden ${mainClassName}`}>{children}</main>
+      <main className={`box-border w-full min-w-0 max-w-full overflow-x-hidden ${mainClassName}`}>
+        {children}
+      </main>
       <HouseFooter config={config} />
       {cookieNoticeEnabled(config) ? (
         <HouseCookieBanner showPrivacyLink={policyPageEnabled(config, 'privacy')} />

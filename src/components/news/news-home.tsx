@@ -8,6 +8,7 @@ import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { NewsEmptyPanel } from '@/components/news/news-empty-panel';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
 import { AppImage } from '@/components/ui/app-image';
+import { NewsCategoryLabel } from '@/components/news/news-category-label';
 
 function formatDate(iso?: string) {
   if (!iso) return '';
@@ -56,12 +57,10 @@ function ArticleCard({
       ) : null}
       <div className={layout === 'grid' ? 'p-4' : ''}>
         {article.category ? (
-          <span
-            className="text-xs font-semibold uppercase"
-            style={{ color: article.category.color || brandColor }}
-          >
-            {article.category.name}
-          </span>
+          <NewsCategoryLabel
+            name={article.category.name}
+            color={article.category.color || brandColor}
+          />
         ) : null}
         <p className={`font-semibold group-hover:underline ${layout === 'grid' ? 'mt-1 text-lg' : ''}`}>
           {article.title}
@@ -102,7 +101,7 @@ export function NewsHomeView({
     '';
 
   return (
-    <div className="min-w-0 space-y-12 overflow-x-hidden">
+    <div className="w-full max-w-full min-w-0 space-y-12 overflow-x-hidden">
       {barHeadline ? (
         <BreakingNewsBar
           headline={barHeadline}
@@ -121,7 +120,7 @@ export function NewsHomeView({
       ) : (
         <>
           {lead ? (
-            <section className="overflow-hidden rounded-2xl border border-[var(--border)]">
+            <section className="w-full max-w-full overflow-hidden rounded-2xl border border-[var(--border)]">
               <div className="grid min-w-0 gap-0 lg:grid-cols-2">
                 <Link href={`/articles/${lead.slug}`} className="block min-w-0">
                   <NewsArticleHero
@@ -137,12 +136,10 @@ export function NewsHomeView({
                   className="group flex min-w-0 flex-col justify-center p-6 sm:p-8"
                 >
                   {lead.category ? (
-                    <span
-                      className="text-xs font-semibold uppercase"
-                      style={{ color: lead.category.color || brandColor }}
-                    >
-                      {lead.category.name}
-                    </span>
+                    <NewsCategoryLabel
+                      name={lead.category.name}
+                      color={lead.category.color || brandColor}
+                    />
                   ) : null}
                   <h2 className="mt-2 break-words text-2xl font-bold leading-snug group-hover:underline sm:text-3xl">
                     {lead.title}
