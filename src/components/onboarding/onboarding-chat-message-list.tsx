@@ -2,6 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import type { ChatMessage } from '@/lib/onboarding/types';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 import { OnboardingPricingPlanCards } from '@/components/onboarding/onboarding-pricing-plan-cards';
 import { cn } from '@/lib/utils';
 import { displayUserChatContent } from '@/lib/onboarding/onboarding-user-message';
@@ -10,12 +11,14 @@ import type { OnboardingPhase } from '@/lib/onboarding/types';
 export function OnboardingChatMessageList({
   messages,
   loading,
+  brandImageWorking,
   chatLanguage,
   phase,
   className,
 }: {
   messages: ChatMessage[];
   loading: boolean;
+  brandImageWorking?: boolean;
   chatLanguage?: string;
   phase?: OnboardingPhase;
   /** When nested in a parent scroll container, omit overflow here. */
@@ -32,18 +35,23 @@ export function OnboardingChatMessageList({
           phase={phase}
         />
       ))}
-      {loading && (
+      {(loading || brandImageWorking) && (
         <div
           className="flex items-center gap-2 text-sm text-[var(--muted)]"
           aria-live="polite"
+          aria-busy="true"
         >
           <span className="flex gap-1">
-            <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:0ms]" />
-            <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:150ms]" />
-            <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:300ms]" />
+            <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--brand)] opacity-80 [animation-delay:0ms]" />
+            <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--brand)] opacity-80 [animation-delay:150ms]" />
+            <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--brand)] opacity-80 [animation-delay:300ms]" />
           </span>
-          <Loader2 className="h-4 w-4 animate-spin opacity-70" />
-          <span>Thinking…</span>
+          <Loader2 className="h-4 w-4 animate-spin opacity-80 text-[var(--brand)]" />
+          <span>
+            {brandImageWorking && !loading
+              ? uiString(chatLanguage, 'brandImageChatWorking')
+              : 'Thinking…'}
+          </span>
         </div>
       )}
     </div>

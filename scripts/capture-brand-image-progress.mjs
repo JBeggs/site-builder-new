@@ -1,5 +1,5 @@
 /**
- * Screenshot onboarding "Making your logo" progress UI.
+ * Screenshot onboarding logo-generation waiting UI (mobile + desktop).
  * PLAYWRIGHT_BASE_URL=http://localhost:3000 node scripts/capture-brand-image-progress.mjs
  */
 import { chromium } from 'playwright';
@@ -14,6 +14,8 @@ mkdirSync(OUT, { recursive: true });
 
 const backup = readFileSync(cfgPath, 'utf8');
 
+const startedAt = Date.now() - 5_000;
+
 const progress = {
   version: 1,
   screen: 'chat',
@@ -27,22 +29,31 @@ const progress = {
     email: 'owner@test.co.za',
     brandColor: '#B45309',
     whatYouSell: 'Honey and pantry goods',
+    pendingImageGeneration: 'logo',
+    brandImageGenerationStartedAt: startedAt,
     brandImageCursorJob: {
       kind: 'logo',
       agentId: 'bc-demo-agent',
       runId: 'run-demo',
       fileStem: 'golden-karoo-honey-demo',
       modelUsed: 'composer-2.5',
-      startedAt: Date.now(),
+      startedAt,
       usageKey: 'demo-usage',
     },
   },
   messages: [
     {
+      id: 'm0',
+      role: 'user',
+      content: '__gen_logo__',
+      createdAt: startedAt - 3000,
+    },
+    {
       id: 'm1',
       role: 'assistant',
-      content: 'Want me to generate a few logo options?',
-      createdAt: Date.now() - 2000,
+      content:
+        'Generating your logo — this can take up to a minute, please wait…\n\nEach AI image generation uses one of your monthly AI edits (3 free on Free).',
+      createdAt: startedAt - 2000,
     },
   ],
 };
@@ -62,26 +73,36 @@ writeFileSync(
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.route('**/api/onboarding/generate-images/status', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ ok: true, status: 'running', state: progress.state }),
+  for (const [name, viewport] of [
+    ['onboarding-logo-waiting-mobile.png', { width: 390, height: 844 }],
+    ['onboarding-logo-waiting-desktop.png', { width: 1280, height: 900 }],
+  ]) {
+    const page = await browser.newPage({ viewport });
+    await page.route('**/api/onboarding/generate-images/status', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, status: 'running', state: progress.state }),
+      });
     });
-  });
-  await page.goto(`${BASE}/?e2e=1`, { waitUntil: 'domcontentloaded' });
-  await page.evaluate((p) => {
-    localStorage.setItem('sitebuilder_onboarding_progress_v1', JSON.stringify(p));
-    localStorage.removeItem('sitebuilder_onboarding_cleared');
-  }, progress);
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector('text=Making your logo', { timeout: 15000 });
-  await page.screenshot({
-    path: `${OUT}/onboarding-making-logo-desktop.png`,
-    fullPage: false,
-  });
-  console.log('saved onboarding-making-logo-desktop.png');
+    await page.route('**/api/onboarding/generate-images', async (route) => {
+      await route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, status: 'running', state: progress.state }),
+      });
+    });
+    await page.goto(`${BASE}/?e2e=1`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate((p) => {
+      localStorage.setItem('sitebuilder_onboarding_progress_v1', JSON.stringify(p));
+      localStorage.removeItem('sitebuilder_onboarding_cleared');
+    }, progress);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('text=Generating your logos', { timeout: 15000 });
+    await page.screenshot({ path: `${OUT}/${name}`, fullPage: false });
+    console.log(`saved ${name}`);
+    await page.close();
+  }
 } finally {
   writeFileSync(cfgPath, backup);
   await browser.close();

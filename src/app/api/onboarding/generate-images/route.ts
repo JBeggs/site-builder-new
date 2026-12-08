@@ -101,6 +101,7 @@ export async function POST(request: Request) {
         state: {
           ...withExtra,
           pendingImageGeneration: undefined,
+          brandImageGenerationStartedAt: undefined,
           imageGenerationFallback: false,
           imageGenerationError: undefined,
           ...(kind === 'logo'
@@ -168,6 +169,7 @@ export async function POST(request: Request) {
       state: {
         ...withExtra,
         pendingImageGeneration: undefined,
+        brandImageGenerationStartedAt: undefined,
         imageGenerationFallback: false,
         imageGenerationError: undefined,
         ...(kind === 'logo'

@@ -19,6 +19,7 @@ export function imageGenerationFailurePayload(
       ...state,
       brandImageCursorJob: undefined,
       pendingImageGeneration: undefined,
+      brandImageGenerationStartedAt: undefined,
       imageGenerationFallback: true,
       imageGenerationError: { kind, code: errorCode },
     },

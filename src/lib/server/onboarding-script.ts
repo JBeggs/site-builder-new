@@ -919,6 +919,7 @@ export function runScriptedOnboardingTurn(
           const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
           Object.assign(next, withExtra);
           next.pendingImageGeneration = kind;
+          next.brandImageGenerationStartedAt = Date.now();
           pricingNote = `\n\n${imageGenerationPricingNote()}`;
           return {
             assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {

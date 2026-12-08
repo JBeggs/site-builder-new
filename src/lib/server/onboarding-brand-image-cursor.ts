@@ -242,6 +242,7 @@ export function mergeJobIntoState(
     ...state,
     brandImageCursorJob: job,
     pendingImageGeneration: undefined,
+    brandImageGenerationStartedAt: job.startedAt,
     imageGenerationError: undefined,
     imageGenerationFallback: false,
   };
@@ -256,6 +257,7 @@ export function stateAfterBrandImages(
     ...state,
     brandImageCursorJob: undefined,
     pendingImageGeneration: undefined,
+    brandImageGenerationStartedAt: undefined,
     imageGenerationFallback: false,
     imageGenerationError: undefined,
   };

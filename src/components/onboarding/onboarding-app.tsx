@@ -37,6 +37,13 @@ import {
   assistantMessageAfterImageGeneration,
   type GenerateImagesApiResponse,
 } from '@/lib/onboarding/onboarding-image-generation';
+import {
+  activeBrandImageGenerationKind,
+  brandImageGenerationInFlight,
+  brandImageGenerationStartedAt,
+  BRAND_IMAGE_GENERATION_TIMEOUT_MS,
+} from '@/lib/onboarding/brand-image-generation';
+import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { resolveOnboardingScreenAfterTurn } from '@/lib/onboarding/onboarding-screen-after-turn';
 import { OnboardingOptionalExtrasPanel } from '@/components/onboarding/onboarding-optional-extras-panel';
 import { OnboardingImageGenerationError } from '@/components/onboarding/onboarding-image-generation-error';
@@ -155,6 +162,8 @@ export function OnboardingApp() {
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
   const sendChatInFlight = useRef(false);
+  const imageGenAbortRef = useRef<AbortController | null>(null);
+  const imageGenFetchPendingRef = useRef<'logo' | 'banner' | null>(null);
   const [previewColours, setPreviewColours] = useState<{ primary: string; accent: string } | null>(
     null
   );
@@ -220,11 +229,38 @@ export function OnboardingApp() {
     [state]
   );
 
+  const brandImageBusy = useMemo(() => brandImageGenerationInFlight(state), [state]);
+
+  const brandImageStartedAt = useMemo(
+    () => brandImageGenerationStartedAt(state),
+    [state]
+  );
+
   const visibleOptions = useMemo(() => {
+    if (brandImageBusy) return [];
     const labels =
       quickReplies.length > 0 ? quickReplies : phaseOptions.options;
     return labels.map((label) => ({ label }));
-  }, [phaseOptions.options, quickReplies]);
+  }, [brandImageBusy, phaseOptions.options, quickReplies]);
+
+  const failBrandImageGeneration = useCallback(
+    (kind: 'logo' | 'banner', code: AiImageErrorCode) => {
+      imageGenAbortRef.current?.abort();
+      imageGenAbortRef.current = null;
+      const next: OnboardingState = {
+        ...onboardingStateRef.current,
+        pendingImageGeneration: undefined,
+        brandImageCursorJob: undefined,
+        brandImageGenerationStartedAt: undefined,
+        imageGenerationFallback: true,
+        imageGenerationError: { kind, code },
+      };
+      setState(next);
+      setQuickReplies(onboardingOptionsForPhase(next.phase, next).options);
+      saveOnboardingProgress({ state: next, messages, screen });
+    },
+    [messages, screen]
+  );
 
   const updateState = useCallback(
     (next: OnboardingState) => {
@@ -305,7 +341,7 @@ export function OnboardingApp() {
         setMessages(withAssistant);
         const nextOpts = onboardingOptionsForPhase(data.state.phase, data.state);
         setQuickReplies(
-          data.quickReplies?.length ? data.quickReplies : nextOpts.options
+          Array.isArray(data.quickReplies) ? data.quickReplies : nextOpts.options
         );
         setLastAssistantText(data.assistantMessage);
         setScreen(nextScreen);
@@ -542,31 +578,76 @@ export function OnboardingApp() {
   );
 
   useEffect(() => {
+    if (!brandImageBusy) return;
+    const kind = activeBrandImageGenerationKind(state);
+    if (!kind) return;
+    const started = brandImageGenerationStartedAt(state) ?? Date.now();
+    const remaining = BRAND_IMAGE_GENERATION_TIMEOUT_MS - (Date.now() - started);
+    const id = window.setTimeout(
+      () => failBrandImageGeneration(kind, 'image_timeout'),
+      Math.max(0, remaining)
+    );
+    return () => window.clearTimeout(id);
+  }, [
+    brandImageBusy,
+    brandImageStartedAt,
+    failBrandImageGeneration,
+    state.brandImageCursorJob?.runId,
+    state.pendingImageGeneration,
+  ]);
+
+  useEffect(() => {
     const pending = state.pendingImageGeneration;
-    if (!pending || loading || state.brandImageCursorJob) return;
+    if (!pending || state.brandImageCursorJob) {
+      if (!pending) imageGenFetchPendingRef.current = null;
+      return;
+    }
+    if (imageGenFetchPendingRef.current === pending) return;
+    imageGenFetchPendingRef.current = pending;
+    if (!state.brandImageGenerationStartedAt) {
+      setState((s) =>
+        s.brandImageGenerationStartedAt
+          ? s
+          : { ...s, brandImageGenerationStartedAt: Date.now() }
+      );
+    }
     let cancelled = false;
+    const controller = new AbortController();
+    imageGenAbortRef.current = controller;
     (async () => {
       setLoading(true);
       try {
         const res = await fetch('/api/onboarding/generate-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind: pending, state }),
+          body: JSON.stringify({ kind: pending, state: onboardingStateRef.current }),
+          signal: controller.signal,
         });
         const data = (await res.json()) as GenerateImagesApiResponse;
         if (cancelled) return;
         handleBrandImageApiResponse(pending, data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Image generation failed');
-        setState((s) => ({ ...s, pendingImageGeneration: undefined }));
+        if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
+        failBrandImageGeneration(pending, 'image_provider_error');
       } finally {
-        if (!cancelled) setLoading(false);
+        imageGenAbortRef.current = null;
+        if (!cancelled) {
+          imageGenFetchPendingRef.current = null;
+          setLoading(false);
+        }
       }
     })();
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [state.pendingImageGeneration, state.brandImageCursorJob, loading, handleBrandImageApiResponse]);
+  }, [
+    state.pendingImageGeneration,
+    state.brandImageCursorJob,
+    handleBrandImageApiResponse,
+    failBrandImageGeneration,
+    state.brandImageGenerationStartedAt,
+  ]);
 
   useEffect(() => {
     const job = state.brandImageCursorJob;
@@ -948,6 +1029,7 @@ export function OnboardingApp() {
               <OnboardingChatMessageList
                 messages={messages}
                 loading={loading}
+                brandImageWorking={brandImageBusy}
                 chatLanguage={chatLang}
                 phase={state.phase}
               />
@@ -1046,10 +1128,11 @@ export function OnboardingApp() {
                 onSubmit={submitOptionalExtras}
               />
             )}
-            {state.brandImageCursorJob ? (
+            {brandImageBusy && activeBrandImageGenerationKind(state) ? (
               <OnboardingBrandImageProgress
-                kind={state.brandImageCursorJob.kind}
+                kind={activeBrandImageGenerationKind(state)!}
                 language={chatLang}
+                startedAt={brandImageStartedAt}
               />
             ) : null}
             {state.imageGenerationError && (
@@ -1085,7 +1168,7 @@ export function OnboardingApp() {
               }
               variant={phaseOptions.variant}
               className="border-t-0 bg-[var(--surface)]/60"
-              disabled={loading || launching}
+              disabled={loading || launching || brandImageBusy}
               onPick={(label) => {
                 const canonical = canonicalizeOnboardingOption(label, chatLang);
                 if (canonical === 'Upload my logo' || canonical === 'Upload my banner') {

@@ -151,6 +151,8 @@ export interface OnboardingState {
   generatedBannerCandidates?: string[];
   bannerDataUrl?: string;
   pendingImageGeneration?: 'logo' | 'banner';
+  /** Client or server stamp while POST/cursor job runs (for slow hints and timeout). */
+  brandImageGenerationStartedAt?: number;
   brandImageCursorJob?: {
     kind: 'logo' | 'banner';
     agentId: string;
