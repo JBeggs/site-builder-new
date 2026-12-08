@@ -48,7 +48,7 @@ export function OnboardingChatMessageList({
           </span>
           <Loader2 className="h-4 w-4 animate-spin opacity-80 text-[var(--brand)]" />
           <span>
-            {brandImageWorking && !loading
+            {brandImageWorking
               ? uiString(chatLanguage, 'brandImageChatWorking')
               : 'Thinking…'}
           </span>

@@ -163,7 +163,7 @@ export function OnboardingApp() {
   onboardingStateRef.current = state;
   const sendChatInFlight = useRef(false);
   const imageGenAbortRef = useRef<AbortController | null>(null);
-  const imageGenFetchPendingRef = useRef<'logo' | 'banner' | null>(null);
+  const imageGenPollFailRef = useRef(0);
   const [previewColours, setPreviewColours] = useState<{ primary: string; accent: string } | null>(
     null
   );
@@ -398,7 +398,6 @@ export function OnboardingApp() {
       if (!outbound) return;
       setError(null);
       sendChatInFlight.current = true;
-      setLoading(true);
       const displayContent = userMessageDisplayText(trimmed, state.phase, state.chatLanguage);
       const userMsg: ChatMessage = {
         id: uid(),
@@ -558,23 +557,42 @@ export function OnboardingApp() {
 
   const handleBrandImageApiResponse = useCallback(
     (kind: 'logo' | 'banner', data: GenerateImagesApiResponse) => {
-      if (data.status === 'running' && data.state) {
-        setError(null);
-        setState(data.state);
-        saveOnboardingProgress({ state: data.state, messages, screen });
+      if (data.status === 'running') {
+        imageGenPollFailRef.current = 0;
+        if (data.state) {
+          setError(null);
+          setState(data.state);
+          saveOnboardingProgress({ state: data.state, messages, screen });
+        }
         return;
       }
-      if (!data.ok) {
+      if (!data.ok || data.status === 'failed') {
         setError(null);
         finalizeBrandImageGeneration(kind, data, messages);
         return;
       }
       if (data.status === 'done') {
+        imageGenPollFailRef.current = 0;
         setError(null);
         finalizeBrandImageGeneration(kind, data, messages);
+        return;
+      }
+      console.warn('[onboarding] unexpected generate-images response', data);
+      failBrandImageGeneration(kind, 'image_provider_error');
+    },
+    [failBrandImageGeneration, finalizeBrandImageGeneration, messages, screen]
+  );
+
+  const parseGenerateImagesResponse = useCallback(
+    async (res: Response): Promise<GenerateImagesApiResponse> => {
+      const text = await res.text();
+      try {
+        return JSON.parse(text) as GenerateImagesApiResponse;
+      } catch {
+        return { ok: false, status: 'failed', errorCode: 'image_provider_error' };
       }
     },
-    [finalizeBrandImageGeneration, messages, screen]
+    []
   );
 
   useEffect(() => {
@@ -598,22 +616,12 @@ export function OnboardingApp() {
 
   useEffect(() => {
     const pending = state.pendingImageGeneration;
-    if (!pending || state.brandImageCursorJob) {
-      if (!pending) imageGenFetchPendingRef.current = null;
-      return;
-    }
-    if (imageGenFetchPendingRef.current === pending) return;
-    imageGenFetchPendingRef.current = pending;
-    if (!state.brandImageGenerationStartedAt) {
-      setState((s) =>
-        s.brandImageGenerationStartedAt
-          ? s
-          : { ...s, brandImageGenerationStartedAt: Date.now() }
-      );
-    }
-    let cancelled = false;
+    if (!pending || state.brandImageCursorJob) return;
+
+    let disposed = false;
     const controller = new AbortController();
     imageGenAbortRef.current = controller;
+    imageGenPollFailRef.current = 0;
     (async () => {
       setLoading(true);
       try {
@@ -623,35 +631,39 @@ export function OnboardingApp() {
           body: JSON.stringify({ kind: pending, state: onboardingStateRef.current }),
           signal: controller.signal,
         });
-        const data = (await res.json()) as GenerateImagesApiResponse;
-        if (cancelled) return;
+        const data = await parseGenerateImagesResponse(res);
+        if (disposed) return;
+        if (!res.ok && data.ok !== false && data.ok !== true) {
+          failBrandImageGeneration(pending, 'image_provider_error');
+          return;
+        }
         handleBrandImageApiResponse(pending, data);
       } catch (err) {
-        if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
+        if (disposed || (err instanceof Error && err.name === 'AbortError')) return;
         failBrandImageGeneration(pending, 'image_provider_error');
       } finally {
         imageGenAbortRef.current = null;
-        if (!cancelled) {
-          imageGenFetchPendingRef.current = null;
-          setLoading(false);
-        }
+        if (!disposed) setLoading(false);
       }
     })();
     return () => {
-      cancelled = true;
+      disposed = true;
       controller.abort();
     };
   }, [
     state.pendingImageGeneration,
-    state.brandImageCursorJob,
+    state.brandImageCursorJob?.agentId,
     handleBrandImageApiResponse,
     failBrandImageGeneration,
-    state.brandImageGenerationStartedAt,
+    parseGenerateImagesResponse,
   ]);
 
   useEffect(() => {
     const job = state.brandImageCursorJob;
-    if (!job) return;
+    if (!job) {
+      imageGenPollFailRef.current = 0;
+      return;
+    }
     let cancelled = false;
     const tick = async () => {
       try {
@@ -660,15 +672,27 @@ export function OnboardingApp() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ state: onboardingStateRef.current }),
         });
-        const data = (await res.json()) as GenerateImagesApiResponse;
+        const data = await parseGenerateImagesResponse(res);
         if (cancelled) return;
+        if (!res.ok && data.status !== 'failed') {
+          imageGenPollFailRef.current += 1;
+          if (imageGenPollFailRef.current >= 5) {
+            failBrandImageGeneration(job.kind, 'image_provider_error');
+          }
+          return;
+        }
         if (data.status === 'running') {
+          imageGenPollFailRef.current = 0;
           if (data.state) setState(data.state);
           return;
         }
         handleBrandImageApiResponse(job.kind, data);
       } catch {
-        /* ignore transient poll errors */
+        if (cancelled) return;
+        imageGenPollFailRef.current += 1;
+        if (imageGenPollFailRef.current >= 5) {
+          failBrandImageGeneration(job.kind, 'image_provider_error');
+        }
       }
     };
     void tick();
@@ -680,7 +704,9 @@ export function OnboardingApp() {
   }, [
     state.brandImageCursorJob?.agentId,
     state.brandImageCursorJob?.runId,
+    failBrandImageGeneration,
     handleBrandImageApiResponse,
+    parseGenerateImagesResponse,
   ]);
 
   const regenerateBrandImages = useCallback(
@@ -1028,8 +1054,8 @@ export function OnboardingApp() {
             >
               <OnboardingChatMessageList
                 messages={messages}
-                loading={loading}
-                brandImageWorking={brandImageBusy}
+                loading={loading || brandImageBusy}
+                brandImageWorking={brandImageBusy && !state.imageGenerationError}
                 chatLanguage={chatLang}
                 phase={state.phase}
               />

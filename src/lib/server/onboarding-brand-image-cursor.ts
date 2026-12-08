@@ -195,15 +195,21 @@ export async function pollOnboardingBrandImageCursorJob(
   try {
     const run = await fetchCursorRun(job.agentId, job.runId);
     const runStatus = (run.status || '').toUpperCase();
-    if (runStatus === 'CREATING' || runStatus === 'RUNNING' || runStatus === 'QUEUED') {
+    if (
+      runStatus === 'CREATING' ||
+      runStatus === 'RUNNING' ||
+      runStatus === 'QUEUED' ||
+      runStatus === 'PENDING'
+    ) {
       return { status: 'running', runStatus };
     }
     if (runStatus !== 'FINISHED') {
+      const detail = run.result?.trim() || `status ${runStatus || 'unknown'}`;
       return {
         status: 'failed',
         error: new AiImageGenerationError(
           'image_run_failed',
-          `Cursor run ended with status ${runStatus || 'unknown'}`
+          `Cursor run ended (${detail})`
         ),
       };
     }

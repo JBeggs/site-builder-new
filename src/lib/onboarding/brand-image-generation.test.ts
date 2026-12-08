@@ -65,5 +65,14 @@ describe('brand image generation UX helpers', () => {
     assert.ok(src.includes('if (brandImageBusy) return []'));
     assert.ok(src.includes('Array.isArray(data.quickReplies)'));
     assert.ok(src.includes('failBrandImageGeneration'));
+    assert.ok(!src.match(/pendingImageGeneration[\s\S]*loading,\s*handleBrandImageApiResponse/));
+    assert.ok(src.includes('if (!disposed) setLoading(false)'));
+  });
+
+  it('generate-images routes export maxDuration for Vercel', () => {
+    const post = readFileSync('src/app/api/onboarding/generate-images/route.ts', 'utf8');
+    const status = readFileSync('src/app/api/onboarding/generate-images/status/route.ts', 'utf8');
+    assert.ok(post.includes('export const maxDuration'));
+    assert.ok(status.includes('export const maxDuration'));
   });
 });

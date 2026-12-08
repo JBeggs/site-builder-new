@@ -31,6 +31,14 @@ function cursorTimeoutMs(): number {
   return Math.max(30_000, Math.min(n, 600_000));
 }
 
+/** Keep agent-create calls within typical serverless ceilings (Vercel). */
+function cursorAgentCreateTimeoutMs(): number {
+  const raw = process.env.CURSOR_AGENT_CREATE_TIMEOUT_MS;
+  const n = raw ? Number(raw) : 25_000;
+  if (!Number.isFinite(n)) return 25_000;
+  return Math.max(5_000, Math.min(n, 55_000));
+}
+
 export function defaultCursorAgentModelIds(): string[] {
   const preferred = (process.env.CURSOR_MODEL_ID || 'composer-2.5').trim();
   const models = [preferred, 'composer-2.5', 'composer-2'].filter(
@@ -64,20 +72,22 @@ export async function createCursorCloudAgent(params: {
         autoCreatePR: params.autoCreatePR ?? false,
         workOnCurrentBranch: false,
       }),
-      signal: AbortSignal.timeout(cursorTimeoutMs()),
+      signal: AbortSignal.timeout(cursorAgentCreateTimeoutMs()),
     });
 
     if (res.ok) {
       const data = (await res.json()) as {
-        agent?: { id?: string; url?: string; status?: string };
+        id?: string;
+        agent?: { id?: string; url?: string; status?: string; latestRunId?: string };
         run?: { id?: string };
         pullRequestUrl?: string;
         prUrl?: string;
       };
-      const agentId = data.agent?.id || '';
+      const agentId = data.agent?.id || data.id || '';
+      const runId = data.run?.id || data.agent?.latestRunId;
       return {
         agentId,
-        runId: data.run?.id,
+        runId,
         agentUrl: data.agent?.url || (agentId ? `https://cursor.com/agents/${agentId}` : undefined),
         prUrl: data.pullRequestUrl || data.prUrl,
         status: data.agent?.status || 'queued',
@@ -119,6 +129,7 @@ export async function fetchCursorAgentStatus(agentId: string): Promise<{
 export type CursorRunPayload = {
   id?: string;
   status?: string;
+  result?: string;
 };
 
 export async function fetchCursorRun(
@@ -137,7 +148,24 @@ export async function fetchCursorRun(
     const text = await res.text();
     throw new Error(`Cursor get_run failed (${res.status}): ${text.slice(0, 300)}`);
   }
-  return (await res.json()) as CursorRunPayload;
+  const data = await res.json();
+  return normalizeCursorRunPayload(data);
+}
+
+/** Cursor API may return `{ run: { status } }` or a flat run object. */
+export function normalizeCursorRunPayload(data: unknown): CursorRunPayload {
+  const row = data as {
+    run?: CursorRunPayload & { result?: string };
+    id?: string;
+    status?: string;
+    result?: string;
+  };
+  const run = row.run ?? row;
+  return {
+    id: run.id,
+    status: run.status,
+    result: run.result,
+  };
 }
 
 export async function listCursorArtifacts(agentId: string): Promise<{ path?: string }[]> {
