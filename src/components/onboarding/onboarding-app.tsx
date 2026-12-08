@@ -85,8 +85,10 @@ import {
 import {
   BRAND_COLORS_CONTINUE,
   BRAND_COLORS_UNDO,
+  isBrandColorProtocolMessage,
   LAYOUT_CONTINUE,
   LAYOUT_UNDO,
+  shouldShowBrandColorsUi,
 } from '@/lib/onboarding/brand-colors-protocol';
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
 import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
@@ -182,7 +184,8 @@ export function OnboardingApp() {
   const [siteLaunched, setSiteLaunched] = useState(false);
   const { scrollRef: messagesScrollRef, onMessagesScroll } = useOnboardingChatScroll(messages);
   const hydratedServer = useRef(false);
-  const brandFileRef = useRef<HTMLInputElement>(null);
+  const logoFileRef = useRef<HTMLInputElement>(null);
+  const bannerFileRef = useRef<HTMLInputElement>(null);
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
   const sendChatInFlight = useRef(false);
@@ -456,6 +459,15 @@ export function OnboardingApp() {
     [chatLang, messages, postChatTurn]
   );
 
+  const openBrandImageFilePicker = useCallback((kind: 'logo' | 'banner') => {
+    setInput('');
+    if (kind === 'banner') {
+      bannerFileRef.current?.click();
+    } else {
+      logoFileRef.current?.click();
+    }
+  }, []);
+
   const sendOnboardingImageUpload = useCallback(
     async (dataUrl: string, kind: OnboardingImageUploadKind) => {
       if (!dataUrl || loading || sendChatInFlight.current) return;
@@ -502,6 +514,9 @@ export function OnboardingApp() {
       }
       if (state.phase === 'account_password') {
         setError(uiString(chatLang, 'accountPasswordPrompt'));
+        return;
+      }
+      if (isBrandColorProtocolMessage(trimmed) && state.phase !== 'brand_colors') {
         return;
       }
       if (/go to review/i.test(trimmed)) {
@@ -1233,16 +1248,19 @@ export function OnboardingApp() {
                 chatLanguage={chatLang}
                 phase={state.phase}
               />
-              {state.phase === 'brand_colors' && !state.brandColorsConfirmed && (
+              {shouldShowBrandColorsUi(state) && !state.brandColorsConfirmed && (
                 <OnboardingColorPicker
                   state={state}
                   lang={chatLang}
                   disabled={loading || launching}
                   onLivePreview={handleColourPreview}
-                  onConfirm={({ message }) => void sendChat(message)}
+                  onConfirm={({ message }) => {
+                    if (onboardingStateRef.current.phase !== 'brand_colors') return;
+                    void sendChat(message);
+                  }}
                 />
               )}
-              {state.phase === 'brand_colors' && state.brandColorsConfirmed && (
+              {shouldShowBrandColorsUi(state) && state.brandColorsConfirmed && (
                 <BrandColorsConfirmationBar
                   lang={chatLang}
                   primary={state.brandColor || '#4F46E5'}
@@ -1362,7 +1380,9 @@ export function OnboardingApp() {
                   setState((s) => ({ ...s, imageGenerationError: undefined }));
                   void sendChat(skip);
                 }}
-                onUpload={() => brandFileRef.current?.click()}
+                onUpload={() =>
+                  openBrandImageFilePicker(state.imageGenerationError!.kind)
+                }
               />
             )}
             <ChatQuickOptions
@@ -1377,29 +1397,52 @@ export function OnboardingApp() {
               disabled={loading || launching || brandImageBusy}
               onPick={(label) => {
                 const canonical = canonicalizeOnboardingOption(label, chatLang);
-                if (canonical === 'Upload my logo' || canonical === 'Upload my banner') {
-                  brandFileRef.current?.click();
+                if (canonical === 'Upload my logo') {
+                  openBrandImageFilePicker('logo');
+                  return;
+                }
+                if (canonical === 'Upload my banner') {
+                  openBrandImageFilePicker('banner');
                   return;
                 }
                 void sendChat(label);
               }}
             />
             <input
-              ref={brandFileRef}
+              ref={logoFileRef}
               type="file"
               accept="image/*"
               className="hidden"
+              aria-hidden
+              tabIndex={-1}
               onChange={(e) => {
+                e.stopPropagation();
                 const file = e.target.files?.[0];
                 if (!file) return;
                 const reader = new FileReader();
                 reader.onload = () => {
                   const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (!result) return;
-                  const step = onboardingStateRef.current.brandingStep;
-                  const kind: OnboardingImageUploadKind =
-                    step?.startsWith('banner') || step === 'banner_pick' ? 'banner' : 'logo';
-                  void sendOnboardingImageUpload(result, kind);
+                  if (result) void sendOnboardingImageUpload(result, 'logo');
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+              }}
+            />
+            <input
+              ref={bannerFileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-hidden
+              tabIndex={-1}
+              onChange={(e) => {
+                e.stopPropagation();
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const result = typeof reader.result === 'string' ? reader.result : '';
+                  if (result) void sendOnboardingImageUpload(result, 'banner');
                 };
                 reader.readAsDataURL(file);
                 e.target.value = '';

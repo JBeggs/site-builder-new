@@ -100,6 +100,7 @@ import {
   applyBrandColorsFromMessage,
   BRAND_COLORS_CONTINUE,
   BRAND_COLORS_UNDO,
+  isBrandColorProtocolMessage,
   LAYOUT_CONTINUE,
   LAYOUT_UNDO,
   snapshotBrandColors,
@@ -926,6 +927,17 @@ export function runScriptedOnboardingTurn(
       if (!next.brandingStep) next.brandingStep = 'logo_intro';
       const step = next.brandingStep;
       let pricingNote = '';
+
+      if (rawInput && isBrandColorProtocolMessage(rawInput)) {
+        return {
+          assistantMessage: assistantMessage(
+            langCode,
+            step.startsWith('banner') ? 'bannerIntro' : 'logoIntroShort'
+          ),
+          quickReplies: onboardingOptionsForPhase('logo', next).options,
+          state: next,
+        };
+      }
 
       const goLayout = () => {
         Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));

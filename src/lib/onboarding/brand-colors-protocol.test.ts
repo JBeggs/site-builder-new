@@ -11,7 +11,9 @@ import {
   BRAND_COLORS_CONTINUE,
   BRAND_COLORS_UNDO,
   LAYOUT_CONTINUE,
+  isBrandColorProtocolMessage,
   isOnboardingProtocolMessage,
+  shouldShowBrandColorsUi,
 } from './brand-colors-protocol';
 import { sanitizeMessagesForServer } from './onboarding-chat-sanitize';
 
@@ -100,5 +102,19 @@ describe('brand colours protocol', () => {
     );
     assert.notEqual(next.state.phase, 'layout');
     assert.ok(next.state.layout === 'classic');
+  });
+
+  it('hides colour UI after logo branding begins', () => {
+    const colors = stateAtBrandColorsPhase('en');
+    assert.equal(shouldShowBrandColorsUi(colors), true);
+    const onBanner = {
+      ...stateAtLayoutPhase('en'),
+      phase: 'logo' as const,
+      brandingStep: 'banner_intro' as const,
+      layoutConfirmed: false,
+      layout: undefined,
+    };
+    assert.equal(shouldShowBrandColorsUi(onBanner), false);
+    assert.equal(isBrandColorProtocolMessage('palette:rose'), true);
   });
 });

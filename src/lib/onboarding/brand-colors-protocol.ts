@@ -18,6 +18,21 @@ export function isOnboardingProtocolMessage(text: string): boolean {
   return PROTOCOL_MESSAGE.test(text.trim());
 }
 
+export function isBrandColorProtocolMessage(text: string): boolean {
+  const t = text.trim();
+  return (
+    t === BRAND_COLORS_UNDO ||
+    t === BRAND_COLORS_CONTINUE ||
+    /^palette:[a-z0-9_-]+/i.test(t) ||
+    /^brand_colors:apply:/i.test(t)
+  );
+}
+
+/** Brand colour pickers only apply while the owner is still on that step. */
+export function shouldShowBrandColorsUi(state: OnboardingState): boolean {
+  return state.phase === 'brand_colors' && !state.brandingStep;
+}
+
 export function brandColorsApplyMessage(input: {
   primary: string;
   accent: string;

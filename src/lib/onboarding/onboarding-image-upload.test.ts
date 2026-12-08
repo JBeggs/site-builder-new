@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyOnboardingState } from './types';
+import { emptyOnboardingState, type OnboardingState } from './types';
 import {
   applyImageUploadToState,
   imageUploadChatLabel,
+  ONBOARDING_BANNER_IMAGE_TOKEN,
   ONBOARDING_LOGO_IMAGE_TOKEN,
   outboundTokenForImageUpload,
 } from './onboarding-image-upload-turn';
+import { shouldShowBrandColorsUi } from './brand-colors-protocol';
 import { onboardingMessagesForScriptedApi, scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
 import { sanitizeOnboardingMessagesForServer } from './sanitize-draft';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
@@ -14,6 +16,37 @@ import { shouldShowBrandImageGenerationError } from './brand-image-generation';
 
 const tinyPng =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+const contextSkipped = {
+  target_customers: true,
+  tone: true,
+  usp: true,
+  service_area: true,
+  hours: true,
+  social: true,
+  cta: true,
+} as const;
+
+function stateAtBranding(step: OnboardingState['brandingStep']) {
+  return {
+    ...emptyOnboardingState(),
+    phase: 'logo' as const,
+    chatLanguage: 'en' as const,
+    email: 'o@test.co.za',
+    password: 'secret12',
+    companyName: 'Shop',
+    whatYouSell: 'Goods',
+    addressLine: '1 Rd',
+    contactEmail: 'c@t.co',
+    contactPhoneSkipped: true,
+    brandColor: '#E11D48',
+    secondaryColor: '#FB7185',
+    brandColorsConfirmed: true,
+    contextSkipped: { ...contextSkipped },
+    brandingStep: step,
+    logoDataUrl: tinyPng,
+  };
+}
 
 describe('onboarding image upload chat', () => {
   it('labels uploads in all scripted languages', () => {
@@ -54,30 +87,8 @@ describe('onboarding image upload chat', () => {
   });
 
   it('script accepts logo upload token from state', () => {
-    const contextSkipped = {
-      target_customers: true,
-      tone: true,
-      usp: true,
-      service_area: true,
-      hours: true,
-      social: true,
-      cta: true,
-    };
     const base = {
-      ...emptyOnboardingState(),
-      phase: 'logo' as const,
-      chatLanguage: 'en' as const,
-      email: 'o@test.co.za',
-      password: 'secret12',
-      companyName: 'Shop',
-      whatYouSell: 'Goods',
-      addressLine: '1 Rd',
-      contactEmail: 'c@t.co',
-      contactPhoneSkipped: true,
-      brandColor: '#4F46E5',
-      brandColorsConfirmed: true,
-      contextSkipped,
-      brandingStep: 'logo_intro' as const,
+      ...stateAtBranding('logo_intro'),
       logoDataUrl: tinyPng,
     };
     const turn = runScriptedOnboardingTurn(
@@ -98,30 +109,8 @@ describe('onboarding image upload chat', () => {
   });
 
   it('clears logo agent error after upload when generation had failed', () => {
-    const contextSkipped = {
-      target_customers: true,
-      tone: true,
-      usp: true,
-      service_area: true,
-      hours: true,
-      social: true,
-      cta: true,
-    };
     const base = {
-      ...emptyOnboardingState(),
-      phase: 'logo' as const,
-      chatLanguage: 'en' as const,
-      email: 'o@test.co.za',
-      password: 'secret12',
-      companyName: 'Shop',
-      whatYouSell: 'Goods',
-      addressLine: '1 Rd',
-      contactEmail: 'c@t.co',
-      contactPhoneSkipped: true,
-      brandColor: '#4F46E5',
-      brandColorsConfirmed: true,
-      contextSkipped,
-      brandingStep: 'logo_intro' as const,
+      ...stateAtBranding('logo_intro'),
       logoDataUrl: tinyPng,
       imageGenerationError: {
         kind: 'logo' as const,
@@ -140,5 +129,46 @@ describe('onboarding image upload chat', () => {
   it('applyImageUploadToState sets logo on state', () => {
     const next = applyImageUploadToState(emptyOnboardingState(), 'logo', tinyPng);
     assert.equal(next.logoDataUrl, tinyPng);
+  });
+
+  it('banner upload saves image and advances to layout', () => {
+    const base = {
+      ...stateAtBranding('banner_intro'),
+      bannerDataUrl: tinyPng,
+    };
+    const turn = runScriptedOnboardingTurn(
+      [{ id: 'u1', role: 'user', content: ONBOARDING_BANNER_IMAGE_TOKEN, createdAt: 1 }],
+      base
+    );
+    assert.equal(turn.state.phase, 'layout');
+    assert.equal(turn.state.bannerDataUrl, tinyPng);
+    assert.equal(turn.state.brandingStep, undefined);
+  });
+
+  it('does not treat stale palette pick as a user message on the banner step', () => {
+    const base = stateAtBranding('banner_intro');
+    assert.equal(shouldShowBrandColorsUi(base), false);
+    const turn = runScriptedOnboardingTurn(
+      [{ id: 'u1', role: 'user', content: 'palette:rose', createdAt: 1 }],
+      base
+    );
+    assert.equal(turn.state.phase, 'logo');
+    assert.equal(turn.state.brandingStep, 'banner_intro');
+    assert.equal(turn.state.selectedPaletteId, undefined);
+    assert.ok(/banner/i.test(turn.assistantMessage));
+  });
+
+  it('routes product photo upload to product draft', () => {
+    const withPhoto = applyImageUploadToState(
+      {
+        ...emptyOnboardingState(),
+        phase: 'products',
+        productCollectStep: 'photo',
+        productDraft: { name: 'Item' },
+      },
+      'product',
+      tinyPng
+    );
+    assert.equal(withPhoto.productDraft?.imageDataUrl, tinyPng);
   });
 });

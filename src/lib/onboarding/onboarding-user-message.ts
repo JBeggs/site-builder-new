@@ -136,10 +136,13 @@ export function userMessageDisplayText(
     return uiString(chatLanguage, 'continueToPages');
   }
 
-  const colorPatch = applyBrandColorsFromMessage(trimmed, {
-    phase: 'brand_colors',
-    products: [],
-  });
+  const colorPatch =
+    phase === 'brand_colors'
+      ? applyBrandColorsFromMessage(trimmed, {
+          phase: 'brand_colors',
+          products: [],
+        })
+      : null;
   if (colorPatch?.brandColor) {
     return formatBrandColorsChatLabel(
       colorPatch.brandColor,
