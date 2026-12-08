@@ -5,6 +5,7 @@ import {
   buildFreshOnboardingBootstrap,
 } from './onboarding-reset';
 import { countAssistantOpenings } from './onboarding-chat-sanitize';
+import { brandImageGenerationInFlight } from './brand-image-generation';
 
 describe('onboarding start over reset', () => {
   it('includes current and legacy localStorage keys', () => {
@@ -19,5 +20,6 @@ describe('onboarding start over reset', () => {
     assert.equal(countAssistantOpenings(fresh.messages), 1);
     assert.ok(fresh.messages[0].content.includes('Which language'));
     assert.ok(fresh.quickReplies.length > 0);
+    assert.ok(!brandImageGenerationInFlight(fresh.state));
   });
 });

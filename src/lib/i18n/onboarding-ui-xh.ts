@@ -69,6 +69,11 @@ export const xh: Record<UiKey, string> = {
   businessTypeTypePrompt: 'Sixele into oyithengisayo okanye enikwayo ngamagama akho.',
   brandColorTypePrompt: 'Chwetheza umbala welogo njenge-hex, umz. #4F46E5',
   logoDescribePrompt: 'Chaza i-logo ngokufutshane, okanye yeqa okwangoku.',
+  logoDescribeAsk:
+    'Nayiphi na imibono ye-logo? Intlobo, uphawu, okanye oonobumba ongabafaka. Chwetheza, okanye cofa Yeqa.',
+  logoDescribeSkipOption: 'Yeqa, ndimangele',
+  logoDescribeBusinessNameOption: 'Sebenzisa negama leshishini lam kuphela',
+  logoDescribeExistingNotesPrefix: 'Amanqaku wakho okokugqibela:',
   typeYourAnswer: 'Chwetheza impendulo yakho ngezantsi.',
   addressIntroPrompt:
     'Uhlala phi? Chwetheza umgama, ilali, isixeko kunye nekhowudi yeposi kwisinye umyalezo — okanye cofa Ukusebenza ku-intanethi kuphela ukuba awunadilesi yomgama.',
@@ -152,6 +157,9 @@ export const xh: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Yeqa ibhanara okwangoku',
   imageErrorUploadLogo: 'Layisha ilogo yam',
   imageErrorUploadBanner: 'Layisha ibhanara yam',
+  logoUploadedChat: 'Ilogo ilayishiwe',
+  bannerUploadedChat: 'Ibhanara ilayishiwe',
+  productPhotoUploadedChat: 'Umfanekiso womkhiqizo ulayishiwe',
   accountPasswordFieldHint: 'Sebenzisa indawo yephasiwedi ekhuselekileyo engezantsi (hayi ibhokisi yencoko).',
   reviewSectionBusiness: 'Ishishini',
   reviewSectionBrand: 'Uphawu',

@@ -9,7 +9,11 @@ import {
   pollOnboardingBrandImageCursorJob,
   stateAfterBrandImages,
 } from '@/lib/server/onboarding-brand-image-cursor';
-import { imageGenerationFailurePayload } from '@/lib/server/onboarding-generate-images-shared';
+import {
+  directImageApiFallbackEnabled,
+  generateBrandImagesViaDirectApi,
+  imageGenerationFailurePayload,
+} from '@/lib/server/onboarding-generate-images-shared';
 
 export const maxDuration = 60;
 
@@ -41,23 +45,60 @@ export async function POST(request: Request) {
     }
 
     if (polled.status === 'failed') {
+      const cursorCode = polled.error.code;
+      if (directImageApiFallbackEnabled()) {
+        try {
+          const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
+          if (images.length) {
+            console.info('[onboarding/generate-images/status]', {
+              kind,
+              jobId: brandImageJobLogId(job),
+              runId: job.runId,
+              mode: 'direct_api_fallback_after_cursor',
+              cursorFailureCode: cursorCode,
+              images: images.length,
+            });
+            return NextResponse.json({
+              ok: true,
+              status: 'done',
+              images,
+              pricingNote: imageGenerationPricingNote(),
+              state: stateAfterBrandImages(state, kind, images),
+            });
+          }
+        } catch (fallbackErr) {
+          const message =
+            fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
+          console.error('[onboarding/generate-images/status]', {
+            kind,
+            jobId: brandImageJobLogId(job),
+            runId: job.runId,
+            mode: 'direct_api_fallback_failed',
+            cursorFailureCode: cursorCode,
+            message: message.slice(0, 300),
+          });
+        }
+      }
+
       await refundOnboardingBrandImageEdit(
         job.usageKey,
         job.consumptionId,
         job.backendCommitted
       );
-      const code = polled.error.code;
       console.error('[onboarding/generate-images/status]', {
         kind,
         jobId: brandImageJobLogId(job),
-        code,
+        runId: job.runId,
+        code: cursorCode,
+        cursorMessage: polled.error.message?.slice(0, 300),
       });
-      return NextResponse.json(imageGenerationFailurePayload(kind, state, code));
+      return NextResponse.json(imageGenerationFailurePayload(kind, state, cursorCode));
     }
 
     console.info('[onboarding/generate-images/status]', {
       kind,
       jobId: brandImageJobLogId(job),
+      runId: job.runId,
       images: polled.images.length,
     });
 
@@ -77,7 +118,9 @@ export async function POST(request: Request) {
     console.error('[onboarding/generate-images/status]', {
       kind,
       jobId: brandImageJobLogId(job),
+      runId: job.runId,
       code: classified.code,
+      message: classified.message?.slice(0, 300),
     });
     return NextResponse.json(imageGenerationFailurePayload(kind, state, classified.code));
   }

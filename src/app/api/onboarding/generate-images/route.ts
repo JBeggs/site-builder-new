@@ -18,15 +18,14 @@ import {
 } from '@/lib/server/onboarding-brand-image-cursor';
 import {
   brandImageConfigured,
+  directImageApiFallbackEnabled,
+  generateBrandImagesViaDirectApi,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
+import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cursor';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
-
-function directImageApiFallbackEnabled(): boolean {
-  return Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_IMAGE_MODEL?.trim());
-}
 
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
@@ -53,6 +52,7 @@ export async function POST(request: Request) {
 
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
+  const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;
 
   let consumptionId: string | undefined;
   let backendCommitted: boolean | undefined;
@@ -93,6 +93,7 @@ export async function POST(request: Request) {
         businessName,
         whatYouSell,
         brandColor: state.brandColor,
+        ownerLogoNotes,
         count: 3,
       });
       const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
@@ -121,6 +122,7 @@ export async function POST(request: Request) {
           businessName,
           whatYouSell,
           brandColor: state.brandColor,
+          ownerLogoNotes,
           usageKey,
           consumptionId,
           backendCommitted,
@@ -130,7 +132,9 @@ export async function POST(request: Request) {
           kind,
           mode: 'cursor_agent',
           jobId: brandImageJobLogId(job),
+          runId: job.runId,
           modelUsed: job.modelUsed,
+          ...brandRepoCreateLogFields(),
         });
         return NextResponse.json(
           {
@@ -165,13 +169,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const images = await generateOnboardingBrandImages({
-      kind,
-      businessName,
-      whatYouSell,
-      brandColor: state.brandColor,
-      count: 3,
-    });
+    const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
 
     const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
 

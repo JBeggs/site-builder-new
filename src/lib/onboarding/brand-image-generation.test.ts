@@ -6,6 +6,9 @@ import {
   brandImageGenerationStartedAt,
   BRAND_IMAGE_GENERATION_TIMEOUT_MS,
   BRAND_IMAGE_SLOW_HINT_MS,
+  clearBrandImageTransientsForKind,
+  currentBrandingImageSlot,
+  shouldShowBrandImageGenerationError,
 } from './brand-image-generation';
 import { emptyOnboardingState } from './types';
 import { assistantMessage } from '@/lib/i18n/onboarding-assistant-copy';
@@ -17,6 +20,41 @@ describe('brand image generation UX helpers', () => {
     const state = { ...emptyOnboardingState(), pendingImageGeneration: 'logo' as const };
     assert.equal(activeBrandImageGenerationKind(state), 'logo');
     assert.equal(brandImageGenerationInFlight(state), true);
+  });
+
+  it('hides logo errors during the banner branding step', () => {
+    const state = {
+      ...emptyOnboardingState(),
+      phase: 'logo' as const,
+      brandingStep: 'banner_intro' as const,
+      imageGenerationError: { kind: 'logo' as const, code: 'image_run_failed' as const },
+    };
+    assert.equal(currentBrandingImageSlot(state), 'banner');
+    assert.equal(shouldShowBrandImageGenerationError(state), false);
+  });
+
+  it('clears logo failure when moving on after upload', () => {
+    const cleared = clearBrandImageTransientsForKind(
+      {
+        ...emptyOnboardingState(),
+        phase: 'logo',
+        pendingImageGeneration: 'logo',
+        brandImageCursorJob: {
+          kind: 'logo',
+          agentId: 'a',
+          runId: 'r',
+          fileStem: 's',
+          modelUsed: 'm',
+          startedAt: 1,
+          usageKey: 'k',
+        },
+        imageGenerationError: { kind: 'logo', code: 'image_run_failed' },
+      },
+      'logo'
+    );
+    assert.equal(cleared.imageGenerationError, undefined);
+    assert.equal(cleared.pendingImageGeneration, undefined);
+    assert.equal(cleared.brandImageCursorJob, undefined);
   });
 
   it('stops in-flight when an error is set', () => {
@@ -66,7 +104,8 @@ describe('brand image generation UX helpers', () => {
     assert.ok(src.includes('Array.isArray(data.quickReplies)'));
     assert.ok(src.includes('failBrandImageGeneration'));
     assert.ok(!src.match(/pendingImageGeneration[\s\S]*loading,\s*handleBrandImageApiResponse/));
-    assert.ok(src.includes('if (!disposed) setLoading(false)'));
+    assert.ok(src.includes('shouldShowBrandImageGenerationError'));
+    assert.ok(src.includes('shouldApplyOnboardingSession'));
   });
 
   it('generate-images routes export maxDuration for Vercel', () => {

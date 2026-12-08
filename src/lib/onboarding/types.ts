@@ -146,7 +146,16 @@ export interface OnboardingState {
     priceZarMonthly?: number;
     planId?: string;
   }[];
-  brandingStep?: 'logo_intro' | 'logo_pick' | 'banner_intro' | 'banner_pick';
+  brandingStep?:
+    | 'logo_intro'
+    | 'logo_describe'
+    | 'logo_pick'
+    | 'banner_intro'
+    | 'banner_pick';
+  /** English logo ideas for AI generation (sanitized, max 300 chars). */
+  logoGenerationNotes?: string;
+  /** While on logo_describe after Regenerate — Skip keeps existing notes. */
+  logoDescribeRegenerate?: boolean;
   generatedLogoCandidates?: string[];
   generatedBannerCandidates?: string[];
   /** Set on server-sanitized drafts; full images stay in browser localStorage. */
@@ -230,11 +239,16 @@ export type OnboardingPricingPlanCardPayload = {
   lines: string[];
 };
 
+export type OnboardingChatImageKind = 'logo' | 'banner' | 'product';
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: number;
+  /** References onboarding-image-attachments localStorage (never send base64 in content). */
+  imageAttachmentId?: string;
+  imageAttachmentKind?: OnboardingChatImageKind;
   /** Rich plan breakdown shown under this assistant bubble (after language pick). */
   embedPricingPlans?: boolean;
   pricingPlans?: OnboardingPricingPlanCardPayload[];

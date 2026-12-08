@@ -4,6 +4,7 @@ import type { OnboardingScreen } from './onboarding-persist';
 
 /** Current + legacy browser keys — safe to remove during setup reset only. */
 export const ONBOARDING_LOCAL_STORAGE_KEYS = [
+  'sitebuilder_onboarding_image_attachments_v1',
   'sitebuilder_onboarding_progress_v1',
   'sitebuilder_onboarding_progress',
   'sitebuilder_launch_state',

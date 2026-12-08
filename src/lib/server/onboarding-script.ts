@@ -43,6 +43,23 @@ import {
 } from '@/lib/onboarding/onboarding-options';
 import { interpretQuickReply } from '@/lib/onboarding/onboarding-quick-reply-intent';
 import {
+  assistantLogoDescribeMessage,
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  LOGO_NOTES_SKIP_TOKEN,
+  logoDescribeQuickReplyLabels,
+  openLogoDescribeStep,
+  prepareLogoGenerationState,
+  REGEN_LOGO_TOKEN,
+} from '@/lib/onboarding/onboarding-logo-generation-turn';
+import { sanitizeLogoGenerationNotes } from '@/lib/onboarding/logo-generation-notes';
+import { isDataImageUrl } from '@/lib/onboarding/onboarding-image-attachments';
+import { clearBrandImageTransientsForKind } from '@/lib/onboarding/brand-image-generation';
+import {
+  ONBOARDING_BANNER_IMAGE_TOKEN,
+  ONBOARDING_LOGO_IMAGE_TOKEN,
+  ONBOARDING_PRODUCT_IMAGE_TOKEN,
+} from '@/lib/onboarding/onboarding-image-upload-turn';
+import {
   parseEmailInput,
   parseHttpUrlInput,
   parseSaPhoneInput,
@@ -83,6 +100,7 @@ import {
   applyBrandColorsFromMessage,
   BRAND_COLORS_CONTINUE,
   BRAND_COLORS_UNDO,
+  isBrandColorProtocolMessage,
   LAYOUT_CONTINUE,
   LAYOUT_UNDO,
   snapshotBrandColors,
@@ -265,6 +283,24 @@ function typedIntentReply(
 }
 
 export { ONBOARDING_LANGUAGE_PROMPT, languageQuickReplyLabels as languageQuickReplies };
+
+function startLogoImageGenerationTurn(
+  next: OnboardingState,
+  langCode: ScriptedChatLang,
+  notes: string | undefined
+) {
+  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
+  const prepared = prepareLogoGenerationState(withExtra, notes);
+  Object.assign(next, prepared);
+  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  return {
+    assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
+      kind: imageKindLabel(langCode, 'logo'),
+    })}${pricingNote}`,
+    quickReplies: [] as string[],
+    state: next,
+  };
+}
 
 export function runScriptedOnboardingTurn(
   messages: ChatMessage[],
@@ -892,7 +928,20 @@ export function runScriptedOnboardingTurn(
       const step = next.brandingStep;
       let pricingNote = '';
 
+      if (rawInput && isBrandColorProtocolMessage(rawInput)) {
+        return {
+          assistantMessage: assistantMessage(
+            langCode,
+            step.startsWith('banner') ? 'bannerIntro' : 'logoIntroShort'
+          ),
+          quickReplies: onboardingOptionsForPhase('logo', next).options,
+          state: next,
+        };
+      }
+
       const goLayout = () => {
+        Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
+        Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
         next.brandingStep = undefined;
         next.generatedLogoCandidates = undefined;
         next.generatedBannerCandidates = undefined;
@@ -901,6 +950,7 @@ export function runScriptedOnboardingTurn(
       };
 
       const startBanner = () => {
+        Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
         next.brandingStep = 'banner_intro';
         const opts = onboardingOptionsForPhase('logo', next);
         return {
@@ -914,8 +964,51 @@ export function runScriptedOnboardingTurn(
         const intent = interpretQuickReply(rawInput, 'logo', next);
         const val = intent.kind === 'value' ? intent.value : '';
 
-        if (val === '__gen_logo__' || val === '__gen_banner__') {
-          const kind = val === '__gen_banner__' ? 'banner' : 'logo';
+        if (step === 'logo_describe') {
+          if (val === LOGO_NOTES_SKIP_TOKEN || isOnboardingSkipIntent(rawInput, next.chatLanguage)) {
+            const keepNotes = Boolean(next.logoDescribeRegenerate && next.logoGenerationNotes);
+            return startLogoImageGenerationTurn(
+              next,
+              langCode,
+              keepNotes ? next.logoGenerationNotes : undefined
+            );
+          }
+          if (val === LOGO_NOTES_BUSINESS_NAME_TOKEN) {
+            const name = sanitizeLogoGenerationNotes(next.companyName || '');
+            return startLogoImageGenerationTurn(next, langCode, name || undefined);
+          }
+          if (val && !val.startsWith('data:image')) {
+            const typed = sanitizeLogoGenerationNotes(val);
+            return startLogoImageGenerationTurn(next, langCode, typed || undefined);
+          }
+        }
+
+        if (val === '__gen_logo__') {
+          Object.assign(next, openLogoDescribeStep(next, { regenerate: false }));
+          return {
+            assistantMessage: assistantLogoDescribeMessage(next.chatLanguage, {
+              regenerate: false,
+            }),
+            quickReplies: logoDescribeQuickReplyLabels(next.chatLanguage),
+            state: next,
+          };
+        }
+
+        if (val === REGEN_LOGO_TOKEN) {
+          Object.assign(next, openLogoDescribeStep(next, { regenerate: true }));
+          return {
+            assistantMessage: assistantLogoDescribeMessage(next.chatLanguage, {
+              regenerate: true,
+              existingNotes: next.logoGenerationNotes,
+            }),
+            quickReplies: logoDescribeQuickReplyLabels(next.chatLanguage),
+            state: next,
+          };
+        }
+
+        if (val === '__gen_banner__') {
+          const kind = 'banner';
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
           const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
           Object.assign(next, withExtra);
           next.pendingImageGeneration = kind;
@@ -945,22 +1038,42 @@ export function runScriptedOnboardingTurn(
           };
         }
 
-        if (rawInput.startsWith('data:image')) {
+        const bannerImagePayload =
+          isDataImageUrl(rawInput) && rawInput
+            ? rawInput
+            : rawInput === ONBOARDING_BANNER_IMAGE_TOKEN
+              ? next.bannerDataUrl
+              : undefined;
+        const logoImagePayload =
+          isDataImageUrl(rawInput) && rawInput
+            ? rawInput
+            : rawInput === ONBOARDING_LOGO_IMAGE_TOKEN
+              ? next.logoDataUrl
+              : undefined;
+
+        if (bannerImagePayload) {
           if (step.startsWith('banner') || next.brandingStep === 'banner_pick') {
-            next.bannerDataUrl = rawInput;
+            Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
+            next.bannerDataUrl = bannerImagePayload;
             return goLayout();
           }
-          next.logoDataUrl = rawInput;
+        }
+
+        if (logoImagePayload) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
+          next.logoDataUrl = logoImagePayload;
           next.generatedLogoCandidates = undefined;
           return startBanner();
         }
 
         if (step === 'logo_pick' && next.generatedLogoCandidates?.includes(rawInput)) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
           next.logoDataUrl = rawInput;
           next.generatedLogoCandidates = undefined;
           return startBanner();
         }
         if (step === 'banner_pick' && next.generatedBannerCandidates?.includes(rawInput)) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
           next.bannerDataUrl = rawInput;
           next.generatedBannerCandidates = undefined;
           return goLayout();
@@ -1219,8 +1332,10 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = 'photo';
           step = 'photo';
         } else if (step === 'photo') {
-          if (rawInput.startsWith('data:image')) {
+          if (isDataImageUrl(rawInput)) {
             draft.imageDataUrl = rawInput;
+          } else if (rawInput === ONBOARDING_PRODUCT_IMAGE_TOKEN && next.productDraft?.imageDataUrl) {
+            draft.imageDataUrl = next.productDraft.imageDataUrl;
           }
           next.productDraft = draft;
           next.productCollectStep = 'stock';

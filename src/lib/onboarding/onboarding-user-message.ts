@@ -19,6 +19,19 @@ import {
   LAYOUT_UNDO,
 } from './brand-colors-protocol';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import {
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  LOGO_NOTES_SKIP_TOKEN,
+  REGEN_LOGO_TOKEN,
+} from './onboarding-logo-generation-turn';
+import { isDataImageUrl } from './onboarding-image-attachments';
+import {
+  imageUploadChatLabel,
+  isOnboardingImageUploadToken,
+  ONBOARDING_BANNER_IMAGE_TOKEN,
+  ONBOARDING_LOGO_IMAGE_TOKEN,
+  ONBOARDING_PRODUCT_IMAGE_TOKEN,
+} from './onboarding-image-upload-turn';
 
 /** Internal quick-reply tokens must never appear in user-visible chat. */
 export const INTERNAL_QUICK_REPLY_TOKEN_RE = /^__[\w]+__$/;
@@ -46,10 +59,19 @@ export const INTERNAL_QUICK_REPLY_TOKENS = [
   '__feature_yes__',
   '__feature_no__',
   '__feature_skip__',
+  LOGO_NOTES_SKIP_TOKEN,
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  REGEN_LOGO_TOKEN,
+  ONBOARDING_LOGO_IMAGE_TOKEN,
+  ONBOARDING_BANNER_IMAGE_TOKEN,
+  ONBOARDING_PRODUCT_IMAGE_TOKEN,
 ] as const;
 
 const OUTBOUND_LABELS: Record<string, string> = {
   __gen_logo__: 'Generate logo with AI',
+  [REGEN_LOGO_TOKEN]: 'Regenerate logo options',
+  [LOGO_NOTES_SKIP_TOKEN]: 'Skip, surprise me',
+  [LOGO_NOTES_BUSINESS_NAME_TOKEN]: 'Just use my business name',
   __gen_banner__: 'Generate banner with AI',
   __upload_logo__: 'Upload my logo',
   __upload_banner__: 'Upload my banner',
@@ -72,6 +94,9 @@ const OUTBOUND_LABELS: Record<string, string> = {
   __feature_no__: 'No',
   __feature_skip__: 'Skip',
   skip: 'Skip',
+  [ONBOARDING_LOGO_IMAGE_TOKEN]: 'Logo uploaded',
+  [ONBOARDING_BANNER_IMAGE_TOKEN]: 'Banner uploaded',
+  [ONBOARDING_PRODUCT_IMAGE_TOKEN]: 'Product photo uploaded',
 };
 
 export function isInternalQuickReplyToken(text: string): boolean {
@@ -111,10 +136,13 @@ export function userMessageDisplayText(
     return uiString(chatLanguage, 'continueToPages');
   }
 
-  const colorPatch = applyBrandColorsFromMessage(trimmed, {
-    phase: 'brand_colors',
-    products: [],
-  });
+  const colorPatch =
+    phase === 'brand_colors'
+      ? applyBrandColorsFromMessage(trimmed, {
+          phase: 'brand_colors',
+          products: [],
+        })
+      : null;
   if (colorPatch?.brandColor) {
     return formatBrandColorsChatLabel(
       colorPatch.brandColor,
@@ -156,7 +184,23 @@ export function displayUserChatContent(
   phase: OnboardingPhase = 'language'
 ): string {
   if (!raw) return raw;
-  if (isInternalQuickReplyToken(raw.trim())) {
+  const trimmed = raw.trim();
+  if (trimmed === ONBOARDING_LOGO_IMAGE_TOKEN) {
+    return imageUploadChatLabel(chatLanguage, 'logo');
+  }
+  if (trimmed === ONBOARDING_BANNER_IMAGE_TOKEN) {
+    return imageUploadChatLabel(chatLanguage, 'banner');
+  }
+  if (trimmed === ONBOARDING_PRODUCT_IMAGE_TOKEN) {
+    return imageUploadChatLabel(chatLanguage, 'product');
+  }
+  if (isDataImageUrl(trimmed)) {
+    return imageUploadChatLabel(chatLanguage, 'logo');
+  }
+  if (isOnboardingImageUploadToken(trimmed)) {
+    return displayInternalQuickReplyToken(trimmed, chatLanguage);
+  }
+  if (isInternalQuickReplyToken(trimmed)) {
     return displayInternalQuickReplyToken(raw, chatLanguage);
   }
   return userMessageDisplayText(raw, phase, chatLanguage);

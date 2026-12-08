@@ -68,6 +68,10 @@ export type UiKey =
   | 'businessTypeTypePrompt'
   | 'brandColorTypePrompt'
   | 'logoDescribePrompt'
+  | 'logoDescribeAsk'
+  | 'logoDescribeSkipOption'
+  | 'logoDescribeBusinessNameOption'
+  | 'logoDescribeExistingNotesPrefix'
   | 'typeYourAnswer'
   | 'quickOptionsHint'
   | 'addressIntroPrompt'
@@ -124,6 +128,9 @@ export type UiKey =
   | 'imageErrorSkipBanner'
   | 'imageErrorUploadLogo'
   | 'imageErrorUploadBanner'
+  | 'logoUploadedChat'
+  | 'bannerUploadedChat'
+  | 'productPhotoUploadedChat'
   | 'brandImageProgressLogo'
   | 'brandImageProgressBanner'
   | 'brandImageProgressHint'
@@ -257,6 +264,10 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'businessTypeTypePrompt',
   'brandColorTypePrompt',
   'logoDescribePrompt',
+  'logoDescribeAsk',
+  'logoDescribeSkipOption',
+  'logoDescribeBusinessNameOption',
+  'logoDescribeExistingNotesPrefix',
   'typeYourAnswer',
   'quickOptionsHint',
   'addressIntroPrompt',
@@ -313,6 +324,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'imageErrorSkipBanner',
   'imageErrorUploadLogo',
   'imageErrorUploadBanner',
+  'logoUploadedChat',
+  'bannerUploadedChat',
+  'productPhotoUploadedChat',
   'brandImageProgressLogo',
   'brandImageProgressBanner',
   'brandImageProgressHint',
@@ -448,6 +462,11 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   businessTypeTypePrompt: 'Tell me what you sell or offer in your own words.',
   brandColorTypePrompt: 'Type a brand colour as hex, e.g. #4F46E5',
   logoDescribePrompt: 'Describe your logo briefly, or skip for now.',
+  logoDescribeAsk:
+    'Any ideas for your logo? Like a style, an icon, or letters to include. Type it in the chat, or tap Skip.',
+  logoDescribeSkipOption: 'Skip, surprise me',
+  logoDescribeBusinessNameOption: 'Just use my business name',
+  logoDescribeExistingNotesPrefix: 'Your last notes:',
   typeYourAnswer: 'Type your answer below.',
   addressIntroPrompt:
     'Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.',
@@ -531,6 +550,9 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Skip banner for now',
   imageErrorUploadLogo: 'Upload my logo',
   imageErrorUploadBanner: 'Upload my banner',
+  logoUploadedChat: 'Logo uploaded',
+  bannerUploadedChat: 'Banner uploaded',
+  productPhotoUploadedChat: 'Product photo uploaded',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
   reviewSectionBrand: 'Brand',
@@ -669,6 +691,11 @@ const af: Record<UiKey, string> = {
   businessTypeTypePrompt: 'Vertel in jou eie woorde wat jy verkoop of aanbied.',
   brandColorTypePrompt: 'Tik \'n handelsmerk kleur as hex, bv. #4F46E5',
   logoDescribePrompt: 'Beskryf jou logo kortliks, of slaan vir nou oor.',
+  logoDescribeAsk:
+    'Enige idees vir jou logo? Soos ’n styl, ikoon of letters om in te sluit. Tik dit, of tik Slaan oor.',
+  logoDescribeSkipOption: 'Slaan oor, verras my',
+  logoDescribeBusinessNameOption: 'Gebruik net my besigheidsnaam',
+  logoDescribeExistingNotesPrefix: 'Jou vorige notas:',
   typeYourAnswer: 'Tik jou antwoord hieronder.',
   addressIntroPrompt:
     'Waar is jy geleë? Tik straat, voorstad, stad en poskode in een boodskap — of tik Slegs aanlyn as jy geen straatadres het nie.',
@@ -747,6 +774,9 @@ const af: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
   imageErrorUploadLogo: 'Laai my logo op',
   imageErrorUploadBanner: 'Laai my banier op',
+  logoUploadedChat: 'Logo opgelaai',
+  bannerUploadedChat: 'Banier opgelaai',
+  productPhotoUploadedChat: 'Produktfoto opgelaai',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
   reviewSectionBrand: 'Handelsmerk',
@@ -883,6 +913,11 @@ const zu: Record<UiKey, string> = {
   businessTypeTypePrompt: 'Ngitshele ngamagama akho okuthengisayo noma okunikezayo.',
   brandColorTypePrompt: 'Thayipha umbala wemkhiqizo njenge-hex, isb. #4F46E5',
   logoDescribePrompt: 'Chaza ilogo ngokufushane, noma yeqa okwamanje.',
+  logoDescribeAsk:
+    'Noma imibono yethombo le-logo? Isitayela, isithonjana, noma izinhlamvu ongazifaka. Thayipha, noma thepha Yeqa.',
+  logoDescribeSkipOption: 'Yeqa, ngimangele',
+  logoDescribeBusinessNameOption: 'Sebenzisa igama lebhizinisi lami kuphela',
+  logoDescribeExistingNotesPrefix: 'Amanothi akho okokugcina:',
   typeYourAnswer: 'Thayipha impendulo yakho ngezansi.',
   addressIntroPrompt:
     'Uhlala kuphi? Thayipha umgwaqo, isigodi, idolophu nekhodi yeposi kwisinye umlayezo — noma thayipha Ku-inthanethi kuphela uma ungenayo ikheli lomgwaqo.',
@@ -961,6 +996,9 @@ const zu: Record<UiKey, string> = {
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
   imageErrorUploadLogo: 'Layisha ilogo yami',
   imageErrorUploadBanner: 'Layisha ibhanera yami',
+  logoUploadedChat: 'Ilogo ilayishiwe',
+  bannerUploadedChat: 'Ibhanera ilayishiwe',
+  productPhotoUploadedChat: 'Isithombe somkhiqizo silayishiwe',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
   reviewSectionBrand: 'Ibhrendi',

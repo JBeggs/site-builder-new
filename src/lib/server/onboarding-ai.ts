@@ -19,6 +19,7 @@ import {
   sanitizeAssistantReply,
   scrubPasswordFromUserText,
 } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { scrubChatMessageContentForServer } from '@/lib/onboarding/onboarding-chat-image-sanitize';
 
 const UPDATE_STATE_TOOL = {
   type: 'function' as const,
@@ -110,7 +111,12 @@ Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
       system,
       messages: params.messages.map((m) => ({
         role: m.role,
-        content: m.role === 'user' ? scrubPasswordFromUserText(m.content) : m.content,
+        content:
+          m.role === 'user'
+            ? scrubPasswordFromUserText(
+                scrubChatMessageContentForServer(m.content, m.imageAttachmentKind)
+              )
+            : m.content,
       })),
       tools: [UPDATE_STATE_TOOL],
     });

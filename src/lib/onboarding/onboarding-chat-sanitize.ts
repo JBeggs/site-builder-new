@@ -3,6 +3,8 @@ import { ONBOARDING_LANGUAGE_PROMPT, seedOpeningMessages } from './opening-turn'
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { stripOnboardingHintFromBubble } from './onboarding-options';
 import { displayUserChatContent } from './onboarding-user-message';
+import { scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
+import { isDataImageUrl } from './onboarding-image-attachments';
 import { isOnboardingProtocolMessage } from './brand-colors-protocol';
 import type { OnboardingPhase } from './types';
 
@@ -93,12 +95,17 @@ export function normalizeOnboardingMessages(
         out.push(m);
         continue;
       }
-      const content = displayUserChatContent(
-        m.content,
-        opts?.chatLanguage,
-        opts?.phase
+      let content = m.content;
+      if (m.imageAttachmentKind) {
+        content = displayUserChatContent(content, opts?.chatLanguage, opts?.phase);
+      } else if (isDataImageUrl(content)) {
+        content = scrubChatMessageContentForServer(content);
+      } else {
+        content = displayUserChatContent(content, opts?.chatLanguage, opts?.phase);
+      }
+      out.push(
+        content === m.content && !m.imageAttachmentId ? m : { ...m, content, imageAttachmentId: m.imageAttachmentId }
       );
-      out.push(content === m.content ? m : { ...m, content });
     }
   }
 
@@ -127,17 +134,43 @@ export function sanitizeMessagesForServer(
   return normalized.map((m) => {
     if (m.role !== 'user') return m;
     let content = scrubPasswordFromUserText(m.content);
+    content = scrubChatMessageContentForServer(content, m.imageAttachmentKind);
     if (
       state.phase === 'account_password' &&
       content !== uiString(state.chatLanguage || 'en', 'passwordSaved')
     ) {
       content = uiString(state.chatLanguage || 'en', 'passwordSaved');
     }
-    return content === m.content ? m : { ...m, content };
+    const { imageAttachmentId: _id, imageAttachmentKind: _k, ...rest } = m;
+    return content === m.content && !_id ? m : { ...rest, content };
   });
 }
 
 export function redactStateForAiPrompt(state: OnboardingState): OnboardingState {
-  const { password: _p, accessToken: _a, refreshToken: _r, ...rest } = state;
-  return { ...rest, password: undefined };
+  const {
+    password: _p,
+    accessToken: _a,
+    refreshToken: _r,
+    logoDataUrl: _logo,
+    bannerDataUrl: _banner,
+    generatedLogoCandidates: _gl,
+    generatedBannerCandidates: _gb,
+    productDraft,
+    products,
+    ...rest
+  } = state;
+  return {
+    ...rest,
+    password: undefined,
+    logoDataUrl: undefined,
+    bannerDataUrl: undefined,
+    generatedLogoCandidates: undefined,
+    generatedBannerCandidates: undefined,
+    productDraft: productDraft
+      ? { ...productDraft, imageDataUrl: undefined }
+      : undefined,
+    products: products.map((p) => ({ ...p, imageDataUrl: undefined })),
+    ...(state.logoDataUrl ? { logoStoredLocally: true as const } : {}),
+    ...(state.bannerDataUrl ? { bannerStoredLocally: true as const } : {}),
+  };
 }

@@ -130,6 +130,7 @@ export type CursorRunPayload = {
   id?: string;
   status?: string;
   result?: string;
+  error?: string;
 };
 
 export async function fetchCursorRun(
@@ -152,20 +153,49 @@ export async function fetchCursorRun(
   return normalizeCursorRunPayload(data);
 }
 
+function cursorRunErrorText(error: unknown): string | undefined {
+  if (error == null) return undefined;
+  if (typeof error === 'string') return error;
+  if (typeof error === 'object' && 'message' in error) {
+    return String((error as { message: unknown }).message);
+  }
+  try {
+    return JSON.stringify(error).slice(0, 500);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Cursor API may return `{ run: { status } }` or a flat run object. */
 export function normalizeCursorRunPayload(data: unknown): CursorRunPayload {
   const row = data as {
-    run?: CursorRunPayload & { result?: string };
+    run?: CursorRunPayload & { result?: string; error?: unknown };
     id?: string;
     status?: string;
     result?: string;
+    error?: unknown;
   };
   const run = row.run ?? row;
   return {
     id: run.id,
     status: run.status,
     result: run.result,
+    error: cursorRunErrorText(run.error ?? row.error),
   };
+}
+
+export function cursorRunStatusNormalized(status: string | undefined): string {
+  return (status || '').trim().toUpperCase();
+}
+
+export function cursorRunStillRunning(status: string | undefined): boolean {
+  const s = cursorRunStatusNormalized(status);
+  return s === 'CREATING' || s === 'RUNNING' || s === 'QUEUED' || s === 'PENDING';
+}
+
+export function cursorRunFinishedOk(status: string | undefined): boolean {
+  const s = cursorRunStatusNormalized(status);
+  return s === 'FINISHED' || s === 'COMPLETED' || s === 'SUCCEEDED' || s === 'SUCCESS';
 }
 
 export async function listCursorArtifacts(agentId: string): Promise<{ path?: string }[]> {
@@ -181,8 +211,8 @@ export async function listCursorArtifacts(agentId: string): Promise<{ path?: str
     const text = await res.text();
     throw new Error(`Cursor list artifacts failed (${res.status}): ${text.slice(0, 300)}`);
   }
-  const data = (await res.json()) as { items?: { path?: string }[] };
-  return listCursorArtifactItems(data.items);
+  const data = (await res.json()) as { items?: { path?: string }[]; artifacts?: { path?: string }[] };
+  return listCursorArtifactItems(data.items ?? data.artifacts);
 }
 
 /** Exported for unit tests (artifact list shapes vary slightly). */
