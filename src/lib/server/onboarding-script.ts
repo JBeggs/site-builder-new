@@ -53,6 +53,7 @@ import {
 } from '@/lib/onboarding/onboarding-logo-generation-turn';
 import { sanitizeLogoGenerationNotes } from '@/lib/onboarding/logo-generation-notes';
 import { isDataImageUrl } from '@/lib/onboarding/onboarding-image-attachments';
+import { clearBrandImageTransientsForKind } from '@/lib/onboarding/brand-image-generation';
 import {
   ONBOARDING_BANNER_IMAGE_TOKEN,
   ONBOARDING_LOGO_IMAGE_TOKEN,
@@ -927,6 +928,8 @@ export function runScriptedOnboardingTurn(
       let pricingNote = '';
 
       const goLayout = () => {
+        Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
+        Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
         next.brandingStep = undefined;
         next.generatedLogoCandidates = undefined;
         next.generatedBannerCandidates = undefined;
@@ -935,6 +938,7 @@ export function runScriptedOnboardingTurn(
       };
 
       const startBanner = () => {
+        Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
         next.brandingStep = 'banner_intro';
         const opts = onboardingOptionsForPhase('logo', next);
         return {
@@ -992,6 +996,7 @@ export function runScriptedOnboardingTurn(
 
         if (val === '__gen_banner__') {
           const kind = 'banner';
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
           const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
           Object.assign(next, withExtra);
           next.pendingImageGeneration = kind;
@@ -1036,23 +1041,27 @@ export function runScriptedOnboardingTurn(
 
         if (bannerImagePayload) {
           if (step.startsWith('banner') || next.brandingStep === 'banner_pick') {
+            Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
             next.bannerDataUrl = bannerImagePayload;
             return goLayout();
           }
         }
 
         if (logoImagePayload) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
           next.logoDataUrl = logoImagePayload;
           next.generatedLogoCandidates = undefined;
           return startBanner();
         }
 
         if (step === 'logo_pick' && next.generatedLogoCandidates?.includes(rawInput)) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
           next.logoDataUrl = rawInput;
           next.generatedLogoCandidates = undefined;
           return startBanner();
         }
         if (step === 'banner_pick' && next.generatedBannerCandidates?.includes(rawInput)) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
           next.bannerDataUrl = rawInput;
           next.generatedBannerCandidates = undefined;
           return goLayout();

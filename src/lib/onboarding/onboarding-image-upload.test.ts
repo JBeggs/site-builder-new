@@ -10,6 +10,7 @@ import {
 import { onboardingMessagesForScriptedApi, scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
 import { sanitizeOnboardingMessagesForServer } from './sanitize-draft';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
+import { shouldShowBrandImageGenerationError } from './brand-image-generation';
 
 const tinyPng =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -91,7 +92,49 @@ describe('onboarding image upload chat', () => {
       base
     );
     assert.equal(turn.state.logoDataUrl, tinyPng);
-    assert.ok(turn.state.brandingStep?.startsWith('banner') || !turn.state.brandingStep);
+    assert.equal(turn.state.brandingStep, 'banner_intro');
+    assert.equal(turn.state.imageGenerationError, undefined);
+    assert.equal(shouldShowBrandImageGenerationError(turn.state), false);
+  });
+
+  it('clears logo agent error after upload when generation had failed', () => {
+    const contextSkipped = {
+      target_customers: true,
+      tone: true,
+      usp: true,
+      service_area: true,
+      hours: true,
+      social: true,
+      cta: true,
+    };
+    const base = {
+      ...emptyOnboardingState(),
+      phase: 'logo' as const,
+      chatLanguage: 'en' as const,
+      email: 'o@test.co.za',
+      password: 'secret12',
+      companyName: 'Shop',
+      whatYouSell: 'Goods',
+      addressLine: '1 Rd',
+      contactEmail: 'c@t.co',
+      contactPhoneSkipped: true,
+      brandColor: '#4F46E5',
+      brandColorsConfirmed: true,
+      contextSkipped,
+      brandingStep: 'logo_intro' as const,
+      logoDataUrl: tinyPng,
+      imageGenerationError: {
+        kind: 'logo' as const,
+        code: 'image_run_failed' as const,
+      },
+    };
+    const turn = runScriptedOnboardingTurn(
+      [{ id: 'u1', role: 'user', content: outboundTokenForImageUpload('logo'), createdAt: 1 }],
+      base
+    );
+    assert.equal(turn.state.brandingStep, 'banner_intro');
+    assert.equal(turn.state.imageGenerationError, undefined);
+    assert.equal(shouldShowBrandImageGenerationError(turn.state), false);
   });
 
   it('applyImageUploadToState sets logo on state', () => {

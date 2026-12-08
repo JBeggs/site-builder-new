@@ -27,7 +27,7 @@ export function OnboardingChatMessageList({
   className?: string;
 }) {
   return (
-    <div className={cn('space-y-4 px-4 py-4', className)}>
+    <div className={cn('min-w-0 space-y-4 overflow-x-hidden px-4 py-4', className)}>
       {messages.map((m) => (
         <MessageBubble
           key={m.id}
@@ -85,25 +85,30 @@ function MessageBubble({
     <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
-          'max-w-[min(92%,32rem)] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
+          'max-w-[min(92%,32rem)] min-w-0 overflow-x-hidden break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
           isUser
             ? 'border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--foreground)]'
             : 'border border-[var(--chip-border)] bg-[var(--accent-soft)] text-[var(--foreground)] dark:bg-[var(--surface-elevated)]'
         )}
       >
         {attachmentSrc ? (
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- local data URL thumbnail */}
             <img
               src={attachmentSrc}
               alt=""
               className="h-14 w-14 shrink-0 rounded-md border border-[var(--border)] object-cover"
             />
-            <p className="font-medium text-[var(--foreground)]">{paragraphs[0]}</p>
+            <p className="min-w-0 font-medium break-words text-[var(--foreground)]">
+              {paragraphs[0]}
+            </p>
           </div>
         ) : (
           paragraphs.map((p, i) => (
-            <p key={i} className={cn('whitespace-pre-wrap', i > 0 && 'mt-2')}>
+            <p
+              key={i}
+              className={cn('min-w-0 break-words whitespace-pre-wrap [overflow-wrap:anywhere]', i > 0 && 'mt-2')}
+            >
               {p.replace(/\*\*/g, '')}
             </p>
           ))

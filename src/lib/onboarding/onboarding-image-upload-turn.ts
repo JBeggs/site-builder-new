@@ -1,6 +1,7 @@
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import type { OnboardingState } from './types';
 import { isDataImageUrl } from './onboarding-image-attachments';
+import { clearBrandImageTransientsForKind } from './brand-image-generation';
 
 export const ONBOARDING_LOGO_IMAGE_TOKEN = '__onboarding_logo_image__';
 export const ONBOARDING_BANNER_IMAGE_TOKEN = '__onboarding_banner_image__';
@@ -54,14 +55,24 @@ export function applyImageUploadToState(
   dataUrl: string
 ): OnboardingState {
   if (kind === 'logo') {
-    return {
-      ...state,
-      logoDataUrl: dataUrl,
-      generatedLogoCandidates: undefined,
-    };
+    return clearBrandImageTransientsForKind(
+      {
+        ...state,
+        logoDataUrl: dataUrl,
+        generatedLogoCandidates: undefined,
+      },
+      'logo'
+    );
   }
   if (kind === 'banner') {
-    return { ...state, bannerDataUrl: dataUrl, generatedBannerCandidates: undefined };
+    return clearBrandImageTransientsForKind(
+      {
+        ...state,
+        bannerDataUrl: dataUrl,
+        generatedBannerCandidates: undefined,
+      },
+      'banner'
+    );
   }
   return {
     ...state,

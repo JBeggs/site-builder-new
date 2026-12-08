@@ -20,3 +20,40 @@ export function brandImageGenerationStartedAt(state: OnboardingState): number | 
 export function brandImageGenerationInFlight(state: OnboardingState): boolean {
   return Boolean(activeBrandImageGenerationKind(state) && !state.imageGenerationError);
 }
+
+/** Which branding sub-step owns image errors right now (logo vs banner). */
+export function currentBrandingImageSlot(state: OnboardingState): 'logo' | 'banner' | null {
+  if (state.phase !== 'logo') return null;
+  const step = state.brandingStep || 'logo_intro';
+  if (step.startsWith('banner') || step === 'banner_pick') return 'banner';
+  return 'logo';
+}
+
+export function shouldShowBrandImageGenerationError(state: OnboardingState): boolean {
+  const err = state.imageGenerationError;
+  if (!err) return false;
+  const slot = currentBrandingImageSlot(state);
+  return Boolean(slot && err.kind === slot);
+}
+
+/** Drop error UI and in-flight jobs for one image kind (e.g. after upload or phase change). */
+export function clearBrandImageTransientsForKind(
+  state: OnboardingState,
+  kind: 'logo' | 'banner'
+): OnboardingState {
+  const next = { ...state };
+  if (next.imageGenerationError?.kind === kind) {
+    next.imageGenerationError = undefined;
+    next.imageGenerationFallback = false;
+  }
+  if (next.pendingImageGeneration === kind) {
+    next.pendingImageGeneration = undefined;
+  }
+  if (next.brandImageCursorJob?.kind === kind) {
+    next.brandImageCursorJob = undefined;
+  }
+  if (!next.pendingImageGeneration && !next.brandImageCursorJob) {
+    next.brandImageGenerationStartedAt = undefined;
+  }
+  return next;
+}

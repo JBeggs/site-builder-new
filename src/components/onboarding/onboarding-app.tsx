@@ -49,6 +49,7 @@ import {
   brandImageGenerationInFlight,
   brandImageGenerationStartedAt,
   BRAND_IMAGE_GENERATION_TIMEOUT_MS,
+  shouldShowBrandImageGenerationError,
 } from '@/lib/onboarding/brand-image-generation';
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { resolveOnboardingScreenAfterTurn } from '@/lib/onboarding/onboarding-screen-after-turn';
@@ -266,13 +267,18 @@ export function OnboardingApp() {
     [state]
   );
 
+  const brandImageErrorVisible = useMemo(
+    () => shouldShowBrandImageGenerationError(state),
+    [state]
+  );
+
   const visibleOptions = useMemo(() => {
-    if (state.imageGenerationError) return [];
+    if (brandImageErrorVisible) return [];
     if (brandImageBusy) return [];
     const labels =
       quickReplies.length > 0 ? quickReplies : phaseOptions.options;
     return labels.map((label) => ({ label }));
-  }, [brandImageBusy, phaseOptions.options, quickReplies, state.imageGenerationError]);
+  }, [brandImageBusy, brandImageErrorVisible, phaseOptions.options, quickReplies]);
 
   const abortOnboardingInFlightUi = useCallback(() => {
     chatAbortRef.current?.abort();
@@ -1329,7 +1335,7 @@ export function OnboardingApp() {
                 startedAt={brandImageStartedAt}
               />
             ) : null}
-            {state.imageGenerationError && (
+            {brandImageErrorVisible && state.imageGenerationError && (
               <OnboardingImageGenerationError
                 kind={state.imageGenerationError.kind}
                 code={state.imageGenerationError.code}
