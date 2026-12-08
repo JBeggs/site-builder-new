@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T11:50:25.545Z",
+  "updatedAt": "2026-12-08T11:51:38.438Z",
   "state": {
     "phase": "account_password",
     "products": [],
     "layoutOptionsOffered": [
       "modern",
-      "classic",
-      "minimal",
       "bold",
+      "minimal",
+      "classic",
       "grid",
       "story"
     ],
@@ -43,7 +43,6 @@
     "secondaryColor": "#818CF8",
     "selectedPaletteId": "indigo",
     "brandColorsConfirmed": true,
-    "brandingStep": "banner_intro",
     "paidExtrasSelections": [
       {
         "featureId": "ai_image_generation",
@@ -373,6 +372,42 @@
       "role": "user",
       "content": "Brand colours: Rose (#E11D48, #FB7185)",
       "createdAt": 1796730624152
+    },
+    {
+      "id": "1796730625923-prskuv",
+      "role": "assistant",
+      "content": "Homepage banner (optional): upload, generate with AI, or skip.",
+      "createdAt": 1796730625923
+    },
+    {
+      "id": "1796730632040-9q000e",
+      "role": "user",
+      "content": "Brand colours: Rose (#E11D48, #FB7185)",
+      "createdAt": 1796730632040
+    },
+    {
+      "id": "1796730633543-xg7k6e",
+      "role": "assistant",
+      "content": "Homepage banner (optional): upload, generate with AI, or skip.",
+      "createdAt": 1796730633543
+    },
+    {
+      "id": "1796730666060-mqagwp",
+      "role": "user",
+      "content": "Skip logo for now",
+      "createdAt": 1796730666060
+    },
+    {
+      "id": "1796730667348-gbj66j",
+      "role": "assistant",
+      "content": "Choose a homepage layout using the picker below — or type a layout name.\nModern — Roomy cards, rounded corners, friendly and bright.\nBold hero — Large type, strong shadows, high impact.\nMinimal — Whitespace-first, editorial and calm.\nClassic shop — Dense product grid, traditional retail feel.\nGrid showcase — Masonry-style tiles that highlight visuals.\nStory — Scrollable story sections with narrative flow.",
+      "createdAt": 1796730667348
+    },
+    {
+      "id": "1796730697078-u2dlhd",
+      "role": "user",
+      "content": "Chosen layout: bold",
+      "createdAt": 1796730697078
     }
   ],
   "screen": "chat"
