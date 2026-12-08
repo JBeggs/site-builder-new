@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T11:44:49.807Z",
+  "updatedAt": "2026-12-08T11:45:38.672Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -27,7 +27,44 @@
       "tone": true,
       "social": true,
       "service_area": true
-    }
+    },
+    "addressParts": {
+      "onlineOnly": true
+    },
+    "addressLine": "Online only — no street address",
+    "contactEmail": "asdads.asdasd@gmial.com",
+    "contactPhoneSkipped": true,
+    "brandColorUndo": {
+      "primary": "#4F46E5",
+      "accent": "#818CF8",
+      "paletteId": "indigo"
+    },
+    "brandColor": "#4F46E5",
+    "secondaryColor": "#818CF8",
+    "selectedPaletteId": "indigo",
+    "brandColorsConfirmed": true,
+    "brandingStep": "logo_intro",
+    "paidExtrasSelections": [
+      {
+        "featureId": "ai_image_generation",
+        "label": "AI logo & banner images",
+        "priceZarMonthly": 0,
+        "planId": "free"
+      }
+    ],
+    "brandImageGenerationStartedAt": 1796730316316,
+    "brandImageCursorJob": {
+      "kind": "logo",
+      "agentId": "bc-75a318c9-a410-498e-bc57-91501f181109",
+      "runId": "run-1ac39246-932c-49e8-8200-e2e02f6f3d7e",
+      "fileStem": "eat-me-sizmore-2261f3cc",
+      "modelUsed": "composer-2.5",
+      "startedAt": 1796730316316,
+      "usageKey": "onboarding:4456c0af-8674-4704-9455-cc5fb3da4e83:1xatbr:20bTXqJUspNTF-n_P7dCPKwvjcFLnP8JwzhHOJsNdgg",
+      "consumptionId": "",
+      "backendCommitted": true
+    },
+    "imageGenerationFallback": false
   },
   "messages": [
     {
@@ -235,6 +272,78 @@
       "role": "assistant",
       "content": "Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.",
       "createdAt": 1796730288460
+    },
+    {
+      "id": "1796730290752-yi9vve",
+      "role": "user",
+      "content": "Online only, no street address",
+      "createdAt": 1796730290752
+    },
+    {
+      "id": "1796730291052-fmz1u8",
+      "role": "assistant",
+      "content": "What contact email and phone should customers see? Type them below (one or both).",
+      "createdAt": 1796730291052
+    },
+    {
+      "id": "1796730293194-gx69ua",
+      "role": "user",
+      "content": "Use owner email",
+      "createdAt": 1796730293194
+    },
+    {
+      "id": "1796730293713-euiyc3",
+      "role": "assistant",
+      "content": "What phone number should customers see?",
+      "createdAt": 1796730293713
+    },
+    {
+      "id": "1796730295480-whh6pj",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730295480
+    },
+    {
+      "id": "1796730295790-jdgedo",
+      "role": "assistant",
+      "content": "Pick brand colours using the palette picker below.",
+      "createdAt": 1796730295790
+    },
+    {
+      "id": "1796730298569-do64f9",
+      "role": "user",
+      "content": "Brand colours: Indigo dusk (#4F46E5, #818CF8)",
+      "createdAt": 1796730298569
+    },
+    {
+      "id": "1796730299092-e9odwx",
+      "role": "assistant",
+      "content": "Colours saved. Tap Continue when you are ready, or Change / Undo below.",
+      "createdAt": 1796730299092
+    },
+    {
+      "id": "1796730300864-orpijw",
+      "role": "user",
+      "content": "Continue to logo",
+      "createdAt": 1796730300864
+    },
+    {
+      "id": "1796730301478-mnrjgf",
+      "role": "assistant",
+      "content": "Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.",
+      "createdAt": 1796730301478
+    },
+    {
+      "id": "1796730307504-lz06cx",
+      "role": "user",
+      "content": "Generate logo with AI",
+      "createdAt": 1796730307504
+    },
+    {
+      "id": "1796730308030-4jvkb8",
+      "role": "assistant",
+      "content": "Generating your logo — this can take up to a minute, please wait…\n\nEach AI image generation uses one of your monthly AI edits (10 free on Free). Need more? Start plan — R99/month (50 AI edits/month) or buy credit packs from R49.",
+      "createdAt": 1796730308030
     }
   ],
   "screen": "chat"
