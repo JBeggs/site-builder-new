@@ -32,6 +32,7 @@ import {
 } from '@/lib/commerce/plan-commerce';
 import type { AiPlanId } from '@/config/ai-allowances';
 import {
+  paymentMerchantSetupTaskDescription,
   paymentPreferenceTaskTitle,
   requestOwnerAdminTask,
 } from './admin-task-request';
@@ -176,6 +177,7 @@ async function maybeRequestOnboardingAdminTasks(
       companyId,
       kind: 'custom',
       title: paymentPreferenceTaskTitle(choice),
+      description: paymentMerchantSetupTaskDescription(choice),
     });
   }
 }

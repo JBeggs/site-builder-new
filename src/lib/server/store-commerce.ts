@@ -9,6 +9,11 @@ import {
   mergeCommerceSettings,
   type CommerceSettings,
 } from '@/lib/site-config-commerce';
+import { effectiveStorefrontCommerce } from '@/lib/commerce/storefront-commerce-effective';
+import {
+  payfastMerchantKeysConfigured,
+  yocoMerchantKeysConfigured,
+} from '@/lib/commerce/payment-provider-credentials';
 import type { AiPlanId } from '@/config/ai-allowances';
 import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
 import { loadSiteConfigFromDisk } from './load-site-config';
@@ -99,11 +104,12 @@ export async function createOrder(
   const config = await loadSiteConfigFromDisk();
   if (!config) throw new Error('Site not configured');
   const planId = (config.billingPlanId || 'free') as AiPlanId;
-  const settings = commerceSettingsForBillingPlan(
+  const rawSettings = commerceSettingsForBillingPlan(
     planId,
     config.commerce,
     config.featureConsent
   );
+  const settings = effectiveStorefrontCommerce(rawSettings);
   if (!settings.onlineCheckoutEnabled) {
     throw new BackendApiError({
       status: 403,
@@ -192,6 +198,9 @@ export async function createOrder(
   };
 
   if (payload.paymentMethod === 'yoco') {
+    if (!yocoMerchantKeysConfigured({ allowMockCheckout: true })) {
+      return { order, customerSession };
+    }
     const yocoCheckoutUrl = await storefrontYocoCheckout(order.id, ctx, {
       successUrl: `${origin}/checkout/success`,
       cancelUrl: `${origin}/checkout`,
@@ -200,6 +209,9 @@ export async function createOrder(
   }
 
   if (payload.paymentMethod === 'payfast') {
+    if (!payfastMerchantKeysConfigured({ allowMockCheckout: true })) {
+      return { order, customerSession };
+    }
     const payfast = await storefrontPayfastCheckout(order.id, ctx, {
       return_url: `${origin}/checkout/success?order=${order.orderNumber}`,
       cancel_url: `${origin}/checkout`,

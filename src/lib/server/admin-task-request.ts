@@ -77,3 +77,18 @@ export function paymentPreferenceTaskTitle(choice: 'yoco' | 'payfast' | 'both'):
   if (choice === 'yoco') return 'Owner payment preference: Yoco first';
   return 'Owner payment preference: PayFast first';
 }
+
+export function paymentMerchantSetupTaskDescription(
+  provider: 'yoco' | 'payfast' | 'both'
+): string {
+  const intro =
+    'The owner chose online card payments. They must create and verify their own merchant account and add gateway keys on this deployment (or via 3pillars integration settings). Until then, checkout falls back to WhatsApp/email enquiries.';
+  if (provider === 'both') {
+    return `${intro} Providers: Yoco and PayFast.`;
+  }
+  return `${intro} Provider: ${provider === 'yoco' ? 'Yoco' : 'PayFast'}.`;
+}
+
+export function finishPaymentProviderTaskTitle(provider: 'yoco' | 'payfast'): string {
+  return `Finish setting up ${provider === 'yoco' ? 'Yoco' : 'PayFast'} merchant keys`;
+}
