@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T11:43:59.183Z",
+  "updatedAt": "2026-12-08T11:44:49.807Z",
   "state": {
-    "phase": "account_email",
+    "phase": "account_password",
     "products": [],
     "layoutOptionsOffered": [
       "modern",
@@ -14,7 +14,20 @@
     ],
     "awaitingLanguageName": false,
     "chatLanguage": "en",
-    "pricingIntroShown": true
+    "pricingIntroShown": true,
+    "email": "asdads.asdasd@gmial.com",
+    "companyName": "eat me sizmore",
+    "whatYouSell": "Fashion & retail",
+    "description": "Fashion & retail",
+    "contextSkipped": {
+      "target_customers": true,
+      "usp": true,
+      "hours": true,
+      "cta": true,
+      "tone": true,
+      "social": true,
+      "service_area": true
+    }
   },
   "messages": [
     {
@@ -90,6 +103,138 @@
         }
       ],
       "pricingPlansLead": "Free to build and launch — compare plans anytime. No pressure to upgrade."
+    },
+    {
+      "id": "1796730248333-dn047n",
+      "role": "user",
+      "content": "asdads.asdasd@gmial.com",
+      "createdAt": 1796730248333
+    },
+    {
+      "id": "1796730248651-4o37dq",
+      "role": "assistant",
+      "content": "Choose a password below — it never appears in the chat history.",
+      "createdAt": 1796730248651
+    },
+    {
+      "id": "1796730252812-8kbsqi",
+      "role": "user",
+      "content": "Password saved securely",
+      "createdAt": 1796730252812
+    },
+    {
+      "id": "1796730253157-7812yg",
+      "role": "assistant",
+      "content": "Password saved. What is your company or shop name?",
+      "createdAt": 1796730253157
+    },
+    {
+      "id": "1796730267444-69lmga",
+      "role": "user",
+      "content": "eat me sizmore",
+      "createdAt": 1796730267444
+    },
+    {
+      "id": "1796730267762-j6ib4c",
+      "role": "assistant",
+      "content": "Love it — eat me sizmore. What type of business is this?",
+      "createdAt": 1796730267762
+    },
+    {
+      "id": "1796730269520-qufioa",
+      "role": "user",
+      "content": "Fashion & retail",
+      "createdAt": 1796730269520
+    },
+    {
+      "id": "1796730270056-a6x96d",
+      "role": "assistant",
+      "content": "Great — a few quick questions so we can write better copy.\n\nWho are your ideal customers? (describe them in your own words)",
+      "createdAt": 1796730270056
+    },
+    {
+      "id": "1796730273513-vcrjhg",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730273513
+    },
+    {
+      "id": "1796730273822-wvq9bk",
+      "role": "assistant",
+      "content": "What makes you different from competitors? (your unique selling points)",
+      "createdAt": 1796730273822
+    },
+    {
+      "id": "1796730274307-udw9ys",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730274307
+    },
+    {
+      "id": "1796730274842-c40723",
+      "role": "assistant",
+      "content": "Opening hours or availability? (describe in your own words, or Skip if not relevant)",
+      "createdAt": 1796730274842
+    },
+    {
+      "id": "1796730275520-otmv06",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730275520
+    },
+    {
+      "id": "1796730275827-j6miw3",
+      "role": "assistant",
+      "content": "Main call to action on your site? (your own phrase, or Skip)",
+      "createdAt": 1796730275827
+    },
+    {
+      "id": "1796730277128-2r95fp",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730277128
+    },
+    {
+      "id": "1796730277425-ldrh29",
+      "role": "assistant",
+      "content": "How should your brand sound? (friendly, premium, playful, professional — or describe)",
+      "createdAt": 1796730277425
+    },
+    {
+      "id": "1796730279080-8wn46g",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730279080
+    },
+    {
+      "id": "1796730279621-rnucdp",
+      "role": "assistant",
+      "content": "Social links (optional): paste a Facebook, Instagram, or website URL — or Skip",
+      "createdAt": 1796730279621
+    },
+    {
+      "id": "1796730280760-2x40le",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730280760
+    },
+    {
+      "id": "1796730281080-peska0",
+      "role": "assistant",
+      "content": "Where do you serve customers? (suburbs, cities, online nationwide, etc.)",
+      "createdAt": 1796730281080
+    },
+    {
+      "id": "1796730287912-vmtgf9",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796730287912
+    },
+    {
+      "id": "1796730288460-odf93l",
+      "role": "assistant",
+      "content": "Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.",
+      "createdAt": 1796730288460
     }
   ],
   "screen": "chat"
