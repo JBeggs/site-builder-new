@@ -22,14 +22,10 @@ import { brandAssetsForRepoCommit } from './brand-assets-repo';
 import {
   buildNewsSettingsFromState,
   isNewsSite,
-  newsEditorsFromState,
   newsSectionsFromState,
 } from '@/lib/onboarding/onboarding-news';
 import { AI_PLANS } from '@/config/ai-allowances';
-import {
-  mockSeedWelcomeArticle,
-  serverEnsureNewsCategories,
-} from './news-backend';
+import { serverEnsureNewsCategories } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
 import {
   commerceSettingsForBillingPlan,
@@ -92,15 +88,6 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   if (isNewsSite(state)) {
     const sections = newsSectionsFromState(state);
     await serverEnsureNewsCategories(accessToken, companyId, sections);
-    const editors = newsEditorsFromState(state);
-    if (mockApiEnabled()) {
-      mockSeedWelcomeArticle({
-        publicationName: state.companyName || 'News',
-        coverage: state.newsCoverageAreas || 'local news',
-        editorName: editors[0]?.name || 'Editor',
-        heroUrl: state.bannerDataUrl?.startsWith('http') ? state.bannerDataUrl : undefined,
-      });
-    }
     await maybeRequestOnboardingAdminTasks(state, accessToken, companyId);
     return {
       accessToken,

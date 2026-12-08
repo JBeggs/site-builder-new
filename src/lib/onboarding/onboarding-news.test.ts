@@ -19,6 +19,45 @@ describe('onboarding news site type', () => {
     });
     assert.equal(settings?.sections.length, 2);
     assert.equal(settings?.editors[0]?.name, 'Sam Naidoo');
+    assert.equal(settings?.coverageAreas, 'Hillcrest');
+  });
+
+  it('builds empty news settings without invented defaults', () => {
+    const settings = buildNewsSettingsFromState({
+      ...emptyOnboardingState(),
+      siteMode: 'news',
+      whatYouSell: NEWS_MAGAZINE_BUSINESS_TYPE,
+    });
+    assert.equal(settings?.sections.length, 0);
+    assert.equal(settings?.editors.length, 0);
+    assert.equal(settings?.coverageAreas, undefined);
+  });
+
+  it('news_coverage accepts Skip without filling coverage', () => {
+    const turn = runScriptedOnboardingTurn(
+      [{ id: '1', role: 'user', content: 'Skip', createdAt: 1 }],
+      {
+        ...emptyOnboardingState(),
+        phase: 'news_coverage',
+        siteMode: 'news',
+        whatYouSell: NEWS_MAGAZINE_BUSINESS_TYPE,
+        companyName: 'Valley Voice',
+        chatLanguage: 'en',
+        email: 'editor@news.co.za',
+        password: 'a-secure-password-12',
+        contextSkipped: {
+          target_customers: true,
+          tone: true,
+          usp: true,
+          service_area: true,
+          hours: true,
+          social: true,
+          cta: true,
+        },
+      }
+    );
+    assert.equal(turn.state.phase, 'news_sections');
+    assert.equal(turn.state.newsCoverageAreas, undefined);
   });
 
   it('news plan price is above business tier', () => {
@@ -68,7 +107,7 @@ describe('onboarding news site type', () => {
       { id: '3', role: 'user' as const, content: NEWS_MAGAZINE_BUSINESS_TYPE, createdAt: 3 },
     ];
     let ctxState = afterNewsType.state;
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 12; i += 1) {
       const turn = runScriptedOnboardingTurn(
         [...msgs, { id: `s${i}`, role: 'user', content: CONTEXT_SKIP, createdAt: 10 + i }],
         ctxState

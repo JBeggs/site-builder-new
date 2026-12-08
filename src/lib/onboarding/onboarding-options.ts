@@ -110,6 +110,16 @@ export function onboardingOptionsForPhase(
         variant: 'chips',
       };
     }
+    case 'news_coverage':
+    case 'news_sections':
+    case 'news_editors': {
+      const options = localizeOnboardingOptions(['Skip'], state.chatLanguage);
+      return {
+        hint: phaseQuickOptionsHint(state, options),
+        options,
+        variant: 'chips',
+      };
+    }
     case 'page_content': {
       const options = localizeOnboardingOptions(['Write it for me', 'Skip'], state.chatLanguage);
       return {

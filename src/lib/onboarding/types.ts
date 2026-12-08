@@ -125,6 +125,9 @@ export interface OnboardingState {
   newsSectionsRaw?: string;
   newsEditorsRaw?: string;
   newsBreakingHeadline?: string;
+  newsCoverageSkipped?: boolean;
+  newsSectionsSkipped?: boolean;
+  newsEditorsSkipped?: boolean;
   /** Yoco / PayFast preference — setup task only, not stored in chat as secrets */
   paymentProviderChoice?: 'yoco' | 'payfast' | 'both' | 'undecided';
   /** FQDN for custom_domain_dns admin task (Start plan). */

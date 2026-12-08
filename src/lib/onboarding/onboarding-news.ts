@@ -21,11 +21,9 @@ export function applyNewsBusinessSelection(state: OnboardingState): OnboardingSt
 }
 
 export function newsSectionsFromState(state: OnboardingState): NewsSection[] {
-  const defaults = ['Local news', 'Community', 'Sports'];
   const names = parseCommaList(state.newsSectionsRaw);
-  const list = names.length ? names : defaults;
   const palette = ['#DC2626', '#2563EB', '#059669', '#7C3AED', '#D97706'];
-  return list.map((name, i) => ({
+  return names.map((name, i) => ({
     name,
     slug: slugifyNews(name),
     color: palette[i % palette.length],
@@ -34,17 +32,14 @@ export function newsSectionsFromState(state: OnboardingState): NewsSection[] {
 
 export function newsEditorsFromState(state: OnboardingState): NewsEditor[] {
   const names = parseCommaList(state.newsEditorsRaw);
-  if (!names.length) {
-    const pub = state.companyName?.trim();
-    return pub ? [{ name: `${pub} Desk`, slug: slugifyNews(`${pub}-desk`) }] : [];
-  }
   return names.map((name) => ({ name, slug: slugifyNews(name) }));
 }
 
 export function buildNewsSettingsFromState(state: OnboardingState) {
   if (!isNewsSite(state)) return undefined;
+  const coverage = state.newsCoverageAreas?.trim();
   return {
-    coverageAreas: state.newsCoverageAreas?.trim() || 'Local communities',
+    coverageAreas: coverage || undefined,
     sections: newsSectionsFromState(state),
     editors: newsEditorsFromState(state),
     breakingHeadline: state.newsBreakingHeadline,
