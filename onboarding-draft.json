@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-08T11:53:18.895Z",
+  "state": {
+    "phase": "language",
+    "products": [],
+    "layoutOptionsOffered": [
+      "modern",
+      "classic",
+      "minimal",
+      "bold",
+      "grid",
+      "story"
+    ]
+  },
+  "messages": [
+    {
+      "id": "opening-language",
+      "role": "assistant",
+      "content": "Welcome! Which language would you like for this chat? / Welkom! Watter taal? / Siyakwamukela! Ulimi luni? / Wamkelekile! Ufuna ukuxoxa ngesiphi na ulwimi?",
+      "createdAt": 1796730796937
+    }
+  ],
+  "screen": "chat"
+}
