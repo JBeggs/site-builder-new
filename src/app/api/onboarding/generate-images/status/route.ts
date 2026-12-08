@@ -11,6 +11,8 @@ import {
 } from '@/lib/server/onboarding-brand-image-cursor';
 import { imageGenerationFailurePayload } from '@/lib/server/onboarding-generate-images-shared';
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
   if (configured) {

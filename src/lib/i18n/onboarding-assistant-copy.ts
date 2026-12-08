@@ -104,7 +104,8 @@ const en: Row = {
     'Homepage banner (optional): upload, generate with AI, or skip. Generated images use your free monthly AI allowance.',
   bannerIntroShort: 'Homepage banner (optional): upload, generate with AI, or skip.',
   logoIntroShort: 'Logo — upload, generate with AI (uses one AI edit), or skip.',
-  creatingImageOptions: 'Creating {kind} options…',
+  creatingImageOptions:
+    'Generating your {kind} — this can take up to a minute, please wait…',
   uploadImageHint: 'Use the upload button below the chat to choose an image file from your device.',
   aiImageUnavailable:
     'AI image generation is not available right now — upload an image or skip this step.',
@@ -191,7 +192,8 @@ const af: Row = {
     'Tuisblad-banier (opsioneel): laai op, genereer met KI, of slaan oor. Gegenereerde beelde gebruik jou gratis maandelikse KI-toelaag.',
   bannerIntroShort: 'Tuisblad-banier (opsioneel): laai op, genereer met KI, of slaan oor.',
   logoIntroShort: 'Logo — laai op, genereer met KI (gebruik een redigering), of slaan oor.',
-  creatingImageOptions: 'Skep {kind}-opsies…',
+  creatingImageOptions:
+    'Genereer jou {kind} — dit kan tot ’n minuut neem, wag asseblief…',
   uploadImageHint: 'Gebruik die oplaai-knoppie onder die klets om ’n beeldlêer te kies.',
   aiImageUnavailable:
     'KI-beeldgenerering is nie nou beskikbaar nie — laai ’n beeld op of slaan hierdie stap oor.',
@@ -277,7 +279,8 @@ const zu: Row = {
     'Ibhanera yekhasi eliyinhloko (ngokuzithola): layisha, khiqiza nge-AI, noma weqa. Izithombe ezikhiqiziwe zisebenzisa umkhawulo wakho wamahhala we-AI wanyanga zonke.',
   bannerIntroShort: 'Ibhanera yekhasi eliyinhloko (ngokuzithola): layisha, khiqiza nge-AI, noma weqa.',
   logoIntroShort: 'Ilogo — layisha, khiqiza nge-AI (kusetshenziswa ukuhlela okukodwa), noma weqa.',
-  creatingImageOptions: 'Ukudala izinketho ze-{kind}…',
+  creatingImageOptions:
+    'Sikukhulula i-{kind} yakho — kungathatha umzuzu, sicela ulinde…',
   uploadImageHint: 'Sebenzisa inkinobho yokulayisha ngezansi kwengxoxo ukukhetha ifayela lesithombe.',
   aiImageUnavailable:
     'Ukwakhiwa kwezithombe nge-AI akutholakali manje — layisha isithombe noma weqa lesi sinyathelo.',
@@ -364,7 +367,8 @@ const xh: Row = {
     'Ibhanara yephepha eliphambili (ukhetho): layisha, yenza nge-AI, okanye yeqa. Imifanekiso eyenziweyo isebenzisa umnikelo wakho wamahla we-AI wenyanga.',
   bannerIntroShort: 'Ibhanara yephepha eliphambili (ukhetho): layisha, yenza nge-AI, okanye yeqa.',
   logoIntroShort: 'Ilogo — layisha, yenza nge-AI (isetyenziswa uhlengahlengiso olulodwa), okanye yeqa.',
-  creatingImageOptions: 'Ukudala iinketho ze-{kind}…',
+  creatingImageOptions:
+    'Siyenza i-{kind} yakho — inokuthatha imizuzu embalwa, nceda ulinde…',
   uploadImageHint: 'Sebenzisa inkinobho yokulayisha engezantsi kwencoko ukukhetha ifayile yomfanekiso.',
   aiImageUnavailable:
     'Ukwenziwa kwemifanekiso nge-AI akufumaneki ngoku — layisha umfanekiso okanye yeqa eli nyathelo.',

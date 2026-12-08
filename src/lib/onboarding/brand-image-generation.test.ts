@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  activeBrandImageGenerationKind,
+  brandImageGenerationInFlight,
+  brandImageGenerationStartedAt,
+  BRAND_IMAGE_GENERATION_TIMEOUT_MS,
+  BRAND_IMAGE_SLOW_HINT_MS,
+} from './brand-image-generation';
+import { emptyOnboardingState } from './types';
+import { assistantMessage } from '@/lib/i18n/onboarding-assistant-copy';
+import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
+import { readFileSync } from 'node:fs';
+
+describe('brand image generation UX helpers', () => {
+  it('detects pending logo generation', () => {
+    const state = { ...emptyOnboardingState(), pendingImageGeneration: 'logo' as const };
+    assert.equal(activeBrandImageGenerationKind(state), 'logo');
+    assert.equal(brandImageGenerationInFlight(state), true);
+  });
+
+  it('stops in-flight when an error is set', () => {
+    const state = {
+      ...emptyOnboardingState(),
+      pendingImageGeneration: 'logo' as const,
+      imageGenerationError: { kind: 'logo' as const, code: 'image_timeout' as const },
+    };
+    assert.equal(brandImageGenerationInFlight(state), false);
+  });
+
+  it('prefers cursor job timestamp', () => {
+    const state = {
+      ...emptyOnboardingState(),
+      brandImageGenerationStartedAt: 1,
+      brandImageCursorJob: {
+        kind: 'logo' as const,
+        agentId: 'a',
+        runId: 'r',
+        fileStem: 's',
+        modelUsed: 'm',
+        startedAt: 99,
+        usageKey: 'u',
+      },
+    };
+    assert.equal(brandImageGenerationStartedAt(state), 99);
+  });
+
+  it('uses sensible timeout budgets', () => {
+    assert.equal(BRAND_IMAGE_GENERATION_TIMEOUT_MS, 90_000);
+    assert.equal(BRAND_IMAGE_SLOW_HINT_MS, 20_000);
+  });
+
+  it('assistant wait copy precedes pricing note in logo generation turn', () => {
+    const wait = assistantMessage('en', 'creatingImageOptions', { kind: 'logo' });
+    const note = imageGenerationPricingNote();
+    const combined = `${wait}\n\n${note}`;
+    assert.ok(combined.startsWith('Generating your'));
+    assert.ok(combined.indexOf(wait) < combined.indexOf(note));
+    assert.ok(note.includes('monthly AI edits'));
+  });
+
+  it('onboarding app hides quick replies while brand images generate', () => {
+    const src = readFileSync('src/components/onboarding/onboarding-app.tsx', 'utf8');
+    assert.ok(src.includes('brandImageBusy'));
+    assert.ok(src.includes('if (brandImageBusy) return []'));
+    assert.ok(src.includes('Array.isArray(data.quickReplies)'));
+    assert.ok(src.includes('failBrandImageGeneration'));
+    assert.ok(!src.match(/pendingImageGeneration[\s\S]*loading,\s*handleBrandImageApiResponse/));
+    assert.ok(src.includes('if (!disposed) setLoading(false)'));
+  });
+
+  it('generate-images routes export maxDuration for Vercel', () => {
+    const post = readFileSync('src/app/api/onboarding/generate-images/route.ts', 'utf8');
+    const status = readFileSync('src/app/api/onboarding/generate-images/status/route.ts', 'utf8');
+    assert.ok(post.includes('export const maxDuration'));
+    assert.ok(status.includes('export const maxDuration'));
+  });
+});

@@ -21,6 +21,9 @@ import {
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
 
+/** Start Cursor agent + reserve usage; full image work continues via status polling. */
+export const maxDuration = 60;
+
 function directImageApiFallbackEnabled(): boolean {
   return Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_IMAGE_MODEL?.trim());
 }
@@ -101,6 +104,7 @@ export async function POST(request: Request) {
         state: {
           ...withExtra,
           pendingImageGeneration: undefined,
+          brandImageGenerationStartedAt: undefined,
           imageGenerationFallback: false,
           imageGenerationError: undefined,
           ...(kind === 'logo'
@@ -111,31 +115,42 @@ export async function POST(request: Request) {
     }
 
     if (cursorBrandImageAvailable()) {
-      const job = await startOnboardingBrandImageCursorJob({
-        kind,
-        businessName,
-        whatYouSell,
-        brandColor: state.brandColor,
-        usageKey,
-        consumptionId,
-        backendCommitted,
-      });
-      const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
-      console.info('[onboarding/generate-images]', {
-        kind,
-        mode: 'cursor_agent',
-        jobId: brandImageJobLogId(job),
-        modelUsed: job.modelUsed,
-      });
-      return NextResponse.json(
-        {
-          ok: true,
-          status: 'running',
-          pricingNote: imageGenerationPricingNote(),
-          state: mergeJobIntoState(withExtra, job),
-        },
-        { status: 202 }
-      );
+      try {
+        const job = await startOnboardingBrandImageCursorJob({
+          kind,
+          businessName,
+          whatYouSell,
+          brandColor: state.brandColor,
+          usageKey,
+          consumptionId,
+          backendCommitted,
+        });
+        const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+        console.info('[onboarding/generate-images]', {
+          kind,
+          mode: 'cursor_agent',
+          jobId: brandImageJobLogId(job),
+          modelUsed: job.modelUsed,
+        });
+        return NextResponse.json(
+          {
+            ok: true,
+            status: 'running',
+            pricingNote: imageGenerationPricingNote(),
+            state: mergeJobIntoState(withExtra, job),
+          },
+          { status: 202 }
+        );
+      } catch (cursorErr) {
+        const message = cursorErr instanceof Error ? cursorErr.message : String(cursorErr);
+        console.error('[onboarding/generate-images] cursor_agent_start_failed', {
+          kind,
+          message: message.slice(0, 300),
+        });
+        if (!directImageApiFallbackEnabled()) {
+          throw cursorErr;
+        }
+      }
     }
 
     if (!directImageApiFallbackEnabled()) {
@@ -168,6 +183,7 @@ export async function POST(request: Request) {
       state: {
         ...withExtra,
         pendingImageGeneration: undefined,
+        brandImageGenerationStartedAt: undefined,
         imageGenerationFallback: false,
         imageGenerationError: undefined,
         ...(kind === 'logo'

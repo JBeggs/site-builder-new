@@ -127,6 +127,8 @@ export type UiKey =
   | 'brandImageProgressLogo'
   | 'brandImageProgressBanner'
   | 'brandImageProgressHint'
+  | 'brandImageProgressStillWorking'
+  | 'brandImageChatWorking'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
   | 'reviewSectionBrand'
@@ -314,6 +316,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandImageProgressLogo',
   'brandImageProgressBanner',
   'brandImageProgressHint',
+  'brandImageProgressStillWorking',
+  'brandImageChatWorking',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
   'reviewSectionBrand',
@@ -516,9 +520,13 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   optionalExtrasSkip: 'Skip for now',
   optionalExtrasContinue: 'Save my choices',
   imageErrorRetry: 'Retry',
-  brandImageProgressLogo: 'Making your logo… this takes a minute or two',
-  brandImageProgressBanner: 'Making your homepage banner… this takes a minute or two',
-  brandImageProgressHint: 'A Cursor agent is creating image options — keep this tab open.',
+  brandImageProgressLogo:
+    'Generating your logos — this can take up to a minute, please wait…',
+  brandImageProgressBanner:
+    'Generating your homepage banner — this can take up to a minute, please wait…',
+  brandImageProgressHint: 'Keep this tab open while we work.',
+  brandImageProgressStillWorking: 'Still working — almost there…',
+  brandImageChatWorking: 'Generating images…',
   imageErrorSkipLogo: 'Skip logo for now',
   imageErrorSkipBanner: 'Skip banner for now',
   imageErrorUploadLogo: 'Upload my logo',
@@ -728,9 +736,13 @@ const af: Record<UiKey, string> = {
   optionalExtrasSkip: 'Slaan vir eers oor',
   optionalExtrasContinue: 'Stoor my keuses',
   imageErrorRetry: 'Probeer weer',
-  brandImageProgressLogo: 'Jou logo word gemaak… dit neem ’n minuut of twee',
-  brandImageProgressBanner: 'Jou tuisblad-banier word gemaak… dit neem ’n minuut of twee',
-  brandImageProgressHint: "’n Cursor-agent skep beelde — hou hierdie oortjie oop.",
+  brandImageProgressLogo:
+    'Genereer jou logo’s — dit kan tot ’n minuut neem, wag asseblief…',
+  brandImageProgressBanner:
+    'Genereer jou tuisblad-banier — dit kan tot ’n minuut neem, wag asseblief…',
+  brandImageProgressHint: 'Hou hierdie oortjie oop terwyl ons werk.',
+  brandImageProgressStillWorking: 'Nog besig — amper klaar…',
+  brandImageChatWorking: 'Genereer beelde…',
   imageErrorSkipLogo: 'Slaan logo vir eers oor',
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
   imageErrorUploadLogo: 'Laai my logo op',
@@ -938,9 +950,13 @@ const zu: Record<UiKey, string> = {
   optionalExtrasSkip: 'Yeqa okwamanje',
   optionalExtrasContinue: 'Londoloza izinketho zami',
   imageErrorRetry: 'Zama futhi',
-  brandImageProgressLogo: 'Senza ilogo yakho… kuthatha umzuzu noma mbili',
-  brandImageProgressBanner: 'Senza ibhena yekhasi lakho… kuthatha umzuzu noma mbili',
-  brandImageProgressHint: 'I-agent ye-Cursor idala izinketho zezithombe — gcina leli thebhu livuliwe.',
+  brandImageProgressLogo:
+    'Sikukhulula ama-logo akho — kungathatha umzuzu, sicela ulinde…',
+  brandImageProgressBanner:
+    'Sikukhulula ibhanera yekhasi lakho — kungathatha umzuzu, sicela ulinde…',
+  brandImageProgressHint: 'Gcina leli thebhu livuliwe ngesikhathi sisebenza.',
+  brandImageProgressStillWorking: 'Sisasebenza — cishe silile…',
+  brandImageChatWorking: 'Sikhiqiza izithombe…',
   imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
   imageErrorUploadLogo: 'Layisha ilogo yami',

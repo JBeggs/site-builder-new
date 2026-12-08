@@ -24,5 +24,6 @@ describe('onboarding chat allowance policy', () => {
     assert.ok(app.includes('sendChatInFlight'));
     assert.ok(app.includes('userMessageDisplayText'));
     assert.ok(app.includes('imageGenerationError'));
+    assert.ok(app.includes('brandImageBusy'));
   });
 });

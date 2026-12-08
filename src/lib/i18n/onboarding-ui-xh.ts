@@ -141,10 +141,13 @@ export const xh: Record<UiKey, string> = {
   optionalExtrasSkip: 'Yeqa okwangoku',
   optionalExtrasContinue: 'Gcina izinto endizikhethileyo',
   imageErrorRetry: 'Zama kwakhona',
-  brandImageProgressLogo: 'Senza ilogo yakho… kuthatha umzuzu okanye mabini',
-  brandImageProgressBanner: 'Senza ibhena yekhasi lakho… kuthatha umzuzu okanye mabini',
-  brandImageProgressHint:
-    'I-agent ye-Cursor isenza iinketho zemifanekiso — gcina eli thebhu livulekile.',
+  brandImageProgressLogo:
+    'Siyenza ama-logo akho — anokuthatha imizuzu embalwa, nceda ulinde…',
+  brandImageProgressBanner:
+    'Siyenza ibhanara yekhasi lakho — inokuthatha imizuzu embalwa, nceda ulinde…',
+  brandImageProgressHint: 'Gcina eli thebhu livulekile ngelixa sisebenza.',
+  brandImageProgressStillWorking: 'Sisasebenza — kufuphi ukuba sigqibe…',
+  brandImageChatWorking: 'Siyenza imifanekiso…',
   imageErrorSkipLogo: 'Yeqa ilogo okwangoku',
   imageErrorSkipBanner: 'Yeqa ibhanara okwangoku',
   imageErrorUploadLogo: 'Layisha ilogo yam',
