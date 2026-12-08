@@ -7,14 +7,19 @@ import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import {
   customerServiceLinks,
+  newsBrowseFooterLinks,
+  newsSectionFooterLinks,
   paymentFooterLine,
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
 
 export function HouseFooter({ config }: { config: SiteConfig }) {
   const brandColor = config.brandColor || '#3B82F6';
-  const serviceLinks = customerServiceLinks(config);
-  const paymentLine = paymentFooterLine(config);
+  const isNews = config.siteMode === 'news';
+  const sectionLinks = isNews ? newsSectionFooterLinks(config) : [];
+  const newsBrowseLinks = isNews ? newsBrowseFooterLinks(config) : [];
+  const serviceLinks = isNews ? [] : customerServiceLinks(config);
+  const paymentLine = isNews ? null : paymentFooterLine(config);
   const social = config.social || {};
 
   const shopLinks = [
@@ -57,31 +62,61 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
             </div>
           </div>
 
-          <div>
-            <h3 className="mb-4 text-lg font-semibold">Shop</h3>
-            <ul className="space-y-2 text-sm opacity-90">
-              {shopLinks.map((link) => (
-                <li key={link.label}>
-                  <Link href={link.href} className="hover:opacity-100">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-lg font-semibold">Customer Service</h3>
-            <ul className="space-y-2 text-sm opacity-90">
-              {serviceLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="hover:opacity-100">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {isNews ? (
+            <>
+              <div>
+                <h3 className="mb-4 text-lg font-semibold">Sections</h3>
+                <ul className="space-y-2 text-sm opacity-90">
+                  {sectionLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="hover:opacity-100">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="mb-4 text-lg font-semibold">News</h3>
+                <ul className="space-y-2 text-sm opacity-90">
+                  {newsBrowseLinks.map((link) => (
+                    <li key={`${link.href}-${link.label}`}>
+                      <Link href={link.href} className="hover:opacity-100">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <h3 className="mb-4 text-lg font-semibold">Shop</h3>
+                <ul className="space-y-2 text-sm opacity-90">
+                  {shopLinks.map((link) => (
+                    <li key={link.label}>
+                      <Link href={link.href} className="hover:opacity-100">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="mb-4 text-lg font-semibold">Customer Service</h3>
+                <ul className="space-y-2 text-sm opacity-90">
+                  {serviceLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="hover:opacity-100">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
 
           <div>
             <h3 className="mb-4 text-lg font-semibold">Contact</h3>

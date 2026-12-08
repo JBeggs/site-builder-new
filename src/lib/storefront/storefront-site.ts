@@ -43,6 +43,40 @@ export function cookieNoticeEnabled(
   return false;
 }
 
+export function newsSectionFooterLinks(
+  config: Pick<SiteConfig, 'news'>
+): { href: string; label: string }[] {
+  const sections = config.news?.sections ?? [];
+  return sections.map((section) => ({
+    href: `/category/${section.slug}`,
+    label: section.name,
+  }));
+}
+
+/** Primary news footer navigation (sections are a separate column). */
+export function newsBrowseFooterLinks(
+  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent'>
+): { href: string; label: string }[] {
+  const links: { href: string; label: string }[] = [
+    { href: '/articles', label: 'All stories' },
+    { href: '/search', label: 'Search' },
+    { href: '/contact', label: 'Contact' },
+  ];
+  if (policyPageEnabled(config, 'shipping')) {
+    links.push({ href: '/shipping', label: 'Shipping' });
+  }
+  if (policyPageEnabled(config, 'returns')) {
+    links.push({ href: '/returns', label: 'Returns' });
+  }
+  if (policyPageEnabled(config, 'faq')) {
+    links.push({ href: '/faq', label: 'FAQ' });
+  }
+  if (aboutPageEnabled(config)) {
+    links.push({ href: '/about', label: 'About' });
+  }
+  return links;
+}
+
 export function customerServiceLinks(
   config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent'>
 ): { href: string; label: string }[] {

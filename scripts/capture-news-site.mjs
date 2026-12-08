@@ -63,6 +63,14 @@ try {
     const viewport = mode === 'desktop' ? { width: 1280, height: 900 } : { width: 390, height: 844 };
     const page = await browser.newPage();
     await shot(page, `news-homepage-${mode}`, viewport, '/', true);
+    if (mode === 'desktop') {
+      await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+      const footer = page.locator('footer').first();
+      await footer.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await footer.screenshot({ path: `${OUT}/news-footer-desktop.png` });
+      console.log('saved news-footer-desktop.png');
+    }
     await shot(page, `news-section-local-${mode}`, viewport, '/category/local', true);
     await shot(page, `news-article-${mode}`, viewport, '/articles/community-hall-hours', false);
     await page.close();
