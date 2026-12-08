@@ -8,6 +8,16 @@ function userMsg(content: string): ChatMessage {
   return { id: `u-${content.length}`, role: 'user', content, createdAt: Date.now() };
 }
 
+const contextSkipped = {
+  target_customers: true,
+  tone: true,
+  usp: true,
+  service_area: true,
+  hours: true,
+  social: true,
+  cta: true,
+} as const;
+
 const atContact = () => ({
   ...emptyOnboardingState(),
   chatLanguage: 'en' as const,
@@ -17,6 +27,7 @@ const atContact = () => ({
   companyName: 'Co',
   whatYouSell: 'Shop',
   addressLine: '1 Road, City',
+  contextSkipped: { ...contextSkipped },
 });
 
 describe('onboarding contact step', () => {
@@ -27,7 +38,7 @@ describe('onboarding contact step', () => {
     assert.ok(turn.quickReplies?.every((o) => !/hello@myshop|555\s*0100/i.test(o)));
   });
 
-  it('owner email intent then phone skip advances to social', () => {
+  it('owner email intent then phone skip advances to brand colours', () => {
     const state = atContact();
     const afterOwner = runScriptedOnboardingTurn(
       [userMsg(ownerEmailContactLabel('jody@gmail.com'))],
@@ -38,7 +49,7 @@ describe('onboarding contact step', () => {
       [userMsg(ownerEmailContactLabel('jody@gmail.com')), userMsg('Skip')],
       afterOwner.state
     );
-    assert.equal(afterSkip.state.phase, 'social');
+    assert.equal(afterSkip.state.phase, 'brand_colors');
     assert.equal(afterSkip.state.contactPhoneSkipped, true);
   });
 });

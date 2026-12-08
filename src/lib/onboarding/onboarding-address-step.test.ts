@@ -7,13 +7,25 @@ function userMsg(content: string): ChatMessage {
   return { id: `u-${content.length}`, role: 'user', content, createdAt: Date.now() };
 }
 
+const contextSkipped = {
+  target_customers: true,
+  tone: true,
+  usp: true,
+  service_area: true,
+  hours: true,
+  social: true,
+  cta: true,
+} as const;
+
 const pastAddress = () => ({
   ...emptyOnboardingState(),
+  phase: 'address' as const,
   chatLanguage: 'en' as const,
   email: 'owner@test.com',
   password: 'secret',
   companyName: 'Real Shop',
   whatYouSell: 'Retail',
+  contextSkipped: { ...contextSkipped },
 });
 
 describe('onboarding address step', () => {

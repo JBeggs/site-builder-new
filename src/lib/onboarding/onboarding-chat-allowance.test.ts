@@ -11,8 +11,9 @@ describe('onboarding chat allowance policy', () => {
 
   it('generate-images uses brand-only reservation helper', () => {
     const src = readFileSync('src/app/api/onboarding/generate-images/route.ts', 'utf8');
+    const shared = readFileSync('src/lib/server/onboarding-generate-images-shared.ts', 'utf8');
     assert.ok(src.includes('reserveOnboardingBrandImageEdit'));
-    assert.ok(src.includes('allowanceExceeded'));
+    assert.ok(shared.includes('allowanceExceeded'));
     assert.ok(!src.includes('aiAllowanceResponse'));
   });
 
@@ -22,6 +23,6 @@ describe('onboarding chat allowance policy', () => {
     assert.ok(quick.includes('pickedRef'));
     assert.ok(app.includes('sendChatInFlight'));
     assert.ok(app.includes('userMessageDisplayText'));
-    assert.ok(app.includes('allowanceExceeded'));
+    assert.ok(app.includes('imageGenerationError'));
   });
 });
