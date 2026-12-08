@@ -909,31 +909,33 @@ export function OnboardingApp() {
         <Card className="flex h-[min(85vh,780px)] flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5">
           <OnboardingProgressHeader state={state} language={chatLang} />
           <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)] pb-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Sparkles className="h-5 w-5 text-indigo-600" />
-                  {uiString(chatLang, 'assistantTitle')}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <CardTitle className="flex items-center gap-2 text-lg leading-snug">
+                  <Sparkles className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                  <span className="min-w-0">{uiString(chatLang, 'assistantTitle')}</span>
                 </CardTitle>
-                <p className="text-sm text-[var(--muted)]">
+                <p className="mt-1 text-sm leading-snug text-[var(--muted)]">
                   {uiString(chatLang, 'assistantSubtitle')}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
                 <AiUsageRingLive language={chatLang} size="sm" />
-                <ThemeToggle />
-                {!siteLaunched && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs"
-                    title={uiString(chatLang, 'startOverHint')}
-                    onClick={() => void startOver()}
-                  >
-                    {uiString(chatLang, 'startOver')}
-                  </Button>
-                )}
+                <div className="flex shrink-0 items-center gap-2">
+                  <ThemeToggle />
+                  {!siteLaunched && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="whitespace-nowrap text-xs"
+                      title={uiString(chatLang, 'startOverHint')}
+                      onClick={() => void startOver()}
+                    >
+                      {uiString(chatLang, 'startOver')}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -1111,18 +1113,6 @@ export function OnboardingApp() {
               }}
             />
             <div className="border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-4 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)]">
-              {!siteLaunched && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mb-2 shrink-0 sm:hidden"
-                  title={uiString(chatLang, 'startOverHint')}
-                  onClick={() => void startOver()}
-                >
-                  {uiString(chatLang, 'startOver')}
-                </Button>
-              )}
               <BuilderChatComposer
                 value={input}
                 onChange={setInput}
