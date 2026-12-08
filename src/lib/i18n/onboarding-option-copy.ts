@@ -300,6 +300,18 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     zu: 'Layisha ibhaner yami',
     xh: 'Faka ibhanara yam',
   },
+  'Skip, surprise me': {
+    en: 'Skip, surprise me',
+    af: 'Slaan oor, verras my',
+    zu: 'Yeqa, ngimangele',
+    xh: 'Yeqa, ndimangele',
+  },
+  'Just use my business name': {
+    en: 'Just use my business name',
+    af: 'Gebruik net my besigheidsnaam',
+    zu: 'Sebenzisa igama lebhizinisi lami kuphela',
+    xh: 'Sebenzisa negama leshishini lam kuphela',
+  },
   [PRODUCTS_ADD_LATER_OPTION]: {
     en: PRODUCTS_ADD_LATER_OPTION,
     af: 'Ek sal later produkte byvoeg',
@@ -348,6 +360,8 @@ export function registeredOnboardingOptionCanonicals(): string[] {
     'Skip banner for now',
     'Upload my logo',
     'Upload my banner',
+    'Skip, surprise me',
+    'Just use my business name',
     PRODUCTS_ADD_LATER_OPTION,
     PRODUCTS_ADD_ANOTHER_OPTION,
     PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,

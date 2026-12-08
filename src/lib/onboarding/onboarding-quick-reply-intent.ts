@@ -19,6 +19,11 @@ import {
 } from './onboarding-products';
 import { PAGE_CONTENT_WRITE, PAGE_CONTENT_SKIP } from './onboarding-page-content';
 import { SOCIAL_SKIP_OPTION } from './onboarding-option-lists';
+import {
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  LOGO_NOTES_SKIP_TOKEN,
+  REGEN_LOGO_TOKEN,
+} from './onboarding-logo-generation-turn';
 
 export const EXAMPLE_OWNER_EMAIL = 'hello@myshop.co.za';
 
@@ -155,6 +160,19 @@ export function interpretQuickReply(
   if (phase === 'logo') {
     if (t === '__gen_logo__' || t === 'Generate logo with AI') {
       return { kind: 'value', value: '__gen_logo__' };
+    }
+    if (t === REGEN_LOGO_TOKEN) {
+      return { kind: 'value', value: REGEN_LOGO_TOKEN };
+    }
+    if (
+      t === LOGO_NOTES_SKIP_TOKEN ||
+      t === 'Skip, surprise me' ||
+      (state.brandingStep === 'logo_describe' && isOnboardingSkipIntent(label, lang))
+    ) {
+      return { kind: 'value', value: LOGO_NOTES_SKIP_TOKEN };
+    }
+    if (t === LOGO_NOTES_BUSINESS_NAME_TOKEN || t === 'Just use my business name') {
+      return { kind: 'value', value: LOGO_NOTES_BUSINESS_NAME_TOKEN };
     }
     if (t === '__gen_banner__' || t === 'Generate banner with AI') {
       return { kind: 'value', value: '__gen_banner__' };

@@ -4,6 +4,7 @@ import {
   classifyImageProviderFailure,
   classifyImageThrownError,
 } from './ai-image-errors';
+import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-notes';
 
 /** @deprecated use AiImageGenerationError */
 export class AiImageModelError extends AiImageGenerationError {
@@ -28,6 +29,7 @@ export async function generateOnboardingBrandImages(params: {
   businessName: string;
   whatYouSell: string;
   brandColor?: string;
+  ownerLogoNotes?: string;
   count?: number;
 }): Promise<string[]> {
   const count = params.count ?? 3;
@@ -52,9 +54,10 @@ export async function generateOnboardingBrandImages(params: {
   const baseUrl =
     process.env.AI_BASE_URL ||
     'https://generativelanguage.googleapis.com/v1beta/openai/';
+  const logoNotes = formatOwnerLogoNotesForPrompt(params.ownerLogoNotes);
   const prompt =
     params.kind === 'logo'
-      ? `Simple flat logo icon for "${params.businessName}", a business that sells ${params.whatYouSell}. Brand colour ${color}. White or transparent-friendly background, no text watermark.`
+      ? `Simple flat logo icon for "${params.businessName}", a business that sells ${params.whatYouSell}. Brand colour ${color}. White or transparent-friendly background, no text watermark.${logoNotes ? ` ${logoNotes}` : ''}`
       : `Wide hero banner for "${params.businessName}" (${params.whatYouSell}). Brand colour ${color}, clean modern small-business website header, no embedded text logo.`;
 
   try {

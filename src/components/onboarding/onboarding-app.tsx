@@ -52,6 +52,7 @@ import {
   normalizeOnboardingQuickReply,
   onboardingOptionsForPhase,
 } from '@/lib/onboarding/onboarding-options';
+import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
 import { onboardingInputPlaceholder } from '@/lib/onboarding/onboarding-input-placeholder';
 import {
   mergeOnboardingStates,
@@ -731,6 +732,10 @@ export function OnboardingApp() {
   const regenerateBrandImages = useCallback(
     async (kind: 'logo' | 'banner') => {
       if (onboardingStateRef.current.brandImageCursorJob) return;
+      if (kind === 'logo') {
+        void sendChat(REGEN_LOGO_TOKEN);
+        return;
+      }
       setLoading(true);
       setError(null);
       try {
@@ -747,7 +752,7 @@ export function OnboardingApp() {
         setLoading(false);
       }
     },
-    [handleBrandImageApiResponse]
+    [handleBrandImageApiResponse, sendChat]
   );
 
   const summary = useMemo(
@@ -1187,10 +1192,16 @@ export function OnboardingApp() {
                 language={chatLang}
                 disabled={loading || launching}
                 onRetry={() => {
+                  const errKind = state.imageGenerationError!.kind;
+                  if (errKind === 'logo') {
+                    setState((s) => ({ ...s, imageGenerationError: undefined }));
+                    void sendChat(REGEN_LOGO_TOKEN);
+                    return;
+                  }
                   setState((s) => ({
                     ...s,
                     imageGenerationError: undefined,
-                    pendingImageGeneration: state.imageGenerationError!.kind,
+                    pendingImageGeneration: errKind,
                   }));
                 }}
                 onSkip={() => {

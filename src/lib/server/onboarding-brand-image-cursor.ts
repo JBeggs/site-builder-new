@@ -13,6 +13,7 @@ import {
   classifyImageThrownError,
 } from './ai-image-errors';
 import { brandRepoUrl } from './onboarding-brand-repo';
+import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-notes';
 
 export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
 export const BRAND_IMAGE_JOB_TIMEOUT_MS = 15 * 60 * 1000;
@@ -43,19 +44,21 @@ function branchRef(): string {
   return (process.env.CURSOR_BRAND_REPO_BRANCH || process.env.CURSOR_RESEARCH_BRANCH || 'main').trim();
 }
 
-function buildLogoPrompt(params: {
+export function buildLogoPrompt(params: {
   businessName: string;
   whatYouSell: string;
   brandColor: string;
   fileStem: string;
   branch: string;
+  ownerLogoNotes?: string;
 }): string {
+  const notesLine = formatOwnerLogoNotesForPrompt(params.ownerLogoNotes);
   return `You are a brand designer helping a small business onboarding flow.
 
 Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour (use as accent): ${params.brandColor}
-
+${notesLine ? `${notesLine}\n` : ''}
 Create **three distinct** simple flat logo options (square ~512×512, PNG). Each should work on light backgrounds with no watermark text unrelated to the business.
 
 Save exactly three files (inspect onboarding-brand/ and use free -1, -2, -3 slots):
@@ -130,6 +133,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
   businessName: string;
   whatYouSell: string;
   brandColor?: string;
+  ownerLogoNotes?: string;
   usageKey: string;
   consumptionId?: string;
   backendCommitted?: boolean;
@@ -146,7 +150,9 @@ export async function startOnboardingBrandImageCursorJob(params: {
     branch,
   };
   const prompt =
-    params.kind === 'logo' ? buildLogoPrompt(promptParams) : buildBannerPrompt(promptParams);
+    params.kind === 'logo'
+      ? buildLogoPrompt({ ...promptParams, ownerLogoNotes: params.ownerLogoNotes })
+      : buildBannerPrompt(promptParams);
 
   try {
     const launched = await createCursorCloudAgent({

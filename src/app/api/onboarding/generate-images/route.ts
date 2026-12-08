@@ -53,6 +53,7 @@ export async function POST(request: Request) {
 
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
+  const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;
 
   let consumptionId: string | undefined;
   let backendCommitted: boolean | undefined;
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
         businessName,
         whatYouSell,
         brandColor: state.brandColor,
+        ownerLogoNotes,
         count: 3,
       });
       const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
@@ -121,6 +123,7 @@ export async function POST(request: Request) {
           businessName,
           whatYouSell,
           brandColor: state.brandColor,
+          ownerLogoNotes,
           usageKey,
           consumptionId,
           backendCommitted,
@@ -170,6 +173,7 @@ export async function POST(request: Request) {
       businessName,
       whatYouSell,
       brandColor: state.brandColor,
+      ownerLogoNotes,
       count: 3,
     });
 

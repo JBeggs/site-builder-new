@@ -19,6 +19,11 @@ import {
   LAYOUT_UNDO,
 } from './brand-colors-protocol';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import {
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  LOGO_NOTES_SKIP_TOKEN,
+  REGEN_LOGO_TOKEN,
+} from './onboarding-logo-generation-turn';
 
 /** Internal quick-reply tokens must never appear in user-visible chat. */
 export const INTERNAL_QUICK_REPLY_TOKEN_RE = /^__[\w]+__$/;
@@ -46,10 +51,16 @@ export const INTERNAL_QUICK_REPLY_TOKENS = [
   '__feature_yes__',
   '__feature_no__',
   '__feature_skip__',
+  LOGO_NOTES_SKIP_TOKEN,
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  REGEN_LOGO_TOKEN,
 ] as const;
 
 const OUTBOUND_LABELS: Record<string, string> = {
   __gen_logo__: 'Generate logo with AI',
+  [REGEN_LOGO_TOKEN]: 'Regenerate logo options',
+  [LOGO_NOTES_SKIP_TOKEN]: 'Skip, surprise me',
+  [LOGO_NOTES_BUSINESS_NAME_TOKEN]: 'Just use my business name',
   __gen_banner__: 'Generate banner with AI',
   __upload_logo__: 'Upload my logo',
   __upload_banner__: 'Upload my banner',

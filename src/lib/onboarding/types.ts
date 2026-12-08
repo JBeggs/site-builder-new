@@ -146,7 +146,16 @@ export interface OnboardingState {
     priceZarMonthly?: number;
     planId?: string;
   }[];
-  brandingStep?: 'logo_intro' | 'logo_pick' | 'banner_intro' | 'banner_pick';
+  brandingStep?:
+    | 'logo_intro'
+    | 'logo_describe'
+    | 'logo_pick'
+    | 'banner_intro'
+    | 'banner_pick';
+  /** English logo ideas for AI generation (sanitized, max 300 chars). */
+  logoGenerationNotes?: string;
+  /** While on logo_describe after Regenerate — Skip keeps existing notes. */
+  logoDescribeRegenerate?: boolean;
   generatedLogoCandidates?: string[];
   generatedBannerCandidates?: string[];
   /** Set on server-sanitized drafts; full images stay in browser localStorage. */

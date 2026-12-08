@@ -28,6 +28,12 @@ import {
   localizeOnboardingOption,
   localizeOnboardingOptions,
 } from '@/lib/i18n/onboarding-option-copy';
+import {
+  logoDescribeQuickReplyLabels,
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  LOGO_NOTES_SKIP_TOKEN,
+  REGEN_LOGO_TOKEN,
+} from '@/lib/onboarding/onboarding-logo-generation-turn';
 export {
   NEWS_MAGAZINE_BUSINESS_TYPE,
   BUSINESS_TYPE_OPTIONS,
@@ -178,6 +184,14 @@ export function onboardingOptionsForPhase(
       const step = state.brandingStep || 'logo_intro';
       const isBanner = step.startsWith('banner');
       const options: string[] = [];
+      if (step === 'logo_describe') {
+        const describeOptions = logoDescribeQuickReplyLabels(state.chatLanguage);
+        return {
+          hint: phaseQuickOptionsHint(state, describeOptions),
+          options: describeOptions,
+          variant: 'chips',
+        };
+      }
       if (step === 'logo_pick' || step === 'banner_pick') {
         options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
         options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
@@ -265,6 +279,9 @@ export function normalizeOnboardingQuickReply(
   if (t === 'Custom (type hex)') return '';
   if (t === SOCIAL_SKIP_OPTION || t === 'Skip logo for now' || t === 'Skip banner for now') return 'skip';
   if (t === 'Generate logo with AI') return '__gen_logo__';
+  if (t === 'Skip, surprise me') return LOGO_NOTES_SKIP_TOKEN;
+  if (t === 'Just use my business name') return LOGO_NOTES_BUSINESS_NAME_TOKEN;
+  if (t === REGEN_LOGO_TOKEN) return REGEN_LOGO_TOKEN;
   if (t === 'Generate banner with AI') return '__gen_banner__';
   if (t === 'Upload my logo') return '__upload_logo__';
   if (t === 'Upload my banner') return '__upload_banner__';

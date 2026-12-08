@@ -43,6 +43,16 @@ import {
 } from '@/lib/onboarding/onboarding-options';
 import { interpretQuickReply } from '@/lib/onboarding/onboarding-quick-reply-intent';
 import {
+  assistantLogoDescribeMessage,
+  LOGO_NOTES_BUSINESS_NAME_TOKEN,
+  LOGO_NOTES_SKIP_TOKEN,
+  logoDescribeQuickReplyLabels,
+  openLogoDescribeStep,
+  prepareLogoGenerationState,
+  REGEN_LOGO_TOKEN,
+} from '@/lib/onboarding/onboarding-logo-generation-turn';
+import { sanitizeLogoGenerationNotes } from '@/lib/onboarding/logo-generation-notes';
+import {
   parseEmailInput,
   parseHttpUrlInput,
   parseSaPhoneInput,
@@ -265,6 +275,24 @@ function typedIntentReply(
 }
 
 export { ONBOARDING_LANGUAGE_PROMPT, languageQuickReplyLabels as languageQuickReplies };
+
+function startLogoImageGenerationTurn(
+  next: OnboardingState,
+  langCode: ScriptedChatLang,
+  notes: string | undefined
+) {
+  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
+  const prepared = prepareLogoGenerationState(withExtra, notes);
+  Object.assign(next, prepared);
+  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  return {
+    assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
+      kind: imageKindLabel(langCode, 'logo'),
+    })}${pricingNote}`,
+    quickReplies: [] as string[],
+    state: next,
+  };
+}
 
 export function runScriptedOnboardingTurn(
   messages: ChatMessage[],
@@ -914,8 +942,50 @@ export function runScriptedOnboardingTurn(
         const intent = interpretQuickReply(rawInput, 'logo', next);
         const val = intent.kind === 'value' ? intent.value : '';
 
-        if (val === '__gen_logo__' || val === '__gen_banner__') {
-          const kind = val === '__gen_banner__' ? 'banner' : 'logo';
+        if (step === 'logo_describe') {
+          if (val === LOGO_NOTES_SKIP_TOKEN || isOnboardingSkipIntent(rawInput, next.chatLanguage)) {
+            const keepNotes = Boolean(next.logoDescribeRegenerate && next.logoGenerationNotes);
+            return startLogoImageGenerationTurn(
+              next,
+              langCode,
+              keepNotes ? next.logoGenerationNotes : undefined
+            );
+          }
+          if (val === LOGO_NOTES_BUSINESS_NAME_TOKEN) {
+            const name = sanitizeLogoGenerationNotes(next.companyName || '');
+            return startLogoImageGenerationTurn(next, langCode, name || undefined);
+          }
+          if (val && !val.startsWith('data:image')) {
+            const typed = sanitizeLogoGenerationNotes(val);
+            return startLogoImageGenerationTurn(next, langCode, typed || undefined);
+          }
+        }
+
+        if (val === '__gen_logo__') {
+          Object.assign(next, openLogoDescribeStep(next, { regenerate: false }));
+          return {
+            assistantMessage: assistantLogoDescribeMessage(next.chatLanguage, {
+              regenerate: false,
+            }),
+            quickReplies: logoDescribeQuickReplyLabels(next.chatLanguage),
+            state: next,
+          };
+        }
+
+        if (val === REGEN_LOGO_TOKEN) {
+          Object.assign(next, openLogoDescribeStep(next, { regenerate: true }));
+          return {
+            assistantMessage: assistantLogoDescribeMessage(next.chatLanguage, {
+              regenerate: true,
+              existingNotes: next.logoGenerationNotes,
+            }),
+            quickReplies: logoDescribeQuickReplyLabels(next.chatLanguage),
+            state: next,
+          };
+        }
+
+        if (val === '__gen_banner__') {
+          const kind = 'banner';
           const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
           Object.assign(next, withExtra);
           next.pendingImageGeneration = kind;
