@@ -41,6 +41,7 @@ import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
   assistantMessageAfterImageGeneration,
+  shouldAddChatMessageAfterBrandImageApi,
   type GenerateImagesApiResponse,
 } from '@/lib/onboarding/onboarding-image-generation';
 import {
@@ -255,11 +256,12 @@ export function OnboardingApp() {
   );
 
   const visibleOptions = useMemo(() => {
+    if (state.imageGenerationError) return [];
     if (brandImageBusy) return [];
     const labels =
       quickReplies.length > 0 ? quickReplies : phaseOptions.options;
     return labels.map((label) => ({ label }));
-  }, [brandImageBusy, phaseOptions.options, quickReplies]);
+  }, [brandImageBusy, phaseOptions.options, quickReplies, state.imageGenerationError]);
 
   const abortOnboardingInFlightUi = useCallback(() => {
     chatAbortRef.current?.abort();
@@ -293,7 +295,7 @@ export function OnboardingApp() {
         pendingImageGeneration: undefined,
         brandImageCursorJob: undefined,
         brandImageGenerationStartedAt: undefined,
-        imageGenerationFallback: true,
+        imageGenerationFallback: false,
         imageGenerationError: { kind, code },
       };
       setState(next);
@@ -607,21 +609,29 @@ export function OnboardingApp() {
           pendingImageGeneration: undefined,
           brandImageCursorJob: undefined,
         } satisfies OnboardingState);
-      const assistantText = assistantMessageAfterImageGeneration(
-        kind,
-        data,
-        onboardingStateRef.current.chatLanguage
-      );
-      const assistantMsg: ChatMessage = {
-        id: uid(),
-        role: 'assistant',
-        content: assistantText,
-        createdAt: Date.now(),
-      };
-      const withAssistant = [...priorMessages, assistantMsg];
+      const addMessage = shouldAddChatMessageAfterBrandImageApi(data);
+      const withAssistant = addMessage
+        ? [
+            ...priorMessages,
+            {
+              id: uid(),
+              role: 'assistant' as const,
+              content: assistantMessageAfterImageGeneration(
+                kind,
+                data,
+                onboardingStateRef.current.chatLanguage
+              ),
+              createdAt: Date.now(),
+            },
+          ]
+        : priorMessages;
       setState(nextState);
       setMessages(withAssistant);
-      setQuickReplies(onboardingOptionsForPhase(nextState.phase, nextState).options);
+      setQuickReplies(
+        nextState.imageGenerationError
+          ? []
+          : onboardingOptionsForPhase(nextState.phase, nextState).options
+      );
       saveOnboardingProgress({ state: nextState, messages: withAssistant, screen });
       dispatchAiUsageRefresh();
     },

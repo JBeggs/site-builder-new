@@ -16,6 +16,13 @@ export type GenerateImagesApiResponse = {
   state?: OnboardingState;
 };
 
+/** Failures use the inline error panel only — no duplicate assistant bubble. */
+export function shouldAddChatMessageAfterBrandImageApi(
+  data: GenerateImagesApiResponse
+): boolean {
+  return Boolean(data.ok && data.status === 'done' && data.images?.length);
+}
+
 export function assistantMessageAfterImageGeneration(
   kind: 'logo' | 'banner',
   data: GenerateImagesApiResponse,

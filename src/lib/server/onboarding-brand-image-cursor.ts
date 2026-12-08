@@ -3,19 +3,24 @@ import type { OnboardingState } from '@/lib/onboarding/types';
 import {
   createCursorCloudAgent,
   cursorApiConfigured,
+  cursorRunFinishedOk,
+  cursorRunStillRunning,
+  cursorRunStatusNormalized,
   downloadCursorArtifactBytes,
   fetchCursorRun,
   listCursorArtifacts,
 } from './cursor-cloud-agents';
+import { brandRepoUrl } from './onboarding-brand-repo';
 import {
   AiImageGenerationError,
   classifyCursorAgentCreateFailure,
   classifyImageThrownError,
 } from './ai-image-errors';
-import { brandRepoUrl } from './onboarding-brand-repo';
 import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-notes';
 
+/** Repo folder name; Cursor artifact API also expects an `artifacts/` prefix for indexing. */
 export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
+export const BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX = `artifacts/${BRAND_IMAGE_ARTIFACT_DIR}`;
 export const BRAND_IMAGE_JOB_TIMEOUT_MS = 15 * 60 * 1000;
 
 export type OnboardingBrandImageCursorJob = {
@@ -61,13 +66,13 @@ Brand colour (use as accent): ${params.brandColor}
 ${notesLine ? `${notesLine}\n` : ''}
 Create **three distinct** simple flat logo options (square ~512×512, PNG). Each should work on light backgrounds with no watermark text unrelated to the business.
 
-Save exactly three files (inspect onboarding-brand/ and use free -1, -2, -3 slots):
-  onboarding-brand/${params.fileStem}-logo-1.png
-  onboarding-brand/${params.fileStem}-logo-2.png
-  onboarding-brand/${params.fileStem}-logo-3.png
+Save exactly three PNG files so they are registered as **Cursor run artifacts** (required path prefix):
+  ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-1.png
+  ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-2.png
+  ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-3.png
 
-Do not add other files. Commit and push **only** those three PNGs to Git branch "${params.branch}" (integration branch the site reads).
-The publishing system imports them from Cursor run artifacts when the run finishes.`;
+Do not add other files. Optionally mirror copies under onboarding-brand/ on Git branch "${params.branch}".
+The onboarding app downloads images from the Cursor artifact API when the run finishes.`;
 }
 
 function buildBannerPrompt(params: {
@@ -85,12 +90,26 @@ Brand colour: ${params.brandColor}
 
 Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No tiny unreadable text; no stock watermarks.
 
-Save exactly:
-  onboarding-brand/${params.fileStem}-banner-1.png
-  onboarding-brand/${params.fileStem}-banner-2.png
-  onboarding-brand/${params.fileStem}-banner-3.png
+Save exactly three PNG files as Cursor run artifacts:
+  ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-1.png
+  ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-2.png
+  ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-3.png
 
-Commit and push only those three PNGs to Git branch "${params.branch}".`;
+Optionally commit copies on Git branch "${params.branch}".`;
+}
+
+function brandImageArtifactPathMatches(
+  normalizedPath: string,
+  fileStem: string,
+  kind: 'logo' | 'banner'
+): boolean {
+  const base = normalizedPath.split('/').pop() || '';
+  const prefix = `${fileStem}-${kind}-`;
+  if (!base.toLowerCase().startsWith(prefix)) return false;
+  if (!/\.(png|jpg|jpeg|webp)$/i.test(base)) return false;
+  if (normalizedPath.includes(`${BRAND_IMAGE_ARTIFACT_DIR}/`)) return true;
+  if (normalizedPath.startsWith('artifacts/')) return true;
+  return false;
 }
 
 export function pickBrandImageArtifactPaths(
@@ -98,18 +117,24 @@ export function pickBrandImageArtifactPaths(
   fileStem: string,
   kind: 'logo' | 'banner'
 ): string[] {
-  const prefix = `${fileStem}-${kind}-`;
   const found = new Set<string>();
   for (const item of items) {
     const p = (item.path || '').replace(/\\/g, '/');
     if (!p) continue;
-    const base = p.split('/').pop() || '';
-    if (!p.includes(`${BRAND_IMAGE_ARTIFACT_DIR}/`)) continue;
-    if (!base.toLowerCase().startsWith(prefix)) continue;
-    if (!/\.(png|jpg|jpeg|webp)$/i.test(base)) continue;
+    if (!brandImageArtifactPathMatches(p, fileStem, kind)) continue;
     found.add(p);
   }
   return [...found].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+export function brandRepoCreateLogFields(): { repoHost: string; repoPath: string; branch: string } {
+  const branch = branchRef();
+  try {
+    const url = new URL(brandRepoUrl());
+    return { repoHost: url.hostname, repoPath: url.pathname, branch };
+  } catch {
+    return { repoHost: 'unknown', repoPath: '', branch };
+  }
 }
 
 function mimeForPath(path: string): string {
@@ -154,12 +179,22 @@ export async function startOnboardingBrandImageCursorJob(params: {
       ? buildLogoPrompt({ ...promptParams, ownerLogoNotes: params.ownerLogoNotes })
       : buildBannerPrompt(promptParams);
 
+  const repoMeta = brandRepoCreateLogFields();
   try {
     const launched = await createCursorCloudAgent({
       prompt,
       repoUrl,
       startingRef: branch,
       autoCreatePR: false,
+    });
+    console.info('[onboarding/brand-image-cursor] agent_created', {
+      kind: params.kind,
+      jobId: launched.agentId
+        ? createHash('sha256').update(`${launched.agentId}:${launched.runId || ''}`).digest('hex').slice(0, 12)
+        : 'unknown',
+      runId: launched.runId,
+      modelUsed: launched.modelUsed,
+      ...repoMeta,
     });
     if (!launched.agentId || !launched.runId) {
       throw new AiImageGenerationError(
@@ -200,17 +235,23 @@ export async function pollOnboardingBrandImageCursorJob(
 
   try {
     const run = await fetchCursorRun(job.agentId, job.runId);
-    const runStatus = (run.status || '').toUpperCase();
-    if (
-      runStatus === 'CREATING' ||
-      runStatus === 'RUNNING' ||
-      runStatus === 'QUEUED' ||
-      runStatus === 'PENDING'
-    ) {
+    const runStatus = cursorRunStatusNormalized(run.status);
+    if (cursorRunStillRunning(run.status)) {
       return { status: 'running', runStatus };
     }
-    if (runStatus !== 'FINISHED') {
-      const detail = run.result?.trim() || `status ${runStatus || 'unknown'}`;
+    if (!cursorRunFinishedOk(run.status)) {
+      const detail =
+        run.error?.trim() ||
+        run.result?.trim() ||
+        `status ${runStatus || 'unknown'}`;
+      console.error('[onboarding/brand-image-cursor] run_terminal_failure', {
+        jobId: brandImageJobLogId(job),
+        runId: job.runId,
+        runStatus,
+        runError: run.error?.slice(0, 400),
+        runResult: run.result?.slice(0, 400),
+        fileStem: job.fileStem,
+      });
       return {
         status: 'failed',
         error: new AiImageGenerationError(
@@ -222,7 +263,23 @@ export async function pollOnboardingBrandImageCursorJob(
 
     const items = await listCursorArtifacts(job.agentId);
     const paths = pickBrandImageArtifactPaths(items, job.fileStem, job.kind);
+    const artifactPathsListed = items
+      .map((i) => i.path)
+      .filter((p): p is string => Boolean(p))
+      .slice(0, 12);
     if (!paths.length) {
+      console.error('[onboarding/brand-image-cursor] no_matching_artifacts', {
+        jobId: brandImageJobLogId(job),
+        runId: job.runId,
+        runStatus,
+        runResult: run.result?.slice(0, 400),
+        fileStem: job.fileStem,
+        kind: job.kind,
+        artifactCount: items.length,
+        artifactPathsSample: artifactPathsListed,
+        expectedPrefix: `${job.fileStem}-${job.kind}-`,
+        expectedDir: BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX,
+      });
       return {
         status: 'failed',
         error: new AiImageGenerationError(
@@ -231,6 +288,14 @@ export async function pollOnboardingBrandImageCursorJob(
         ),
       };
     }
+
+    console.info('[onboarding/brand-image-cursor] run_succeeded', {
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      runStatus,
+      imageCount: paths.length,
+      fileStem: job.fileStem,
+    });
 
     const images: string[] = [];
     for (const path of paths.slice(0, 3)) {
