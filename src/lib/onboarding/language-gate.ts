@@ -1,5 +1,6 @@
 import type { ChatMessage, OnboardingState } from './types';
 import { languageQuickReplyLabels, seedOpeningMessages } from './opening-turn';
+import { clearTransientOnboardingState } from './onboarding-transient';
 
 /** Language must be chosen before any other onboarding step (including AI). */
 export function mustChooseLanguageFirst(state: OnboardingState): boolean {
@@ -12,13 +13,13 @@ export function resetToLanguageStep(state: OnboardingState): {
   quickReplies: string[];
 } {
   return {
-    state: {
+    state: clearTransientOnboardingState({
       ...state,
       phase: 'language',
       chatLanguage: undefined,
       chatLanguageCustom: undefined,
       awaitingLanguageName: false,
-    },
+    }),
     messages: seedOpeningMessages(),
     quickReplies: languageQuickReplyLabels(),
   };
