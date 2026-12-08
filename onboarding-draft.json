@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T11:48:23.208Z",
+  "updatedAt": "2026-12-08T11:50:25.545Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -43,7 +43,7 @@
     "secondaryColor": "#818CF8",
     "selectedPaletteId": "indigo",
     "brandColorsConfirmed": true,
-    "brandingStep": "logo_intro",
+    "brandingStep": "banner_intro",
     "paidExtrasSelections": [
       {
         "featureId": "ai_image_generation",
@@ -56,7 +56,8 @@
     "imageGenerationError": {
       "kind": "logo",
       "code": "image_run_failed"
-    }
+    },
+    "logoStoredLocally": true
   },
   "messages": [
     {
@@ -354,6 +355,24 @@
       "role": "assistant",
       "content": "AI image generation is not available right now — upload an image or skip this step.",
       "createdAt": 1796730501847
+    },
+    {
+      "id": "1796730513647-tvyg3m",
+      "role": "user",
+      "content": "[stored-in-browser]",
+      "createdAt": 1796730513647
+    },
+    {
+      "id": "1796730514840-0kfvni",
+      "role": "assistant",
+      "content": "Homepage banner (optional): upload, generate with AI, or skip. Generated images use your free monthly AI allowance.",
+      "createdAt": 1796730514840
+    },
+    {
+      "id": "1796730624152-eewmar",
+      "role": "user",
+      "content": "Brand colours: Rose (#E11D48, #FB7185)",
+      "createdAt": 1796730624152
     }
   ],
   "screen": "chat"
