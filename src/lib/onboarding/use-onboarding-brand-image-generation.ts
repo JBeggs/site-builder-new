@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { ChatMessage, OnboardingState } from './types';
 import {
   assistantMessageAfterImageGeneration,
+  brandImageFailureDebugChatLine,
   shouldAddChatMessageAfterBrandImageApi,
   type GenerateImagesApiResponse,
 } from './onboarding-image-generation';
@@ -160,6 +161,18 @@ export function useOnboardingBrandImageGeneration({
       } else {
         persistBrandImageCursorJob(nextState.brandImageCursorJob);
       }
+      ingestOnboardingApiMeta(data);
+      const showDebug = Boolean(data.showDebugErrors) || showDebugErrorsRef.current;
+      if (data.ok === false || data.status === 'failed') {
+        console.error('[brand-image] client_failure', {
+          kind,
+          errorCode: data.errorCode,
+          httpStatus: data.httpStatus,
+          debugError: data.debugError,
+          stateError: data.state?.imageGenerationError,
+          apiError: data.apiError,
+        });
+      }
       const addMessage = shouldAddChatMessageAfterBrandImageApi(data);
       const withAssistant = addMessage
         ? [
@@ -169,21 +182,19 @@ export function useOnboardingBrandImageGeneration({
               role: 'assistant' as const,
               content: assistantMessageAfterImageGeneration(
                 kind,
-                data,
+                { ...data, showDebugErrors: showDebug },
                 onboardingStateRef.current.chatLanguage
               ),
               createdAt: Date.now(),
             },
           ]
         : priorMessages;
-      ingestOnboardingApiMeta(data);
       rememberBrandImageCandidateUrlPairs(
         data.imageUrls || data.images,
         data.candidateFullUrls
       );
       let mergedState = nextState;
       if (mergedState.imageGenerationError) {
-        const showDebug = Boolean(data.showDebugErrors) || showDebugErrorsRef.current;
         const debug = mergeBrandImageDebugError(showDebug, {
           fromState: mergedState.imageGenerationError.debug,
           debugError: data.debugError,
@@ -375,6 +386,13 @@ export function useOnboardingBrandImageGeneration({
       }
       if (data.ok === false || data.status === 'failed') {
         imageGenPollFailRef.current = 0;
+        console.error('[brand-image] client_failure', {
+          kind,
+          errorCode: data.errorCode,
+          httpStatus: data.httpStatus,
+          debugError: data.debugError,
+          message: brandImageFailureDebugChatLine(data),
+        });
         finalizeBrandImageGeneration(kind, data, priorMessages, session);
         dispatchAiUsageRefresh();
         return;
@@ -556,7 +574,18 @@ export function useOnboardingBrandImageGeneration({
         if (pendingStartTokenRef.current !== token) return;
         const data = await parseGenerateImagesResponseRef.current(res);
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+        if (data.status === 'running') {
+          handleBrandImageApiResponseRef.current(pending, data, session);
+          return;
+        }
         if (data.status === 'failed' || data.ok === false) {
+          console.error('[brand-image] client_start_failure', {
+            kind: pending,
+            errorCode: data.errorCode,
+            httpStatus: data.httpStatus,
+            debugError: data.debugError,
+            message: brandImageFailureDebugChatLine(data),
+          });
           handleBrandImageApiResponseRef.current(pending, data, session);
           return;
         }
@@ -625,12 +654,36 @@ export function useOnboardingBrandImageGeneration({
           return;
         }
         const data = await parseGenerateImagesResponseRef.current(res);
+        if (data.status === 'running') {
+          imageGenPollFailRef.current = 0;
+          if (data.state) {
+            setState((prev) => {
+              const nextJob = data.state?.brandImageCursorJob;
+              if (
+                nextJob &&
+                prev.brandImageCursorJob?.runId === nextJob.runId &&
+                prev.brandImageCursorJob?.agentId === nextJob.agentId
+              ) {
+                return prev;
+              }
+              return { ...prev, ...data.state! };
+            });
+          }
+          return;
+        }
         if (data.status === 'failed' || data.ok === false) {
           imageGenPollFailRef.current = 0;
+          console.error('[brand-image] client_poll_failure', {
+            kind: job.kind,
+            errorCode: data.errorCode,
+            httpStatus: data.httpStatus,
+            debugError: data.debugError,
+            message: brandImageFailureDebugChatLine(data),
+          });
           handleBrandImageApiResponseRef.current(job.kind, data, session);
           return;
         }
-        if (data.status === 'running' || !res.ok) {
+        if (!res.ok) {
           imageGenPollFailRef.current =
             document.visibilityState === 'visible'
               ? imageGenPollFailRef.current + 1
@@ -644,19 +697,6 @@ export function useOnboardingBrandImageGeneration({
               httpStatus: data.httpStatus,
               code: 'poll_fail',
               message: `status poll failed after ${imageGenPollFailRef.current} attempts`,
-            });
-          }
-          if (data.status === 'running' && data.state) {
-            setState((prev) => {
-              const nextJob = data.state?.brandImageCursorJob;
-              if (
-                nextJob &&
-                prev.brandImageCursorJob?.runId === nextJob.runId &&
-                prev.brandImageCursorJob?.agentId === nextJob.agentId
-              ) {
-                return prev;
-              }
-              return { ...prev, ...data.state! };
             });
           }
           return;

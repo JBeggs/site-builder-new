@@ -9,6 +9,7 @@ import {
   buildOnboardingClientDebugError,
 } from './onboarding-api-response';
 import { logBrandImageFailure, type BrandImageFailureStep } from './brand-image-debug';
+import { httpStatusForBrandImageFailure } from './brand-image-failure-http';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { generateOnboardingBrandImages } from './ai-image-client';
 
@@ -31,6 +32,36 @@ export async function generateBrandImagesViaDirectApi(params: {
     ownerLogoNotes: params.kind === 'logo' ? state.logoGenerationNotes : undefined,
     count: params.count ?? 3,
   });
+}
+
+function stateAfterBrandImageFailure(
+  state: OnboardingState,
+  kind: 'logo' | 'banner',
+  errorCode: AiImageErrorCode,
+  clientDebug: ReturnType<typeof buildOnboardingClientDebugError>
+): OnboardingState {
+  const brandingStep =
+    kind === 'banner'
+      ? state.brandingStep?.startsWith('banner')
+        ? state.brandingStep
+        : 'banner_pick'
+      : state.brandingStep && !state.brandingStep.startsWith('banner')
+        ? state.brandingStep
+        : 'logo_pick';
+  return {
+    ...state,
+    phase: 'logo',
+    brandingStep,
+    brandImageCursorJob: undefined,
+    pendingImageGeneration: undefined,
+    brandImageGenerationStartedAt: undefined,
+    imageGenerationFallback: false,
+    imageGenerationError: {
+      kind,
+      code: errorCode,
+      ...(clientDebug ? { debug: clientDebug } : {}),
+    },
+  };
 }
 
 export type ImageGenerationFailureOptions = {
@@ -79,18 +110,7 @@ export function imageGenerationFailurePayload(
       publicErrorCode,
       allowanceExceeded,
       pricingNote: imageGenerationPricingNote(),
-      state: {
-        ...state,
-        brandImageCursorJob: undefined,
-        pendingImageGeneration: undefined,
-        brandImageGenerationStartedAt: undefined,
-        imageGenerationFallback: false,
-        imageGenerationError: {
-          kind,
-          code: errorCode,
-          ...(clientDebug ? { debug: clientDebug } : {}),
-        },
-      },
+      state: stateAfterBrandImageFailure(state, kind, errorCode, clientDebug),
     },
     {
       step,
@@ -99,6 +119,12 @@ export function imageGenerationFailurePayload(
       message: options.debugMessage || detail,
     }
   );
+}
+
+export function httpStatusForImageGenerationFailurePayload(
+  payload: ReturnType<typeof imageGenerationFailurePayload>
+): number {
+  return httpStatusForBrandImageFailure(payload.errorCode, Boolean(payload.allowanceExceeded));
 }
 
 export type { BrandImagePublicErrorCode };

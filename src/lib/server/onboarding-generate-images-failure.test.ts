@@ -12,6 +12,7 @@ describe('imageGenerationFailurePayload', () => {
     assert.equal(payload.publicErrorCode, 'missing_config');
     assert.equal(payload.showDebugErrors, false);
     assert.equal(payload.state?.imageGenerationError?.debug, undefined);
+    assert.equal(payload.state?.phase, 'logo');
     assert.equal(payload.debugError, undefined);
   });
 

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { emptyOnboardingState } from './types';
 import {
   brandImageCursorJobIsStale,
+  brandImageJobBlocksNewStart,
   shouldClearBrandImageJobBeforeStart,
   stripBrandImageFlightForLocalStorage,
 } from './brand-image-job-client';
@@ -34,6 +35,16 @@ describe('brand image job client', () => {
     );
     assert.ok(shouldClearBrandImageJobBeforeStart('logo', { ...job, kind: 'banner' }));
     assert.ok(!shouldClearBrandImageJobBeforeStart('logo', { ...job, startedAt: Date.now() }));
+  });
+
+  it('does not block new start when job is stale', () => {
+    const stale = {
+      ...job,
+      startedAt: Date.now() - BRAND_IMAGE_GENERATION_TIMEOUT_MS - 60_000,
+    };
+    assert.equal(brandImageJobBlocksNewStart('logo', stale), false);
+    assert.equal(brandImageJobBlocksNewStart('logo', { ...job, startedAt: Date.now() }), true);
+    assert.equal(brandImageJobBlocksNewStart('banner', { ...job, startedAt: Date.now() }), false);
   });
 
   it('strips in-flight fields for localStorage', () => {

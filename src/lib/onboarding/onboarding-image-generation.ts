@@ -37,7 +37,20 @@ function brandImageResultCount(data: GenerateImagesApiResponse): number {
 export function shouldAddChatMessageAfterBrandImageApi(
   data: GenerateImagesApiResponse
 ): boolean {
+  if (data.ok === false || data.status === 'failed') {
+    return Boolean(data.showDebugErrors && brandImageFailureDebugChatLine(data));
+  }
   return Boolean(data.ok && data.status === 'done' && brandImageResultCount(data) > 0);
+}
+
+/** Technical line for assistant bubble when showDebugErrors is on. */
+export function brandImageFailureDebugChatLine(data: GenerateImagesApiResponse): string | undefined {
+  const fromMeta = data.debugError?.message?.trim();
+  if (fromMeta) return fromMeta;
+  const fromState = data.state?.imageGenerationError?.debug?.message?.trim();
+  if (fromState) return fromState;
+  if (data.apiError?.trim()) return data.apiError.trim();
+  return data.errorCode;
 }
 
 export function assistantMessageAfterImageGeneration(
@@ -48,6 +61,10 @@ export function assistantMessageAfterImageGeneration(
   if (data.ok && brandImageResultCount(data) > 0) {
     const label = imageKindLabel(chatLanguage, kind);
     return `Pick a ${label} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
+  }
+  if (data.ok === false || data.status === 'failed') {
+    const debugLine = brandImageFailureDebugChatLine(data);
+    if (data.showDebugErrors && debugLine) return debugLine;
   }
   const code =
     data.errorCode ||

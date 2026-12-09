@@ -19,8 +19,10 @@ import {
   brandImageConfigured,
   directImageApiFallbackEnabled,
   generateBrandImagesViaDirectApi,
+  httpStatusForImageGenerationFailurePayload,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
+import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
@@ -64,6 +66,36 @@ export async function POST(request: Request) {
     ...emptyOnboardingState(),
     ...stateForBrandImageStartRequest(body.state || emptyOnboardingState()),
   };
+
+  const inFlightJob = (body.state as OnboardingState | undefined)?.brandImageCursorJob;
+  if (
+    inFlightJob &&
+    !brandImageCursorJobIsStale(inFlightJob) &&
+    inFlightJob.kind === kind
+  ) {
+    logBrandImageFailure('start', {
+      kind,
+      jobId: brandImageJobLogId(inFlightJob),
+      runId: inFlightJob.runId,
+      code: 'brand_image_job_in_progress',
+      message: 'Active brandImageCursorJob on start request',
+    });
+    const blocked = attachOnboardingResponseMeta(
+      {
+        ok: false as const,
+        status: 'running' as const,
+        error: 'brand_image_job_in_progress',
+        state: mergeJobIntoState(state, inFlightJob),
+      },
+      {
+        step: 'start',
+        httpStatus: 409,
+        code: 'brand_image_job_in_progress',
+        message: 'Brand image job already in progress for this kind',
+      }
+    );
+    return NextResponse.json(blocked, { status: 409 });
+  }
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
   const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;
@@ -79,12 +111,13 @@ export async function POST(request: Request) {
         envPresent: health.env,
         capabilities: health.capabilities,
       });
-      return NextResponse.json(
-        imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
-          step: 'start',
-          debugMessage: 'No Cursor or direct image API configured',
-        })
-      );
+      const body = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+        step: 'start',
+        debugMessage: 'No Cursor or direct image API configured',
+      });
+      return NextResponse.json(body, {
+        status: httpStatusForImageGenerationFailurePayload(body),
+      });
     }
 
     const allowance = await assertOnboardingBrandImageEditAllowed();
@@ -96,13 +129,16 @@ export async function POST(request: Request) {
         monthlyUsed: allowance.status.monthlyUsed,
         monthlyLimit: allowance.status.monthlyLimit,
       });
-      return NextResponse.json({
+      const body = {
         ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', {
           step: 'start',
           allowanceExceeded: true,
           debugMessage: `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`,
         }),
         usage: allowance.status,
+      };
+      return NextResponse.json(body, {
+        status: httpStatusForImageGenerationFailurePayload(body),
       });
     }
 
@@ -178,13 +214,14 @@ export async function POST(request: Request) {
           cursorErr instanceof AiImageGenerationError
             ? cursorErr
             : new AiImageGenerationError('image_run_failed', message.slice(0, 300));
-        return NextResponse.json(
-          imageGenerationFailurePayload(kind, state, classified.code, {
-            step: 'start_cursor_create',
-            classified,
-            debugMessage: classified.message,
-          })
-        );
+        const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
+          step: 'start_cursor_create',
+          classified,
+          debugMessage: classified.message,
+        });
+        return NextResponse.json(failBody, {
+          status: httpStatusForImageGenerationFailurePayload(failBody),
+        });
       }
     }
 
@@ -207,12 +244,13 @@ export async function POST(request: Request) {
       ...brandImageErrorLogFields('image_api_key_missing'),
       reason: 'no_cursor_and_no_direct_api',
     });
-    return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
-        step: 'start',
-        debugMessage: 'No Cursor agent and no direct image API',
-      })
-    );
+    const missingBody = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+      step: 'start',
+      debugMessage: 'No Cursor agent and no direct image API',
+    });
+    return NextResponse.json(missingBody, {
+      status: httpStatusForImageGenerationFailurePayload(missingBody),
+    });
   } catch (err) {
     const classified =
       err instanceof AiImageGenerationError
@@ -225,12 +263,13 @@ export async function POST(request: Request) {
       providerCode: classified.providerCode,
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
-    return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, classified.code, {
-        step: 'start',
-        classified,
-        debugMessage: classified.message,
-      })
-    );
+    const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
+      step: 'start',
+      classified,
+      debugMessage: classified.message,
+    });
+    return NextResponse.json(failBody, {
+      status: httpStatusForImageGenerationFailurePayload(failBody),
+    });
   }
 }

@@ -3,7 +3,10 @@ import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/typ
 import { stateForBrandImageStatusRequest } from '@/lib/onboarding/onboarding-brand-image-api-state';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { refundLegacyBrandImageUsage } from '@/lib/server/onboarding-brand-image-usage';
-import { imageGenerationFailurePayload } from '@/lib/server/onboarding-generate-images-shared';
+import {
+  httpStatusForImageGenerationFailurePayload,
+  imageGenerationFailurePayload,
+} from '@/lib/server/onboarding-generate-images-shared';
 import {
   classifyBrandImageStatusError,
   handleBrandImageStatusRequest,
@@ -34,19 +37,27 @@ export async function POST(request: Request) {
       httpStatus: 400,
       message: 'No brandImageCursorJob on status request body',
     });
-    return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, 'image_provider_error', {
-        step: 'status_handler',
-        httpStatus: 400,
-        debugMessage: 'No brand image agent job in progress.',
-      }),
-      { status: 400 }
-    );
+    const missingJobBody = imageGenerationFailurePayload(kind, state, 'image_provider_error', {
+      step: 'status_handler',
+      httpStatus: 400,
+      debugMessage: 'No brand image agent job in progress.',
+    });
+    return NextResponse.json(missingJobBody, { status: 400 });
   }
 
   try {
     const payload = await handleBrandImageStatusRequest(state);
-    return NextResponse.json(payload);
+    const failed =
+      payload &&
+      typeof payload === 'object' &&
+      (payload as { ok?: boolean; status?: string }).ok === false &&
+      (payload as { status?: string }).status === 'failed';
+    const httpStatus = failed
+      ? httpStatusForImageGenerationFailurePayload(
+          payload as Parameters<typeof httpStatusForImageGenerationFailurePayload>[0]
+        )
+      : 200;
+    return NextResponse.json(payload, { status: httpStatus });
   } catch (err) {
     await refundLegacyBrandImageUsage(job);
     const classified = classifyBrandImageStatusError(err);
@@ -57,11 +68,12 @@ export async function POST(request: Request) {
       ...brandImageErrorLogFields(classified.code),
       message: classified.message?.slice(0, 300),
     });
-    return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, classified.code, {
-        step: 'status_handler',
-        debugMessage: classified.message,
-      })
-    );
+    const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
+      step: 'status_handler',
+      debugMessage: classified.message,
+    });
+    return NextResponse.json(failBody, {
+      status: httpStatusForImageGenerationFailurePayload(failBody),
+    });
   }
 }

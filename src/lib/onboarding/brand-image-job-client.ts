@@ -33,3 +33,11 @@ export function shouldClearBrandImageJobBeforeStart(
   if (job.kind !== pending) return true;
   return false;
 }
+
+/** True when a non-stale job would block a new start for the same kind. */
+export function brandImageJobBlocksNewStart(
+  pending: 'logo' | 'banner',
+  job: OnboardingBrandImageCursorJob | undefined
+): boolean {
+  return Boolean(job && !brandImageCursorJobIsStale(job) && job.kind === pending);
+}

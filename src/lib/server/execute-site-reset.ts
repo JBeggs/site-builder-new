@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { serverWritablePath } from './server-writable-path';
 import { loadSiteConfigFromDisk } from './load-site-config';
 import { clearOnboardingDraft } from './onboarding-draft-store';
 import {
@@ -13,8 +14,12 @@ import type { SiteResetTask } from './site-reset-tasks';
 import { mockMarkSiteResetApplied } from './site-reset-tasks';
 
 const CONFIG_PATH = path.join(process.cwd(), 'site-config.json');
-const LOG_DIR = path.join(process.cwd(), 'data');
-const LOG_PATH = path.join(LOG_DIR, 'site-reset-log.json');
+
+export function resolveSiteResetLogDir(): string {
+  return serverWritablePath('data');
+}
+
+const LOG_PATH = path.join(resolveSiteResetLogDir(), 'site-reset-log.json');
 
 type ResetLog = { executedTaskIds: string[] };
 
@@ -32,7 +37,7 @@ async function appendLog(taskId: string) {
   if (!log.executedTaskIds.includes(taskId)) {
     log.executedTaskIds.push(taskId);
   }
-  await mkdir(LOG_DIR, { recursive: true });
+  await mkdir(resolveSiteResetLogDir(), { recursive: true });
   await writeFile(LOG_PATH, JSON.stringify(log, null, 2) + '\n', 'utf8');
   console.info('[site-reset] executed task', taskId);
 }
