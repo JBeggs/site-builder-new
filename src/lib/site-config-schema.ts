@@ -69,6 +69,15 @@ export const newsSettingsSchema = z.object({
   breakingHeadline: z.string().max(300).optional(),
 });
 
+export const siteIconsSchema = z.object({
+  faviconUrl: z.string().min(1),
+  iconUrl: z.string().min(1),
+  appleTouchIconUrl: z.string().min(1),
+  icon192Url: z.string().min(1),
+  icon512Url: z.string().min(1),
+  manifestUrl: z.string().min(1),
+});
+
 export const siteConfigSchema = z.object({
   version: z.number().int().positive(),
   configured: z.boolean(),
@@ -83,6 +92,27 @@ export const siteConfigSchema = z.object({
   brandColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   logoUrl: z.string(),
+  /** Per-site favicon / manifest paths under public/images/brand (set when a logo is published). */
+  siteIcons: siteIconsSchema.optional(),
+  pageSeo: z
+    .record(
+      z.string(),
+      z.object({
+        title: z.string().max(70).optional(),
+        metaDescription: z.string().max(160).optional(),
+        ogImageUrl: z.string().max(2_000_000).optional(),
+        noIndex: z.boolean().optional(),
+      })
+    )
+    .optional(),
+  catalogSeo: z
+    .object({
+      productTitleTemplate: z.string().max(120).optional(),
+      productDescriptionTemplate: z.string().max(200).optional(),
+      articleTitleTemplate: z.string().max(120).optional(),
+      articleDescriptionTemplate: z.string().max(200).optional(),
+    })
+    .optional(),
   name: z.string().min(1).max(200),
   tagline: z.string().max(300).optional(),
   heroImageUrl: z.string().max(2000).optional(),
@@ -121,7 +151,7 @@ export const siteConfigSchema = z.object({
   analytics: analyticsSettingsSchema.optional(),
   integrations: integrationsSettingsSchema.optional(),
   news: newsSettingsSchema.optional(),
-  /** Owner opt-in per feature — nothing turns on until explicitly accepted. */
+  /** Owner feature toggles; unset commerce page flags inherit free-tier defaults at runtime. */
   featureConsent: featureConsentSchema,
 });
 

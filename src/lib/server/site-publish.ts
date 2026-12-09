@@ -13,7 +13,7 @@ import {
 import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import { mergeSeoSettings } from '@/lib/site-config-commerce';
-import { loadSiteConfigFromDisk } from './load-site-config';
+import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { BackendApiError } from './backend-api-error';
@@ -26,6 +26,7 @@ import {
 import { AI_PLANS } from '@/config/ai-allowances';
 import { serverEnsureNewsCategories } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
+import { featureConsentWithSiteDefaults } from '@/lib/commerce/feature-consent';
 import {
   commerceSettingsForBillingPlan,
   integrationsForBillingPlan,
@@ -213,7 +214,7 @@ export async function commitSiteConfigToRepo(params: {
   ];
 
   const deployId = `deploy-${Date.now()}`;
-  const existingConfig = await loadSiteConfigFromDisk();
+  const existingConfig = await loadBakedSiteConfigFromDisk();
   // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
   // committing site-config.json only switches the tenant on — redeploy picks up new template code.
   const brandAssets = await brandAssetsForRepoCommit(params.state);
@@ -232,7 +233,24 @@ export async function commitSiteConfigToRepo(params: {
       addressLine: params.state.addressLine,
     },
   };
-  const policyPages = buildPolicyPagesForConfig(params.state.featureConsent, policyNameContact);
+  const siteMode = isNewsSite(params.state) ? 'news' : 'commerce';
+  const resolvedFeatureConsent = featureConsentWithSiteDefaults(params.state.featureConsent, {
+    billingPlanId,
+    siteMode,
+  });
+  const policyPages = buildPolicyPagesForConfig(resolvedFeatureConsent, policyNameContact);
+
+  const siteIcons =
+    brandAssets.faviconPublicPaths && brandAssets.logoPublicPath
+      ? {
+          faviconUrl: brandAssets.faviconPublicPaths.faviconUrl,
+          iconUrl: brandAssets.faviconPublicPaths.iconUrl,
+          appleTouchIconUrl: brandAssets.faviconPublicPaths.appleTouchIconUrl,
+          icon192Url: brandAssets.faviconPublicPaths.icon192Url,
+          icon512Url: brandAssets.faviconPublicPaths.icon512Url,
+          manifestUrl: brandAssets.faviconPublicPaths.manifestUrl,
+        }
+      : existingConfig?.siteIcons;
 
   const config = buildSiteConfig({
     company: companyForSite,
@@ -255,11 +273,12 @@ export async function commitSiteConfigToRepo(params: {
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
-    featureConsent: params.state.featureConsent,
+    featureConsent: resolvedFeatureConsent,
     commerce: commerceSettingsForBillingPlan(
       billingPlanId,
       existingConfig?.commerce,
-      params.state.featureConsent
+      resolvedFeatureConsent,
+      siteMode
     ),
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
@@ -269,8 +288,10 @@ export async function commitSiteConfigToRepo(params: {
     integrations: integrationsForBillingPlan(
       billingPlanId,
       existingConfig?.integrations,
-      params.state.featureConsent
+      resolvedFeatureConsent,
+      siteMode
     ),
+    siteIcons,
   });
 
   parseSiteConfig(config);

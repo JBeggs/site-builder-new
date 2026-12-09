@@ -1,4 +1,9 @@
 import Link from 'next/link';
+import { generateStorefrontStaticPageMetadata } from '@/lib/seo/generate-storefront-page-metadata';
+
+export async function generateMetadata() {
+  return generateStorefrontStaticPageMetadata('blog', '/blog');
+}
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { serverListPublishedArticles } from '@/lib/server/backend-server';
 import { notFound } from 'next/navigation';

@@ -42,6 +42,7 @@
     "test:onboarding-launch": "npx tsx --test src/lib/server/onboarding-launch-mode.test.ts src/lib/onboarding/billing-plan-launch.test.ts src/lib/server/github-publish-config.test.ts",
     "test:storefront-house": "npx tsx --test src/lib/storefront/storefront-site.test.ts src/lib/storefront/storefront-template.test.ts",
     "test:theme": "npx tsx --test src/lib/theme/theme-contrast.test.ts src/lib/theme/theme-preference.test.ts",
+    "test:ui-styling": "npx tsx --test src/lib/ui/hardcoded-color-classes.test.ts",
     "test:onboarding-optional-extras-layout": "npx tsx --test src/lib/onboarding/onboarding-optional-extras-layout.test.ts",
     "test:onboarding-optional-extras-scroll": "node scripts/check-onboarding-optional-extras-scroll.mjs",
     "test:viewport-overflow": "node scripts/check-viewport-overflow.mjs",
@@ -69,6 +70,7 @@
     "react-hook-form": "^7.61.1",
     "sharp": "^0.35.6",
     "tailwind-merge": "^3.3.1",
+    "to-ico": "^1.1.5",
     "zod": "^4.0.0"
   },
   "devDependencies": {

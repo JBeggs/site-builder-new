@@ -154,7 +154,7 @@ export default function NewsDashboardPage() {
             {articles.map((a) => (
               <li key={a.id} className="flex justify-between py-2">
                 <span>{a.title}</span>
-                <span className="text-gray-500">{a.status}</span>
+                <span className="text-[var(--muted)]">{a.status}</span>
               </li>
             ))}
           </ul>

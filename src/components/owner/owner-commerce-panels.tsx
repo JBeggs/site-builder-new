@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { auth } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,10 +9,19 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
 import {
-  FEATURE_CONSENT_CATALOG,
+  applyFeatureConsentBulk,
+  applyFeatureConsentBulkForPlan,
+  FEATURE_CONSENT_UPGRADE_HREF,
+  featureCatalogByPlanSections,
+  featureConsentOwnerPanelIntro,
+  featureConsentPlanAvailable,
+  featureConsentPlanSectionHeading,
+  featureConsentPlanSectionNeedsUpgrade,
   type FeatureConsentId,
   type FeatureConsentMap,
+  type FeatureConsentMeta,
 } from '@/lib/commerce/feature-consent';
+import type { AiPlanId } from '@/config/ai-allowances';
 import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
@@ -105,13 +115,17 @@ export function OwnerSettingsPanel() {
     courierGuyRates: false,
   });
   const [seo, setSeo] = useState({ siteTitle: '', metaDescription: '', noIndex: false });
-  const [analytics, setAnalytics] = useState({ vercelAnalytics: false });
+  const [analytics, setAnalytics] = useState({
+    vercelAnalytics: false,
+    googleAnalyticsMeasurementId: '',
+  });
   const [integrations, setIntegrations] = useState({
     calcomUrl: '',
     newsletterProvider: 'none',
   });
   const [featureConsent, setFeatureConsent] = useState<FeatureConsentMap>({});
   const [billingPlanId, setBillingPlanId] = useState('free');
+  const [siteMode, setSiteMode] = useState<'commerce' | 'news'>('commerce');
   const [saved, setSaved] = useState(false);
   const [pendingPayments, setPendingPayments] = useState<
     Array<{ provider: 'yoco' | 'payfast'; signupUrl: string }>
@@ -127,8 +141,14 @@ export function OwnerSettingsPanel() {
         if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
         if (d.featureConsent) setFeatureConsent(d.featureConsent);
         if (d.billingPlanId) setBillingPlanId(d.billingPlanId);
+        if (d.siteMode === 'news' || d.siteMode === 'commerce') setSiteMode(d.siteMode);
       });
   }, []);
+
+  const planId = billingPlanId as AiPlanId;
+  const featureSections = featureCatalogByPlanSections(siteMode);
+  const currentPlanHeading = featureConsentPlanSectionHeading(planId, siteMode);
+  const planLabel = currentPlanHeading.label;
 
   useEffect(() => {
     load();
@@ -167,35 +187,128 @@ export function OwnerSettingsPanel() {
     setFeatureConsent((prev) => ({ ...prev, [id]: on }));
   };
 
+  const selectAllAvailable = () => {
+    setFeatureConsent((prev) =>
+      applyFeatureConsentBulk(prev, planId, siteMode, 'select_available')
+    );
+  };
+
+  const clearAllAvailable = () => {
+    setFeatureConsent((prev) => applyFeatureConsentBulk(prev, planId, siteMode, 'clear_available'));
+  };
+
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Feature choices</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <p className="text-[var(--muted)]">
-            Nothing is visible on your storefront unless you turn it on here (and your plan includes
-            it). Plan: <span className="font-medium capitalize">{billingPlanId}</span>.
-          </p>
-          {FEATURE_CONSENT_CATALOG.map((f) => (
-            <label key={f.id} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={featureConsent[f.id] === true}
-                onChange={(e) => toggleFeature(f.id, e.target.checked)}
-              />
-              <span>
-                <span className="font-medium">{f.label}</span>
-                <span className="block text-xs text-[var(--muted)]">From {f.minPlan} plan</span>
-              </span>
-            </label>
-          ))}
+        <CardContent className="space-y-5 text-sm">
+          <p className="text-[var(--muted)]">{featureConsentOwnerPanelIntro(planLabel)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={selectAllAvailable}>
+              Select all available
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={clearAllAvailable}>
+              Clear all
+            </Button>
+          </div>
+          {featureSections.map((section) => {
+            const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+            const sectionLabel = heading.label;
+            const needsUpgrade = featureConsentPlanSectionNeedsUpgrade(section.plan, planId);
+            const sectionHasToggles = section.features.some((f) =>
+              featureConsentPlanAvailable(f, planId)
+            );
+            return (
+              <section key={section.plan} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                      {sectionLabel}
+                      {heading.priceConfigured ? `: ${heading.priceFormatted}` : null}
+                    </h3>
+                    {heading.keyLimitSummary ? (
+                      <p className="text-xs text-[var(--muted)]">{heading.keyLimitSummary}</p>
+                    ) : null}
+                    {!heading.priceConfigured ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        Plan price not defined in config for &quot;{section.plan}&quot;.
+                      </p>
+                    ) : null}
+                  </div>
+                  {sectionHasToggles ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        onClick={() =>
+                          setFeatureConsent((prev) =>
+                            applyFeatureConsentBulkForPlan(
+                              prev,
+                              planId,
+                              siteMode,
+                              section.plan,
+                              'select_available'
+                            )
+                          )
+                        }
+                      >
+                        Select all
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        onClick={() =>
+                          setFeatureConsent((prev) =>
+                            applyFeatureConsentBulkForPlan(
+                              prev,
+                              planId,
+                              siteMode,
+                              section.plan,
+                              'clear_available'
+                            )
+                          )
+                        }
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                {needsUpgrade ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Upgrade to {sectionLabel} or higher to turn on these features.{' '}
+                    <Link
+                      href={FEATURE_CONSENT_UPGRADE_HREF}
+                      className="font-medium text-[var(--accent)] underline underline-offset-2"
+                    >
+                      Upgrade
+                    </Link>
+                  </p>
+                ) : null}
+                <ul className="space-y-3">
+                  {section.features.map((f) => (
+                    <FeatureConsentRow
+                      key={f.id}
+                      meta={f}
+                      available={featureConsentPlanAvailable(f, planId)}
+                      checked={featureConsent[f.id] === true}
+                      onToggle={(on) => toggleFeature(f.id, on)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="owner-settings-commerce">
         <CardHeader>
           <CardTitle>Commerce & payments</CardTitle>
         </CardHeader>
@@ -287,33 +400,15 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>SEO</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Input
-            placeholder="Site title (≤70 chars)"
-            value={seo.siteTitle}
-            onChange={(e) => setSeo((s) => ({ ...s, siteTitle: e.target.value }))}
-          />
-          <Textarea
-            placeholder="Meta description"
-            value={seo.metaDescription}
-            onChange={(e) => setSeo((s) => ({ ...s, metaDescription: e.target.value }))}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={seo.noIndex}
-              onChange={(e) => setSeo((s) => ({ ...s, noIndex: e.target.checked }))}
-            />
-            Hide from search engines (noindex)
-          </label>
-        </CardContent>
-      </Card>
+      <p className="text-sm text-[var(--muted)]">
+        Per-page titles, descriptions, and previews are under{' '}
+        <Link href="/owner?tab=seo" className="font-medium text-[var(--accent)] underline">
+          SEO
+        </Link>{' '}
+        in the menu.
+      </p>
 
-      <Card>
+      <Card id="owner-settings-integrations">
         <CardHeader>
           <CardTitle>Integrations</CardTitle>
         </CardHeader>
@@ -344,7 +439,37 @@ export function OwnerSettingsPanel() {
               <option value="backend">3pillars backend (when available)</option>
             </select>
           </label>
-          <label className="flex items-center gap-2">
+        </CardContent>
+      </Card>
+
+      <Card id="owner-settings-analytics">
+        <CardHeader>
+          <CardTitle>Analytics</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <div>
+            <Input
+              label="Google Analytics measurement ID"
+              placeholder="G-XXXXXXXXXX"
+              value={analytics.googleAnalyticsMeasurementId || ''}
+              onChange={(e) =>
+                setAnalytics((a) => ({
+                  ...a,
+                  googleAnalyticsMeasurementId: e.target.value.toUpperCase(),
+                }))
+              }
+            />
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs text-[var(--muted)]">
+              <li>Go to analytics.google.com and sign in with a Google account.</li>
+              <li>Create an account and a property for your business.</li>
+              <li>Choose Web, enter your site&apos;s address, and create the stream.</li>
+              <li>
+                Copy the Measurement ID (starts with G-) and paste it here. Visits start showing in
+                Google Analytics within a day.
+              </li>
+            </ol>
+          </div>
+          <label className="flex items-center gap-2 text-[var(--foreground)]">
             <input
               type="checkbox"
               checked={analytics.vercelAnalytics}
@@ -362,14 +487,87 @@ export function OwnerSettingsPanel() {
   );
 }
 
+function FeatureConsentRow({
+  meta,
+  available,
+  checked,
+  onToggle,
+}: {
+  meta: FeatureConsentMeta;
+  available: boolean;
+  checked: boolean;
+  onToggle: (on: boolean) => void;
+}) {
+  const inputId = `owner-feature-${meta.id}`;
+  const hint = meta.setupHint;
+  return (
+    <li>
+      <label
+        htmlFor={inputId}
+        className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
+          available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+        }`}
+      >
+        <input
+          id={inputId}
+          type="checkbox"
+          className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+          disabled={!available}
+          checked={available && checked}
+          onChange={(e) => onToggle(e.target.checked)}
+        />
+        <span className="min-w-0 space-y-1">
+          <span className="block font-medium text-[var(--foreground)]">{meta.label}</span>
+          <span className="block text-xs leading-relaxed text-[var(--muted)]">{meta.description}</span>
+        </span>
+      </label>
+      {hint ? (
+        <p className="ml-6 mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          {hint.text}{' '}
+          {hint.ownerHref ? (
+            <Link
+              href={hint.ownerHref}
+              className="font-medium text-[var(--accent)] underline underline-offset-2"
+            >
+              {hint.ownerLinkLabel ?? 'Open settings'}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
 export function OwnerStatsCard() {
-  const [stats, setStats] = useState<{ visits7d?: number | null; orders7d?: number | null; leads7d?: number | null; message?: string } | null>(null);
+  const [stats, setStats] = useState<{
+    orders7d: number;
+    leads7d: number;
+    gaMeasurementId?: string | null;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/owner/stats', { headers: authHeaders() })
-      .then((r) => r.json())
-      .then(setStats);
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Stats unavailable');
+        setStats(data);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Stats unavailable'));
   }, []);
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Stats (7 days)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!stats) return null;
 
@@ -378,20 +576,35 @@ export function OwnerStatsCard() {
       <CardHeader>
         <CardTitle>Stats (7 days)</CardTitle>
       </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div>
-          <p className="text-2xl font-semibold">{stats.visits7d ?? '—'}</p>
-          <p className="text-[var(--muted)]">Visits</p>
+      <CardContent className="grid gap-4 sm:grid-cols-3 text-sm">
+        <div className="min-w-0 text-center sm:text-left">
+          <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Visits</p>
+          {stats.gaMeasurementId ? (
+            <a
+              href="https://analytics.google.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-block text-sm font-medium text-[var(--accent)] underline"
+            >
+              View visits in Google Analytics
+            </a>
+          ) : (
+            <Link
+              href="/owner?tab=settings"
+              className="mt-1 inline-block text-sm font-medium text-[var(--accent)] underline"
+            >
+              Add your Google Analytics ID in Settings
+            </Link>
+          )}
         </div>
-        <div>
-          <p className="text-2xl font-semibold">{stats.orders7d ?? '—'}</p>
+        <div className="text-center">
+          <p className="text-2xl font-semibold text-[var(--foreground)]">{stats.orders7d}</p>
           <p className="text-[var(--muted)]">Orders</p>
         </div>
-        <div>
-          <p className="text-2xl font-semibold">{stats.leads7d ?? '—'}</p>
+        <div className="text-center">
+          <p className="text-2xl font-semibold text-[var(--foreground)]">{stats.leads7d}</p>
           <p className="text-[var(--muted)]">Leads</p>
         </div>
-        {stats.message && <p className="col-span-3 text-xs text-[var(--muted)]">{stats.message}</p>}
       </CardContent>
     </Card>
   );

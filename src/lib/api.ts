@@ -13,23 +13,27 @@ import type {
 } from './types';
 import { notifyAuthSessionExpired } from './auth-events';
 import { storeAuthSessionMeta, clearAuthSessionMeta } from './auth-session';
+import { getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
+import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
 import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   data?: unknown;
+  endpoint: string;
 
-  constructor(message: string, status: number, data?: unknown) {
+  constructor(message: string, status: number, data?: unknown, endpoint = '') {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
+    this.endpoint = endpoint;
   }
 }
 
-function getStoredTokens(): AuthTokens | null {
+function readLegacyAuthTokens(): AuthTokens | null {
   if (typeof window === 'undefined') return null;
   const stored = localStorage.getItem('auth_tokens');
   if (!stored) return null;
@@ -38,6 +42,20 @@ function getStoredTokens(): AuthTokens | null {
   } catch {
     return null;
   }
+}
+
+function getStoredTokens(): AuthTokens | null {
+  if (typeof window === 'undefined') return null;
+  const creds = resolveOwnerApiCredentials({
+    customerTokens: getCustomerTokens(),
+    customerSession: getCustomerSession(),
+    authTokens: readLegacyAuthTokens(),
+    legacyCompanyId: localStorage.getItem('company_id'),
+  });
+  if (!creds.access) return null;
+  const customer = getCustomerTokens();
+  if (customer?.access === creds.access) return customer;
+  return readLegacyAuthTokens();
 }
 
 function storeTokens(tokens: AuthTokens): void {
@@ -54,7 +72,27 @@ function clearTokens(): void {
 
 function getStoredCompanyId(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('company_id');
+  return (
+    resolveOwnerApiCredentials({
+      customerTokens: getCustomerTokens(),
+      customerSession: getCustomerSession(),
+      authTokens: readLegacyAuthTokens(),
+      legacyCompanyId: localStorage.getItem('company_id'),
+    }).companyId ?? null
+  );
+}
+
+/** For tests and owner UI that build fetch headers manually. */
+export function getOwnerApiCredentials(): { access: string | null; companyId: string | null } {
+  if (typeof window === 'undefined') {
+    return { access: null, companyId: null };
+  }
+  return resolveOwnerApiCredentials({
+    customerTokens: getCustomerTokens(),
+    customerSession: getCustomerSession(),
+    authTokens: readLegacyAuthTokens(),
+    legacyCompanyId: localStorage.getItem('company_id'),
+  });
 }
 
 function storeCompanyId(companyId: string): void {
@@ -114,13 +152,18 @@ async function fetchApi<T>(
         const retryResponse = await fetch(url, { ...options, headers });
         if (!retryResponse.ok) {
           const data = await retryResponse.json().catch(() => ({}));
-          throw new ApiError(data.detail || 'Request failed', retryResponse.status, data);
+          throw new ApiError(
+            data.detail || 'Request failed',
+            retryResponse.status,
+            data,
+            endpoint
+          );
         }
         return retryResponse.json() as Promise<T>;
       } catch {
         clearTokens();
         notifyAuthSessionExpired();
-        throw new ApiError('Session expired', 401);
+        throw new ApiError('Session expired', 401, undefined, endpoint);
       }
     }
   }
@@ -131,7 +174,7 @@ async function fetchApi<T>(
       (typeof data.error === 'string' ? data.error : null) ||
       (typeof data.detail === 'string' ? data.detail : null) ||
       'Request failed';
-    throw new ApiError(message, response.status, data);
+    throw new ApiError(message, response.status, data, endpoint);
   }
 
   if (response.status === 204) {
@@ -512,15 +555,13 @@ export const publicApi = {
 
   async getProducts(slug: string): Promise<Product[]> {
     if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
-    const response = await fetchApi<{ results: Product[] }>(`/v1/public/${slug}/products/`, {}, false);
-    return response.results || [];
+    const response = await fetchApi<unknown>(`/v1/public/${slug}/products/`, {}, false);
+    return unwrapList<Product>(response);
   },
 
   async getCategories(slug: string): Promise<Category[]> {
     if (mockPublicEnabled()) return [{ id: 'shop', slug: 'shop', name: 'Shop' }];
-    const response = await fetchApi<{ results: Category[] }>(`/v1/public/${slug}/categories/`, {}, false);
-    return response.results || [];
+    const response = await fetchApi<unknown>(`/v1/public/${slug}/categories/`, {}, false);
+    return unwrapList<Category>(response);
   },
 };
-
-export { ApiError };

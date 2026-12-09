@@ -135,7 +135,7 @@ export function StorefrontShell({
           <HouseHomeHero config={config} />
           {loading ? (
             <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+              <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" />
             </div>
           ) : (
             <HouseCategoryShelves shelves={shelves} brandColor={brandColor} />
@@ -190,7 +190,7 @@ export function StorefrontShell({
               )}
               {loading ? (
                 <div className="flex justify-center py-16">
-                  <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                  <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" />
                 </div>
               ) : (
                 <ProductGrid products={filtered} styles={styles} brandColor={brandColor} />

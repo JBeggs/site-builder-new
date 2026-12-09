@@ -18,7 +18,7 @@ export async function StorefrontPage({ view }: { view: View }) {
     return <OnboardingApp />;
   }
   const analytics = mergeAnalyticsSettings(config.analytics);
-  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  const gaId = analytics.googleAnalyticsMeasurementId?.trim() || undefined;
 
   let homeArticles: { id: string; slug: string; title: string; summary?: string | null }[] = [];
   if (view === 'home' && articlesPromoEnabled(config)) {
@@ -61,7 +61,7 @@ export async function StorefrontChildPage({
   const config = await loadSiteConfigFromDisk();
   if (!config) notFound();
   const analytics = mergeAnalyticsSettings(config.analytics);
-  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  const gaId = analytics.googleAnalyticsMeasurementId?.trim() || undefined;
   let hasArticles = false;
   if (articlesPromoEnabled(config)) {
     const rows = (await serverListPublishedArticles(config.companyId)) ?? [];

@@ -190,12 +190,9 @@ export async function serverUpdateArticle(
 
 export async function serverListOwnerArticles(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return [...mockArticles];
+  const { normalizeApiList } = await import('./normalize-api-list');
   const payload = await apiFetch<unknown>('/news/articles/', { accessToken, companyId });
-  if (Array.isArray(payload)) return payload as NewsArticle[];
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    return (payload as { results: NewsArticle[] }).results;
-  }
-  return [];
+  return normalizeApiList<NewsArticle>(payload);
 }
 
 async function ensureMockNewsDemoCatalog() {
@@ -204,22 +201,53 @@ async function ensureMockNewsDemoCatalog() {
   mockLoadPublishedArticles(newsDemoArticles, newsDemoConfig.news?.sections);
 }
 
+function articleMatchesTenant(article: NewsArticle, companyId: string): boolean {
+  if (!article.company) return true;
+  return article.company === companyId;
+}
+
+/**
+ * Public storefront article list. There is no slug-scoped public articles route in the API
+ * (only `/api/v1/public/{company_slug}/products/` etc.). Unauthenticated GET
+ * `/api/news/articles/` returns a cross-tenant page and ignores `X-Company-Id` and `company`
+ * query params until Django `news_articles_list` (ArticleViewSet.list) filters by tenant.
+ */
 export async function serverListPublishedArticles(companyId: string) {
   if (mockApiEnabled()) {
     await ensureMockNewsDemoCatalog();
     return mockArticles.filter((a) => a.status === 'published');
   }
   const { normalizeApiList } = await import('./normalize-api-list');
+  const collected: NewsArticle[] = [];
   try {
-    const res = await fetch(`${API_BASE_URL}/news/articles/?status=published`, {
-      headers: { 'X-Company-Id': companyId },
-      next: { revalidate: 300 },
-    });
-    if (!res.ok) return [];
-    const data: unknown = await res.json().catch(() => null);
-    return normalizeApiList<NewsArticle>(data);
+    let nextUrl: string | null =
+      `${API_BASE_URL}/news/articles/?status=published&company=${encodeURIComponent(companyId)}`;
+    const maxPages = 30;
+    let pages = 0;
+    while (nextUrl && pages < maxPages) {
+      pages += 1;
+      const res = await fetch(nextUrl, {
+        headers: { 'X-Company-Id': companyId },
+        next: { revalidate: 300 },
+      });
+      if (!res.ok) break;
+      const data: unknown = await res.json().catch(() => null);
+      const pageRows = normalizeApiList<NewsArticle>(data);
+      for (const row of pageRows) {
+        if (row.status === 'published' && articleMatchesTenant(row, companyId)) {
+          collected.push(row);
+        }
+      }
+      if (data && typeof data === 'object' && 'next' in data) {
+        const n = (data as { next: unknown }).next;
+        nextUrl = typeof n === 'string' && n.length > 0 ? n : null;
+      } else {
+        nextUrl = null;
+      }
+    }
+    return collected;
   } catch {
-    return [];
+    return collected;
   }
 }
 

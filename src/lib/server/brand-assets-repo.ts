@@ -1,4 +1,6 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
+import type { BrandFaviconPublicPaths } from './brand-favicon';
+import { generateBrandFaviconSet } from './brand-favicon';
 import type { CommitFile } from './github-single-repo';
 
 /** Matches Riverside Herald-style static brand assets (see LESSONS.md). */
@@ -10,6 +12,7 @@ export type BrandRepoAssets = {
   files: CommitFile[];
   logoPublicPath?: string;
   bannerPublicPath?: string;
+  faviconPublicPaths?: BrandFaviconPublicPaths;
 };
 
 function extForMime(mime: string): string {
@@ -54,6 +57,7 @@ export async function brandAssetsForRepoCommit(
   const files: CommitFile[] = [];
   let logoPublicPath: string | undefined;
   let bannerPublicPath: string | undefined;
+  let faviconPublicPaths: BrandFaviconPublicPaths | undefined;
 
   const logo = await imageSourceToBase64(state.logoDataUrl);
   if (logo) {
@@ -65,6 +69,15 @@ export async function brandAssetsForRepoCommit(
       encoding: 'base64',
     });
     logoPublicPath = `/${BRAND_ASSETS_DIR.replace(/^public\//, '')}/logo.${ext}`;
+
+    const logoBuffer = Buffer.from(logo.base64, 'base64');
+    const favicons = await generateBrandFaviconSet({
+      logoBuffer,
+      brandColor: state.brandColor || '#2563EB',
+      siteName: state.companyName?.trim() || 'Site',
+    });
+    files.push(...favicons.files);
+    faviconPublicPaths = favicons.publicPaths;
   }
 
   const banner = await imageSourceToBase64(state.bannerDataUrl);
@@ -79,5 +92,5 @@ export async function brandAssetsForRepoCommit(
     bannerPublicPath = `/${BRAND_ASSETS_DIR.replace(/^public\//, '')}/hero-banner.${ext}`;
   }
 
-  return { files, logoPublicPath, bannerPublicPath };
+  return { files, logoPublicPath, bannerPublicPath, faviconPublicPaths };
 }

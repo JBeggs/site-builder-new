@@ -22,7 +22,7 @@ export function AuthPageLayout({
 
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-slate-50/90 to-[var(--background)] px-4 py-10 dark:from-slate-950/60"
+      className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-[var(--accent-soft)] to-[var(--background)] px-4 py-10"
       style={brandStyle}
     >
       <div className="w-full max-w-md">

@@ -7,8 +7,6 @@ import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
-import { STOREFRONT_OWNER_ACCOUNT_MENU } from '@/lib/storefront/storefront-owner-account-menu';
-
 export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
   const { isAuthenticated, profile, canManageSite, logout: customerLogout } = useCustomerAuth();
   const {
@@ -24,23 +22,13 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const linkClass =
-    'rounded-lg px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/15 hover:text-white';
+    'rounded-lg px-3 py-2 text-sm font-medium text-white/90 hover:bg-[var(--surface)]/15 hover:text-white';
 
   const ownerMenuItems = showOwnerLinks ? (
     <>
-      <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-        Store management
+      <p className="px-3 py-2 text-xs text-[var(--muted)]">
+        Store links are in the header — use those to manage your site.
       </p>
-      {STOREFRONT_OWNER_ACCOUNT_MENU.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-          onClick={() => setAccountOpen(false)}
-        >
-          {item.label}
-        </Link>
-      ))}
       <button
         type="button"
         className="block w-full px-3 py-2 text-left text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
@@ -101,7 +89,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
             </Link>
             <Link
               href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-              className={cn(linkClass, 'bg-white/20 font-semibold text-white')}
+              className={cn(linkClass, 'bg-[var(--surface)]/20 font-semibold text-white')}
             >
               Sign up
             </Link>
@@ -131,7 +119,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
 
       <button
         type="button"
-        className="rounded-lg bg-white/15 p-2 text-white sm:hidden"
+        className="rounded-lg bg-[var(--surface)]/15 p-2 text-white sm:hidden"
         aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         onClick={() => setMobileOpen((v) => !v)}
       >

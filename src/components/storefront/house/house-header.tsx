@@ -91,8 +91,8 @@ export function HouseHeader({
           </div>
         </Link>
 
-        <div className="hidden items-center gap-6 md:flex">
-          <nav className="flex items-center gap-5">
+        <div className="hidden min-w-0 flex-1 items-center justify-end gap-3 md:flex lg:gap-4">
+          <nav className="flex shrink-0 items-center gap-4 lg:gap-5">
             {navItems.map((item) => (
               <Link
                 key={item.href}

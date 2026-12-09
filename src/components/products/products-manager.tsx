@@ -11,13 +11,25 @@ import {
   Rows3,
   Loader2,
 } from 'lucide-react';
-import { products, categories as categoryApi, productImages, ApiError } from '@/lib/api';
+import {
+  products,
+  categories as categoryApi,
+  productImages,
+  ApiError,
+  getOwnerApiCredentials,
+} from '@/lib/api';
+import { formatClientApiError } from '@/lib/api-client-error';
 import { parseApiFieldErrors } from '@/lib/api-errors';
 import {
   parseProductCsv,
   productCsvTemplate,
-  type ProductCsvRow,
 } from '@/lib/products-csv';
+import {
+  bulkRowFromCsv,
+  emptyBulkProductRow,
+  type BulkProductRow,
+} from '@/lib/products/bulk-product-row';
+import { ProductCategorySelect } from '@/components/products/product-category-select';
 import type { Category, Product, ProductCreatePayload } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,16 +52,6 @@ const emptyQuickForm = () => ({
   stockQuantity: '',
   sku: '',
   status: 'active' as 'active' | 'draft',
-});
-
-const emptyBulkRow = (): ProductCsvRow => ({
-  name: '',
-  price: '',
-  description: '',
-  category_slug: '',
-  stock_quantity: '',
-  sku: '',
-  status: 'active',
 });
 
 class FieldValidationError extends Error {
@@ -93,7 +95,10 @@ export function ProductsManager({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const [bulkRows, setBulkRows] = useState<ProductCsvRow[]>([emptyBulkRow(), emptyBulkRow()]);
+  const [bulkRows, setBulkRows] = useState<BulkProductRow[]>([
+    emptyBulkProductRow(),
+    emptyBulkProductRow(),
+  ]);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [limitSnapshot, setLimitSnapshot] = useState<ProductLimitSnapshot | null>(null);
@@ -106,24 +111,19 @@ export function ProductsManager({
 
   const loadLimitSnapshot = useCallback(async () => {
     try {
-      const tokens =
-        typeof window !== 'undefined' ? localStorage.getItem('auth_tokens') : null;
-      const companyId =
-        typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
-      if (!tokens || !companyId) return;
-      const parsed = JSON.parse(tokens) as { access?: string };
-      if (!parsed.access) return;
+      const { access, companyId } = getOwnerApiCredentials();
+      if (!access || !companyId) return;
       const res = await fetch('/api/owner/products', {
         headers: {
-          Authorization: `Bearer ${parsed.access}`,
+          Authorization: `Bearer ${access}`,
           'X-Company-Id': companyId,
         },
       });
       if (!res.ok) return;
       const data = (await res.json()) as { snapshot: ProductLimitSnapshot };
       setLimitSnapshot(data.snapshot);
-    } catch {
-      /* non-fatal */
+    } catch (err) {
+      console.warn('product limit snapshot:', formatClientApiError(err));
     }
   }, []);
 
@@ -138,8 +138,8 @@ export function ProductsManager({
       setItems(productList);
       setCats(categoryList);
       await loadLimitSnapshot();
-    } catch {
-      setGlobalError('Could not load products. Check your connection and try again.');
+    } catch (err) {
+      setGlobalError(formatClientApiError(err));
     } finally {
       setLoadingList(false);
     }
@@ -236,11 +236,11 @@ export function ProductsManager({
         }
         setQuickErrors(parseApiFieldErrors(err.data));
         if (Object.keys(parseApiFieldErrors(err.data)).length === 0) {
-          setGlobalError(err.message);
+          setGlobalError(formatClientApiError(err));
         }
         return;
       }
-      setGlobalError('Could not save product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setQuickSaving(false);
     }
@@ -296,10 +296,14 @@ export function ProductsManager({
         return;
       }
       if (err instanceof ApiError) {
-        setEditErrors(parseApiFieldErrors(err.data));
+        const fields = parseApiFieldErrors(err.data);
+        setEditErrors(fields);
+        if (Object.keys(fields).length === 0) {
+          setGlobalError(formatClientApiError(err));
+        }
         return;
       }
-      setGlobalError('Could not update product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setEditSaving(false);
     }
@@ -313,7 +317,7 @@ export function ProductsManager({
       setDeleteId(null);
       await loadAll();
     } catch (err) {
-      setGlobalError(err instanceof ApiError ? err.message : 'Could not delete product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setDeleteLoading(false);
     }
@@ -326,12 +330,12 @@ export function ProductsManager({
       setBulkResult('No product rows found in CSV.');
       return;
     }
-    setBulkRows(rows);
+    setBulkRows(rows.map((row) => bulkRowFromCsv(row, cats)));
     setBulkResult(`Loaded ${rows.length} rows from CSV. Review and click “Create all”.`);
     setTab('bulk');
   };
 
-  const runBulkCreate = async (rows: ProductCsvRow[]) => {
+  const runBulkCreate = async (rows: BulkProductRow[]) => {
     if (readOnly) return;
     const validRows = rows.filter((r) => r.name.trim());
     if (limitSnapshot && validRows.length > limitSnapshot.remaining) {
@@ -349,10 +353,10 @@ export function ProductsManager({
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
       if (!row.name.trim()) continue;
-      const categoryId = resolveCategoryId(row.category_slug);
+      const categoryId = row.categoryId.trim();
       if (!categoryId) {
         failed += 1;
-        errors.push(`Row ${i + 1}: unknown category “${row.category_slug}”`);
+        errors.push(`Row ${i + 1}: choose a category`);
         continue;
       }
       try {
@@ -381,8 +385,9 @@ export function ProductsManager({
         failed += 1;
         const msg =
           err instanceof ApiError
-            ? Object.values(parseApiFieldErrors(err.data)).join(', ') || err.message
-            : 'Unknown error';
+            ? Object.values(parseApiFieldErrors(err.data)).join(', ') ||
+              formatClientApiError(err)
+            : formatClientApiError(err);
         errors.push(`Row ${i + 1} (${row.name}): ${msg}`);
       }
     }
@@ -428,7 +433,7 @@ export function ProductsManager({
         </p>
       )}
       {!compact && (
-        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
+        <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-2">
           {tabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -438,7 +443,9 @@ export function ProductsManager({
                 onClick={() => setTab(t.id)}
                 className={cn(
                   'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
-                  tab === t.id ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100'
+                  tab === t.id
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:bg-[var(--accent-soft)]'
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -471,7 +478,12 @@ export function ProductsManager({
 
       {readOnly && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          View only — you need business owner access to add or edit products.
+              View only — you need business owner access to add or edit products. Product page
+              SEO titles use templates under{' '}
+              <a href="/owner?tab=seo" className="font-medium text-[var(--accent)] underline">
+                SEO → Defaults
+              </a>{' '}
+              (per-product fields are not on the product API yet).
         </div>
       )}
 
@@ -502,7 +514,7 @@ export function ProductsManager({
                 disabled={readOnly}
                 error={quickErrors.price}
               />
-              <CategorySelect
+              <ProductCategorySelect
                 label="Category"
                 categories={cats}
                 value={quick.categoryId}
@@ -510,6 +522,8 @@ export function ProductsManager({
                 disabled={readOnly}
                 error={quickErrors.category}
                 onRefresh={loadAll}
+                allowEmpty={false}
+                emptyLabel="Select category"
               />
               <div className="sm:col-span-2">
                 <Textarea
@@ -536,12 +550,12 @@ export function ProductsManager({
                 error={quickErrors.sku}
               />
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">Image</label>
+                <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">Image</label>
                 <input
                   type="file"
                   accept="image/*"
                   disabled={readOnly}
-                  className="block w-full text-sm text-gray-600"
+                  className="block w-full text-sm text-[var(--muted)]"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     setQuickImage(file || null);
@@ -583,11 +597,11 @@ export function ProductsManager({
           <CardContent>
             {loadingList ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" />
               </div>
             ) : items.length === 0 ? (
-              <div className="py-12 text-center text-gray-500">
-                <Package className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+              <div className="py-12 text-center text-[var(--muted)]">
+                <Package className="mx-auto mb-3 h-10 w-10 text-[var(--muted)]" />
                 <p>No products yet. Use Quick add to create your first one.</p>
               </div>
             ) : (
@@ -603,16 +617,16 @@ export function ProductsManager({
                       className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[var(--accent-soft)]">
                           {thumb ? (
                             <AppImage src={thumb} alt="" fill className="object-cover" />
                           ) : (
-                            <Package className="m-auto h-6 w-6 text-gray-300" />
+                            <Package className="m-auto h-6 w-6 text-[var(--muted)]" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-gray-900">{product.name}</p>
-                          <p className="text-sm text-gray-500">
+                          <p className="truncate font-medium text-[var(--foreground)]">{product.name}</p>
+                          <p className="text-sm text-[var(--muted)]">
                             {formatCurrency(product.price)}
                             {catLabel ? ` · ${catLabel}` : ''}
                             {product.status !== 'active' ? ` · ${product.status}` : ''}
@@ -673,7 +687,7 @@ export function ProductsManager({
                 <Download className="mr-2 h-4 w-4" />
                 Download template
               </Button>
-              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]">
                 <Upload className="mr-2 h-4 w-4" />
                 Upload CSV
                 <input
@@ -698,17 +712,17 @@ export function ProductsManager({
                 variant="outline"
                 size="sm"
                 disabled={readOnly}
-                onClick={() => setBulkRows((r) => [...r, emptyBulkRow()])}
+                onClick={() => setBulkRows((r) => [...r, emptyBulkProductRow()])}
               >
                 <Plus className="mr-1 h-4 w-4" />
                 Row
               </Button>
             </CardHeader>
-            <CardContent className="space-y-3 overflow-x-auto">
+            <CardContent className="space-y-3">
               {bulkRows.map((row, idx) => (
                 <div
                   key={idx}
-                  className="grid min-w-[640px] grid-cols-2 gap-2 rounded-lg border border-gray-100 p-3 sm:grid-cols-4"
+                  className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   <Input
                     placeholder="Name"
@@ -732,16 +746,19 @@ export function ProductsManager({
                       );
                     }}
                   />
-                  <Input
-                    placeholder="Category slug"
-                    value={row.category_slug}
-                    disabled={readOnly}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                  <ProductCategorySelect
+                    categories={cats}
+                    value={row.categoryId}
+                    onChange={(id) => {
                       setBulkRows((rows) =>
-                        rows.map((r, i) => (i === idx ? { ...r, category_slug: val } : r))
+                        rows.map((r, i) => (i === idx ? { ...r, categoryId: id } : r))
                       );
                     }}
+                    disabled={readOnly}
+                    onRefresh={loadAll}
+                    compact
+                    allowEmpty
+                    emptyLabel="No category"
                   />
                   <Input
                     placeholder="Stock"
@@ -764,8 +781,8 @@ export function ProductsManager({
               >
                 Create all
               </Button>
-              {bulkResult && <p className="text-sm text-gray-600">{bulkResult}</p>}
-              <p className="text-xs text-gray-500">
+              {bulkResult && <p className="text-sm text-[var(--muted)]">{bulkResult}</p>}
+              <p className="text-xs text-[var(--muted)]">
                 CSV rows without an image use a placeholder URL until you edit each product and
                 upload a real image.
               </p>
@@ -782,7 +799,7 @@ export function ProductsManager({
         onConfirm={saveEdit}
         onCancel={() => setEditing(null)}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Input
               label="Name"
@@ -797,13 +814,15 @@ export function ProductsManager({
             onChange={(e) => setEditForm((p) => ({ ...p, price: e.target.value }))}
             error={editErrors.price}
           />
-          <CategorySelect
+          <ProductCategorySelect
             label="Category"
             categories={cats}
             value={editForm.categoryId}
             onChange={(id) => setEditForm((p) => ({ ...p, categoryId: id }))}
             error={editErrors.category}
             onRefresh={loadAll}
+            allowEmpty={false}
+            emptyLabel="Select category"
           />
           <div className="sm:col-span-2">
             <Textarea
@@ -826,78 +845,6 @@ export function ProductsManager({
         onConfirm={confirmDelete}
         onCancel={() => setDeleteId(null)}
       />
-    </div>
-  );
-}
-
-function CategorySelect({
-  label,
-  categories,
-  value,
-  onChange,
-  disabled,
-  error,
-  onRefresh,
-}: {
-  label: string;
-  categories: Category[];
-  value: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
-  error?: string;
-  onRefresh: () => void;
-}) {
-  const [newName, setNewName] = useState('');
-  const [creating, setCreating] = useState(false);
-
-  const createCategory = async () => {
-    if (!newName.trim()) return;
-    setCreating(true);
-    try {
-      const cat = await categoryApi.create({ name: newName.trim() });
-      await onRefresh();
-      onChange(cat.id);
-      setNewName('');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  return (
-    <div>
-      {label && <label className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>}
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'w-full rounded-lg border px-3 py-2 text-sm',
-          error ? 'border-red-300' : 'border-gray-300',
-          disabled && 'cursor-not-allowed bg-gray-50'
-        )}
-      >
-        <option value="">Select category</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
-      {!disabled && (
-        <div className="mt-2 flex gap-2">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="New category name"
-            className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-          />
-          <Button type="button" size="sm" variant="outline" isLoading={creating} onClick={createCategory}>
-            Add
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

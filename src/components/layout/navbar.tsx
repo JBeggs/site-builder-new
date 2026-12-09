@@ -35,7 +35,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <nav className="fixed left-0 right-0 top-0 z-50 border-b border-gray-200 bg-white">
+    <nav className="fixed left-0 right-0 top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
@@ -43,7 +43,7 @@ export function Navbar() {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600">
                 <Wand2 className="h-5 w-5 text-white" />
               </div>
-              <span className="text-lg font-semibold text-gray-900">SiteBuilder</span>
+              <span className="text-lg font-semibold text-[var(--foreground)]">SiteBuilder</span>
             </Link>
 
             <div className="hidden md:flex md:items-center md:gap-1">
@@ -58,7 +58,7 @@ export function Navbar() {
                       'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                       isActive
                         ? 'bg-blue-50 text-blue-700'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                        : 'text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]'
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -88,20 +88,20 @@ export function Navbar() {
                     {company.name.charAt(0)}
                   </div>
                 )}
-                <span className="text-sm font-medium text-gray-700">{company.name}</span>
+                <span className="text-sm font-medium text-[var(--foreground)]">{company.name}</span>
               </div>
             )}
 
             <Link
               href="/settings"
-              className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:block"
+              className="hidden rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)] md:block"
             >
               <Settings className="h-5 w-5" />
             </Link>
 
             <button
               onClick={logout}
-              className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:block"
+              className="hidden rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)] md:block"
               title="Logout"
             >
               <LogOut className="h-5 w-5" />
@@ -109,7 +109,7 @@ export function Navbar() {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:hidden"
+              className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)] md:hidden"
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
@@ -118,7 +118,7 @@ export function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-gray-200 bg-white md:hidden">
+        <div className="border-t border-[var(--border)] bg-[var(--surface)] md:hidden">
           <div className="space-y-1 px-4 py-3">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -132,7 +132,7 @@ export function Navbar() {
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-blue-50 text-blue-700'
-                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                      : 'text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]'
                   )}
                 >
                   <Icon className="h-5 w-5" />
@@ -144,7 +144,7 @@ export function Navbar() {
             <Link
               href="/settings"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]"
             >
               <Settings className="h-5 w-5" />
               Settings
@@ -154,7 +154,7 @@ export function Navbar() {
                 setMobileMenuOpen(false);
                 logout();
               }}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]"
             >
               <LogOut className="h-5 w-5" />
               Logout

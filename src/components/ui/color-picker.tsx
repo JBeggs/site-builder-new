@@ -37,28 +37,28 @@ export function ColorPicker({
 
   return (
     <div className="w-full">
-      {label && <label className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>}
+      {label && <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{label}</label>}
       <div className="relative">
         <button
           type="button"
           disabled={disabled}
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={cn(
-            'flex w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500',
-            disabled ? 'cursor-not-allowed bg-gray-50 opacity-70' : 'hover:bg-gray-50'
+            'flex w-full items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500',
+            disabled ? 'cursor-not-allowed bg-[var(--accent-soft)] opacity-70' : 'hover:bg-[var(--accent-soft)]'
           )}
         >
           <div
-            className="h-6 w-6 rounded-md border border-gray-200"
+            className="h-6 w-6 rounded-md border border-[var(--border)]"
             style={{ backgroundColor: value }}
           />
-          <span className="flex-1 font-mono text-gray-700">{value}</span>
+          <span className="flex-1 font-mono text-[var(--foreground)]">{value}</span>
         </button>
 
         {showPicker && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setShowPicker(false)} />
-            <div className="absolute left-0 top-full z-20 mt-2 w-64 rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
+            <div className="absolute left-0 top-full z-20 mt-2 w-64 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
               <div className="mb-3 grid grid-cols-6 gap-2">
                 {presets.map((color) => (
                   <button
@@ -70,7 +70,7 @@ export function ColorPicker({
                     }}
                     className={cn(
                       'h-8 w-8 rounded-md border-2 transition-transform hover:scale-110',
-                      value === color ? 'border-gray-900' : 'border-transparent'
+                      value === color ? 'border-[var(--foreground)]' : 'border-transparent'
                     )}
                     style={{ backgroundColor: color }}
                     title={color}
@@ -89,7 +89,7 @@ export function ColorPicker({
                   value={value}
                   onChange={(e) => onChange(e.target.value)}
                   placeholder="#000000"
-                  className="flex-1 rounded-md border border-gray-300 px-2 py-1 text-sm font-mono focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="flex-1 rounded-md border border-[var(--border)] px-2 py-1 text-sm font-mono focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
             </div>

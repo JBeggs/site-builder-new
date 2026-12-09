@@ -149,10 +149,10 @@ export function PublishPanel({ company, canManage, compact, onPublished }: Publi
             <Rocket className="h-5 w-5 text-blue-600" />
             Publish storefront
           </CardTitle>
-          <p className="mt-1 text-sm text-gray-600">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             Creates a dedicated GitHub repo and Vercel project for {company.name}.
           </p>
-          <p className="mt-2 font-mono text-xs text-gray-500">
+          <p className="mt-2 font-mono text-xs text-[var(--muted)]">
             GitHub repo: {githubOwner}/{githubRepoName}
           </p>
         </div>
@@ -211,13 +211,13 @@ export function PublishPanel({ company, canManage, compact, onPublished }: Publi
             {steps.map((step) => (
               <li
                 key={step.id}
-                className="flex items-start gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm"
+                className="flex items-start gap-3 rounded-lg bg-[var(--accent-soft)] px-3 py-2 text-sm"
               >
                 <StepIcon state={step.state} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-gray-900">{step.label}</p>
+                  <p className="font-medium text-[var(--foreground)]">{step.label}</p>
                   {step.detail && (
-                    <p className="truncate text-gray-600" title={step.detail}>
+                    <p className="truncate text-[var(--muted)]" title={step.detail}>
                       {step.detail}
                     </p>
                   )}
@@ -266,5 +266,5 @@ function StepIcon({ state }: { state: PublishStep['state'] }) {
   if (state === 'done') return <CheckCircle2 className="h-5 w-5 text-green-600" />;
   if (state === 'running') return <Loader2 className="h-5 w-5 animate-spin text-blue-600" />;
   if (state === 'error') return <AlertCircle className="h-5 w-5 text-red-600" />;
-  return <Circle className={cn('h-5 w-5 text-gray-300')} />;
+  return <Circle className={cn('h-5 w-5 text-[var(--muted)]')} />;
 }

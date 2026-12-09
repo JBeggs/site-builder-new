@@ -8,7 +8,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.python
 async function fetchJsonList<T>(path: string): Promise<T[]> {
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
-      next: { revalidate: 3600 },
+      cache: 'no-store',
     });
     if (!res.ok) return [];
     const data: unknown = await res.json().catch(() => null);

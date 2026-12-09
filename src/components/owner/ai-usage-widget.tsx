@@ -95,7 +95,10 @@ export function AiUsageWidget() {
   const exhausted = !usage.canConsume;
 
   return (
-    <Card className={exhausted ? 'border-amber-500/60 bg-amber-500/5' : undefined}>
+    <Card
+      id="owner-plan-upgrade"
+      className={exhausted ? 'border-amber-500/60 bg-amber-500/5' : undefined}
+    >
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="h-4 w-4 text-[var(--accent)]" />

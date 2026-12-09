@@ -74,10 +74,10 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">
             {greeting()}, {user?.first_name || company?.name || 'there'}!
           </h1>
-          <p className="mt-1 text-gray-600">
+          <p className="mt-1 text-[var(--muted)]">
             Here&apos;s what&apos;s happening with your business today.
           </p>
         </div>
@@ -118,13 +118,13 @@ export default function DashboardPage() {
           return (
             <Card key={stat.label}>
               <CardContent className="flex items-center gap-4 py-6">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100">
-                  <Icon className="h-6 w-6 text-gray-600" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft)]">
+                  <Icon className="h-6 w-6 text-[var(--muted)]" />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500">{stat.label}</p>
-                  <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-                  <p className="text-xs text-gray-500">{stat.change}</p>
+                  <p className="text-sm text-[var(--muted)]">{stat.label}</p>
+                  <p className="text-2xl font-bold text-[var(--foreground)]">{stat.value}</p>
+                  <p className="text-xs text-[var(--muted)]">{stat.change}</p>
                 </div>
               </CardContent>
             </Card>
@@ -133,7 +133,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="mb-8">
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">Quick Actions</h2>
+        <h2 className="mb-4 text-lg font-semibold text-[var(--foreground)]">Quick Actions</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quickActions.map((action) => {
             const Icon = action.icon;
@@ -146,8 +146,8 @@ export default function DashboardPage() {
                     >
                       <Icon className="h-6 w-6 text-white" />
                     </div>
-                    <h3 className="font-semibold text-gray-900">{action.title}</h3>
-                    <p className="mt-1 text-sm text-gray-500">{action.description}</p>
+                    <h3 className="font-semibold text-[var(--foreground)]">{action.title}</h3>
+                    <p className="mt-1 text-sm text-[var(--muted)]">{action.description}</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -163,11 +163,11 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
-                <TrendingUp className="h-6 w-6 text-gray-400" />
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)]">
+                <TrendingUp className="h-6 w-6 text-[var(--muted)]" />
               </div>
-              <p className="text-gray-500">No activity yet</p>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="text-[var(--muted)]">No activity yet</p>
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 Start by creating your first post or adding products.
               </p>
             </div>
@@ -180,11 +180,11 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
-                <Calendar className="h-6 w-6 text-gray-400" />
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent-soft)]">
+                <Calendar className="h-6 w-6 text-[var(--muted)]" />
               </div>
-              <p className="text-gray-500">No scheduled posts</p>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="text-[var(--muted)]">No scheduled posts</p>
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 Use the content calendar to plan ahead.
               </p>
               <Link href="/calendar" className="mt-4">

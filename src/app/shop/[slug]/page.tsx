@@ -14,6 +14,14 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { generateStorefrontProductMetadata } = await import(
+    '@/lib/seo/generate-storefront-page-metadata'
+  );
+  return generateStorefrontProductMetadata(slug);
+}
+
 export default async function ProductDetailPage({
   params,
 }: {
@@ -70,7 +78,7 @@ export default async function ProductDetailPage({
             <p className="mt-4 text-2xl font-semibold" style={{ color: config.brandColor }}>
               {formatCurrency(product.price)}
             </p>
-            <p className="mt-6 whitespace-pre-wrap text-gray-700 dark:text-[var(--muted)]">
+            <p className="mt-6 whitespace-pre-wrap text-[var(--foreground)] dark:text-[var(--muted)]">
               {product.description}
             </p>
             <ProductPurchaseCta

@@ -10,6 +10,7 @@ import {
   OwnerSettingsPanel,
   OwnerStatsCard,
 } from '@/components/owner/owner-commerce-panels';
+import { OwnerSeoPanel } from '@/components/owner/owner-seo-panel';
 import { AiUsageWidget } from '@/components/owner/ai-usage-widget';
 import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
@@ -31,9 +32,9 @@ type Overview = {
   brandColor: string;
 };
 
-type NavId = 'overview' | 'editor' | 'orders' | 'leads' | 'settings';
+type NavId = 'overview' | 'editor' | 'orders' | 'leads' | 'settings' | 'seo';
 
-const VALID_TABS: NavId[] = ['overview', 'editor', 'orders', 'leads', 'settings'];
+const VALID_TABS: NavId[] = ['overview', 'editor', 'orders', 'leads', 'settings', 'seo'];
 
 function parseOwnerTab(value: string | undefined): NavId {
   if (value && VALID_TABS.includes(value as NavId)) return value as NavId;
@@ -130,6 +131,7 @@ export function OwnerDashboard({
           {nav === 'orders' && <OwnerOrdersPanel />}
           {nav === 'leads' && <OwnerLeadsPanel />}
           {nav === 'settings' && <OwnerSettingsPanel />}
+          {nav === 'seo' && <OwnerSeoPanel />}
           {nav === 'editor' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">

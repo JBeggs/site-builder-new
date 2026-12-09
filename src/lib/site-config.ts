@@ -67,6 +67,7 @@ export function buildSiteConfig(input: {
   analytics?: SiteConfig['analytics'];
   integrations?: SiteConfig['integrations'];
   featureConsent?: SiteConfig['featureConsent'];
+  siteIcons?: SiteConfig['siteIcons'];
 }): SiteConfig {
   const addressParts = [
     input.company.address_street,
@@ -89,6 +90,7 @@ export function buildSiteConfig(input: {
     secondaryColor: input.secondaryColor,
     pageContent: input.pageContent,
     logoUrl: input.company.logo_url || '',
+    siteIcons: input.siteIcons,
     name: input.company.name,
     tagline: input.tagline,
     heroImageUrl: input.heroImageUrl,

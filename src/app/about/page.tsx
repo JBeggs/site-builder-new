@@ -1,4 +1,9 @@
 import { notFound } from 'next/navigation';
+import { generateStorefrontStaticPageMetadata } from '@/lib/seo/generate-storefront-page-metadata';
+
+export async function generateMetadata() {
+  return generateStorefrontStaticPageMetadata('about', '/about');
+}
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { aboutPageEnabled } from '@/lib/storefront/storefront-site';
 import { StorefrontPage } from '@/components/storefront/with-storefront';

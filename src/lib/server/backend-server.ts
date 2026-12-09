@@ -237,6 +237,8 @@ export async function serverCreateProduct(
     price: string;
     image: string;
     category: string;
+    status?: 'active' | 'draft';
+    in_stock?: boolean;
   },
   options?: { skipProductLimitCheck?: boolean }
 ) {
@@ -252,8 +254,8 @@ export async function serverCreateProduct(
     companyId,
     body: JSON.stringify({
       ...payload,
-      status: 'active',
-      in_stock: true,
+      status: payload.status === 'draft' ? 'draft' : 'active',
+      in_stock: payload.in_stock !== false,
     }),
   });
 }

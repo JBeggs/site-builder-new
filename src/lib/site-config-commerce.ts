@@ -24,6 +24,14 @@ export const seoSettingsSchema = z.object({
 
 export const analyticsSettingsSchema = z.object({
   vercelAnalytics: z.boolean().default(false),
+  /** Owner GA4 measurement ID (stored in backend overlay). */
+  googleAnalyticsMeasurementId: z
+    .string()
+    .max(20)
+    .refine((v) => v === '' || /^G-[A-Z0-9]+$/.test(v), {
+      message: 'Measurement ID must look like G-XXXXXXXXXX',
+    })
+    .optional(),
 });
 
 export const integrationsSettingsSchema = z.object({

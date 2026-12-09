@@ -13,6 +13,8 @@ export type NewsArticleStatus = 'draft' | 'scheduled' | 'published';
 
 export type NewsArticle = {
   id: string;
+  /** Tenant id from 3pillars API — used to scope public list responses. */
+  company?: string;
   slug: string;
   title: string;
   excerpt: string;

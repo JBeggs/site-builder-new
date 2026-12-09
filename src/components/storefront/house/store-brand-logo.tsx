@@ -36,7 +36,7 @@ export function StoreBrandLogo({
           'flex shrink-0 items-center justify-center rounded-md text-sm font-bold',
           variant === 'header'
             ? 'text-white'
-            : 'bg-white/20 text-white',
+            : 'bg-[var(--surface)]/20 text-white',
           monogramClassName,
           className
         )}
