@@ -24,6 +24,10 @@ import {
   LOGO_NOTES_SKIP_TOKEN,
   REGEN_LOGO_TOKEN,
 } from './onboarding-logo-generation-turn';
+import {
+  ONBOARDING_USE_BANNER_TOKEN,
+  ONBOARDING_USE_LOGO_TOKEN,
+} from './onboarding-image-upload-turn';
 
 export const EXAMPLE_OWNER_EMAIL = 'hello@myshop.co.za';
 
@@ -176,6 +180,12 @@ export function interpretQuickReply(
     }
     if (t === '__gen_banner__' || t === 'Generate banner with AI') {
       return { kind: 'value', value: '__gen_banner__' };
+    }
+    if (t === ONBOARDING_USE_LOGO_TOKEN || t === 'Use this logo') {
+      return { kind: 'value', value: ONBOARDING_USE_LOGO_TOKEN };
+    }
+    if (t === ONBOARDING_USE_BANNER_TOKEN || t === 'Use this banner') {
+      return { kind: 'value', value: ONBOARDING_USE_BANNER_TOKEN };
     }
     if (t === '__upload_logo__' || t === 'Upload my logo') {
       return { kind: 'value', value: '__upload_logo__' };

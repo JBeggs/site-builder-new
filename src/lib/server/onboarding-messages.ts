@@ -10,7 +10,7 @@ export function emailNotVerifiedMessage(email: string): string {
 export function emailAlreadyRegisteredMessage(email: string): string {
   return (
     `The email ${email} is already registered on 3Pillars.\n\n` +
-    `• If this is your account: enter the correct password on the review screen, then launch again.\n` +
-    `• If you do not know that password: use a different owner email address on the review screen instead.`
+    `• If this is your account: open review → **Account**, enter the correct owner password, save, then launch again.\n` +
+    `• If you do not know that password: change **Owner account email** on the Account tab (not customer Contact email), save, then launch again.`
   );
 }

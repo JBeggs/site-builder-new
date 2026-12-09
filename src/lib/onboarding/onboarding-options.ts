@@ -1,4 +1,8 @@
 import type { OnboardingPhase, OnboardingState } from './types';
+import {
+  onboardingBannerAlreadySaved,
+  onboardingLogoAlreadySaved,
+} from './onboarding-image-upload-turn';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
 import { languageQuickReplyLabels } from './opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
@@ -34,6 +38,10 @@ import {
   LOGO_NOTES_SKIP_TOKEN,
   REGEN_LOGO_TOKEN,
 } from '@/lib/onboarding/onboarding-logo-generation-turn';
+import {
+  ONBOARDING_USE_BANNER_TOKEN,
+  ONBOARDING_USE_LOGO_TOKEN,
+} from '@/lib/onboarding/onboarding-image-upload-turn';
 export {
   NEWS_MAGAZINE_BUSINESS_TYPE,
   BUSINESS_TYPE_OPTIONS,
@@ -192,9 +200,23 @@ export function onboardingOptionsForPhase(
           variant: 'chips',
         };
       }
-      if (step === 'logo_pick' || step === 'banner_pick') {
+      if (step === 'banner_pick' && onboardingBannerAlreadySaved(state)) {
+        options.push(uiString(state.chatLanguage, 'useUploadedBanner'));
+        options.push('Upload my banner');
+        options.push('Generate banner with AI');
+      } else if (step === 'logo_pick' || step === 'banner_pick') {
         options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
-        options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
+        if (isBanner ? !onboardingBannerAlreadySaved(state) : !onboardingLogoAlreadySaved(state)) {
+          options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
+        }
+      } else if (!isBanner && step === 'logo_intro' && onboardingLogoAlreadySaved(state)) {
+        options.push(uiString(state.chatLanguage, 'useUploadedLogo'));
+        options.push('Upload my logo');
+        options.push('Generate logo with AI');
+      } else if (isBanner && step === 'banner_intro' && onboardingBannerAlreadySaved(state)) {
+        options.push(uiString(state.chatLanguage, 'useUploadedBanner'));
+        options.push('Upload my banner');
+        options.push('Generate banner with AI');
       } else {
         options.push(isBanner ? 'Upload my banner' : 'Upload my logo');
         options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
@@ -285,6 +307,8 @@ export function normalizeOnboardingQuickReply(
   if (t === 'Generate banner with AI') return '__gen_banner__';
   if (t === 'Upload my logo') return '__upload_logo__';
   if (t === 'Upload my banner') return '__upload_banner__';
+  if (t === 'Use this logo') return ONBOARDING_USE_LOGO_TOKEN;
+  if (t === 'Use this banner') return ONBOARDING_USE_BANNER_TOKEN;
   if (t === SOCIAL_FACEBOOK_INTENT) return '__social_facebook__';
   if (t === SOCIAL_INSTAGRAM_INTENT) return '__social_instagram__';
   if (t === PRODUCTS_ADD_LATER_OPTION || /add products later/i.test(t)) return '__products_later__';

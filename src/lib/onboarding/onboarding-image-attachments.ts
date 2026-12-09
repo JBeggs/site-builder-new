@@ -53,6 +53,18 @@ export function readOnboardingImageAttachment(id: string): string | undefined {
   return loadMap()[id]?.dataUrl;
 }
 
+export function latestOnboardingImageAttachment(
+  kind: OnboardingImageAttachmentKind
+): string | undefined {
+  const map = loadMap();
+  let best: AttachmentRow | undefined;
+  for (const row of Object.values(map)) {
+    if (row.kind !== kind) continue;
+    if (!best || row.createdAt > best.createdAt) best = row;
+  }
+  return best?.dataUrl;
+}
+
 export function clearOnboardingImageAttachments(): void {
   if (typeof window === 'undefined') return;
   try {

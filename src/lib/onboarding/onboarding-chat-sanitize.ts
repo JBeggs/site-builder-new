@@ -4,6 +4,7 @@ import { uiString } from '@/lib/i18n/onboarding-ui';
 import { stripOnboardingHintFromBubble } from './onboarding-options';
 import { displayUserChatContent } from './onboarding-user-message';
 import { scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
+import { outboundTokenForImageUpload } from './onboarding-image-upload-turn';
 import { isDataImageUrl } from './onboarding-image-attachments';
 import { isOnboardingProtocolMessage } from './brand-colors-protocol';
 import type { OnboardingPhase } from './types';
@@ -130,11 +131,18 @@ export function sanitizeMessagesForServer(
   messages: ChatMessage[],
   state: OnboardingState
 ): ChatMessage[] {
-  const normalized = normalizeOnboardingMessages(messages);
+  const normalized = normalizeOnboardingMessages(messages, {
+    chatLanguage: state.chatLanguage,
+    phase: state.phase,
+  });
   return normalized.map((m) => {
     if (m.role !== 'user') return m;
     let content = scrubPasswordFromUserText(m.content);
-    content = scrubChatMessageContentForServer(content, m.imageAttachmentKind);
+    if (m.imageAttachmentKind) {
+      content = outboundTokenForImageUpload(m.imageAttachmentKind);
+    } else {
+      content = scrubChatMessageContentForServer(content, m.imageAttachmentKind);
+    }
     if (
       state.phase === 'account_password' &&
       content !== uiString(state.chatLanguage || 'en', 'passwordSaved')

@@ -16,8 +16,9 @@ export function scrubChatMessageContentForServer(
   if (isDataImageUrl(content)) {
     return kind ? imageUploadChatLabel(undefined, kind) : SERVER_IMAGE_PLACEHOLDER;
   }
+  // Upload tokens must reach the scripted turn unchanged (labels are display-only in chat UI).
   if (isOnboardingImageUploadToken(content)) {
-    return imageUploadChatLabel(undefined, kind || 'logo');
+    return content.trim();
   }
   return content;
 }

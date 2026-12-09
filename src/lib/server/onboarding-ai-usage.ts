@@ -1,39 +1,36 @@
+import type { AiUsageStatus } from './ai-usage-types';
 import {
-  AiAllowanceExceededError,
-  type AiUsageStatus,
-} from './ai-usage-types';
+  aiUsageStatus,
+  getCompanyAiUsage,
+  reserveAiEdit,
+} from './ai-usage-store';
 import {
   getOrCreateOnboardingAiToken,
   onboardingAiUsageKey,
   refundReservedAiEdit,
-  reserveOnboardingAiEdit,
 } from './ai-usage-guard';
 
 export type OnboardingImageEditReservation =
-  | { allowed: true; consumptionId?: string; backendCommitted?: boolean; usageKey: string }
+  | { allowed: true; status: AiUsageStatus; usageKey: string }
   | { allowed: false; status: AiUsageStatus; usageKey: string };
 
-/** Logo/banner generation only — onboarding chat turns must not consume edits. */
-export async function reserveOnboardingBrandImageEdit(): Promise<OnboardingImageEditReservation> {
+/** Check allowance only — logo/banner consume on successful generation. */
+export async function assertOnboardingBrandImageEditAllowed(): Promise<OnboardingImageEditReservation> {
   const usageKey = await onboardingAiUsageKey();
-  try {
-    const reserved = await reserveOnboardingAiEdit(usageKey);
-    return {
-      allowed: true,
-      consumptionId: reserved.consumptionId,
-      backendCommitted: reserved.backendCommitted,
-      usageKey,
-    };
-  } catch (err) {
-    if (err instanceof AiAllowanceExceededError) {
-      return { allowed: false, status: err.status, usageKey };
-    }
-    console.warn(
-      '[onboarding-ai-usage] reserve failed — allowing brand image generation',
-      err instanceof Error ? err.message : err
-    );
-    return { allowed: true, usageKey };
+  const usage = await getCompanyAiUsage(usageKey);
+  const status = aiUsageStatus(usage);
+  if (!status.canConsume) {
+    return { allowed: false, status, usageKey };
   }
+  return { allowed: true, status, usageKey };
+}
+
+/** Commit one edit after images were produced (idempotent per generation attempt). */
+export async function commitOnboardingBrandImageEdit(
+  usageKey: string
+): Promise<{ consumptionId?: string; backendCommitted?: boolean }> {
+  const token = await getOrCreateOnboardingAiToken();
+  return reserveAiEdit(usageKey, undefined, 'onboarding_brand_image', token);
 }
 
 export async function refundOnboardingBrandImageEdit(

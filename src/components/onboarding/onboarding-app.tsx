@@ -106,6 +106,13 @@ import {
   stashOnboardingImageAttachment,
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
+import { hydrateOnboardingBrandImagesFromLocal } from '@/lib/onboarding/onboarding-brand-image-hydrate';
+import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
+import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
+import {
+  OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS,
+  type ReviewFocusTarget,
+} from '@/lib/onboarding/onboarding-review-focus';
 
 type Screen = OnboardingScreen;
 
@@ -133,11 +140,11 @@ function bootstrapFromLocal() {
       quickReplies: languageQuickReplyLabels(),
     };
   }
-  const merged = {
+  const merged = hydrateOnboardingBrandImagesFromLocal({
     ...emptyOnboardingState(),
     ...initial.state,
     products: initial.state.products || [],
-  };
+  });
   const gated = ensureLanguageFirst(merged, initial.messages || []);
   const messages = normalizeOnboardingMessages(gated.messages, {
     chatLanguage: merged.chatLanguage,
@@ -206,6 +213,7 @@ export function OnboardingApp() {
   >(null);
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewSavedFlash, setReviewSavedFlash] = useState(false);
+  const [reviewFocus, setReviewFocus] = useState<ReviewFocusTarget | null>(null);
 
   const handleColourPreview = useCallback((primary: string, accent: string) => {
     setPreviewColours((prev) =>
@@ -226,10 +234,9 @@ export function OnboardingApp() {
     []
   );
 
-  const saveReviewProgress = useCallback(async () => {
-    setReviewSaving(true);
-    saveOnboardingProgress({ state, messages, screen: 'review' });
-    try {
+  const persistReviewDraft = useCallback(
+    async (draftState: OnboardingState, screen: OnboardingScreen = 'review') => {
+      saveOnboardingProgress({ state: draftState, messages, screen });
       const tokens = auth.getTokens();
       const companyId = typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -239,17 +246,26 @@ export function OnboardingApp() {
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          state: sanitizeOnboardingState(state),
+          state: sanitizeOnboardingState(draftState),
           messages: sanitizeOnboardingMessagesForServer(messages),
-          screen: 'review',
+          screen,
         }),
       });
+    },
+    [messages]
+  );
+
+  const saveReviewProgress = useCallback(async () => {
+    setReviewSaving(true);
+    const draftState = onboardingStateRef.current;
+    try {
+      await persistReviewDraft(draftState, 'review');
       setReviewSavedFlash(true);
       window.setTimeout(() => setReviewSavedFlash(false), 2500);
     } finally {
       setReviewSaving(false);
     }
-  }, [messages, state]);
+  }, [persistReviewDraft]);
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
@@ -400,7 +416,10 @@ export function OnboardingApp() {
         const withAssistant = [...uiMessages, assistantMsg];
         const lastScriptedUser = [...apiMessages].reverse().find((m) => m.role === 'user');
         const userOutbound = lastScriptedUser?.content ?? '';
-        let nextOnboardingState = data.state as OnboardingState;
+        let nextOnboardingState = mergeOnboardingBrandImagesIntoState(
+          data.state as OnboardingState,
+          nextState
+        );
         if (mustChooseLanguageFirst(nextOnboardingState)) {
           nextOnboardingState = clearTransientOnboardingState(nextOnboardingState);
         }
@@ -729,6 +748,9 @@ export function OnboardingApp() {
       if (!data.ok || data.status === 'failed') {
         setError(null);
         finalizeBrandImageGeneration(kind, data, messages, session);
+        if (data.allowanceExceeded || data.errorCode === 'image_allowance_exceeded') {
+          dispatchAiUsageRefresh();
+        }
         return;
       }
       if (data.status === 'done') {
@@ -786,6 +808,21 @@ export function OnboardingApp() {
     (async () => {
       setLoading(true);
       try {
+        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
+        const usage = (await usageRes.json()) as {
+          monthlyUsed?: number;
+          monthlyLimit?: number;
+          creditBalance?: number;
+        };
+        const monthlyRemaining =
+          (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
+        const canGenerate =
+          monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
+        if (!canGenerate) {
+          failBrandImageGeneration(pending, 'image_allowance_exceeded', session);
+          dispatchAiUsageRefresh();
+          return;
+        }
         const res = await fetch('/api/onboarding/generate-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -891,6 +928,21 @@ export function OnboardingApp() {
       setLoading(true);
       setError(null);
       try {
+        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
+        const usage = (await usageRes.json()) as {
+          monthlyUsed?: number;
+          monthlyLimit?: number;
+          creditBalance?: number;
+        };
+        const monthlyRemaining =
+          (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
+        const canGenerate =
+          monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
+        if (!canGenerate) {
+          failBrandImageGeneration(kind, 'image_allowance_exceeded', session);
+          dispatchAiUsageRefresh();
+          return;
+        }
         const res = await fetch('/api/onboarding/generate-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -948,9 +1000,16 @@ export function OnboardingApp() {
     setScreen('progress');
     setError(null);
     setLaunchErrorCode(null);
-    saveOnboardingProgress({ state, messages, screen: 'progress' });
+    const launchState = resolveOnboardingStateForLaunch(onboardingStateRef.current);
+    setState(launchState);
+    try {
+      await persistReviewDraft(launchState, 'progress');
+    } catch {
+      saveOnboardingProgress({ state: launchState, messages, screen: 'progress' });
+    }
     setProgressSteps([
-      { label: 'Registering company & products', state: 'running' },
+      { label: 'Account setup', state: 'running' },
+      { label: 'Registering company & products', state: 'pending' },
       { label: 'Committing site-config.json', state: 'pending' },
       { label: 'Waiting for Vercel deploy', state: 'pending' },
     ]);
@@ -999,7 +1058,7 @@ export function OnboardingApp() {
       const res = await fetch('/api/onboarding/confirm', {
         method: plan.method,
         headers,
-        body: JSON.stringify({ state }),
+        body: JSON.stringify({ state: launchState }),
       });
       const data = await res.json();
       if (!res.ok || data.success === false) {
@@ -1008,14 +1067,15 @@ export function OnboardingApp() {
           message = uiString(chatLang, 'launchWrongAccount');
         }
         if (data.state) {
-          setState((prev) => ({ ...prev, ...data.state }));
+          const merged = { ...launchState, ...data.state };
+          setState(merged);
           saveOnboardingProgress({
-            state: { ...state, ...data.state },
+            state: merged,
             messages,
             screen: 'progress',
           });
         } else {
-          saveOnboardingProgress({ state, messages, screen: 'progress' });
+          saveOnboardingProgress({ state: launchState, messages, screen: 'progress' });
         }
         setError(message);
         setLaunchErrorCode(data.code || null);
@@ -1102,6 +1162,8 @@ export function OnboardingApp() {
           previewLayout={previewLayout}
           previewPrimary={previewColours?.primary}
           previewAccent={previewColours?.accent}
+          reviewFocus={reviewFocus}
+          onReviewFocusHandled={() => setReviewFocus(null)}
         />
       </OnboardingShell>
     );
@@ -1152,7 +1214,17 @@ export function OnboardingApp() {
             {(launchErrorCode === 'email_already_registered' ||
               launchErrorCode === 'email_registered_wrong_password') && (
               <div className="flex flex-col gap-2">
-                <Button variant="outline" className="w-full" onClick={() => goToScreen('review')}>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    setLaunchErrorCode(null);
+                    setError(null);
+                    setProgressSteps([]);
+                    setReviewFocus(OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS);
+                    goToScreen('review');
+                  }}
+                >
                   Fix password or change email
                 </Button>
               </div>
@@ -1162,7 +1234,14 @@ export function OnboardingApp() {
                 <Button className="w-full" onClick={launch} disabled={launching}>
                   I verified my email — retry launch
                 </Button>
-                <Button variant="outline" className="w-full" onClick={() => goToScreen('review')}>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    setReviewFocus(OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS);
+                    goToScreen('review');
+                  }}
+                >
                   Use a different email I can verify
                 </Button>
               </div>

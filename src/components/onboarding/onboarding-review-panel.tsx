@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Loader2, Rocket, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,11 +29,16 @@ import {
   launchPaymentsProviderLabels,
 } from '@/lib/onboarding/launch-payments-checklist';
 import { applySingleAnswerFix } from '@/lib/onboarding/apply-answer-fix';
+import {
+  reviewFieldElementId,
+  type ReviewFocusTarget,
+} from '@/lib/onboarding/onboarding-review-focus';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
   brand: 'reviewTabBrand',
   contact: 'reviewTabContact',
+  account: 'reviewTabAccount',
   pages: 'reviewTabPages',
   products: 'reviewTabProducts',
   features: 'reviewTabFeatures',
@@ -56,6 +61,8 @@ export function OnboardingReviewPanel({
   previewLayout,
   previewPrimary,
   previewAccent,
+  reviewFocus,
+  onReviewFocusHandled,
 }: {
   lang: string;
   state: OnboardingState;
@@ -72,6 +79,8 @@ export function OnboardingReviewPanel({
   previewLayout?: StoreLayoutId | null;
   previewPrimary?: string;
   previewAccent?: string;
+  reviewFocus?: ReviewFocusTarget | null;
+  onReviewFocusHandled?: () => void;
 }) {
   const scripted = asScriptedChatLang(lang);
   const proposals = state.answerReview?.proposals ?? [];
@@ -81,6 +90,24 @@ export function OnboardingReviewPanel({
   );
   const [tab, setTab] = useState<ReviewTabId>(visibleTabs[0]);
   const [previewOpen, setPreviewOpen] = useState(true);
+
+  useEffect(() => {
+    if (!reviewFocus) return;
+    if (visibleTabs.includes(reviewFocus.tab)) {
+      setTab(reviewFocus.tab);
+    }
+    const id = reviewFieldElementId(reviewFocus.field);
+    const frame = window.requestAnimationFrame(() => {
+      if (id) {
+        const el = document.getElementById(id);
+        if (el && 'focus' in el && typeof el.focus === 'function') {
+          el.focus();
+        }
+      }
+      onReviewFocusHandled?.();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [reviewFocus, visibleTabs, onReviewFocusHandled]);
 
   const layout = (previewLayout || state.layout || 'modern') as StoreLayoutId;
   const primary = previewPrimary || state.brandColor || '#4F46E5';
@@ -156,6 +183,9 @@ export function OnboardingReviewPanel({
             {tab === 'contact' && (
               <ContactTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
             )}
+            {tab === 'account' && (
+              <AccountTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+            )}
             {tab === 'pages' && (
               <PagesTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
             )}
@@ -165,9 +195,7 @@ export function OnboardingReviewPanel({
             {tab === 'features' && (
               <FeaturesTab lang={lang} state={state} scripted={scripted} proposals={proposals} onAccept={acceptProposal} />
             )}
-            {tab === 'plan' && (
-              <PlanTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
-            )}
+            {tab === 'plan' && <PlanTab lang={lang} state={state} />}
           </div>
         </div>
 
@@ -317,6 +345,7 @@ function FieldWithSuggestions({
   onChange,
   textarea,
   password,
+  inputId,
 }: {
   field: string;
   proposals: AnswerFixProposal[];
@@ -327,6 +356,7 @@ function FieldWithSuggestions({
   onChange: (v: string) => void;
   textarea?: boolean;
   password?: boolean;
+  inputId?: string;
 }) {
   const fieldProposals = proposalsForField(proposals, field);
   return (
@@ -334,7 +364,14 @@ function FieldWithSuggestions({
       {fieldProposals.map((p) => (
         <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
       ))}
-      <Field label={label} value={value} onChange={onChange} textarea={textarea} password={password} />
+      <Field
+        label={label}
+        value={value}
+        onChange={onChange}
+        textarea={textarea}
+        password={password}
+        inputId={inputId}
+      />
     </div>
   );
 }
@@ -396,6 +433,7 @@ function ContactTab({
   return (
     <div className="space-y-3">
       <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
+      <p className="text-xs text-[var(--muted)]">{uiString(lang, 'reviewContactEmailHint')}</p>
       <FieldWithSuggestions field="contactEmail" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
       <FieldWithSuggestions field="contactPhone" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'reviewPhone')} value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
     </div>
@@ -500,7 +538,7 @@ function FeaturesTab({
   );
 }
 
-function PlanTab({
+function AccountTab({
   lang,
   state,
   onChange,
@@ -513,10 +551,44 @@ function PlanTab({
   proposals: AnswerFixProposal[];
   onAccept: (p: AnswerFixProposal) => void;
 }) {
+  const clearOwnerSession = () => ({
+    accessToken: undefined,
+    backendCompanyId: undefined,
+    refreshToken: undefined,
+  });
   return (
     <div className="space-y-3">
-      <FieldWithSuggestions field="email" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'ownerEmail')} value={state.email} onChange={(v) => onChange({ ...state, email: v, accessToken: undefined, backendCompanyId: undefined })} />
-      <Field label={uiString(lang, 'ownerPassword')} password value={state.password} onChange={(v) => onChange({ ...state, password: v, accessToken: undefined })} />
+      <p className="text-sm text-[var(--muted)]">{uiString(lang, 'reviewAccountSectionLead')}</p>
+      <FieldWithSuggestions
+        field="email"
+        proposals={proposals}
+        onAccept={onAccept}
+        lang={lang}
+        label={uiString(lang, 'ownerEmail')}
+        value={state.email}
+        inputId="review-owner-email"
+        onChange={(v) => onChange({ ...state, email: v, ...clearOwnerSession() })}
+      />
+      <Field
+        label={uiString(lang, 'ownerPassword')}
+        password
+        value={state.password}
+        inputId="review-owner-password"
+        onChange={(v) => onChange({ ...state, password: v, accessToken: undefined, refreshToken: undefined })}
+      />
+    </div>
+  );
+}
+
+function PlanTab({
+  lang,
+  state,
+}: {
+  lang: string;
+  state: OnboardingState;
+}) {
+  return (
+    <div className="space-y-3">
       {formatPaidExtrasSummary(state) && (
         <div className="whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-100">
           {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}
@@ -532,12 +604,14 @@ function Field({
   onChange,
   textarea,
   password,
+  inputId,
 }: {
   label: string;
   value?: string;
   onChange: (v: string) => void;
   textarea?: boolean;
   password?: boolean;
+  inputId?: string;
 }) {
   return (
     <label className="block text-sm">
@@ -546,6 +620,7 @@ function Field({
         <Textarea className="mt-1" value={value || ''} onChange={(e) => onChange(e.target.value)} />
       ) : (
         <Input
+          id={inputId}
           className="mt-1"
           type={password ? 'password' : 'text'}
           value={value || ''}

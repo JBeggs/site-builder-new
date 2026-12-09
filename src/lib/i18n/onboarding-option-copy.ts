@@ -288,6 +288,18 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     zu: 'Yeqa ibhaner okwamanje',
     xh: 'Yeqa ibhanara okwangoku',
   },
+  'Use this logo': {
+    en: 'Use this logo',
+    af: 'Gebruik hierdie logo',
+    zu: 'Sebenzisa le logo',
+    xh: 'Sebenzisa le logo',
+  },
+  'Use this banner': {
+    en: 'Use this banner',
+    af: 'Gebruik hierdie banier',
+    zu: 'Sebenzisa le bhanera',
+    xh: 'Sebenzisa le bhanera',
+  },
   'Upload my logo': {
     en: 'Upload my logo',
     af: 'Laai my logo op',
