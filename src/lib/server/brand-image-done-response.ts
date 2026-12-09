@@ -16,7 +16,6 @@ export async function onboardingBrandImageDoneJson(params: {
     kind: params.kind,
     dataUrls: params.imageDataUrls,
     job: params.job,
-    inlinePreviewDataUrls: false,
   });
   const state = stateAfterBrandImages(
     params.state,

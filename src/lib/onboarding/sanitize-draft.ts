@@ -43,8 +43,18 @@ export function sanitizeOnboardingState(state: OnboardingState): OnboardingState
       })()
     : undefined;
 
+  const pickStep =
+    rest.brandingStep === 'logo_pick' || rest.brandingStep === 'banner_pick';
+
   return {
     ...rest,
+    ...(pickStep
+      ? {
+          pendingImageGeneration: undefined,
+          brandImageCursorJob: undefined,
+          brandImageGenerationStartedAt: undefined,
+        }
+      : {}),
     ...(imageGenerationError ? { imageGenerationError } : {}),
     products: state.products.map((p) => ({
       ...p,

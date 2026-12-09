@@ -31,7 +31,11 @@ export async function fetchBrandImageCandidateDataUrl(previewUrl: string): Promi
   const fullUrl = brandImageCandidateFullUrl(previewUrl);
   const res = await fetch(fullUrl, { credentials: 'include' });
   if (!res.ok) {
-    throw new Error('brand_image_candidate_fetch_failed');
+    console.error('[brand-image] candidate_fetch_failed', {
+      httpStatus: res.status,
+      url: fullUrl.split('?')[0],
+    });
+    throw new Error(`brand_image_candidate_fetch_failed:${res.status}`);
   }
   const blob = await res.blob();
   const buf = new Uint8Array(await blob.arrayBuffer());

@@ -827,14 +827,27 @@ export function OnboardingApp() {
           clearBrandImageCursorJobStorage();
           inFlightJob = undefined;
         }
-        if (inFlightJob) {
+        const pickReady =
+          (mergedState.brandingStep === 'logo_pick' &&
+            (mergedState.generatedLogoCandidates?.length ?? 0) > 0) ||
+          (mergedState.brandingStep === 'banner_pick' &&
+            (mergedState.generatedBannerCandidates?.length ?? 0) > 0);
+        if (inFlightJob && !pickReady) {
           mergedState = {
             ...mergedState,
             brandImageCursorJob: inFlightJob,
             brandImageGenerationStartedAt:
               onboardingStateRef.current.brandImageGenerationStartedAt ?? inFlightJob.startedAt,
             pendingImageGeneration:
-              onboardingStateRef.current.pendingImageGeneration ?? mergedState.pendingImageGeneration,
+              onboardingStateRef.current.pendingImageGeneration ??
+              mergedState.pendingImageGeneration,
+          };
+        } else if (pickReady) {
+          mergedState = {
+            ...mergedState,
+            pendingImageGeneration: undefined,
+            brandImageCursorJob: undefined,
+            brandImageGenerationStartedAt: undefined,
           };
         }
 
