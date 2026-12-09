@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T09:45:29.289Z",
+  "updatedAt": "2026-12-09T09:46:21.058Z",
   "state": {
-    "phase": "language",
+    "phase": "account_password",
     "products": [],
     "layoutOptionsOffered": [
       "modern",
@@ -11,7 +11,18 @@
       "bold",
       "grid",
       "story"
-    ]
+    ],
+    "chatLanguage": "en",
+    "awaitingLanguageName": false,
+    "pricingIntroShown": true,
+    "ownerEmailRegistration": {
+      "email": "tes@gmail.com",
+      "available": true,
+      "checkedAt": 1796809545426
+    },
+    "ownerEmailUseExistingAccount": false,
+    "email": "tes@gmail.com",
+    "companyName": "Happy chickens"
   },
   "messages": [
     {
@@ -19,6 +30,110 @@
       "role": "assistant",
       "content": "Welcome! Which language would you like for this chat? / Welkom! Watter taal? / Siyakwamukela! Ulimi luni? / Wamkelekile! Ufuna ukuxoxa ngesiphi na ulwimi?",
       "createdAt": 1796809528618
+    },
+    {
+      "id": "1796809529933-nlnygx",
+      "role": "user",
+      "content": "English",
+      "createdAt": 1796809529933
+    },
+    {
+      "id": "1796809530769-hrcw4m",
+      "role": "assistant",
+      "content": "What email should we use for your owner account?",
+      "createdAt": 1796809530769,
+      "embedPricingPlans": true,
+      "pricingPlans": [
+        {
+          "id": "free",
+          "title": "Free, R0",
+          "lines": [
+            "1 site",
+            "Up to 10 products",
+            "Free web address (your-site.vercel.app)",
+            "Cart checkout via WhatsApp or email (no card payment)",
+            "Newsletter sign-up (opt-in at setup)",
+            "10 AI-assisted edits/month"
+          ]
+        },
+        {
+          "id": "start",
+          "title": "Start, R99/mo",
+          "lines": [
+            "Custom domain replaces the free .vercel.app address",
+            "Yoco + PayFast card checkout",
+            "50 products",
+            "Newsletter sign-up (opt-in at setup)",
+            "50 AI-assisted edits/month"
+          ]
+        },
+        {
+          "id": "grow",
+          "title": "Grow, R249/mo",
+          "lines": [
+            "Up to 300 products",
+            "200 AI-assisted edits/month",
+            "Optional: Courier Guy shipping (you choose and connect it)",
+            "Optional: Cal.com bookings (you choose and connect it)"
+          ]
+        },
+        {
+          "id": "business",
+          "title": "Business, R449/mo",
+          "lines": [
+            "1000 AI-assisted edits/month",
+            "Up to 2000 products",
+            "Same optional integrations as Grow (Courier Guy, Cal.com — opt in and connect)"
+          ]
+        },
+        {
+          "id": "news",
+          "title": "News / newspaper, R1,298/mo",
+          "lines": [
+            "Full news site (Riverside Herald style)",
+            "2,500 AI edits for writing, images, and social",
+            "Sections, editors, and magazine layout",
+            "Our most complete option for publishers"
+          ]
+        }
+      ],
+      "pricingPlansLead": "Free to build and launch — compare plans anytime. No pressure to upgrade."
+    },
+    {
+      "id": "1796809545002-ad9ex2",
+      "role": "user",
+      "content": "Tes@gmail.com",
+      "createdAt": 1796809545002
+    },
+    {
+      "id": "1796809546242-iaiy0p",
+      "role": "assistant",
+      "content": "Choose a password below — it never appears in the chat history.",
+      "createdAt": 1796809546242
+    },
+    {
+      "id": "1796809571432-oepnof",
+      "role": "user",
+      "content": "Password saved securely",
+      "createdAt": 1796809571432
+    },
+    {
+      "id": "1796809571769-bzupqz",
+      "role": "assistant",
+      "content": "Password saved. What is your company or shop name?",
+      "createdAt": 1796809571769
+    },
+    {
+      "id": "1796809579918-lltqfg",
+      "role": "user",
+      "content": "Happy chickens",
+      "createdAt": 1796809579918
+    },
+    {
+      "id": "1796809580441-rznpkf",
+      "role": "assistant",
+      "content": "Love it — Happy chickens. What type of business is this?",
+      "createdAt": 1796809580441
     }
   ],
   "screen": "chat"
