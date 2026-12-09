@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
-import { auth } from '@/lib/api';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { OwnerSeoGooglePreview } from '@/components/owner/owner-seo-product-fields';
 import {
   DEFAULT_ARTICLE_DESC_TEMPLATE,
   DEFAULT_ARTICLE_TITLE_TEMPLATE,
@@ -18,14 +19,7 @@ import {
   type PageSeoEntry,
 } from '@/lib/seo/page-seo';
 
-function authHeaders(): Record<string, string> {
-  const tokens = auth.getTokens();
-  const companyId = localStorage.getItem('company_id');
-  const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-  if (companyId) h['X-Company-Id'] = companyId;
-  return h;
-}
+const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
 const TAB_LABEL: Record<OwnerSeoPageId, string> = {
   home: 'Home',
@@ -41,18 +35,6 @@ const TAB_LABEL: Record<OwnerSeoPageId, string> = {
   defaults: 'Defaults',
 };
 
-function GooglePreview({ title, description, url }: { title: string; description: string; url: string }) {
-  return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-left">
-      <p className="truncate text-xs text-[var(--muted)]">{url}</p>
-      <p className="mt-0.5 truncate text-base text-[var(--accent)]">{title || 'Page title'}</p>
-      <p className="mt-1 line-clamp-2 text-sm text-[var(--muted)]">
-        {description || 'Meta description preview'}
-      </p>
-    </div>
-  );
-}
-
 export function OwnerSeoPanel() {
   const [enabledPages, setEnabledPages] = useState<OwnerSeoPageId[]>(['home', 'defaults']);
   const [tab, setTab] = useState<OwnerSeoPageId>('home');
@@ -60,14 +42,13 @@ export function OwnerSeoPanel() {
   const [catalogSeo, setCatalogSeo] = useState<CatalogSeoDefaults>({});
   const [siteImages, setSiteImages] = useState<string[]>([]);
   const [businessName, setBusinessName] = useState('');
-  const [perProductFieldsSupported, setPerProductFieldsSupported] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [suggesting, setSuggesting] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/owner/seo', { headers: authHeaders() })
+    void ownerFetch('/api/owner/seo')
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);
@@ -76,7 +57,6 @@ export function OwnerSeoPanel() {
         setCatalogSeo(d.catalogSeo || {});
         setSiteImages(d.siteImages || []);
         setBusinessName(d.businessName || '');
-        setPerProductFieldsSupported(Boolean(d.perProductFieldsSupported));
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Load failed'));
   }, []);
@@ -105,9 +85,9 @@ export function OwnerSeoPanel() {
       tab === 'defaults'
         ? { catalogSeo }
         : { pageSeo: { [tab]: pageSeo[tab] || {} } };
-    const res = await fetch('/api/owner/seo', {
+    const res = await ownerFetch('/api/owner/seo', {
       method: 'PATCH',
-      headers: authHeaders(),
+      headers: ownerJsonHeaders,
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -121,9 +101,9 @@ export function OwnerSeoPanel() {
     setSuggesting(true);
     setSuggestError(null);
     try {
-      const res = await fetch('/api/owner/seo/suggest', {
+      const res = await ownerFetch('/api/owner/seo/suggest', {
         method: 'POST',
-        headers: authHeaders(),
+        headers: ownerJsonHeaders,
         body: JSON.stringify({ pageId: tab }),
       });
       const data = await res.json();
@@ -167,7 +147,11 @@ export function OwnerSeoPanel() {
         <CardContent className="space-y-4 text-sm">
           <p className="text-[var(--muted)]">
             Set titles and descriptions for each storefront page. Changes save to your live site
-            overlay — no redeploy needed.
+            overlay — no redeploy needed. For individual product pages, open a product under{' '}
+            <Link href="/products" className="text-[var(--accent)] underline">
+              Products
+            </Link>{' '}
+            and expand SEO in the edit dialog.
           </p>
           {error ? <p className="text-amber-700 dark:text-amber-400">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
@@ -187,12 +171,8 @@ export function OwnerSeoPanel() {
           {tab === 'defaults' ? (
             <div className="space-y-3">
               <p className="text-[var(--muted)]">
-                Product and article pages use these templates automatically.{' '}
-                {!perProductFieldsSupported ? (
-                  <span>
-                    Per-product SEO fields are not on the product API yet — templates only.
-                  </span>
-                ) : null}
+                Product and article pages use these templates unless you set overrides on a product
+                (edit dialog → SEO) or article.
               </p>
               <label className="block">
                 Product title template
@@ -249,7 +229,9 @@ export function OwnerSeoPanel() {
                     value={current.title || ''}
                     onChange={(e) => updateCurrent({ title: e.target.value })}
                   />
-                  <span className={`text-xs ${titleLen > 60 ? 'text-amber-700' : 'text-[var(--muted)]'}`}>
+                  <span
+                    className={`text-xs ${titleLen > 60 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted)]'}`}
+                  >
                     {titleLen} / 60 recommended
                   </span>
                 </label>
@@ -275,14 +257,16 @@ export function OwnerSeoPanel() {
                   value={current.metaDescription || ''}
                   onChange={(e) => updateCurrent({ metaDescription: e.target.value })}
                 />
-                <span className={`text-xs ${descLen > 155 ? 'text-amber-700' : 'text-[var(--muted)]'}`}>
+                <span
+                  className={`text-xs ${descLen > 155 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted)]'}`}
+                >
                   {descLen} / 155 recommended
                 </span>
               </label>
               <label className="block">
                 Social share image
                 <select
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-[var(--foreground)]"
                   value={current.ogImageUrl || ''}
                   onChange={(e) => updateCurrent({ ogImageUrl: e.target.value || undefined })}
                 >
@@ -303,7 +287,7 @@ export function OwnerSeoPanel() {
                   onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
                 />
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-[var(--foreground)]">
                 <input
                   type="checkbox"
                   checked={current.noIndex === true}
@@ -311,7 +295,7 @@ export function OwnerSeoPanel() {
                 />
                 Hide this page from search engines (noindex)
               </label>
-              <GooglePreview
+              <OwnerSeoGooglePreview
                 title={current.title || TAB_LABEL[tab]}
                 description={current.metaDescription || ''}
                 url={previewUrl}

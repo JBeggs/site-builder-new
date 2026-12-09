@@ -30,6 +30,30 @@ export const pageHeroSchema = z.object({
   intro: z.string().max(2000).optional(),
 });
 
+export const storefrontPageHeroSchema = z.object({
+  heading: z.string().max(200).optional(),
+  subline: z.string().max(2000).optional(),
+  imageUrl: z.string().max(2_000_000).optional(),
+  buttonLabel: z.string().max(80).optional(),
+  buttonHref: z.string().max(500).optional(),
+});
+
+export const ownerBrandOverlaySchema = z.object({
+  logoUrl: z.string().max(2_000_000).optional(),
+  brandColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
+  layout: storeLayoutSchema.optional(),
+});
+
+export const storefrontSiteSettingsSchema = z.object({
+  announcementText: z.string().max(500).optional(),
+  contactHours: z.string().max(500).optional(),
+  contactResponseNote: z.string().max(500).optional(),
+  trustNotes: z.string().max(2000).optional(),
+});
+
 export const pageContentSchema = z.object({
   about: pageHeroSchema.optional(),
   contact: pageHeroSchema.optional(),
@@ -113,6 +137,17 @@ export const siteConfigSchema = z.object({
       articleDescriptionTemplate: z.string().max(200).optional(),
     })
     .optional(),
+  productSeo: z
+    .record(
+      z.string(),
+      z.object({
+        title: z.string().max(70).optional(),
+        description: z.string().max(160).optional(),
+        ogImage: z.string().max(2_000_000).optional(),
+        noIndex: z.boolean().optional(),
+      })
+    )
+    .optional(),
   name: z.string().min(1).max(200),
   tagline: z.string().max(300).optional(),
   heroImageUrl: z.string().max(2000).optional(),
@@ -120,6 +155,8 @@ export const siteConfigSchema = z.object({
   policyPages: policyPagesSchema.optional(),
   about: z.string().max(10000).optional(),
   pageContent: pageContentSchema.optional(),
+  pageHeroes: z.record(z.string(), storefrontPageHeroSchema).optional(),
+  storefront: storefrontSiteSettingsSchema.optional(),
   contact: z.object({
     email: z.string().email().optional(),
     phone: z.string().max(40).optional(),

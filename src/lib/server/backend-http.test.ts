@@ -3,11 +3,17 @@ import { describe, it } from 'node:test';
 import {
   BACKEND_COMPANY_CURRENT_PATH,
   backendHttpErrorMessage,
+  httpStatusFromBackendErrorMessage,
   isHtmlResponseBody,
   readBackendErrorMessage,
 } from './backend-http';
 
 describe('backend-http', () => {
+  it('parses status from backend error messages', () => {
+    assert.equal(httpStatusFromBackendErrorMessage('Backend returned 401 for /x/.'), 401);
+    assert.equal(httpStatusFromBackendErrorMessage('Save failed'), 502);
+  });
+
   it('formats plain backend errors without HTML bodies', () => {
     assert.equal(
       backendHttpErrorMessage(404, '/auth/user/'),

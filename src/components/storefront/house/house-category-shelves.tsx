@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { Package } from 'lucide-react';
 import type { Category, Product } from '@/lib/types';
-import { AppImage } from '@/components/ui/app-image';
-import { formatCurrency, cn } from '@/lib/utils';
-import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
+import { ProductCard } from '@/components/storefront/product-card';
+import { cn } from '@/lib/utils';
 
 export type CategoryShelf = {
   name: string;
@@ -44,15 +43,17 @@ export function buildCategoryShelves(products: Product[], categories: Category[]
 export function HouseCategoryShelves({
   shelves,
   brandColor,
+  cartEnabled,
 }: {
   shelves: CategoryShelf[];
   brandColor: string;
+  cartEnabled: boolean;
 }) {
   if (shelves.length === 0) {
     return (
       <section className="bg-[var(--background)] py-16">
         <div className="mx-auto max-w-6xl px-4 text-center">
-          <Package className="mx-auto mb-4 h-14 w-14 opacity-30" />
+          <Package className="mx-auto mb-4 h-14 w-14 opacity-30" aria-hidden />
           <p className="font-medium text-[var(--foreground)]">Your product shelves will appear here</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--muted)]">
             Add categories and products in your dashboard — each category with at least one product
@@ -60,7 +61,7 @@ export function HouseCategoryShelves({
           </p>
           <Link
             href="/shop"
-            className="mt-6 inline-flex rounded-lg px-6 py-3 text-sm font-semibold text-white"
+            className="mt-6 inline-flex rounded-lg px-6 py-3 text-sm font-semibold text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             style={{ backgroundColor: brandColor }}
           >
             Browse products
@@ -85,39 +86,20 @@ export function HouseCategoryShelves({
               </div>
               <Link
                 href={`/shop?category=${encodeURIComponent(shelf.slug)}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
-                <Package className="h-4 w-4" />
+                <Package className="h-4 w-4" aria-hidden />
                 View all
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {shelf.products.map((product) => (
-                <div key={product.id} className="relative">
-                  <div className="absolute right-0 top-0 z-10">
-                    <ManagerProductEditLink productId={product.id} />
-                  </div>
-                  <Link href={`/shop/${product.slug}`} className="group block">
-                  <div className="media-placeholder relative aspect-square overflow-hidden rounded-xl">
-                    {product.image_thumbnail || product.image ? (
-                      <AppImage
-                        src={product.image_thumbnail || product.image}
-                        alt={product.name}
-                        fill
-                        className="object-cover transition group-hover:scale-[1.02]"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-[var(--muted)]">
-                        Photo coming soon
-                      </div>
-                    )}
-                  </div>
-                  <p className="mt-2 truncate font-medium text-[var(--foreground)]">{product.name}</p>
-                  <p className="text-sm font-semibold" style={{ color: brandColor }}>
-                    {formatCurrency(product.price)}
-                  </p>
-                  </Link>
-                </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {shelf.products.slice(0, 8).map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  brandColor={brandColor}
+                  cartEnabled={cartEnabled}
+                />
               ))}
             </div>
           </div>

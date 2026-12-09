@@ -1,16 +1,16 @@
 import { notFound } from 'next/navigation';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { fetchPublicProducts } from '@/lib/server/public-api';
-import { formatCurrency } from '@/lib/utils';
-import { ProductPurchaseCta } from '@/components/storefront/product-purchase-cta';
+import { ProductBuyBox } from '@/components/storefront/product-buy-box';
 import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
 import { ProductGallery } from '@/components/storefront/house/product-gallery';
 import Link from 'next/link';
-import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
-import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import Script from 'next/script';
 import { productJsonLd } from '@/lib/seo/metadata';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { productGalleryImageUrls } from '@/lib/products/product-gallery-urls';
+import { STOREFRONT_MAIN_PADDED_CLASS } from '@/lib/storefront/storefront-layout';
+import type { Product } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +20,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     '@/lib/seo/generate-storefront-page-metadata'
   );
   return generateStorefrontProductMetadata(slug);
+}
+
+function relatedForProduct(product: Product, products: Product[]): Product[] {
+  const catId = typeof product.category === 'string' ? product.category : product.category?.id;
+  if (!catId) return products.filter((p) => p.id !== product.id).slice(0, 4);
+  return products
+    .filter((p) => {
+      if (p.id === product.id) return false;
+      const id = typeof p.category === 'string' ? p.category : p.category?.id;
+      return id === catId;
+    })
+    .slice(0, 4);
 }
 
 export default async function ProductDetailPage({
@@ -36,8 +48,7 @@ export default async function ProductDetailPage({
   if (!product) notFound();
 
   const jsonLd = productJsonLd(product, config);
-  const commerce = resolveCommerceForSite(config);
-  const cartEnabled = storefrontCartEnabled(commerce);
+  const related = relatedForProduct(product, products);
 
   return (
     <>
@@ -46,17 +57,20 @@ export default async function ProductDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <StorefrontChildPage activeNav="shop" mainClassName="mx-auto max-w-5xl px-4 py-10">
+      <StorefrontChildPage
+        activeNav="shop"
+        mainClassName={`${STOREFRONT_MAIN_PADDED_CLASS} pb-24 md:pb-10`}
+      >
         <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
-              <Link href="/" className="hover:text-[var(--foreground)]">
+              <Link href="/" className="hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded">
                 Home
               </Link>
             </li>
             <li aria-hidden>/</li>
             <li>
-              <Link href="/shop" className="hover:text-[var(--foreground)]">
+              <Link href="/shop" className="hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded">
                 Products
               </Link>
             </li>
@@ -66,7 +80,7 @@ export default async function ProductDetailPage({
         </nav>
         <div className="grid gap-8 md:grid-cols-2">
           <ProductGallery
-            images={[product.image, product.image_thumbnail].filter(Boolean) as string[]}
+            images={productGalleryImageUrls(product)}
             name={product.name}
             brandColor={config.brandColor}
           />
@@ -75,17 +89,7 @@ export default async function ProductDetailPage({
               <h1 className="text-3xl font-bold text-[var(--foreground)]">{product.name}</h1>
               <ManagerProductEditLink productId={product.id} />
             </div>
-            <p className="mt-4 text-2xl font-semibold" style={{ color: config.brandColor }}>
-              {formatCurrency(product.price)}
-            </p>
-            <p className="mt-6 whitespace-pre-wrap text-[var(--foreground)] dark:text-[var(--muted)]">
-              {product.description}
-            </p>
-            <ProductPurchaseCta
-              product={product}
-              brandColor={config.brandColor}
-              cartEnabled={cartEnabled}
-            />
+            <ProductBuyBox product={product} config={config} relatedProducts={related} />
           </div>
         </div>
       </StorefrontChildPage>

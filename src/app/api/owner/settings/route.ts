@@ -11,10 +11,9 @@ import {
   paymentMerchantSetupTaskDescription,
   requestOwnerAdminTask,
 } from '@/lib/server/admin-task-request';
-import { BackendApiError } from '@/lib/server/backend-api-error';
 import {
   loadOwnerOverlayFromBackend,
-  ownerOverlaySaveErrorMessage,
+  ownerOverlayRouteError,
   saveOwnerOverlayToBackend,
 } from '@/lib/server/backend-site-settings';
 import { loadBakedSiteConfigFromDisk, loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
@@ -53,92 +52,98 @@ export async function PATCH(request: Request) {
   const auth = request.headers.get('authorization');
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = (await request.json()) as {
+  let body: {
     commerce?: Record<string, unknown>;
     seo?: Record<string, unknown>;
     analytics?: Record<string, unknown>;
     integrations?: Record<string, unknown>;
     featureConsent?: Record<string, boolean | undefined>;
   };
-
-  const baked = await loadBakedSiteConfigFromDisk();
-  if (!baked) {
-    return NextResponse.json({ error: 'Config not found' }, { status: 404 });
-  }
-
-  if (
-    body.analytics &&
-    !isValidGa4MeasurementId(
-      (body.analytics as { googleAnalyticsMeasurementId?: string }).googleAnalyticsMeasurementId
-    )
-  ) {
-    return NextResponse.json(
-      { error: 'Google Analytics ID must look like G-XXXXXXXXXX.' },
-      { status: 400 }
-    );
-  }
-
-  const companyIdHeader = request.headers.get('x-company-id');
-  const mock = await tryMockOwnerContext(request);
-  const accessToken =
-    mock?.accessToken ||
-    (auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '');
-  const companyId = mock?.companyId || companyIdHeader;
-  if (!companyId || !accessToken) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  if (companyId !== baked.companyId) {
-    return NextResponse.json({ error: 'Company mismatch' }, { status: 403 });
-  }
-
-  const planId = (baked.billingPlanId || 'free') as AiPlanId;
-  const previousOverlay = (await loadOwnerOverlayFromBackend(companyId, accessToken)) || {};
-
-  let overlay: SiteConfigOwnerOverlay = { ...previousOverlay };
-
-  if (body.featureConsent) {
-    const applied = applyFeatureConsentToConfigFields(planId, body.featureConsent, {
-      commerce: mergeCommerceSettings({
-        ...baked.commerce,
-        ...previousOverlay.commerce,
-        ...(body.commerce as object),
-      }),
-      integrations: mergeIntegrationsSettings({
-        ...baked.integrations,
-        ...previousOverlay.integrations,
-        ...(body.integrations as object),
-      }),
-    });
-    overlay.featureConsent = applied.featureConsent;
-    overlay.commerce = applied.commerce;
-    overlay.integrations = applied.integrations;
-  }
-  if (body.commerce) {
-    overlay.commerce = mergeCommerceSettings({
-      ...baked.commerce,
-      ...overlay.commerce,
-      ...body.commerce,
-    });
-  }
-  if (body.seo) {
-    overlay.seo = mergeSeoSettings({ ...baked.seo, ...overlay.seo, ...body.seo });
-  }
-  if (body.analytics) {
-    overlay.analytics = mergeAnalyticsSettings({
-      ...baked.analytics,
-      ...overlay.analytics,
-      ...body.analytics,
-    });
-  }
-  if (body.integrations && !body.featureConsent) {
-    overlay.integrations = mergeIntegrationsSettings({
-      ...baked.integrations,
-      ...overlay.integrations,
-      ...body.integrations,
-    });
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
   try {
+    const baked = await loadBakedSiteConfigFromDisk();
+    if (!baked) {
+      return NextResponse.json({ error: 'Config not found' }, { status: 404 });
+    }
+
+    if (
+      body.analytics &&
+      !isValidGa4MeasurementId(
+        (body.analytics as { googleAnalyticsMeasurementId?: string }).googleAnalyticsMeasurementId
+      )
+    ) {
+      return NextResponse.json(
+        { error: 'Google Analytics ID must look like G-XXXXXXXXXX.' },
+        { status: 400 }
+      );
+    }
+
+    const companyIdHeader = request.headers.get('x-company-id');
+    const mock = await tryMockOwnerContext(request);
+    const accessToken =
+      mock?.accessToken ||
+      (auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '');
+    const companyId = mock?.companyId || companyIdHeader;
+    if (!companyId || !accessToken) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (companyId !== baked.companyId) {
+      return NextResponse.json({ error: 'Company mismatch' }, { status: 403 });
+    }
+
+    const planId = (baked.billingPlanId || 'free') as AiPlanId;
+    const previousOverlay = (await loadOwnerOverlayFromBackend(companyId, accessToken)) || {};
+
+    const overlay: SiteConfigOwnerOverlay = { ...previousOverlay };
+
+    if (body.featureConsent) {
+      const applied = applyFeatureConsentToConfigFields(planId, body.featureConsent, {
+        siteMode: baked.siteMode === 'news' ? 'news' : 'commerce',
+        commerce: mergeCommerceSettings({
+          ...baked.commerce,
+          ...previousOverlay.commerce,
+          ...(body.commerce as object),
+        }),
+        integrations: mergeIntegrationsSettings({
+          ...baked.integrations,
+          ...previousOverlay.integrations,
+          ...(body.integrations as object),
+        }),
+      });
+      overlay.featureConsent = applied.featureConsent;
+      overlay.commerce = applied.commerce;
+      overlay.integrations = applied.integrations;
+    }
+    if (body.commerce) {
+      overlay.commerce = mergeCommerceSettings({
+        ...baked.commerce,
+        ...overlay.commerce,
+        ...body.commerce,
+      });
+    }
+    if (body.seo) {
+      overlay.seo = mergeSeoSettings({ ...baked.seo, ...overlay.seo, ...body.seo });
+    }
+    if (body.analytics) {
+      overlay.analytics = mergeAnalyticsSettings({
+        ...baked.analytics,
+        ...overlay.analytics,
+        ...body.analytics,
+      });
+    }
+    if (body.integrations && !body.featureConsent) {
+      overlay.integrations = mergeIntegrationsSettings({
+        ...baked.integrations,
+        ...overlay.integrations,
+        ...body.integrations,
+      });
+    }
+
     const { version } = await saveOwnerOverlayToBackend({
       accessToken,
       companyId,
@@ -167,13 +172,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ ok: true, version });
   } catch (e) {
-    if (e instanceof BackendApiError && e.upstream) {
-      return NextResponse.json(
-        { error: ownerOverlaySaveErrorMessage(e) },
-        { status: e.upstream.httpStatus >= 400 ? e.upstream.httpStatus : 502 }
-      );
-    }
-    const message = ownerOverlaySaveErrorMessage(e);
-    return NextResponse.json({ error: message }, { status: 502 });
+    const { error, status } = ownerOverlayRouteError(e);
+    return NextResponse.json({ error }, { status });
   }
 }

@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { auth } from '@/lib/api';
+import { formatClientApiError } from '@/lib/api-client-error';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import {
   refreshStorefrontRoleFromApi,
@@ -14,7 +17,7 @@ import { clearCustomerSession } from '@/lib/customer-auth/storage';
 import { getStorefrontBearerToken } from '@/lib/storefront/storefront-session-sync';
 import { storefrontPostAuthDestination } from '@/lib/storefront/storefront-post-auth';
 
-type LoginView = 'checking' | 'form' | 'redirecting';
+type LoginView = 'checking' | 'form' | 'redirecting' | 'reset-sent';
 
 export function CustomerLoginForm() {
   const { login } = useCustomerAuth();
@@ -23,8 +26,11 @@ export function CustomerLoginForm() {
   const next = params.get('next');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [view, setView] = useState<LoginView>('checking');
 
   useEffect(() => {
@@ -60,6 +66,7 @@ export function CustomerLoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setResetMessage(null);
     try {
       const { role } = await login(email, password);
       const destination = storefrontPostAuthDestination({ role, next });
@@ -73,9 +80,31 @@ export function CustomerLoginForm() {
     }
   }
 
+  async function onForgotPassword(e: React.MouseEvent) {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError('Enter your email above, then choose forgot password.');
+      return;
+    }
+    setResetLoading(true);
+    setError(null);
+    setResetMessage(null);
+    try {
+      const res = await auth.requestPasswordReset(trimmed);
+      setResetMessage(res.message || 'If that email is registered, you will receive reset instructions shortly.');
+      setView('reset-sent');
+    } catch (err) {
+      setError(formatClientApiError(err));
+    } finally {
+      setResetLoading(false);
+    }
+  }
+
   if (view === 'checking' || view === 'redirecting') {
     return (
       <div className="mx-auto max-w-md py-12 text-center text-sm text-[var(--muted)]">
+        <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" aria-hidden />
         {view === 'checking' ? 'Checking your account…' : 'Redirecting…'}
       </div>
     );
@@ -84,31 +113,49 @@ export function CustomerLoginForm() {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Sign in</h1>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Sign in to shop</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Shoppers and store owners use the same sign-in. We send you to the right place after you
-          sign in.
+          Use your shopper account to track orders and check out faster.
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-[var(--border)] p-6">
         <p className="text-sm text-[var(--muted)]">
           New here?{' '}
-          <Link href="/account/signup" className="text-[var(--accent)] underline">
+          <Link href="/account/signup" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
             Create an account
           </Link>
         </p>
         <Input type="email" label="Email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Input
-          type="password"
-          label="Password"
-          required
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className="relative">
+          <Input
+            type={showPassword ? 'text' : 'password'}
+            label="Password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-[2.1rem] rounded p-1 text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+        <button
+          type="button"
+          className="text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-50"
+          disabled={resetLoading}
+          onClick={onForgotPassword}
+        >
+          {resetLoading ? 'Sending reset email…' : 'Forgot password?'}
+        </button>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <Button type="submit" className="w-full" disabled={loading}>
+        {resetMessage && <p className="text-sm text-[var(--foreground)]">{resetMessage}</p>}
+        <Button type="submit" className="w-full" disabled={loading} isLoading={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>

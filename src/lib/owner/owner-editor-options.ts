@@ -1,5 +1,5 @@
 export const OWNER_OPTIONS_HINT =
-  'What can I do here? Pick a quick action below or type your own request.';
+  'Use a quick action above or describe what you want to change in this section.';
 
 export type OwnerQuickAction = {
   id: string;

@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { auth } from '@/lib/api';
+import {
+  isOwnerSessionExpiredError,
+  ownerFetch,
+  ownerLoginUrlWithNext,
+} from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,10 +17,15 @@ import {
   applyFeatureConsentBulkForPlan,
   FEATURE_CONSENT_UPGRADE_HREF,
   featureCatalogByPlanSections,
+  FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
+  featureConsentNewsUpgradeLinkLabel,
   featureConsentOwnerPanelIntro,
-  featureConsentPlanAvailable,
   featureConsentPlanSectionHeading,
   featureConsentPlanSectionNeedsUpgrade,
+  featureConsentRowCanToggle,
+  featureConsentSiteModeLocked,
   type FeatureConsentId,
   type FeatureConsentMap,
   type FeatureConsentMeta,
@@ -26,22 +35,14 @@ import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
 } from '@/lib/commerce/payment-provider-signup';
-
-function authHeaders(): Record<string, string> {
-  const tokens = auth.getTokens();
-  const companyId = localStorage.getItem('company_id');
-  const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-  if (companyId) h['X-Company-Id'] = companyId;
-  return h;
-}
+const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
 export function OwnerOrdersPanel() {
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/owner/orders', { headers: authHeaders() })
+    void ownerFetch('/api/owner/orders')
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);
@@ -78,7 +79,7 @@ export function OwnerLeadsPanel() {
   const [leads, setLeads] = useState<ContactLead[]>([]);
 
   useEffect(() => {
-    fetch('/api/owner/leads', { headers: authHeaders() })
+    void ownerFetch('/api/owner/leads')
       .then((r) => r.json())
       .then((d) => setLeads(d.leads || []));
   }, []);
@@ -127,21 +128,48 @@ export function OwnerSettingsPanel() {
   const [billingPlanId, setBillingPlanId] = useState('free');
   const [siteMode, setSiteMode] = useState<'commerce' | 'news'>('commerce');
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [pendingPayments, setPendingPayments] = useState<
     Array<{ provider: 'yoco' | 'payfast'; signupUrl: string }>
   >([]);
 
   const load = useCallback(() => {
-    fetch('/api/owner/settings', { headers: authHeaders() })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.commerce) setCommerce((c) => ({ ...c, ...d.commerce }));
-        if (d.seo) setSeo((s) => ({ ...s, ...d.seo }));
-        if (d.analytics) setAnalytics((a) => ({ ...a, ...d.analytics }));
-        if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
-        if (d.featureConsent) setFeatureConsent(d.featureConsent);
-        if (d.billingPlanId) setBillingPlanId(d.billingPlanId);
+    setLoadError(null);
+    setSessionExpired(false);
+    void ownerFetch('/api/owner/settings')
+      .then(async (r) => {
+        const d = (await r.json()) as Record<string, unknown>;
+        if (!r.ok) {
+          setLoadError(typeof d.error === 'string' ? d.error : 'Could not load settings.');
+          if (r.status === 401) setSessionExpired(true);
+          return;
+        }
+        if (d.commerce && typeof d.commerce === 'object') {
+          setCommerce((c) => ({ ...c, ...(d.commerce as object) }));
+        }
+        if (d.seo && typeof d.seo === 'object') {
+          setSeo((s) => ({ ...s, ...(d.seo as object) }));
+        }
+        if (d.analytics && typeof d.analytics === 'object') {
+          setAnalytics((a) => ({ ...a, ...(d.analytics as object) }));
+        }
+        if (d.integrations && typeof d.integrations === 'object') {
+          setIntegrations((i) => ({ ...i, ...(d.integrations as object) }));
+        }
+        if (d.featureConsent && typeof d.featureConsent === 'object') {
+          setFeatureConsent(d.featureConsent as FeatureConsentMap);
+        }
+        if (typeof d.billingPlanId === 'string') setBillingPlanId(d.billingPlanId);
         if (d.siteMode === 'news' || d.siteMode === 'commerce') setSiteMode(d.siteMode);
+      })
+      .catch((e) => {
+        if (isOwnerSessionExpiredError(e)) {
+          setSessionExpired(true);
+          return;
+        }
+        setLoadError('Could not load settings.');
       });
   }, []);
 
@@ -155,18 +183,35 @@ export function OwnerSettingsPanel() {
   }, [load]);
 
   useEffect(() => {
-    fetch('/api/owner/overview', { headers: authHeaders() })
+    void ownerFetch('/api/owner/overview')
       .then((r) => r.json())
       .then((d) => setPendingPayments(d.pendingPaymentSetup || []))
       .catch(() => setPendingPayments([]));
   }, [saved]);
 
   async function save() {
-    await fetch('/api/owner/settings', {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
-    });
+    setSaveError(null);
+    setSessionExpired(false);
+    let r: Response;
+    try {
+      r = await ownerFetch('/api/owner/settings', {
+        method: 'PATCH',
+        headers: ownerJsonHeaders,
+        body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
+      });
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        return;
+      }
+      throw e;
+    }
+    const d = (await r.json().catch(() => ({}))) as { error?: string };
+    if (!r.ok) {
+      setSaveError(typeof d.error === 'string' ? d.error : 'Save failed.');
+      if (r.status === 401) setSessionExpired(true);
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -184,6 +229,8 @@ export function OwnerSettingsPanel() {
   };
 
   const toggleFeature = (id: FeatureConsentId, on: boolean) => {
+    const meta = featureSections.flatMap((s) => s.features).find((f) => f.id === id);
+    if (!meta || !featureConsentRowCanToggle(meta, planId, siteMode)) return;
     setFeatureConsent((prev) => ({ ...prev, [id]: on }));
   };
 
@@ -199,6 +246,25 @@ export function OwnerSettingsPanel() {
 
   return (
     <div className="space-y-6">
+      {sessionExpired ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50"
+        >
+          Your session expired — sign in again.{' '}
+          <Link
+            href={ownerLoginUrlWithNext()}
+            className="font-medium text-[var(--accent)] underline underline-offset-2"
+          >
+            Sign in
+          </Link>
+        </p>
+      ) : null}
+      {loadError || saveError ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {saveError ?? loadError}
+        </p>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Feature choices</CardTitle>
@@ -218,8 +284,9 @@ export function OwnerSettingsPanel() {
             const sectionLabel = heading.label;
             const needsUpgrade = featureConsentPlanSectionNeedsUpgrade(section.plan, planId);
             const sectionHasToggles = section.features.some((f) =>
-              featureConsentPlanAvailable(f, planId)
+              featureConsentRowCanToggle(f, planId, siteMode)
             );
+            const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
             return (
               <section key={section.plan} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -280,7 +347,18 @@ export function OwnerSettingsPanel() {
                     </div>
                   ) : null}
                 </div>
-                {needsUpgrade ? (
+                {newsSectionOnCommerce ? (
+                  <p className="text-xs leading-relaxed text-[var(--muted)]">
+                    {FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY}{' '}
+                    <Link
+                      href={FEATURE_CONSENT_UPGRADE_HREF}
+                      className="font-medium text-[var(--accent)] underline underline-offset-2"
+                    >
+                      {featureConsentNewsUpgradeLinkLabel()}
+                    </Link>
+                  </p>
+                ) : null}
+                {needsUpgrade && !newsSectionOnCommerce ? (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
                     Upgrade to {sectionLabel} or higher to turn on these features.{' '}
                     <Link
@@ -296,7 +374,8 @@ export function OwnerSettingsPanel() {
                     <FeatureConsentRow
                       key={f.id}
                       meta={f}
-                      available={featureConsentPlanAvailable(f, planId)}
+                      siteMode={siteMode}
+                      canToggle={featureConsentRowCanToggle(f, planId, siteMode)}
                       checked={featureConsent[f.id] === true}
                       onToggle={(on) => toggleFeature(f.id, on)}
                     />
@@ -489,32 +568,37 @@ export function OwnerSettingsPanel() {
 
 function FeatureConsentRow({
   meta,
-  available,
+  siteMode,
+  canToggle,
   checked,
   onToggle,
 }: {
   meta: FeatureConsentMeta;
-  available: boolean;
+  siteMode: 'commerce' | 'news';
+  canToggle: boolean;
   checked: boolean;
   onToggle: (on: boolean) => void;
 }) {
   const inputId = `owner-feature-${meta.id}`;
   const hint = meta.setupHint;
+  const siteModeLocked = featureConsentSiteModeLocked(meta, siteMode);
   return (
     <li>
       <label
         htmlFor={inputId}
         className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
-          available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+          canToggle ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
         }`}
       >
         <input
           id={inputId}
           type="checkbox"
           className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
-          disabled={!available}
-          checked={available && checked}
-          onChange={(e) => onToggle(e.target.checked)}
+          disabled={!canToggle}
+          checked={canToggle && checked}
+          onChange={(e) => {
+            if (canToggle) onToggle(e.target.checked);
+          }}
         />
         <span className="min-w-0 space-y-1">
           <span className="block font-medium text-[var(--foreground)]">{meta.label}</span>
@@ -534,6 +618,23 @@ function FeatureConsentRow({
           ) : null}
         </p>
       ) : null}
+      {siteModeLocked ? (
+        <p className="ml-6 mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          {meta.newsOnly ? (
+            <>
+              {FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY}{' '}
+              <Link
+                href={FEATURE_CONSENT_UPGRADE_HREF}
+                className="font-medium text-[var(--accent)] underline underline-offset-2"
+              >
+                {featureConsentNewsUpgradeLinkLabel()}
+              </Link>
+            </>
+          ) : (
+            FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY
+          )}
+        </p>
+      ) : null}
     </li>
   );
 }
@@ -547,7 +648,7 @@ export function OwnerStatsCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/owner/stats', { headers: authHeaders() })
+    void ownerFetch('/api/owner/stats')
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error || 'Stats unavailable');

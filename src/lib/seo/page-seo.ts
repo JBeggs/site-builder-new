@@ -1,11 +1,13 @@
 import type { SiteConfig } from '@/lib/site-config';
-import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { mergeSeoSettings } from '@/lib/site-config-commerce';
+import { primaryProductListImage } from '@/lib/products/product-gallery-urls';
+import { formatCurrency } from '@/lib/utils';
 import {
   aboutPageEnabled,
   articlesPromoEnabled,
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
+import { defaultDescriptionForStorefrontPage } from '@/lib/storefront/storefront-copy';
 import type { Metadata } from 'next';
 
 export const OWNER_SEO_PAGE_IDS = [
@@ -38,6 +40,23 @@ export type CatalogSeoDefaults = {
   articleDescriptionTemplate?: string;
 };
 
+export type ProductSeoEntry = {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  noIndex?: boolean;
+};
+
+export type ProductSeoSource = {
+  id: string;
+  name: string;
+  description?: string;
+  image?: string;
+  images?: string[];
+  image_thumbnail?: string;
+  price?: string;
+};
+
 export const DEFAULT_PRODUCT_TITLE_TEMPLATE = '{name} | {business}';
 export const DEFAULT_PRODUCT_DESC_TEMPLATE = '{description}';
 export const DEFAULT_ARTICLE_TITLE_TEMPLATE = '{title} | {business}';
@@ -46,12 +65,11 @@ export const DEFAULT_ARTICLE_DESC_TEMPLATE = '{excerpt}';
 export function ownerSeoPagesForConfig(config: SiteConfig): OwnerSeoPageId[] {
   const pages: OwnerSeoPageId[] = ['home', 'defaults'];
   if (config.siteMode === 'news') {
-    pages.splice(1, 0, 'blog');
+    pages.splice(1, 0, 'contact', 'blog');
     return pages;
   }
-  pages.push('shop');
+  pages.push('shop', 'contact');
   if (aboutPageEnabled(config)) pages.push('about');
-  if (featureConsentAccepted(config, 'storefront_contact_form')) pages.push('contact');
   if (policyPageEnabled(config, 'faq')) pages.push('faq');
   if (policyPageEnabled(config, 'shipping')) pages.push('shipping');
   if (policyPageEnabled(config, 'returns')) pages.push('returns');
@@ -108,19 +126,19 @@ export function defaultDescriptionForPage(
   config: SiteConfig,
   pageId: Exclude<OwnerSeoPageId, 'defaults'>
 ): string {
-  if (pageId === 'home') {
-    return config.tagline || config.description?.slice(0, 160) || config.name;
+  if (
+    pageId === 'home' ||
+    pageId === 'shop' ||
+    pageId === 'contact' ||
+    pageId === 'about'
+  ) {
+    return defaultDescriptionForStorefrontPage(config, pageId);
   }
   const pageContent = config.pageContent;
-  const hero =
-    pageId === 'about'
-      ? pageContent?.about
-      : pageId === 'contact'
-        ? pageContent?.contact
-        : pageId === 'shop'
-          ? pageContent?.shop
-          : undefined;
-  const intro = hero?.intro || config.about?.slice(0, 160);
+  const intro =
+    pageId === 'faq' || pageId === 'shipping' || pageId === 'returns'
+      ? undefined
+      : pageContent?.[pageId as keyof typeof pageContent]?.intro;
   return intro || `${config.name} — ${pageId}`;
 }
 
@@ -159,25 +177,81 @@ export function resolveStaticPageSeo(
   };
 }
 
+export function productSeoOverlayEntry(
+  config: SiteConfig,
+  productId: string
+): ProductSeoEntry | undefined {
+  return config.productSeo?.[productId];
+}
+
+export function productHasCustomSeoOverride(entry: ProductSeoEntry | undefined): boolean {
+  if (!entry) return false;
+  return Boolean(
+    entry.title?.trim() ||
+      entry.description?.trim() ||
+      entry.ogImage?.trim() ||
+      entry.noIndex === true
+  );
+}
+
+export function defaultProductSeoDescription(
+  config: SiteConfig,
+  product: Pick<ProductSeoSource, 'name' | 'price'>
+): string {
+  let text = `${product.name} from ${config.name}`;
+  const rawPrice = product.price?.trim();
+  const priceNum = rawPrice ? Number.parseFloat(rawPrice) : Number.NaN;
+  if (rawPrice && !Number.isNaN(priceNum) && priceNum > 0) {
+    text += ` — ${formatCurrency(rawPrice)}`;
+  }
+  return text.slice(0, 160);
+}
+
 export function resolveProductSeo(
   config: SiteConfig,
-  product: { name: string; description?: string; image?: string }
-): { title: string; description: string; ogImage?: string } {
+  product: ProductSeoSource
+): { title: string; description: string; ogImage?: string; noIndex: boolean } {
+  const override = productSeoOverlayEntry(config, product.id);
   const defs = config.catalogSeo;
   const titleTpl = defs?.productTitleTemplate || DEFAULT_PRODUCT_TITLE_TEMPLATE;
   const descTpl = defs?.productDescriptionTemplate || DEFAULT_PRODUCT_DESC_TEMPLATE;
+
+  const templatedTitle = applyTemplate(titleTpl, {
+    name: product.name,
+    business: config.name,
+  }).slice(0, 70);
+  const templatedDescription = applyTemplate(descTpl, {
+    name: product.name,
+    description: product.description || '',
+    business: config.name,
+  }).slice(0, 160);
+
+  const title = (override?.title?.trim() || templatedTitle).slice(0, 70);
+  let description = (override?.description?.trim() || templatedDescription).slice(0, 160);
+  if (!description.trim()) {
+    description = defaultProductSeoDescription(config, product);
+  }
+
+  const mainImage =
+    primaryProductListImage({
+      image: product.image || '',
+      images: product.images,
+      image_thumbnail: product.image_thumbnail,
+    }) || product.image?.trim();
+  const ogImage =
+    override?.ogImage?.trim() || mainImage || config.logoUrl?.trim() || undefined;
+
   return {
-    title: applyTemplate(titleTpl, {
-      name: product.name,
-      business: config.name,
-    }).slice(0, 70),
-    description: applyTemplate(descTpl, {
-      name: product.name,
-      description: product.description || '',
-      business: config.name,
-    }).slice(0, 160),
-    ogImage: product.image || config.logoUrl || undefined,
+    title,
+    description,
+    ogImage,
+    noIndex: Boolean(override?.noIndex),
   };
+}
+
+export function productIncludedInSitemap(config: SiteConfig, product: ProductSeoSource): boolean {
+  if (siteHasGlobalNoIndex(config)) return false;
+  return !resolveProductSeo(config, product).noIndex;
 }
 
 export function resolveArticleSeo(
@@ -251,7 +325,11 @@ export function organizationJsonLd(config: SiteConfig) {
 export function sitemapPathsForConfig(config: SiteConfig): string[] {
   const paths = new Set<string>(['/']);
   if (config.siteMode === 'news') {
-    if (!pageSeoEntry(config, 'blog')?.noIndex) {
+    const enabled = ownerSeoPagesForConfig(config);
+    if (enabled.includes('contact') && !pageSeoEntry(config, 'contact')?.noIndex) {
+      paths.add('/contact');
+    }
+    if (enabled.includes('blog') && !pageSeoEntry(config, 'blog')?.noIndex) {
       paths.add('/blog');
       paths.add('/articles');
     }

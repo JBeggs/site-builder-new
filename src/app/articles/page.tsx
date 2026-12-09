@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { serverListPublishedArticles } from '@/lib/server/news-backend';
+import { PolicyPageHero } from '@/components/storefront/house/policy-page-hero';
 
 export default async function AllArticlesPage() {
   const config = await loadSiteConfigFromDisk();
@@ -10,7 +11,7 @@ export default async function AllArticlesPage() {
   const articles = await serverListPublishedArticles(config.companyId);
   return (
     <StorefrontChildPage activeNav="articles">
-      <h1 className="text-3xl font-bold">All stories</h1>
+      <PolicyPageHero pageId="blog" />
       <ul className="mt-6 divide-y divide-[var(--border)]">
         {articles.map((a) => (
           <li key={a.id} className="py-4">

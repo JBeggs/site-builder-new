@@ -3,7 +3,14 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { fetchPublicProducts } from '@/lib/server/public-api';
 import { serverListPublishedArticles } from '@/lib/server/backend-server';
 import { normalizeApiList } from '@/lib/server/normalize-api-list';
-import { absoluteUrl, pageSeoEntry, siteHasGlobalNoIndex, sitemapPathsForConfig } from '@/lib/seo/page-seo';
+import {
+  absoluteUrl,
+  pageSeoEntry,
+  productIncludedInSitemap,
+  siteHasGlobalNoIndex,
+  sitemapPathsForConfig,
+} from '@/lib/seo/page-seo';
+import type { Product } from '@/lib/types';
 
 /** Do not prerender at build — backend may be unreachable on Vercel build workers. */
 export const dynamic = 'force-dynamic';
@@ -47,7 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (config.siteMode !== 'news') {
     try {
       const products = await fetchPublicProducts(config.companySlug);
-      productRoutes = slugEntries('', '/shop', products);
+      const indexable = products.filter((p: Product) => productIncludedInSitemap(config, p));
+      productRoutes = slugEntries('', '/shop', indexable);
     } catch {
       productRoutes = [];
     }

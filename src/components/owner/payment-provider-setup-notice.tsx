@@ -2,22 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { auth } from '@/lib/api';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
 
 type PendingProvider = {
   provider: 'yoco' | 'payfast';
   signupUrl: string;
 };
-
-function authHeaders(): Record<string, string> {
-  const tokens = auth.getTokens();
-  const companyId =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('company_id') : null;
-  const h: Record<string, string> = {};
-  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-  if (companyId) h['X-Company-Id'] = companyId;
-  return h;
-}
 
 const PROVIDER_LABEL: Record<PendingProvider['provider'], string> = {
   yoco: 'Yoco',
@@ -28,7 +18,7 @@ export function PaymentProviderSetupNotice() {
   const [pending, setPending] = useState<PendingProvider[]>([]);
 
   useEffect(() => {
-    fetch('/api/owner/overview', { headers: authHeaders() })
+    void ownerFetch('/api/owner/overview')
       .then((r) => r.json())
       .then((d) => setPending(d.pendingPaymentSetup || []))
       .catch(() => setPending([]));

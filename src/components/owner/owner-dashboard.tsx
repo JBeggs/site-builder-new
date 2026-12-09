@@ -17,7 +17,7 @@ import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { auth } from '@/lib/api';
+import { ownerAuthHeaders, ownerFetch } from '@/lib/owner/owner-fetch';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
@@ -60,19 +60,12 @@ export function OwnerDashboard({
     setNav(parseOwnerTab(searchParams.get('tab') ?? initialTab));
   }, [initialTab, searchParams]);
 
-  const headers = useCallback(() => {
-    const tokens = auth.getTokens();
-    const companyId = localStorage.getItem('company_id');
-    const h: Record<string, string> = {};
-    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-    if (companyId) h['X-Company-Id'] = companyId;
-    return h;
-  }, []);
+  const headers = useCallback(() => ownerAuthHeaders(), []);
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/owner/overview', { headers: headers() });
+        const res = await ownerFetch('/api/owner/overview');
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load overview');
         setOverview(data);

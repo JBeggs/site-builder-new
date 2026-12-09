@@ -10,6 +10,8 @@ import {
   Download,
   Rows3,
   Loader2,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import {
   products,
@@ -30,6 +32,16 @@ import {
   type BulkProductRow,
 } from '@/lib/products/bulk-product-row';
 import { ProductCategorySelect } from '@/components/products/product-category-select';
+import {
+  ProductImageGalleryField,
+  productGallerySlotsFromUrls,
+  type ProductGallerySlot,
+} from '@/components/products/product-image-gallery-field';
+import {
+  MAX_PRODUCT_GALLERY_IMAGES,
+  primaryProductListImage,
+  productGalleryImageUrls,
+} from '@/lib/products/product-gallery-urls';
 import type { Category, Product, ProductCreatePayload } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,6 +53,14 @@ import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
 import Link from 'next/link';
 import type { ProductLimitSnapshot } from '@/lib/commerce/product-limits';
+import { OwnerSeoProductFields } from '@/components/owner/owner-seo-product-fields';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
+import type { SiteConfig } from '@/lib/site-config';
+import {
+  resolveProductSeo,
+  type CatalogSeoDefaults,
+  type ProductSeoEntry,
+} from '@/lib/seo/page-seo';
 
 type TabId = 'quick' | 'list' | 'bulk';
 
@@ -82,13 +102,13 @@ export function ProductsManager({
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const [quick, setQuick] = useState(emptyQuickForm);
-  const [quickImage, setQuickImage] = useState<File | null>(null);
-  const [quickPreview, setQuickPreview] = useState<string | null>(null);
+  const [quickGallery, setQuickGallery] = useState<ProductGallerySlot[]>([]);
   const [quickErrors, setQuickErrors] = useState<Record<string, string>>({});
   const [quickSaving, setQuickSaving] = useState(false);
 
   const [editing, setEditing] = useState<Product | null>(null);
   const [editForm, setEditForm] = useState(emptyQuickForm);
+  const [editGallery, setEditGallery] = useState<ProductGallerySlot[]>([]);
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [editSaving, setEditSaving] = useState(false);
 
@@ -102,6 +122,16 @@ export function ProductsManager({
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [limitSnapshot, setLimitSnapshot] = useState<ProductLimitSnapshot | null>(null);
+  const [seoOverlay, setSeoOverlay] = useState<{
+    productSeo: Record<string, ProductSeoEntry>;
+    catalogSeo: CatalogSeoDefaults;
+    businessName: string;
+    logoUrl: string;
+  }>({ productSeo: {}, catalogSeo: {}, businessName: '', logoUrl: '' });
+  const [editSeoOpen, setEditSeoOpen] = useState(false);
+  const [editSeoDraft, setEditSeoDraft] = useState<ProductSeoEntry>({});
+  const [editSeoSuggesting, setEditSeoSuggesting] = useState(false);
+  const [editSeoSuggestError, setEditSeoSuggestError] = useState<string | null>(null);
 
   const categoryBySlug = useMemo(() => {
     const map = new Map<string, Category>();
@@ -109,16 +139,58 @@ export function ProductsManager({
     return map;
   }, [cats]);
 
+  const loadSeoOverlay = useCallback(async () => {
+    try {
+      const res = await ownerFetch('/api/owner/seo');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        productSeo?: Record<string, ProductSeoEntry>;
+        catalogSeo?: CatalogSeoDefaults;
+        businessName?: string;
+        logoUrl?: string;
+      };
+      setSeoOverlay({
+        productSeo: data.productSeo || {},
+        catalogSeo: data.catalogSeo || {},
+        businessName: data.businessName || '',
+        logoUrl: data.logoUrl || '',
+      });
+    } catch {
+      /* optional overlay */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSeoOverlay();
+  }, [loadSeoOverlay]);
+
+  const seoPreviewConfig = useMemo(
+    () =>
+      ({
+        name: seoOverlay.businessName || 'Shop',
+        logoUrl: seoOverlay.logoUrl,
+        catalogSeo: seoOverlay.catalogSeo,
+        productSeo: {
+          ...seoOverlay.productSeo,
+          ...(editing ? { [editing.id]: editSeoDraft } : {}),
+        },
+        description: seoOverlay.businessName,
+        companyId: 'preview',
+        companySlug: 'preview',
+        brandColor: '#2563EB',
+        layout: 'modern',
+        configured: true,
+        contact: {},
+      }) as SiteConfig,
+    [editSeoDraft, editing, seoOverlay]
+  );
+
   const loadLimitSnapshot = useCallback(async () => {
     try {
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
       const { access, companyId } = getOwnerApiCredentials();
       if (!access || !companyId) return;
-      const res = await fetch('/api/owner/products', {
-        headers: {
-          Authorization: `Bearer ${access}`,
-          'X-Company-Id': companyId,
-        },
-      });
+      const res = await ownerFetch('/api/owner/products');
       if (!res.ok) return;
       const data = (await res.json()) as { snapshot: ProductLimitSnapshot };
       setLimitSnapshot(data.snapshot);
@@ -164,6 +236,25 @@ export function ProductsManager({
     return uploaded.url;
   };
 
+  const resolveGalleryUrls = async (slots: ProductGallerySlot[]): Promise<string[]> => {
+    const urls: string[] = [];
+    for (const slot of slots) {
+      if (urls.length >= MAX_PRODUCT_GALLERY_IMAGES) break;
+      if (slot.file) {
+        urls.push(await uploadProductImage(slot.file));
+        continue;
+      }
+      const url = slot.previewUrl.trim();
+      if (url && !url.startsWith('blob:')) {
+        urls.push(url);
+      }
+    }
+    if (urls.length === 0) {
+      throw new FieldValidationError({ image: 'Add at least one product image' });
+    }
+    return urls;
+  };
+
   const buildPayload = async (
     row: {
       name: string;
@@ -174,16 +265,9 @@ export function ProductsManager({
       sku: string;
       status: 'active' | 'draft';
     },
-    imageFile: File | null,
-    existingImageUrl?: string
+    gallerySlots: ProductGallerySlot[]
   ): Promise<ProductCreatePayload> => {
-    let imageUrl = existingImageUrl || '';
-    if (imageFile) {
-      imageUrl = await uploadProductImage(imageFile);
-    }
-    if (!imageUrl) {
-      throw new FieldValidationError({ image: 'Product image is required' });
-    }
+    const galleryUrls = await resolveGalleryUrls(gallerySlots);
 
     const stockRaw = row.stockQuantity.trim();
     const stockQty = stockRaw === '' ? null : Number(stockRaw);
@@ -196,7 +280,8 @@ export function ProductsManager({
       description: row.description.trim() || row.name.trim(),
       price: row.price.trim(),
       category: row.categoryId,
-      image: imageUrl,
+      image: galleryUrls[0],
+      images: galleryUrls,
       status: row.status,
       in_stock: stockQty === null ? true : stockQty > 0,
       stock_quantity: stockQty,
@@ -215,11 +300,10 @@ export function ProductsManager({
         setQuickErrors({ category: 'Category is required' });
         return;
       }
-      const payload = await buildPayload(quick, quickImage);
+      const payload = await buildPayload(quick, quickGallery);
       await products.create(payload);
       setQuick(emptyQuickForm());
-      setQuickImage(null);
-      setQuickPreview(null);
+      setQuickGallery([]);
       await loadAll();
       setTab('list');
     } catch (err) {
@@ -250,6 +334,7 @@ export function ProductsManager({
     const categoryId =
       typeof product.category === 'string' ? product.category : product.category?.id || '';
     setEditing(product);
+    setEditGallery(productGallerySlotsFromUrls(productGalleryImageUrls(product)));
     setEditForm({
       name: product.name,
       price: product.price,
@@ -263,6 +348,9 @@ export function ProductsManager({
       status: product.status === 'draft' ? 'draft' : 'active',
     });
     setEditErrors({});
+    setEditSeoDraft(seoOverlay.productSeo[product.id] || {});
+    setEditSeoOpen(false);
+    setEditSeoSuggestError(null);
   };
 
   useEffect(() => {
@@ -286,8 +374,17 @@ export function ProductsManager({
     setEditErrors({});
     setEditSaving(true);
     try {
-      const payload = await buildPayload(editForm, null, editing.image);
+      const payload = await buildPayload(editForm, editGallery);
       await products.update(editing.id, payload);
+      await ownerFetch('/api/owner/seo', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productSeo: { [editing.id]: editSeoDraft } }),
+      });
+      setSeoOverlay((prev) => ({
+        ...prev,
+        productSeo: { ...prev.productSeo, [editing.id]: editSeoDraft },
+      }));
       setEditing(null);
       await loadAll();
     } catch (err) {
@@ -550,26 +647,12 @@ export function ProductsManager({
                 error={quickErrors.sku}
               />
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">Image</label>
-                <input
-                  type="file"
-                  accept="image/*"
+                <ProductImageGalleryField
+                  slots={quickGallery}
+                  onChange={setQuickGallery}
                   disabled={readOnly}
-                  className="block w-full text-sm text-[var(--muted)]"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    setQuickImage(file || null);
-                    setQuickPreview(file ? URL.createObjectURL(file) : null);
-                  }}
+                  error={quickErrors.image}
                 />
-                {quickErrors.image && (
-                  <p className="mt-1 text-sm text-red-600">{quickErrors.image}</p>
-                )}
-                {quickPreview && (
-                  <div className="relative mt-2 h-32 w-32 overflow-hidden rounded-lg">
-                    <AppImage src={quickPreview} alt="" fill className="object-cover" />
-                  </div>
-                )}
               </div>
               <div className="sm:col-span-2">
                 <Button
@@ -605,9 +688,9 @@ export function ProductsManager({
                 <p>No products yet. Use Quick add to create your first one.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-[var(--border)]">
                 {items.map((product) => {
-                  const thumb = product.image_thumbnail || product.image;
+                  const thumb = primaryProductListImage(product);
                   const catLabel =
                     product.category_name ||
                     (typeof product.category === 'object' ? product.category?.name : '');
@@ -833,6 +916,80 @@ export function ProductsManager({
               error={editErrors.description}
             />
           </div>
+          <div className="sm:col-span-2">
+            <ProductImageGalleryField
+              slots={editGallery}
+              onChange={setEditGallery}
+              error={editErrors.image}
+            />
+          </div>
+          {editing ? (
+            <div className="sm:col-span-2 rounded-lg border border-[var(--border)]">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]/30"
+                onClick={() => setEditSeoOpen((o) => !o)}
+              >
+                {editSeoOpen ? (
+                  <ChevronDown className="h-4 w-4 text-[var(--muted)]" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
+                )}
+                SEO
+              </button>
+              {editSeoOpen ? (
+                <div className="border-t border-[var(--border)] px-3 pb-3 pt-2">
+                  <OwnerSeoProductFields
+                    compact
+                    entry={editSeoDraft}
+                    imageUrls={productGalleryImageUrls(editing)}
+                    previewTitle={
+                      editSeoDraft.title?.trim() ||
+                      resolveProductSeo(seoPreviewConfig, editing).title
+                    }
+                    previewDescription={
+                      editSeoDraft.description?.trim() ||
+                      resolveProductSeo(seoPreviewConfig, editing).description
+                    }
+                    previewUrl={
+                      typeof window !== 'undefined'
+                        ? `${window.location.origin}/shop/${editing.slug}`
+                        : `/shop/${editing.slug}`
+                    }
+                    onChange={(patch) => setEditSeoDraft((d) => ({ ...d, ...patch }))}
+                    suggesting={editSeoSuggesting}
+                    suggestError={editSeoSuggestError}
+                    onSuggest={() => {
+                      void (async () => {
+                        setEditSeoSuggestError(null);
+                        setEditSeoSuggesting(true);
+                        try {
+                          const res = await ownerFetch('/api/owner/seo/suggest', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ productId: editing.id }),
+                          });
+                          const data = await res.json();
+                          if (!res.ok) throw new Error(data.error || 'Suggest failed');
+                          setEditSeoDraft((d) => ({
+                            ...d,
+                            title: data.title,
+                            description: data.metaDescription,
+                          }));
+                        } catch (e) {
+                          setEditSeoSuggestError(
+                            e instanceof Error ? e.message : 'AI suggest failed'
+                          );
+                        } finally {
+                          setEditSeoSuggesting(false);
+                        }
+                      })();
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </ConfirmDialog>
 
