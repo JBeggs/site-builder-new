@@ -555,13 +555,13 @@ export const publicApi = {
 
   async getProducts(slug: string): Promise<Product[]> {
     if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
-    const response = await fetchApi<{ results: Product[] }>(`/v1/public/${slug}/products/`, {}, false);
-    return response.results || [];
+    const response = await fetchApi<unknown>(`/v1/public/${slug}/products/`, {}, false);
+    return unwrapList<Product>(response);
   },
 
   async getCategories(slug: string): Promise<Category[]> {
     if (mockPublicEnabled()) return [{ id: 'shop', slug: 'shop', name: 'Shop' }];
-    const response = await fetchApi<{ results: Category[] }>(`/v1/public/${slug}/categories/`, {}, false);
-    return response.results || [];
+    const response = await fetchApi<unknown>(`/v1/public/${slug}/categories/`, {}, false);
+    return unwrapList<Category>(response);
   },
 };
