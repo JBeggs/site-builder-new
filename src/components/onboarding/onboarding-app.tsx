@@ -21,6 +21,7 @@ import {
 import {
   buildFreshOnboardingBootstrap,
   clearOnboardingClientStorage,
+  deleteOnboardingProgressRequest,
 } from '@/lib/onboarding/onboarding-reset';
 import {
   clearTransientOnboardingState,
@@ -463,7 +464,7 @@ export function OnboardingApp() {
     hardResetOnboardingSession();
     clearOnboardingClientStorage();
     try {
-      await fetch('/api/onboarding/progress', { method: 'DELETE', credentials: 'include' });
+      await deleteOnboardingProgressRequest();
     } catch {
       // local reset still proceeds
     }

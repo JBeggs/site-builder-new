@@ -14,7 +14,15 @@ import type { ChatMessage } from '@/lib/onboarding/types';
 import { serverGetCompany } from '@/lib/server/backend-server';
 import { attachOnboardingResponseMeta, onboardingClientMetaOnly } from '@/lib/server/onboarding-api-response';
 import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
+import { mintOnboardingAiSessionToken } from '@/lib/server/ai-usage-store';
 import { requestHasBackendSuperuser } from '@/lib/server/backend-superuser';
+import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { PublishAuthError } from '@/lib/server/publish-auth';
+import {
+  onboardingProgressFailureMessage,
+  onboardingProgressFailureStatus,
+} from '@/lib/server/onboarding-progress-route';
+import { cookies } from 'next/headers';
 
 export const maxDuration = 60;
 
@@ -136,45 +144,76 @@ export async function PUT(request: Request) {
     });
   } catch (err) {
     if (err instanceof OnboardingDraftSaveError) {
-      return progressError(400, err.code, err.message);
+      return progressError(400, err.code, onboardingProgressFailureMessage(err, err.message));
     }
     console.error('[onboarding/progress] PUT failed', err);
     return progressError(
-      503,
+      onboardingProgressFailureStatus(err, 503),
       'draft_save_failed',
-      'Could not save onboarding progress on the server. Your answers are still kept in this browser.'
+      onboardingProgressFailureMessage(
+        err,
+        'Could not save onboarding progress on the server. Your answers are still kept in this browser.'
+      )
     );
   }
 }
 
 const ONBOARDING_AI_COOKIE = 'sb_ai_session_token';
 
+async function mayClearOnboardingAfterLaunch(request: Request): Promise<boolean> {
+  try {
+    const { owner } = await assertCanMutateSite(request);
+    if (owner) return true;
+  } catch (err) {
+    if (!(err instanceof PublishAuthError)) throw err;
+    if (err.status !== 401 && err.status !== 403) throw err;
+  }
+  return requestHasBackendSuperuser(request);
+}
+
 /** Clear setup draft + rotate onboarding AI session (not launched site-config, company, or repos). */
 export async function DELETE(request: Request) {
   try {
     const configured = await loadSiteConfigFromDisk();
     if (configured) {
-      const superuser = await requestHasBackendSuperuser(request);
-      if (!superuser) {
-        return progressError(
-          403,
-          'superuser_required',
-          'Only superusers can start a new site setup after launch.'
-        );
+      try {
+        const allowed = await mayClearOnboardingAfterLaunch(request);
+        if (!allowed) {
+          return progressError(
+            403,
+            'superuser_or_owner_required',
+            'Sign in as the site owner or a superuser to clear onboarding after launch.'
+          );
+        }
+      } catch (err) {
+        if (err instanceof PublishAuthError) {
+          return progressError(
+            err.status,
+            'auth_failed',
+            onboardingProgressFailureMessage(err, 'Authentication required')
+          );
+        }
+        throw err;
       }
     }
-    const sessionToken = await getOrCreateOnboardingAiToken();
-    await clearOnboardingDraft(sessionToken);
+    const jar = await cookies();
+    const priorToken = jar.get(ONBOARDING_AI_COOKIE)?.value ?? '';
+    await clearOnboardingDraft(priorToken);
+    const newToken = await mintOnboardingAiSessionToken();
     const res = NextResponse.json({ ok: true });
-    res.cookies.set(ONBOARDING_AI_COOKIE, '', {
+    res.cookies.set(ONBOARDING_AI_COOKIE, newToken, {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
-      maxAge: 0,
+      maxAge: 60 * 60 * 24 * 90,
     });
     return res;
   } catch (err) {
     console.error('[onboarding/progress] DELETE failed', err);
-    return progressError(503, 'draft_clear_failed', 'Could not clear onboarding draft.');
+    return progressError(
+      onboardingProgressFailureStatus(err, 503),
+      'draft_clear_failed',
+      onboardingProgressFailureMessage(err, 'Could not clear onboarding draft.')
+    );
   }
 }

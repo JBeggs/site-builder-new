@@ -27,13 +27,11 @@ export const SUPERUSER_START_OVER_CONFIRM_EN =
 export async function deleteOnboardingProgressRequest(
   init: RequestInit = {}
 ): Promise<void> {
-  const res = await fetch('/api/onboarding/progress', {
+  const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+  const res = await ownerFetch('/api/onboarding/progress', {
     method: 'DELETE',
     credentials: 'include',
     ...init,
-    headers: {
-      ...(init.headers || {}),
-    },
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
   if (!res.ok) {

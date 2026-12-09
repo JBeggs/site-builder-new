@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
-import { clearOnboardingClientStorage } from '@/lib/onboarding/onboarding-reset';
+import {
+  clearOnboardingClientStorage,
+  deleteOnboardingProgressRequest,
+} from '@/lib/onboarding/onboarding-reset';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import {
   isOwnerSessionExpiredError,
@@ -69,6 +72,11 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setPhase('complete');
         setMessage(data.message || null);
         clearOnboardingClientStorage();
+        try {
+          await deleteOnboardingProgressRequest();
+        } catch {
+          // server draft may already be cleared during executeApprovedSiteReset
+        }
         if (data.redirectTo) router.push(data.redirectTo);
         return;
       }

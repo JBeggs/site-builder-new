@@ -15,7 +15,9 @@ export async function requestHasBackendSuperuser(request: Request): Promise<bool
   }
 
   const config = await loadSiteConfigFromDisk();
-  const body = await fetchBackendCompanyCurrent(accessToken, config?.companyId);
+  const headerCompanyId = request.headers.get('x-company-id');
+  const companyId = headerCompanyId || config?.companyId;
+  const body = await fetchBackendCompanyCurrent(accessToken, companyId);
   if (!body) return false;
   return Boolean(body.user?.is_superuser);
 }
