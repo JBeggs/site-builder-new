@@ -31,15 +31,13 @@ describe('onboarding answer review', () => {
     assert.ok(result.proposals.some((p) => p.field === 'email' || p.field === 'contactEmail'));
   });
 
-  it('still returns rule proposals when the AI call fails', async () => {
+  it('throws when the AI call fails (no silent rules-only fallback)', async () => {
     process.env.AI_API_KEY = 'test-key';
     globalThis.fetch = (async () => ({
       ok: false,
       text: async () => '',
     })) as typeof fetch;
 
-    const result = await buildAnswerReviewProposals(badEmailState);
-    assert.equal(result.aiStatus, 'failed');
-    assert.ok(result.proposals.length > 0);
+    await assert.rejects(() => buildAnswerReviewProposals(badEmailState));
   });
 });

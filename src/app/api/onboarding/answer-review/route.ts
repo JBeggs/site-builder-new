@@ -3,6 +3,8 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { emptyOnboardingState } from '@/lib/onboarding/types';
 import { buildAnswerReviewProposals } from '@/lib/server/onboarding-answer-review';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { onboardingGenerationErrorFromUnknown } from '@/lib/server/onboarding-generation-error';
 
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
@@ -26,18 +28,37 @@ export async function POST(request: Request) {
 
   try {
     const result = await buildAnswerReviewProposals(state);
-    return NextResponse.json({
-      proposals: result.proposals,
-      usesOwnerAiAllowance: result.usedOwnerAiAllowance,
-      aiStatus: result.aiStatus,
-    });
+    return NextResponse.json(
+      attachOnboardingResponseMeta({
+        proposals: result.proposals,
+        usesOwnerAiAllowance: result.usedOwnerAiAllowance,
+        aiStatus: result.aiStatus,
+      })
+    );
   } catch (err) {
-    console.error('[answer-review] unexpected failure', err);
-    return NextResponse.json({
-      proposals: [],
-      usesOwnerAiAllowance: false,
-      aiStatus: 'failed' as const,
-      errorCode: 'review_unavailable',
+    const classified = onboardingGenerationErrorFromUnknown(err, 'answer_review', 'review_failed');
+    console.error('[onboarding/answer-review]', {
+      step: classified.step,
+      code: classified.code,
+      message: classified.message.slice(0, 300),
     });
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        {
+          proposals: [],
+          usesOwnerAiAllowance: false,
+          aiStatus: 'failed' as const,
+          errorCode: classified.code,
+          error: 'Answer review failed. Please try again.',
+        },
+        {
+          step: classified.step,
+          httpStatus: 500,
+          code: classified.code,
+          message: classified.message,
+        }
+      ),
+      { status: 500 }
+    );
   }
 }

@@ -100,7 +100,7 @@ Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 
 ## Publish flow
 
-1. Chat fills typed onboarding state (`/api/onboarding/chat` — AI or scripted fallback). Answers sync to `onboarding-draft.json` (disk/repo) and company fields when authenticated; resume via `GET /api/onboarding/progress`. Before the review panel, **Check my answers** (`/api/onboarding/answer-review`) proposes fixes (rules + optional setup AI); owners accept or reject each change — it does **not** consume the `/owner` monthly AI edit allowance.
+1. Chat fills typed onboarding state (`/api/onboarding/chat` — fully scripted for `en`/`af`/`zu`/`xh`, otherwise one LLM path with a clear error on failure). Answers sync to onboarding drafts and company fields when authenticated; resume via `GET /api/onboarding/progress`. Before the review panel, **Check my answers** (`/api/onboarding/answer-review`) runs rule checks and, when `AI_API_KEY` is set, one LLM review pass (errors surface instead of silent partial results).
 2. **Launch** calls `/api/onboarding/confirm`: register/login → PATCH company → media → category + products → commit `site-config.json` (+ `content/about.md`) via branch → merge to `main`. If `GITHUB_TOKEN` / `GITHUB_REPO` are missing, launch stops with a clear owner message and opens an admin task (no silent mock publish).
 3. Vercel auto-deploys; UI polls `/api/site-version?version=…` until live.
 

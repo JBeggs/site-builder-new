@@ -27,12 +27,7 @@ function mergeProposals(...lists: AnswerFixProposal[][]): AnswerFixProposal[] {
 }
 
 function ruleProposals(state: OnboardingState): AnswerFixProposal[] {
-  try {
-    return ruleBasedAnswerFixes(state);
-  } catch (err) {
-    console.error('[answer-review] rule checks failed', err);
-    return [];
-  }
+  return ruleBasedAnswerFixes(state);
 }
 
 async function aiAnswerProposals(state: OnboardingState): Promise<AnswerFixProposal[]> {
@@ -81,19 +76,10 @@ export async function buildAnswerReviewProposals(
     return { proposals: rules, usedOwnerAiAllowance: false, aiStatus: 'none' };
   }
 
-  try {
-    const aiFixes = await aiAnswerProposals(state);
-    return {
-      proposals: mergeProposals(rules, aiFixes),
-      usedOwnerAiAllowance: false,
-      aiStatus: 'ok',
-    };
-  } catch (err) {
-    console.error('[answer-review] optional AI review failed', err);
-    return {
-      proposals: rules,
-      usedOwnerAiAllowance: false,
-      aiStatus: 'failed',
-    };
-  }
+  const aiFixes = await aiAnswerProposals(state);
+  return {
+    proposals: mergeProposals(rules, aiFixes),
+    usedOwnerAiAllowance: false,
+    aiStatus: 'ok',
+  };
 }
