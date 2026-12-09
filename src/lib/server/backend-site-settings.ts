@@ -3,6 +3,7 @@ import {
   backendAuthedFetch,
   backendHttpErrorMessage,
   httpStatusFromBackendErrorMessage,
+  readBackendErrorMessage,
 } from './backend-http';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import {
@@ -101,7 +102,7 @@ export async function saveOwnerOverlayToBackend(params: {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    throw new Error(backendHttpErrorMessage(res.status, writePath));
+    throw new Error(await readBackendErrorMessage(res, writePath));
   }
   return { version };
 }

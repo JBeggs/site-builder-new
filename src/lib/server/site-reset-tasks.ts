@@ -2,6 +2,9 @@ import { randomUUID } from 'crypto';
 import { mockApiEnabled } from './mock-backend';
 import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
 import { requestOwnerAdminTask } from './admin-task-request';
+import { readBackendErrorMessage } from './backend-http';
+
+const OWNER_SITE_RESET_TASKS_PATH = '/v1/admin/tasks/owner/?kind=site_reset';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -46,43 +49,70 @@ export function mockMarkSiteResetApplied(taskId: string) {
   if (row) row.metadata.reset_applied = true;
 }
 
+export type SiteResetTaskLookup =
+  | { ok: true; task: SiteResetTask | null }
+  | { ok: false; status: number; error: string };
+
 async function fetchOwnerSiteResetTask(
   accessToken: string,
   companyId: string
-): Promise<SiteResetTask | null> {
+): Promise<SiteResetTaskLookup> {
   if (mockApiEnabled()) {
     const row = [...mockSiteResetTasks]
       .reverse()
       .find((t) => t.companyId === companyId && t.kind === 'site_reset');
-    return row ? { ...row } : null;
+    return { ok: true, task: row ? { ...row } : null };
   }
+
+  let res: Response;
   try {
-    const res = await fetch(
-      `${API_BASE_URL}/v1/admin/tasks/owner/?kind=site_reset`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'X-Company-Id': companyId,
-        },
-        cache: 'no-store',
-      }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as { task?: SiteResetTask } | SiteResetTask;
-    if (data && typeof data === 'object' && 'task' in data && data.task) return data.task;
-    if (data && 'id' in data) return data as SiteResetTask;
-    return null;
+    res = await fetch(`${API_BASE_URL}${OWNER_SITE_RESET_TASKS_PATH}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'X-Company-Id': companyId,
+      },
+      cache: 'no-store',
+    });
   } catch {
-    return null;
+    return {
+      ok: false,
+      status: 502,
+      error: `Backend returned 502 for ${OWNER_SITE_RESET_TASKS_PATH}.`,
+    };
   }
+
+  if (res.status === 404) {
+    return { ok: true, task: null };
+  }
+
+  if (!res.ok) {
+    const error = await readBackendErrorMessage(res, OWNER_SITE_RESET_TASKS_PATH);
+    return { ok: false, status: res.status, error };
+  }
+
+  const data = (await res.json().catch(() => null)) as
+    | { task?: SiteResetTask }
+    | SiteResetTask
+    | null;
+  if (data && typeof data === 'object' && 'task' in data && data.task) {
+    return { ok: true, task: data.task };
+  }
+  if (data && typeof data === 'object' && 'id' in data) {
+    return { ok: true, task: data as SiteResetTask };
+  }
+  return { ok: true, task: null };
 }
 
 export async function getSiteResetTask(
   accessToken: string,
   companyId: string
-): Promise<SiteResetTask | null> {
+): Promise<SiteResetTaskLookup> {
   return fetchOwnerSiteResetTask(accessToken, companyId);
 }
+
+export type RequestSiteResetTaskResult =
+  | { ok: true; created: boolean; task?: SiteResetTask }
+  | { ok: false; status: number; error: string };
 
 export async function requestSiteResetTask(params: {
   accessToken: string;
@@ -90,7 +120,7 @@ export async function requestSiteResetTask(params: {
   removeProducts: boolean;
   companySlug?: string;
   githubRepo?: string;
-}): Promise<{ ok: boolean; created: boolean; task?: SiteResetTask }> {
+}): Promise<RequestSiteResetTaskResult> {
   const metadata = {
     fee_zar: SITE_RESET_FEE_ZAR,
     remove_products: params.removeProducts,
@@ -129,9 +159,16 @@ export async function requestSiteResetTask(params: {
     description: 'Owner requested a once-off site design/setup reset after launch.',
     metadata,
   });
-  if (!result.ok) return { ok: false, created: false };
-  const task = await fetchOwnerSiteResetTask(params.accessToken, params.companyId);
-  return { ok: true, created: result.created, task: task ?? undefined };
+  if (!result.ok) {
+    return { ok: false, status: result.status, error: result.error };
+  }
+
+  const lookup = await fetchOwnerSiteResetTask(params.accessToken, params.companyId);
+  if (!lookup.ok) {
+    return { ok: false, status: lookup.status, error: lookup.error };
+  }
+
+  return { ok: true, created: result.created, task: lookup.task ?? undefined };
 }
 
 export function isSiteResetApproved(task: SiteResetTask | null): boolean {
