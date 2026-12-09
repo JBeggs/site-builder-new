@@ -9,8 +9,18 @@ import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
 import { OnboardingBrandLogoReview } from '@/components/onboarding/onboarding-brand-logo-review';
+import Link from 'next/link';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
-import { FEATURE_CONSENT_CATALOG } from '@/lib/commerce/feature-consent';
+import type { AiPlanId } from '@/config/ai-allowances';
+import {
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
+  FEATURE_CONSENT_UPGRADE_HREF,
+  featureCatalogByPlanSections,
+  featureConsentNewsUpgradeLinkLabel,
+  featureConsentPlanSectionHeading,
+  featureConsentRowCanToggle,
+  featureConsentSiteModeLocked,
+} from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
@@ -572,32 +582,87 @@ function FeaturesTab({
   proposals: AnswerFixProposal[];
   onAccept: (p: AnswerFixProposal) => void;
 }) {
+  const siteMode = state.siteMode === 'news' ? 'news' : 'commerce';
+  const planId = (state.billingPlanId ?? 'free') as AiPlanId;
+  const featureSections = featureCatalogByPlanSections(siteMode);
+
   return (
-    <ul className="space-y-2 text-sm">
+    <div className="space-y-4 text-sm">
       {proposalsForTab('features', proposals).map((p) => (
         <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
       ))}
-      {FEATURE_CONSENT_CATALOG.filter((f) => {
-        if (f.commerceOnly && state.siteMode === 'news') return false;
-        if (f.newsOnly && state.siteMode !== 'news') return false;
-        return true;
-      }).map((f) => {
-        const accepted = state.featureConsent?.[f.id] === true;
-        const answered = state.featureConsent?.[f.id] !== undefined;
+      {featureSections.map((section) => {
+        const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+        const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
         return (
-          <li key={f.id} className="flex justify-between gap-2 rounded-lg border border-[var(--border)] p-3">
-            <span>{featureConsentExplanation(scripted, f.id).title}</span>
-            <span className={accepted ? 'text-emerald-600' : 'text-[var(--muted)]'}>
-              {!answered
-                ? uiString(lang, 'featureStatusNotAsked')
-                : accepted
-                  ? uiString(lang, 'featureStatusOn')
-                  : uiString(lang, 'featureStatusOff')}
-            </span>
-          </li>
+          <section key={section.plan} className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+              {heading.label}
+              {heading.priceConfigured ? ` · ${heading.priceFormatted}` : ''}
+            </h4>
+            {newsSectionOnCommerce ? (
+              <p className="text-xs leading-relaxed text-[var(--muted)]">
+                {FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY}{' '}
+                <Link
+                  href={FEATURE_CONSENT_UPGRADE_HREF}
+                  className="font-medium text-[var(--accent)] underline underline-offset-2"
+                >
+                  {featureConsentNewsUpgradeLinkLabel()}
+                </Link>
+              </p>
+            ) : null}
+            <ul className="space-y-2">
+              {section.features.map((f) => {
+                const canToggle = featureConsentRowCanToggle(f, planId, siteMode);
+                const siteLocked = featureConsentSiteModeLocked(f, siteMode);
+                const accepted = canToggle && state.featureConsent?.[f.id] === true;
+                const answered = state.featureConsent?.[f.id] !== undefined;
+                const explanation = featureConsentExplanation(scripted, f.id);
+                return (
+                  <li
+                    key={f.id}
+                    className="flex flex-col gap-1 rounded-lg border border-[var(--border)] p-3 sm:flex-row sm:justify-between sm:gap-2"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <span className="font-medium">{explanation.title}</span>
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">{f.description}</p>
+                      {siteLocked ? (
+                        <p className="text-xs text-[var(--muted)]">
+                          {f.newsOnly ? (
+                            <>
+                              Needs a full news publisher site.{' '}
+                              <Link
+                                href={FEATURE_CONSENT_UPGRADE_HREF}
+                                className="font-medium text-[var(--accent)] underline underline-offset-2"
+                              >
+                                {featureConsentNewsUpgradeLinkLabel()}
+                              </Link>
+                            </>
+                          ) : (
+                            'For online shop sites only.'
+                          )}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span
+                      className={`shrink-0 ${accepted ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--muted)]'}`}
+                    >
+                      {siteLocked
+                        ? uiString(lang, 'featureStatusOff')
+                        : !answered
+                          ? uiString(lang, 'featureStatusNotAsked')
+                          : accepted
+                            ? uiString(lang, 'featureStatusOn')
+                            : uiString(lang, 'featureStatusOff')}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         );
       })}
-    </ul>
+    </div>
   );
 }
 

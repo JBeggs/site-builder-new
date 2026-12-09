@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   applyFeatureConsentBulk,
+  applyFeatureConsentToConfigFields,
   commerceFromFeatureConsent,
+  featureCatalogByPlanSections,
   featureConsentAccepted,
   featureConsentWithSiteDefaults,
+  sanitizeFeatureConsentForSiteMode,
   featuresOfferedInOnboarding,
   integrationsFromFeatureConsent,
   nextFeatureConsentPrompt,
@@ -102,6 +105,59 @@ describe('feature consent', () => {
     assert.equal(all.online_card_checkout, false);
     const cleared = applyFeatureConsentBulk(all, 'free', 'commerce', 'clear_available');
     assert.equal(cleared.storefront_contact_form, false);
+  });
+
+  it('lists news plan section on commerce sites for locked upgrade display', () => {
+    const sections = featureCatalogByPlanSections('commerce');
+    const news = sections.find((s) => s.plan === 'news');
+    assert.ok(news);
+    assert.ok(news.features.some((f) => f.id === 'news_publisher_site'));
+  });
+
+  it('rejects news-only feature acceptance on commerce sites', () => {
+    assert.equal(
+      featureConsentAccepted(
+        {
+          billingPlanId: 'news',
+          siteMode: 'commerce',
+          featureConsent: { news_publisher_site: true },
+        },
+        'news_publisher_site'
+      ),
+      false
+    );
+  });
+
+  it('rejects commerce-only feature acceptance on news sites', () => {
+    assert.equal(
+      featureConsentAccepted(
+        {
+          billingPlanId: 'grow',
+          siteMode: 'news',
+          featureConsent: { online_card_checkout: true },
+        },
+        'online_card_checkout'
+      ),
+      false
+    );
+  });
+
+  it('sanitizes cross-mode consent on save', () => {
+    const applied = applyFeatureConsentToConfigFields(
+      'grow',
+      { news_publisher_site: true, online_card_checkout: true },
+      { siteMode: 'commerce' }
+    );
+    assert.equal(applied.featureConsent.news_publisher_site, false);
+    assert.equal(applied.featureConsent.online_card_checkout, true);
+  });
+
+  it('sanitizeFeatureConsentForSiteMode clears news flags on commerce', () => {
+    const clean = sanitizeFeatureConsentForSiteMode(
+      { news_publisher_site: true },
+      'commerce'
+    );
+    assert.equal(clean.news_publisher_site, false);
   });
 
   it('requires consent and plan for storefront acceptance', () => {

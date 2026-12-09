@@ -98,6 +98,7 @@ export async function PATCH(request: Request) {
 
   if (body.featureConsent) {
     const applied = applyFeatureConsentToConfigFields(planId, body.featureConsent, {
+      siteMode: baked.siteMode === 'news' ? 'news' : 'commerce',
       commerce: mergeCommerceSettings({
         ...baked.commerce,
         ...previousOverlay.commerce,

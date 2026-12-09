@@ -13,10 +13,15 @@ import {
   applyFeatureConsentBulkForPlan,
   FEATURE_CONSENT_UPGRADE_HREF,
   featureCatalogByPlanSections,
+  FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
+  featureConsentNewsUpgradeLinkLabel,
   featureConsentOwnerPanelIntro,
-  featureConsentPlanAvailable,
   featureConsentPlanSectionHeading,
   featureConsentPlanSectionNeedsUpgrade,
+  featureConsentRowCanToggle,
+  featureConsentSiteModeLocked,
   type FeatureConsentId,
   type FeatureConsentMap,
   type FeatureConsentMeta,
@@ -184,6 +189,8 @@ export function OwnerSettingsPanel() {
   };
 
   const toggleFeature = (id: FeatureConsentId, on: boolean) => {
+    const meta = featureSections.flatMap((s) => s.features).find((f) => f.id === id);
+    if (!meta || !featureConsentRowCanToggle(meta, planId, siteMode)) return;
     setFeatureConsent((prev) => ({ ...prev, [id]: on }));
   };
 
@@ -218,8 +225,9 @@ export function OwnerSettingsPanel() {
             const sectionLabel = heading.label;
             const needsUpgrade = featureConsentPlanSectionNeedsUpgrade(section.plan, planId);
             const sectionHasToggles = section.features.some((f) =>
-              featureConsentPlanAvailable(f, planId)
+              featureConsentRowCanToggle(f, planId, siteMode)
             );
+            const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
             return (
               <section key={section.plan} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -280,7 +288,18 @@ export function OwnerSettingsPanel() {
                     </div>
                   ) : null}
                 </div>
-                {needsUpgrade ? (
+                {newsSectionOnCommerce ? (
+                  <p className="text-xs leading-relaxed text-[var(--muted)]">
+                    {FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY}{' '}
+                    <Link
+                      href={FEATURE_CONSENT_UPGRADE_HREF}
+                      className="font-medium text-[var(--accent)] underline underline-offset-2"
+                    >
+                      {featureConsentNewsUpgradeLinkLabel()}
+                    </Link>
+                  </p>
+                ) : null}
+                {needsUpgrade && !newsSectionOnCommerce ? (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
                     Upgrade to {sectionLabel} or higher to turn on these features.{' '}
                     <Link
@@ -296,7 +315,8 @@ export function OwnerSettingsPanel() {
                     <FeatureConsentRow
                       key={f.id}
                       meta={f}
-                      available={featureConsentPlanAvailable(f, planId)}
+                      siteMode={siteMode}
+                      canToggle={featureConsentRowCanToggle(f, planId, siteMode)}
                       checked={featureConsent[f.id] === true}
                       onToggle={(on) => toggleFeature(f.id, on)}
                     />
@@ -489,32 +509,37 @@ export function OwnerSettingsPanel() {
 
 function FeatureConsentRow({
   meta,
-  available,
+  siteMode,
+  canToggle,
   checked,
   onToggle,
 }: {
   meta: FeatureConsentMeta;
-  available: boolean;
+  siteMode: 'commerce' | 'news';
+  canToggle: boolean;
   checked: boolean;
   onToggle: (on: boolean) => void;
 }) {
   const inputId = `owner-feature-${meta.id}`;
   const hint = meta.setupHint;
+  const siteModeLocked = featureConsentSiteModeLocked(meta, siteMode);
   return (
     <li>
       <label
         htmlFor={inputId}
         className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
-          available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+          canToggle ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
         }`}
       >
         <input
           id={inputId}
           type="checkbox"
           className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
-          disabled={!available}
-          checked={available && checked}
-          onChange={(e) => onToggle(e.target.checked)}
+          disabled={!canToggle}
+          checked={canToggle && checked}
+          onChange={(e) => {
+            if (canToggle) onToggle(e.target.checked);
+          }}
         />
         <span className="min-w-0 space-y-1">
           <span className="block font-medium text-[var(--foreground)]">{meta.label}</span>
@@ -532,6 +557,23 @@ function FeatureConsentRow({
               {hint.ownerLinkLabel ?? 'Open settings'}
             </Link>
           ) : null}
+        </p>
+      ) : null}
+      {siteModeLocked ? (
+        <p className="ml-6 mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          {meta.newsOnly ? (
+            <>
+              {FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY}{' '}
+              <Link
+                href={FEATURE_CONSENT_UPGRADE_HREF}
+                className="font-medium text-[var(--accent)] underline underline-offset-2"
+              >
+                {featureConsentNewsUpgradeLinkLabel()}
+              </Link>
+            </>
+          ) : (
+            FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY
+          )}
         </p>
       ) : null}
     </li>

@@ -28,7 +28,11 @@ export {
   type FeatureConsentSetupHint,
 } from './feature-consent-catalog';
 export {
+  FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
   FEATURE_CONSENT_UPGRADE_HREF,
+  featureConsentNewsUpgradeLinkLabel,
   featureConsentOwnerPanelIntro,
   featureConsentPlanSectionHeading,
   type FeatureConsentPlanSectionHeading,
@@ -70,14 +74,56 @@ export const FREE_SITE_DEFAULT_ON_FEATURE_IDS: FeatureConsentId[] = [
 
 export const FEATURE_CONSENT_PLAN_SECTION_ORDER: AiPlanId[] = ['free', 'start', 'grow', 'news'];
 
+/** Full catalog grouped by plan for owner UI (includes other site-mode features as locked rows). */
 export function featureCatalogByPlanSections(
   siteMode?: 'commerce' | 'news'
 ): Array<{ plan: AiPlanId; features: FeatureConsentMeta[] }> {
-  const catalog = catalogFeaturesForSiteMode(siteMode);
+  void siteMode;
   return FEATURE_CONSENT_PLAN_SECTION_ORDER.map((plan) => ({
     plan,
-    features: catalog.filter((f) => f.minPlan === plan),
+    features: FEATURE_CONSENT_CATALOG.filter((f) => f.minPlan === plan),
   })).filter((section) => section.features.length > 0);
+}
+
+export function featureConsentAppliesToSiteMode(
+  meta: FeatureConsentMeta,
+  siteMode?: 'commerce' | 'news'
+): boolean {
+  const news = siteMode === 'news';
+  return featureMetaAppliesToSite(meta, { news });
+}
+
+export function featureConsentSiteModeLocked(
+  meta: FeatureConsentMeta,
+  siteMode?: 'commerce' | 'news'
+): boolean {
+  return !featureConsentAppliesToSiteMode(meta, siteMode);
+}
+
+export function featureConsentRowCanToggle(
+  meta: FeatureConsentMeta,
+  billingPlanId: AiPlanId,
+  siteMode?: 'commerce' | 'news'
+): boolean {
+  return (
+    featureConsentPlanAvailable(meta, billingPlanId) &&
+    !featureConsentSiteModeLocked(meta, siteMode)
+  );
+}
+
+/** Strip consent for features that do not apply to this site mode (never persist cross-mode on). */
+export function sanitizeFeatureConsentForSiteMode(
+  consent: FeatureConsentMap,
+  siteMode?: 'commerce' | 'news'
+): FeatureConsentMap {
+  const news = siteMode === 'news';
+  const out = { ...consent };
+  for (const meta of FEATURE_CONSENT_CATALOG) {
+    if (!featureMetaAppliesToSite(meta, { news })) {
+      out[meta.id] = false;
+    }
+  }
+  return out;
 }
 
 export function featureConsentPlanSectionNeedsUpgrade(
@@ -171,7 +217,7 @@ export function applyFeatureConsentBulk(
   const next = { ...current };
   const value = mode === 'select_available';
   for (const meta of catalogFeaturesForSiteMode(siteMode)) {
-    if (!featureConsentPlanAvailable(meta, billingPlanId)) continue;
+    if (!featureConsentRowCanToggle(meta, billingPlanId, siteMode)) continue;
     next[meta.id] = value;
   }
   return next;
@@ -186,9 +232,9 @@ export function applyFeatureConsentBulkForPlan(
 ): FeatureConsentMap {
   const next = { ...current };
   const value = mode === 'select_available';
-  for (const meta of catalogFeaturesForSiteMode(siteMode)) {
+  for (const meta of FEATURE_CONSENT_CATALOG) {
     if (meta.minPlan !== planSection) continue;
-    if (!featureConsentPlanAvailable(meta, billingPlanId)) continue;
+    if (!featureConsentRowCanToggle(meta, billingPlanId, siteMode)) continue;
     next[meta.id] = value;
   }
   return next;
@@ -242,6 +288,8 @@ export function featureConsentAccepted(
   if (consent[id] !== true) return false;
   const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
   if (!meta) return false;
+  const news = config.siteMode === 'news';
+  if (!featureMetaAppliesToSite(meta, { news })) return false;
   const planId = (config.billingPlanId || 'free') as AiPlanId;
   return planMeetsFeature(meta.minPlan, planId);
 }
@@ -293,13 +341,17 @@ export function applyFeatureConsentToConfigFields(
   existing?: {
     commerce?: Partial<CommerceSettings> | null;
     integrations?: Partial<IntegrationsSettings> | null;
+    siteMode?: 'commerce' | 'news';
   }
 ): {
   featureConsent: FeatureConsentMap;
   commerce: CommerceSettings;
   integrations: IntegrationsSettings;
 } {
-  const merged = mergeFeatureConsent(consent);
+  const merged = sanitizeFeatureConsentForSiteMode(
+    mergeFeatureConsent(consent),
+    existing?.siteMode
+  );
   return {
     featureConsent: merged,
     commerce: commerceFromFeatureConsent(billingPlanId, merged, existing?.commerce),

@@ -60,6 +60,19 @@ export function featureConsentPlanSectionHeading(
 }
 
 /** Intro copy for the owner Feature choices panel (two sentences). */
+export const FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY =
+  'The News plan turns your site into a full local news publisher with articles, categories, and search — not an add-on to a shop.';
+
+export function featureConsentNewsUpgradeLinkLabel(): string {
+  return `Upgrade to ${AI_PLANS.news.label}`;
+}
+
+export const FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY =
+  'This option is for online shop sites. It does not apply while your site runs as a news publisher.';
+
+export const FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY =
+  'Available on the News publisher plan when your site is set up as a news site.';
+
 export function featureConsentOwnerPanelIntro(planLabel: string): string {
   return (
     `Plans set your product limits, AI edits, and which paid extras you can switch on. ` +
