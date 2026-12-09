@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:16:44.658Z",
+  "updatedAt": "2026-12-09T07:17:30.090Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -16,7 +16,15 @@
     "awaitingLanguageName": false,
     "pricingIntroShown": true,
     "email": "jody@kastelo.com",
-    "companyName": "Google"
+    "companyName": "Google",
+    "whatYouSell": "News / magazine site",
+    "siteMode": "news",
+    "description": "News / magazine site",
+    "contextCollectField": "cta",
+    "contextSkipped": {},
+    "targetCustomers": "School children and young adults",
+    "uniqueSellingPoints": "Prise",
+    "openingHours": "online anytimer"
   },
   "messages": [
     {
@@ -128,6 +136,54 @@
       "role": "assistant",
       "content": "Love it — Google. What type of business is this?",
       "createdAt": 1796800602927
+    },
+    {
+      "id": "1796800604461-t0t7o6",
+      "role": "user",
+      "content": "News / magazine site",
+      "createdAt": 1796800604461
+    },
+    {
+      "id": "1796800605639-7km2n0",
+      "role": "assistant",
+      "content": "Great — a few quick questions so we can write better copy.\n\nWho are your ideal customers? (describe them in your own words)",
+      "createdAt": 1796800605639
+    },
+    {
+      "id": "1796800629400-mbv8di",
+      "role": "user",
+      "content": "School children and young adults",
+      "createdAt": 1796800629400
+    },
+    {
+      "id": "1796800629948-ojlk9k",
+      "role": "assistant",
+      "content": "What makes you different from competitors? (your unique selling points)",
+      "createdAt": 1796800629948
+    },
+    {
+      "id": "1796800637781-eal8bu",
+      "role": "user",
+      "content": "Prise",
+      "createdAt": 1796800637781
+    },
+    {
+      "id": "1796800638111-bxihoj",
+      "role": "assistant",
+      "content": "Opening hours or availability? (describe in your own words, or Skip if not relevant)",
+      "createdAt": 1796800638111
+    },
+    {
+      "id": "1796800647935-mc0epn",
+      "role": "user",
+      "content": "online anytimer",
+      "createdAt": 1796800647935
+    },
+    {
+      "id": "1796800648472-jbe6in",
+      "role": "assistant",
+      "content": "Main call to action on your site? (your own phrase, or Skip)",
+      "createdAt": 1796800648472
     }
   ],
   "screen": "chat"
