@@ -7,27 +7,16 @@ import {
   type OnboardingDraftPayload,
 } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
-import { isGithubRepoConfigured, mockPublishFiles } from './github-single-repo';
-import { mockApiEnabled } from './mock-backend';
 import { serverPatchCompany } from './backend-server';
 import {
-  onboardingDraftOnServerless,
   resolveLegacySharedOnboardingDraftPath,
   resolveOnboardingDraftPath,
 } from './onboarding-draft-path';
-import {
-  loadOnboardingDraftFromGithub,
-  saveOnboardingDraftToGithubBranch,
-} from './onboarding-draft-github';
 
-/** At most one GitHub draft commit per session per interval (disk/tmp still every save). */
-const GITHUB_DRAFT_MIN_INTERVAL_MS = 180_000;
-const lastGithubDraftWriteAtBySession = new Map<string, number>();
 export type SaveOnboardingDraftResult = {
   updatedAt: string;
   persisted: {
     disk: boolean;
-    github: boolean;
     company: boolean;
   };
   warnings: string[];
@@ -44,7 +33,7 @@ async function readDraftFile(filePath: string): Promise<OnboardingDraftPayload |
   }
 }
 
-/** Load draft for this browser session only (never a shared global onboarding-draft.json). */
+/** Load draft for this browser session (per-session file under /tmp or ONBOARDING_DRAFT_DIR). */
 export async function loadOnboardingDraftFromDisk(
   sessionToken: string
 ): Promise<OnboardingDraftPayload | null> {
@@ -52,22 +41,11 @@ export async function loadOnboardingDraftFromDisk(
   return readDraftFile(resolveOnboardingDraftPath(sessionToken));
 }
 
-function draftUpdatedMs(payload: OnboardingDraftPayload | null | undefined): number {
-  if (!payload?.updatedAt) return 0;
-  const t = Date.parse(payload.updatedAt);
-  return Number.isFinite(t) ? t : 0;
-}
-
-/** Disk (or /tmp) first; GitHub onboarding-drafts branch when newer or disk missing. */
+/** Server-side draft only — never GitHub. */
 export async function loadOnboardingDraft(
   sessionToken: string
 ): Promise<OnboardingDraftPayload | null> {
-  if (!sessionToken?.trim()) return null;
-  const disk = await loadOnboardingDraftFromDisk(sessionToken);
-  const github = await loadOnboardingDraftFromGithub(sessionToken);
-  if (!disk) return github;
-  if (!github) return disk;
-  return draftUpdatedMs(github) > draftUpdatedMs(disk) ? github : disk;
+  return loadOnboardingDraftFromDisk(sessionToken);
 }
 
 async function writeOnboardingDraftToDisk(
@@ -77,29 +55,6 @@ async function writeOnboardingDraftToDisk(
   const filePath = resolveOnboardingDraftPath(sessionToken);
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-}
-
-async function maybeWriteDraftToGithub(
-  sessionToken: string,
-  payload: OnboardingDraftPayload
-): Promise<boolean> {
-  if (!isGithubRepoConfigured()) return false;
-  const key = sessionToken.trim();
-  const now = Date.now();
-  const last = lastGithubDraftWriteAtBySession.get(key) ?? 0;
-  if (now - last < GITHUB_DRAFT_MIN_INTERVAL_MS) return false;
-  try {
-    if (mockApiEnabled()) {
-      await mockPublishFiles();
-    } else {
-      await saveOnboardingDraftToGithubBranch(key, payload);
-    }
-    lastGithubDraftWriteAtBySession.set(key, now);
-    return true;
-  } catch (err) {
-    console.warn('[onboarding-draft] github save failed', err instanceof Error ? err.message : err);
-    return false;
-  }
 }
 
 export class OnboardingDraftSaveError extends Error {
@@ -118,7 +73,6 @@ export async function saveOnboardingDraft(params: {
   screen: 'chat' | 'review' | 'progress';
   accessToken?: string;
   companyId?: string;
-  commitToGithub?: boolean;
 }): Promise<SaveOnboardingDraftResult> {
   if (!params.sessionToken?.trim()) {
     throw new OnboardingDraftSaveError(
@@ -167,18 +121,9 @@ export async function saveOnboardingDraft(params: {
     }
   }
 
-  let githubOk = false;
-  const wantsGithub = params.commitToGithub || onboardingDraftOnServerless();
-  if (wantsGithub && isGithubRepoConfigured()) {
-    githubOk = await maybeWriteDraftToGithub(params.sessionToken, payload);
-    if (!githubOk && !diskOk) {
-      warnings.push('draft_github_throttled_or_failed');
-    }
-  }
-
   return {
     updatedAt: payload.updatedAt,
-    persisted: { disk: diskOk, github: githubOk, company: companyOk },
+    persisted: { disk: diskOk, company: companyOk },
     warnings,
   };
 }
