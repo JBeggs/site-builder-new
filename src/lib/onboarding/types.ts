@@ -201,6 +201,9 @@ export interface OnboardingState {
     kind: 'logo' | 'banner';
     code: import('@/lib/server/ai-image-errors').AiImageErrorCode;
     publicCode?: import('@/lib/onboarding/brand-image-public-error').BrandImagePublicErrorCode;
+    httpStatus?: number;
+    /** e.g. HTTP 413 · request_too_large · error text */
+    details?: string;
   };
   contactEmail?: string;
   contactPhone?: string;

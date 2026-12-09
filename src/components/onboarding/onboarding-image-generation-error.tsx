@@ -8,11 +8,13 @@ import {
   brandImagePublicErrorCode,
   type BrandImagePublicErrorCode,
 } from '@/lib/onboarding/brand-image-public-error';
+import { formatBrandImageErrorDetails } from '@/lib/onboarding/brand-image-error-details';
 
 export function OnboardingImageGenerationError({
   kind,
   code,
   publicCode,
+  details,
   language,
   onRetry,
   onSkip,
@@ -22,6 +24,7 @@ export function OnboardingImageGenerationError({
   kind: 'logo' | 'banner';
   code: AiImageErrorCode;
   publicCode?: BrandImagePublicErrorCode;
+  details?: string;
   language: string;
   onRetry: () => void;
   onSkip: () => void;
@@ -37,7 +40,9 @@ export function OnboardingImageGenerationError({
       ? uiString(language, 'imageErrorUploadLogo')
       : uiString(language, 'imageErrorUploadBanner');
 
-  const detailCode = publicCode ?? brandImagePublicErrorCode(code);
+  const detailLine =
+    details?.trim() ||
+    formatBrandImageErrorDetails({ code, publicCode });
 
   return (
     <div
@@ -46,7 +51,7 @@ export function OnboardingImageGenerationError({
     >
       <p>{onboardingImageErrorMessage(language, code)}</p>
       <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/80">
-        Details: <span className="font-mono">{detailCode}</span>
+        Details: <span className="font-mono">{detailLine}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="primary" disabled={disabled} onClick={onRetry}>

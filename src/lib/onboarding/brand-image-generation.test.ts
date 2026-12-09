@@ -112,7 +112,8 @@ describe('brand image generation UX helpers', () => {
       'utf8'
     );
     assert.ok(!hook.includes('AbortController'));
-    assert.ok(hook.includes('stateForBrandImageApiRequest'));
+    assert.ok(hook.includes('stateForBrandImageStartRequest'));
+    assert.ok(hook.includes('stateForBrandImageStatusRequest'));
     assert.ok(hook.includes('visibilitychange'));
     assert.ok(hook.includes('readBrandImageCursorJob'));
   });

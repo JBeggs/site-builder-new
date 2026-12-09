@@ -12,6 +12,8 @@ export type GenerateImagesApiResponse = {
   allowanceExceeded?: boolean;
   errorCode?: AiImageErrorCode;
   publicErrorCode?: import('@/lib/onboarding/brand-image-public-error').BrandImagePublicErrorCode;
+  httpStatus?: number;
+  apiError?: string;
   usage?: { monthlyUsed?: number; monthlyLimit?: number };
   pricingNote?: string;
   state?: OnboardingState;

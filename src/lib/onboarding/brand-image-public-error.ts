@@ -4,6 +4,7 @@ import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 export type BrandImagePublicErrorCode =
   | 'missing_config'
   | 'timeout'
+  | 'request_too_large'
   | 'provider_error'
   | 'run_failed'
   | 'allowance_exceeded'
@@ -18,6 +19,8 @@ export function brandImagePublicErrorCode(
       return 'missing_config';
     case 'image_timeout':
       return 'timeout';
+    case 'image_request_too_large':
+      return 'request_too_large';
     case 'image_allowance_exceeded':
       return 'allowance_exceeded';
     case 'image_content_filtered':

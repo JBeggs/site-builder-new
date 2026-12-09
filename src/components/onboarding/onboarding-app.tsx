@@ -1149,6 +1149,7 @@ export function OnboardingApp() {
                 kind={state.imageGenerationError.kind}
                 code={state.imageGenerationError.code}
                 publicCode={state.imageGenerationError.publicCode}
+                details={state.imageGenerationError.details}
                 language={chatLang}
                 disabled={loading || launching}
                 onRetry={() => {
