@@ -15,6 +15,7 @@ interface AuthContextValue {
   company: Company | null;
   isCompanyOwner: boolean;
   canManageCompany: boolean;
+  isSuperuser: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
   applyOwnerLoginResponse: (response: LoginResponse) => void;
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<LoginProfile | null>(null);
   const [company, setCompany] = useState<Company | null>(null);
   const [isCompanyOwner, setIsCompanyOwner] = useState(false);
+  const [isSuperuser, setIsSuperuser] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const canManageCompany = userCanManageStorefront({
@@ -57,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ('company' in response ? response.company?.is_owner : false)
     );
     setIsCompanyOwner(owner);
+    setIsSuperuser(Boolean(response.user?.is_superuser));
     storeAuthSessionMeta({
       isCompanyOwner: owner,
       profileRole: response.profile?.role ?? null,
@@ -94,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (meta.profileRole) {
           setProfile({ role: meta.profileRole as LoginProfile['role'] });
         }
+        if (meta.isSuperuser) setIsSuperuser(true);
         if (meta.isStaff || meta.isSuperuser) {
           setUser((prev) => ({
             id: prev?.id ?? 0,
@@ -122,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setProfile(null);
       setCompany(null);
+      setIsSuperuser(false);
       router.push('/account/login');
     };
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
@@ -154,9 +159,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setCompany(null);
     setIsCompanyOwner(false);
+    setIsSuperuser(false);
     auth.logout();
     router.push('/account/login');
   };
+
+  const isSuperuserEffective = Boolean(user?.is_superuser ?? isSuperuser);
 
   return (
     <AuthContext.Provider
@@ -166,6 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         company,
         isCompanyOwner,
         canManageCompany,
+        isSuperuser: isSuperuserEffective,
         isAuthenticated: Boolean(user) || auth.isAuthenticated(),
         isLoading,
         applyOwnerLoginResponse,

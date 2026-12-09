@@ -14,6 +14,7 @@ import type { ChatMessage } from '@/lib/onboarding/types';
 import { serverGetCompany } from '@/lib/server/backend-server';
 import { attachOnboardingResponseMeta, onboardingClientMetaOnly } from '@/lib/server/onboarding-api-response';
 import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
+import { requestHasBackendSuperuser } from '@/lib/server/backend-superuser';
 
 export const maxDuration = 60;
 
@@ -148,16 +149,19 @@ export async function PUT(request: Request) {
 
 const ONBOARDING_AI_COOKIE = 'sb_ai_session_token';
 
-/** Clear unlaunched setup draft + rotate onboarding AI session (not launched site data). */
-export async function DELETE() {
+/** Clear setup draft + rotate onboarding AI session (not launched site-config, company, or repos). */
+export async function DELETE(request: Request) {
   try {
     const configured = await loadSiteConfigFromDisk();
     if (configured) {
-      return progressError(
-        403,
-        'site_configured',
-        'Site already launched — setup reset is not available here.'
-      );
+      const superuser = await requestHasBackendSuperuser(request);
+      if (!superuser) {
+        return progressError(
+          403,
+          'superuser_required',
+          'Only superusers can start a new site setup after launch.'
+        );
+      }
     }
     const sessionToken = await getOrCreateOnboardingAiToken();
     await clearOnboardingDraft(sessionToken);
