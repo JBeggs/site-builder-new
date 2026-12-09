@@ -113,6 +113,7 @@ import {
   OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS,
   type ReviewFocusTarget,
 } from '@/lib/onboarding/onboarding-review-focus';
+import { onboardingStateAfterRegistrationCheck } from '@/lib/onboarding/onboarding-registration-client';
 
 type Screen = OnboardingScreen;
 
@@ -556,15 +557,36 @@ export function OnboardingApp() {
       };
       const nextMessages = [...messages, userMsg];
       setMessages(nextMessages);
-      saveOnboardingProgress({ state, messages: nextMessages, screen });
       setInput('');
       try {
+        const checked = await onboardingStateAfterRegistrationCheck(
+          state,
+          outbound,
+          onboardingSessionRef.current
+        );
+        if (checked.block === 'invalid_format') {
+          setMessages(messages);
+          setError(
+            state.phase === 'contact' && state.contactCollectField === 'phone'
+              ? uiString(chatLang, 'contactPhoneInvalid')
+              : uiString(chatLang, 'ownerEmailInvalid')
+          );
+          return;
+        }
+        if (checked.block) {
+          setMessages(messages);
+          setError(checked.block);
+          return;
+        }
+        const chatState = checked.state;
+        setState(chatState);
+        saveOnboardingProgress({ state: chatState, messages: nextMessages, screen });
         const scriptedMessages = nextMessages.map((m) =>
           m.id === userMsg.id ? { ...m, content: outbound } : m
         );
         await postChatTurn(
           onboardingMessagesForScriptedApi(scriptedMessages),
-          state,
+          chatState,
           nextMessages
         );
       } finally {
@@ -1164,6 +1186,7 @@ export function OnboardingApp() {
           previewAccent={previewColours?.accent}
           reviewFocus={reviewFocus}
           onReviewFocusHandled={() => setReviewFocus(null)}
+          onboardingSessionToken={onboardingSessionRef.current}
         />
       </OnboardingShell>
     );

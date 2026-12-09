@@ -8,6 +8,7 @@ import {
   sanitizeAssistantReply,
   sanitizeMessagesForServer,
 } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { applyOwnerEmailRegistrationPreflight } from '@/lib/server/onboarding-chat-registration';
 
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
@@ -19,8 +20,9 @@ export async function POST(request: Request) {
     messages?: ChatMessage[];
     state?: OnboardingState;
   };
-  const state = resolvePhaseFromAnswers(body.state || emptyOnboardingState());
+  let state = resolvePhaseFromAnswers(body.state || emptyOnboardingState());
   const messages = sanitizeMessagesForServer(body.messages || [], state);
+  state = await applyOwnerEmailRegistrationPreflight(request, messages, state);
 
   try {
     const result = await runOnboardingAiTurn({ messages, state });

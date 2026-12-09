@@ -33,6 +33,12 @@ import {
   reviewFieldElementId,
   type ReviewFocusTarget,
 } from '@/lib/onboarding/onboarding-review-focus';
+import { parseEmailInput, parseSaPhoneInput } from '@/lib/onboarding/onboarding-field-validation';
+import { fetchOnboardingRegistrationAvailability } from '@/lib/onboarding/onboarding-registration-client';
+import {
+  contactPhoneRegistrationStamp,
+  ownerEmailRegistrationStamp,
+} from '@/lib/onboarding/onboarding-registration-tokens';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -63,6 +69,7 @@ export function OnboardingReviewPanel({
   previewAccent,
   reviewFocus,
   onReviewFocusHandled,
+  onboardingSessionToken,
 }: {
   lang: string;
   state: OnboardingState;
@@ -81,6 +88,7 @@ export function OnboardingReviewPanel({
   previewAccent?: string;
   reviewFocus?: ReviewFocusTarget | null;
   onReviewFocusHandled?: () => void;
+  onboardingSessionToken?: string | number;
 }) {
   const scripted = asScriptedChatLang(lang);
   const proposals = state.answerReview?.proposals ?? [];
@@ -181,10 +189,24 @@ export function OnboardingReviewPanel({
               <BrandTab lang={lang} state={state} onChange={onChange} />
             )}
             {tab === 'contact' && (
-              <ContactTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+              <ContactTab
+                lang={lang}
+                state={state}
+                onChange={onChange}
+                proposals={proposals}
+                onAccept={acceptProposal}
+                onboardingSessionToken={onboardingSessionToken}
+              />
             )}
             {tab === 'account' && (
-              <AccountTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+              <AccountTab
+                lang={lang}
+                state={state}
+                onChange={onChange}
+                proposals={proposals}
+                onAccept={acceptProposal}
+                onboardingSessionToken={onboardingSessionToken}
+              />
             )}
             {tab === 'pages' && (
               <PagesTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
@@ -346,6 +368,7 @@ function FieldWithSuggestions({
   textarea,
   password,
   inputId,
+  onBlur,
 }: {
   field: string;
   proposals: AnswerFixProposal[];
@@ -357,6 +380,7 @@ function FieldWithSuggestions({
   textarea?: boolean;
   password?: boolean;
   inputId?: string;
+  onBlur?: () => void;
 }) {
   const fieldProposals = proposalsForField(proposals, field);
   return (
@@ -371,6 +395,7 @@ function FieldWithSuggestions({
         textarea={textarea}
         password={password}
         inputId={inputId}
+        onBlur={onBlur}
       />
     </div>
   );
@@ -423,19 +448,46 @@ function ContactTab({
   onChange,
   proposals,
   onAccept,
+  onboardingSessionToken,
 }: {
   lang: string;
   state: OnboardingState;
   onChange: (s: OnboardingState) => void;
   proposals: AnswerFixProposal[];
   onAccept: (p: AnswerFixProposal) => void;
+  onboardingSessionToken?: string | number;
 }) {
+  const recheckPhone = async (raw: string) => {
+    const parsed = parseSaPhoneInput(raw);
+    if (!parsed.ok) return;
+    const res = await fetchOnboardingRegistrationAvailability(
+      'phone',
+      parsed.value,
+      onboardingSessionToken
+    );
+    if (!res.ok) return;
+    onChange({
+      ...state,
+      contactPhone: parsed.value,
+      contactPhoneRegistration: contactPhoneRegistrationStamp(parsed.value, res.lookupSupported),
+    });
+  };
+
   return (
     <div className="space-y-3">
       <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
       <p className="text-xs text-[var(--muted)]">{uiString(lang, 'reviewContactEmailHint')}</p>
       <FieldWithSuggestions field="contactEmail" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
-      <FieldWithSuggestions field="contactPhone" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'reviewPhone')} value={state.contactPhone} onChange={(v) => onChange({ ...state, contactPhone: v })} />
+      <FieldWithSuggestions
+        field="contactPhone"
+        proposals={proposals}
+        onAccept={onAccept}
+        lang={lang}
+        label={uiString(lang, 'reviewPhone')}
+        value={state.contactPhone}
+        onChange={(v) => onChange({ ...state, contactPhone: v })}
+        onBlur={() => void recheckPhone(state.contactPhone || '')}
+      />
     </div>
   );
 }
@@ -544,21 +596,54 @@ function AccountTab({
   onChange,
   proposals,
   onAccept,
+  onboardingSessionToken,
 }: {
   lang: string;
   state: OnboardingState;
   onChange: (s: OnboardingState) => void;
   proposals: AnswerFixProposal[];
   onAccept: (p: AnswerFixProposal) => void;
+  onboardingSessionToken?: string | number;
 }) {
+  const [ownerEmailWarning, setOwnerEmailWarning] = useState<string | null>(null);
   const clearOwnerSession = () => ({
     accessToken: undefined,
     backendCompanyId: undefined,
     refreshToken: undefined,
   });
+
+  const recheckOwnerEmail = async (raw: string) => {
+    const parsed = parseEmailInput(raw);
+    if (!parsed.ok) {
+      setOwnerEmailWarning(null);
+      return;
+    }
+    const res = await fetchOnboardingRegistrationAvailability(
+      'email',
+      parsed.value,
+      onboardingSessionToken
+    );
+    if (!res.ok) return;
+    const stamp = ownerEmailRegistrationStamp(parsed.value, res.available);
+    onChange({
+      ...state,
+      email: parsed.value,
+      ownerEmailRegistration: stamp,
+      ownerEmailUseExistingAccount: res.available ? false : state.ownerEmailUseExistingAccount,
+      pendingOwnerEmail: res.available ? undefined : parsed.value,
+      ...clearOwnerSession(),
+    });
+    setOwnerEmailWarning(res.available ? null : uiString(lang, 'ownerEmailAlreadyRegisteredChat'));
+  };
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-[var(--muted)]">{uiString(lang, 'reviewAccountSectionLead')}</p>
+      {ownerEmailWarning && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          {ownerEmailWarning}
+        </p>
+      )}
       <FieldWithSuggestions
         field="email"
         proposals={proposals}
@@ -567,7 +652,11 @@ function AccountTab({
         label={uiString(lang, 'ownerEmail')}
         value={state.email}
         inputId="review-owner-email"
-        onChange={(v) => onChange({ ...state, email: v, ...clearOwnerSession() })}
+        onChange={(v) => {
+          setOwnerEmailWarning(null);
+          onChange({ ...state, email: v, ...clearOwnerSession() });
+        }}
+        onBlur={() => void recheckOwnerEmail(state.email || '')}
       />
       <Field
         label={uiString(lang, 'ownerPassword')}
@@ -605,6 +694,7 @@ function Field({
   textarea,
   password,
   inputId,
+  onBlur,
 }: {
   label: string;
   value?: string;
@@ -612,6 +702,7 @@ function Field({
   textarea?: boolean;
   password?: boolean;
   inputId?: string;
+  onBlur?: () => void;
 }) {
   return (
     <label className="block text-sm">
@@ -625,6 +716,7 @@ function Field({
           type={password ? 'password' : 'text'}
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
         />
       )}
     </label>

@@ -100,6 +100,21 @@ export interface OnboardingState {
   /** After user taps Other — waiting for a typed language name */
   awaitingLanguageName?: boolean;
   email?: string;
+  /** Typed owner email held while user picks "my account" vs "different email". */
+  pendingOwnerEmail?: string;
+  /** User confirmed an already-registered owner email; launch should sign in. */
+  ownerEmailUseExistingAccount?: boolean;
+  ownerEmailRegistration?: {
+    email: string;
+    available: boolean;
+    checkedAt: number;
+  };
+  contactPhoneRegistration?: {
+    phone: string;
+    available: boolean;
+    checkedAt: number;
+    lookupSupported: boolean;
+  };
   password?: string;
   firstName?: string;
   lastName?: string;

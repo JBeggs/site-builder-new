@@ -62,6 +62,10 @@ export type UiKey =
   | 'ownerEmailTypePrompt'
   | 'ownerEmailExampleTap'
   | 'ownerEmailInvalid'
+  | 'ownerEmailAlreadyRegisteredChat'
+  | 'ownerEmailMyAccount'
+  | 'ownerEmailUseDifferent'
+  | 'ownerEmailRecheckRequired'
   | 'contactPhoneInvalid'
   | 'socialUrlInvalid'
   | 'companyNameTypePrompt'
@@ -263,6 +267,10 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'ownerEmailTypePrompt',
   'ownerEmailExampleTap',
   'ownerEmailInvalid',
+  'ownerEmailAlreadyRegisteredChat',
+  'ownerEmailMyAccount',
+  'ownerEmailUseDifferent',
+  'ownerEmailRecheckRequired',
   'contactPhoneInvalid',
   'socialUrlInvalid',
   'companyNameTypePrompt',
@@ -464,6 +472,12 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'That button is just an example. Type the real email address you want to use.',
   ownerEmailInvalid:
     "That doesn't look like an email address. Use your address with @ and a domain (e.g. you@yourbusiness.co.za).",
+  ownerEmailAlreadyRegisteredChat:
+    'That email is already on 3Pillars. If it is yours, continue to enter your password. Otherwise choose a different email.',
+  ownerEmailMyAccount: 'This is my account, enter password',
+  ownerEmailUseDifferent: 'Use a different email',
+  ownerEmailRecheckRequired:
+    'We need to verify that email again — wait a moment, then send it once more.',
   contactPhoneInvalid:
     "That doesn't look like a South African phone number. Use a 10-digit number starting with 0, or start with +27.",
   socialUrlInvalid:
@@ -699,6 +713,12 @@ const af: Record<UiKey, string> = {
     'Daardie knoppie is net \'n voorbeeld. Tik die regte e-posadres wat jy wil gebruik.',
   ownerEmailInvalid:
     'Dit lyk nie soos \'n e-posadres nie. Gebruik jou adres met @ en \'n domein (bv. jy@joubesigheid.co.za).',
+  ownerEmailAlreadyRegisteredChat:
+    'Daardie e-pos is reeds op 3Pillars. As dit joune is, gaan voort om jou wagwoord in te voer. Anders kies \'n ander e-pos.',
+  ownerEmailMyAccount: 'Dit is my rekening, voer wagwoord in',
+  ownerEmailUseDifferent: 'Gebruik \'n ander e-pos',
+  ownerEmailRecheckRequired:
+    'Ons moet daardie e-pos weer verifieer — wag \'n oomblik en stuur dit weer.',
   contactPhoneInvalid:
     'Dit lyk nie soos \'n SA-foonnommer nie. Gebruik 10 syfers wat met 0 begin, of begin met +27.',
   socialUrlInvalid:
@@ -927,6 +947,12 @@ const zu: Record<UiKey, string> = {
     'Lelo qhuba ayisibonelo kuphela. Thayipha ikheli le-imeyili elinyani oyifunayo.',
   ownerEmailInvalid:
     'Akubonakali njenge-imeyili. Sebenzisa ikheli lakho eline-@ nedomeyni (isb. wena@ibhizinisi.co.za).',
+  ownerEmailAlreadyRegisteredChat:
+    'Le imeyili isivele iku-3Pillars. Uma ingeyakho, qhubeka ufake iphasiwedi yakho. Ngaphandle kwalokho khetha enye imeyili.',
+  ownerEmailMyAccount: 'Lena i-akhawunti yami, faka iphasiwedi',
+  ownerEmailUseDifferent: 'Sebenzisa enye imeyili',
+  ownerEmailRecheckRequired:
+    'Kudingeka siqinisekise le imeyili futhi — linda isikhashana, bese uyithumela futhi.',
   contactPhoneInvalid:
     'Akubonakali njengenombolo yefoni eNingizimu Afrika. Sebenzisa izinombolo eziyi-10 eziqala ngo-0, noma uqale ngo-+27.',
   socialUrlInvalid:

@@ -61,6 +61,12 @@ export const xh: Record<UiKey, string> = {
     'Elo qhosho lisimzekelo kuphela. Chwetheza idilesi ye-imeyile yangempela oyifunayo.',
   ownerEmailInvalid:
     'Ayibonakali njenge-imeyile. Sebenzisa idilesi yakho ene-@ nedomeyini (umz. wena@ishishini.co.za).',
+  ownerEmailAlreadyRegisteredChat:
+    'Le imeyile sele iku-3Pillars. Ukuba yeyakho, qhubeka ufake iphasiwedi. Kungenjalo khetha enye imeyile.',
+  ownerEmailMyAccount: 'Le yeyam i-akhawunti, faka iphasiwedi',
+  ownerEmailUseDifferent: 'Sebenzisa enye imeyile',
+  ownerEmailRecheckRequired:
+    'Sidinga ukuqinisekisa le imeyile kwakhona — linda umzuzwana, uze uyithumele kwakhona.',
   contactPhoneInvalid:
     'Ayibonakali njengenombolo yefowuni yoMzantsi Afrika. Sebenzisa amanani ali-10 aqala ngo-0, okanye uqale ngo-+27.',
   socialUrlInvalid:
