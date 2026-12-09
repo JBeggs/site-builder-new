@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T09:44:34.155Z",
+  "updatedAt": "2026-12-09T09:45:29.289Z",
   "state": {
-    "phase": "account_password",
+    "phase": "language",
     "products": [],
     "layoutOptionsOffered": [
       "modern",
@@ -11,185 +11,14 @@
       "bold",
       "grid",
       "story"
-    ],
-    "chatLanguage": "en",
-    "awaitingLanguageName": false,
-    "pricingIntroShown": true,
-    "ownerEmailRegistration": {
-      "email": "test.test@gnail.com",
-      "available": true,
-      "checkedAt": 1796809435557
-    },
-    "ownerEmailUseExistingAccount": false,
-    "email": "test.test@gnail.com",
-    "companyName": "Happy chickens",
-    "whatYouSell": "Home & garden",
-    "description": "Home & garden",
-    "contextCollectField": "cta",
-    "contextSkipped": {
-      "target_customers": true,
-      "usp": true,
-      "hours": true
-    }
+    ]
   },
   "messages": [
     {
       "id": "opening-language",
       "role": "assistant",
       "content": "Welcome! Which language would you like for this chat? / Welkom! Watter taal? / Siyakwamukela! Ulimi luni? / Wamkelekile! Ufuna ukuxoxa ngesiphi na ulwimi?",
-      "createdAt": 1796809415483
-    },
-    {
-      "id": "1796809417435-k9urro",
-      "role": "user",
-      "content": "English",
-      "createdAt": 1796809417435
-    },
-    {
-      "id": "1796809417771-sf7hmw",
-      "role": "assistant",
-      "content": "What email should we use for your owner account?",
-      "createdAt": 1796809417771,
-      "embedPricingPlans": true,
-      "pricingPlans": [
-        {
-          "id": "free",
-          "title": "Free, R0",
-          "lines": [
-            "1 site",
-            "Up to 10 products",
-            "Free web address (your-site.vercel.app)",
-            "Cart checkout via WhatsApp or email (no card payment)",
-            "Newsletter sign-up (opt-in at setup)",
-            "10 AI-assisted edits/month"
-          ]
-        },
-        {
-          "id": "start",
-          "title": "Start, R99/mo",
-          "lines": [
-            "Custom domain replaces the free .vercel.app address",
-            "Yoco + PayFast card checkout",
-            "50 products",
-            "Newsletter sign-up (opt-in at setup)",
-            "50 AI-assisted edits/month"
-          ]
-        },
-        {
-          "id": "grow",
-          "title": "Grow, R249/mo",
-          "lines": [
-            "Up to 300 products",
-            "200 AI-assisted edits/month",
-            "Optional: Courier Guy shipping (you choose and connect it)",
-            "Optional: Cal.com bookings (you choose and connect it)"
-          ]
-        },
-        {
-          "id": "business",
-          "title": "Business, R449/mo",
-          "lines": [
-            "1000 AI-assisted edits/month",
-            "Up to 2000 products",
-            "Same optional integrations as Grow (Courier Guy, Cal.com — opt in and connect)"
-          ]
-        },
-        {
-          "id": "news",
-          "title": "News / newspaper, R1,298/mo",
-          "lines": [
-            "Full news site (Riverside Herald style)",
-            "2,500 AI edits for writing, images, and social",
-            "Sections, editors, and magazine layout",
-            "Our most complete option for publishers"
-          ]
-        }
-      ],
-      "pricingPlansLead": "Free to build and launch — compare plans anytime. No pressure to upgrade."
-    },
-    {
-      "id": "1796809434970-tbuwfv",
-      "role": "user",
-      "content": "Test.test@gnail.com",
-      "createdAt": 1796809434970
-    },
-    {
-      "id": "1796809435871-lshi1c",
-      "role": "assistant",
-      "content": "Choose a password below — it never appears in the chat history.",
-      "createdAt": 1796809435872
-    },
-    {
-      "id": "1796809440716-8wp0tj",
-      "role": "user",
-      "content": "Password saved securely",
-      "createdAt": 1796809440716
-    },
-    {
-      "id": "1796809441041-h2kxg6",
-      "role": "assistant",
-      "content": "Password saved. What is your company or shop name?",
-      "createdAt": 1796809441041
-    },
-    {
-      "id": "1796809451633-gdima0",
-      "role": "user",
-      "content": "Happy chickens",
-      "createdAt": 1796809451633
-    },
-    {
-      "id": "1796809452953-hlp42c",
-      "role": "assistant",
-      "content": "Love it — Happy chickens. What type of business is this?",
-      "createdAt": 1796809452953
-    },
-    {
-      "id": "1796809459368-69zv0w",
-      "role": "user",
-      "content": "Home & garden",
-      "createdAt": 1796809459368
-    },
-    {
-      "id": "1796809460024-sjutq6",
-      "role": "assistant",
-      "content": "Great — a few quick questions so we can write better copy.\n\nWho are your ideal customers? (describe them in your own words)",
-      "createdAt": 1796809460024
-    },
-    {
-      "id": "1796809467617-z474i2",
-      "role": "user",
-      "content": "Skip",
-      "createdAt": 1796809467617
-    },
-    {
-      "id": "1796809468417-u96j6k",
-      "role": "assistant",
-      "content": "What makes you different from competitors? (your unique selling points)",
-      "createdAt": 1796809468417
-    },
-    {
-      "id": "1796809469333-t0cvf2",
-      "role": "user",
-      "content": "Skip",
-      "createdAt": 1796809469333
-    },
-    {
-      "id": "1796809469854-fx6j9t",
-      "role": "assistant",
-      "content": "Opening hours or availability? (describe in your own words, or Skip if not relevant)",
-      "createdAt": 1796809469854
-    },
-    {
-      "id": "1796809471915-e6uumt",
-      "role": "user",
-      "content": "Skip",
-      "createdAt": 1796809471915
-    },
-    {
-      "id": "1796809472921-mzoant",
-      "role": "assistant",
-      "content": "Main call to action on your site? (your own phrase, or Skip)",
-      "createdAt": 1796809472921
+      "createdAt": 1796809528618
     }
   ],
   "screen": "chat"
