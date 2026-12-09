@@ -1,19 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-
-const LEGACY_BUILDER_PREFIXES = [
-  '/dashboard',
-  '/wizard',
-  '/composer',
-  '/calendar',
-  '/settings',
-  '/preview',
-];
+import { pathnameBlockedByLegacyBuilderProxy } from '@/lib/storefront/legacy-builder-proxy';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (LEGACY_BUILDER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  if (pathnameBlockedByLegacyBuilderProxy(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

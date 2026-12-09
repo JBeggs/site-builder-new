@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
+import { storefrontManagerReturnPath } from '@/lib/storefront/legacy-builder-proxy';
 
 export function CustomerLoginForm() {
   const { login } = useCustomerAuth();
@@ -23,9 +24,12 @@ export function CustomerLoginForm() {
     setError(null);
     try {
       const { role } = await login(email, password);
-      const defaultDestination = role === 'manager' ? '/dashboard' : '/account';
       const destination =
-        next && next.startsWith('/') ? next : defaultDestination;
+        role === 'manager'
+          ? storefrontManagerReturnPath(next)
+          : next && next.startsWith('/')
+            ? next
+            : '/account';
       router.push(destination);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
