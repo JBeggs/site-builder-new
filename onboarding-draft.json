@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T09:43:15.583Z",
+  "updatedAt": "2026-12-09T09:44:01.662Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -15,67 +15,32 @@
     "chatLanguage": "en",
     "awaitingLanguageName": false,
     "pricingIntroShown": true,
-    "email": "test.testing@gmail.com",
-    "companyName": "Free range farming",
-    "whatYouSell": "Home & garden",
-    "description": "Home & garden",
-    "contextSkipped": {
-      "usp": true,
-      "social": true
+    "ownerEmailRegistration": {
+      "email": "test.test@gnail.com",
+      "available": true,
+      "checkedAt": 1796809435557
     },
-    "targetCustomers": "Everyone",
-    "openingHours": "7 days a week 5am - 9pm",
-    "primaryCta": "Chickens have feeling too",
-    "toneOfVoice": "Playful",
-    "serviceArea": "Farms",
-    "addressParts": {
-      "onlineOnly": true
-    },
-    "addressLine": "Online only — no street address",
-    "contactEmail": "test.testing@gmail.com",
-    "contactPhone": "0724567788",
-    "brandColorUndo": {
-      "primary": "#4F46E5",
-      "accent": "#818CF8",
-      "paletteId": "indigo"
-    },
-    "brandColor": "#047857",
-    "secondaryColor": "#34D399",
-    "selectedPaletteId": "forest",
-    "brandColorsConfirmed": true,
-    "brandingStep": "logo_intro",
-    "paidExtrasSelections": [
-      {
-        "featureId": "ai_image_generation",
-        "label": "AI logo & banner images",
-        "priceZarMonthly": 0,
-        "planId": "free"
-      }
-    ],
-    "imageGenerationFallback": false,
-    "imageGenerationError": {
-      "kind": "logo",
-      "code": "image_provider_error"
-    }
+    "ownerEmailUseExistingAccount": false,
+    "email": "test.test@gnail.com"
   },
   "messages": [
     {
       "id": "opening-language",
       "role": "assistant",
       "content": "Welcome! Which language would you like for this chat? / Welkom! Watter taal? / Siyakwamukela! Ulimi luni? / Wamkelekile! Ufuna ukuxoxa ngesiphi na ulwimi?",
-      "createdAt": 1796804283732
+      "createdAt": 1796809415483
     },
     {
-      "id": "1796804289412-wgt4i5",
+      "id": "1796809417435-k9urro",
       "role": "user",
       "content": "English",
-      "createdAt": 1796804289412
+      "createdAt": 1796809417435
     },
     {
-      "id": "1796804290113-qdt4fj",
+      "id": "1796809417771-sf7hmw",
       "role": "assistant",
       "content": "What email should we use for your owner account?",
-      "createdAt": 1796804290113,
+      "createdAt": 1796809417771,
       "embedPricingPlans": true,
       "pricingPlans": [
         {
@@ -134,256 +99,28 @@
       "pricingPlansLead": "Free to build and launch — compare plans anytime. No pressure to upgrade."
     },
     {
-      "id": "1796804353640-q4tmuz",
+      "id": "1796809434970-tbuwfv",
       "role": "user",
-      "content": "Test.testing@gmail.com",
-      "createdAt": 1796804353640
+      "content": "Test.test@gnail.com",
+      "createdAt": 1796809434970
     },
     {
-      "id": "1796804354277-363bxv",
+      "id": "1796809435871-lshi1c",
       "role": "assistant",
       "content": "Choose a password below — it never appears in the chat history.",
-      "createdAt": 1796804354277
+      "createdAt": 1796809435872
     },
     {
-      "id": "1796804357885-j5uxso",
+      "id": "1796809440716-8wp0tj",
       "role": "user",
       "content": "Password saved securely",
-      "createdAt": 1796804357885
+      "createdAt": 1796809440716
     },
     {
-      "id": "1796804358217-nvylm2",
+      "id": "1796809441041-h2kxg6",
       "role": "assistant",
       "content": "Password saved. What is your company or shop name?",
-      "createdAt": 1796804358217
-    },
-    {
-      "id": "1796804390872-53k2co",
-      "role": "user",
-      "content": "Free range farming",
-      "createdAt": 1796804390872
-    },
-    {
-      "id": "1796804391192-w6fd68",
-      "role": "assistant",
-      "content": "Love it — Free range farming. What type of business is this?",
-      "createdAt": 1796804391192
-    },
-    {
-      "id": "1796804394903-tskq97",
-      "role": "user",
-      "content": "Home & garden",
-      "createdAt": 1796804394903
-    },
-    {
-      "id": "1796804395633-a7e3ai",
-      "role": "assistant",
-      "content": "Great — a few quick questions so we can write better copy.\n\nWho are your ideal customers? (describe them in your own words)",
-      "createdAt": 1796804395634
-    },
-    {
-      "id": "1796804404623-sxn7sy",
-      "role": "user",
-      "content": "Everyone",
-      "createdAt": 1796804404623
-    },
-    {
-      "id": "1796804404944-qd3m65",
-      "role": "assistant",
-      "content": "What makes you different from competitors? (your unique selling points)",
-      "createdAt": 1796804404944
-    },
-    {
-      "id": "1796804408025-y5tena",
-      "role": "user",
-      "content": "Skip",
-      "createdAt": 1796804408025
-    },
-    {
-      "id": "1796804408374-zuvuo9",
-      "role": "assistant",
-      "content": "Opening hours or availability? (describe in your own words, or Skip if not relevant)",
-      "createdAt": 1796804408374
-    },
-    {
-      "id": "1796804439572-40xo05",
-      "role": "user",
-      "content": "7 days a week 5am - 9pm",
-      "createdAt": 1796804439572
-    },
-    {
-      "id": "1796804440416-vbasou",
-      "role": "assistant",
-      "content": "Main call to action on your site? (your own phrase, or Skip)",
-      "createdAt": 1796804440416
-    },
-    {
-      "id": "1796804498637-zyfslp",
-      "role": "user",
-      "content": "Chickens have feeling too",
-      "createdAt": 1796804498637
-    },
-    {
-      "id": "1796804499388-pmhkmj",
-      "role": "assistant",
-      "content": "How should your brand sound? (friendly, premium, playful, professional — or describe)",
-      "createdAt": 1796804499388
-    },
-    {
-      "id": "1796804507788-uolymm",
-      "role": "user",
-      "content": "Playful",
-      "createdAt": 1796804507788
-    },
-    {
-      "id": "1796804508109-4osbdg",
-      "role": "assistant",
-      "content": "Social links (optional): paste a Facebook, Instagram, or website URL — or Skip",
-      "createdAt": 1796804508109
-    },
-    {
-      "id": "1796804510423-85corc",
-      "role": "user",
-      "content": "Skip",
-      "createdAt": 1796804510423
-    },
-    {
-      "id": "1796804510976-ax14o3",
-      "role": "assistant",
-      "content": "Where do you serve customers? (suburbs, cities, online nationwide, etc.)",
-      "createdAt": 1796804510976
-    },
-    {
-      "id": "1796804520788-wbt7gu",
-      "role": "user",
-      "content": "Farms",
-      "createdAt": 1796804520788
-    },
-    {
-      "id": "1796804521108-99ouqr",
-      "role": "assistant",
-      "content": "Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.",
-      "createdAt": 1796804521108
-    },
-    {
-      "id": "1796804524706-y44pxb",
-      "role": "user",
-      "content": "Online only, no street address",
-      "createdAt": 1796804524706
-    },
-    {
-      "id": "1796804525098-u8xqzd",
-      "role": "assistant",
-      "content": "What contact email and phone should customers see? Type them below (one or both).",
-      "createdAt": 1796804525098
-    },
-    {
-      "id": "1796804528605-jsahha",
-      "role": "user",
-      "content": "Use owner email",
-      "createdAt": 1796804528605
-    },
-    {
-      "id": "1796804529193-g8yw15",
-      "role": "assistant",
-      "content": "What phone number should customers see?",
-      "createdAt": 1796804529193
-    },
-    {
-      "id": "1796804541988-et5fw2",
-      "role": "user",
-      "content": "072334551233",
-      "createdAt": 1796804541988
-    },
-    {
-      "id": "1796804542409-arqmsl",
-      "role": "assistant",
-      "content": "That doesn't look like a South African phone number. Use a 10-digit number starting with 0, or start with +27.",
-      "createdAt": 1796804542409
-    },
-    {
-      "id": "1796804551655-h7doum",
-      "role": "user",
-      "content": "0724567788",
-      "createdAt": 1796804551655
-    },
-    {
-      "id": "1796804552046-1rwatc",
-      "role": "assistant",
-      "content": "Pick brand colours using the palette picker below.",
-      "createdAt": 1796804552046
-    },
-    {
-      "id": "1796804561339-xmjyoe",
-      "role": "user",
-      "content": "Brand colours: Forest (#047857, #34D399)",
-      "createdAt": 1796804561339
-    },
-    {
-      "id": "1796804561763-phdhym",
-      "role": "assistant",
-      "content": "Colours saved. Tap Continue when you are ready, or Change / Undo below.",
-      "createdAt": 1796804561763
-    },
-    {
-      "id": "1796804563503-eg2o32",
-      "role": "user",
-      "content": "Continue to logo",
-      "createdAt": 1796804563503
-    },
-    {
-      "id": "1796804564013-oeiuim",
-      "role": "assistant",
-      "content": "Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.",
-      "createdAt": 1796804564013
-    },
-    {
-      "id": "1796804567940-o3nto2",
-      "role": "user",
-      "content": "Generate logo with AI",
-      "createdAt": 1796804567940
-    },
-    {
-      "id": "1796804568312-s3amij",
-      "role": "assistant",
-      "content": "Any ideas for your logo? Like a style, an icon, or letters to include. Type it in the chat, or tap Skip.",
-      "createdAt": 1796804568312
-    },
-    {
-      "id": "1796804576408-tmv85m",
-      "role": "user",
-      "content": "Skip, surprise me",
-      "createdAt": 1796804576408
-    },
-    {
-      "id": "1796804576815-5zzua4",
-      "role": "assistant",
-      "content": "Generating your logo — this can take up to a minute, please wait…\n\nEach AI image generation uses one of your monthly AI edits (10 free on Free). Need more? Start plan — R99/month (50 AI edits/month) or buy credit packs from R49.",
-      "createdAt": 1796804576815
-    },
-    {
-      "id": "1796804581735-uuzd7i",
-      "role": "user",
-      "content": "Regenerate logo options",
-      "createdAt": 1796804581735
-    },
-    {
-      "id": "1796804582061-yohmh8",
-      "role": "assistant",
-      "content": "Logo — upload, generate with AI (uses one AI edit), or skip.",
-      "createdAt": 1796804582061
-    },
-    {
-      "id": "1796804592788-ujp6n6",
-      "role": "user",
-      "content": "Regenerate logo options",
-      "createdAt": 1796804592788
-    },
-    {
-      "id": "1796804593193-hy61g0",
-      "role": "assistant",
-      "content": "Logo — upload, generate with AI (uses one AI edit), or skip.",
-      "createdAt": 1796804593193
+      "createdAt": 1796809441041
     }
   ],
   "screen": "chat"
