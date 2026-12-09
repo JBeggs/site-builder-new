@@ -28,13 +28,18 @@ export function OnboardingChatMessageList({
 }) {
   return (
     <div className={cn('min-w-0 space-y-4 overflow-x-hidden px-4 py-4', className)}>
-      {messages.map((m) => (
+      {messages.map((m, index) => (
         <MessageBubble
           key={m.id}
           role={m.role}
           message={m}
           chatLanguage={chatLanguage}
           phase={phase}
+          testId={
+            m.role === 'assistant' && messages.findIndex((x) => x.role === 'assistant') === index
+              ? 'onboarding-first-assistant-message'
+              : undefined
+          }
         />
       ))}
       {(loading || brandImageWorking) && (
@@ -65,11 +70,13 @@ function MessageBubble({
   message,
   chatLanguage,
   phase,
+  testId,
 }: {
   role: string;
   message: ChatMessage;
   chatLanguage?: string;
   phase?: OnboardingPhase;
+  testId?: string;
 }) {
   const isUser = role === 'user';
   const attachmentSrc = message.imageAttachmentId
@@ -84,6 +91,7 @@ function MessageBubble({
   return (
     <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
       <div
+        data-testid={testId}
         className={cn(
           'max-w-[min(92%,32rem)] min-w-0 overflow-x-hidden break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
           isUser

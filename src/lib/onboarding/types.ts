@@ -100,6 +100,21 @@ export interface OnboardingState {
   /** After user taps Other — waiting for a typed language name */
   awaitingLanguageName?: boolean;
   email?: string;
+  /** Typed owner email held while user picks "my account" vs "different email". */
+  pendingOwnerEmail?: string;
+  /** User confirmed an already-registered owner email; launch should sign in. */
+  ownerEmailUseExistingAccount?: boolean;
+  ownerEmailRegistration?: {
+    email: string;
+    available: boolean;
+    checkedAt: number;
+  };
+  contactPhoneRegistration?: {
+    phone: string;
+    available: boolean;
+    checkedAt: number;
+    lookupSupported: boolean;
+  };
   password?: string;
   firstName?: string;
   lastName?: string;
@@ -185,6 +200,8 @@ export interface OnboardingState {
   imageGenerationError?: {
     kind: 'logo' | 'banner';
     code: import('@/lib/server/ai-image-errors').AiImageErrorCode;
+    /** Sanitized technical details — only when server SHOW_DEBUG_ERRORS=true. */
+    debug?: import('@/lib/onboarding/onboarding-debug-types').OnboardingClientDebugError;
   };
   contactEmail?: string;
   contactPhone?: string;

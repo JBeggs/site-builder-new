@@ -1,5 +1,13 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
 import type { AiImageErrorCode } from './ai-image-errors';
+import {
+  brandImagePublicErrorCode,
+  type BrandImagePublicErrorCode,
+} from './brand-image-public-error';
+import {
+  attachOnboardingResponseMeta,
+  buildOnboardingClientDebugError,
+} from './onboarding-api-response';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { generateOnboardingBrandImages } from './ai-image-client';
 
@@ -27,25 +35,41 @@ export function imageGenerationFailurePayload(
   kind: 'logo' | 'banner',
   state: OnboardingState,
   errorCode: AiImageErrorCode,
-  allowanceExceeded = false
+  allowanceExceeded = false,
+  debugMessage?: string
 ) {
-  return {
-    ok: false as const,
-    status: 'failed' as const,
-    fallback: true,
-    errorCode,
-    allowanceExceeded,
-    pricingNote: imageGenerationPricingNote(),
-    state: {
-      ...state,
-      brandImageCursorJob: undefined,
-      pendingImageGeneration: undefined,
-      brandImageGenerationStartedAt: undefined,
-      imageGenerationFallback: false,
-      imageGenerationError: { kind, code: errorCode },
+  const publicErrorCode = brandImagePublicErrorCode(errorCode);
+  const clientDebug = buildOnboardingClientDebugError({
+    code: errorCode,
+    message: debugMessage || publicErrorCode,
+  });
+  return attachOnboardingResponseMeta(
+    {
+      ok: false as const,
+      status: 'failed' as const,
+      fallback: true,
+      errorCode,
+      publicErrorCode,
+      allowanceExceeded,
+      pricingNote: imageGenerationPricingNote(),
+      state: {
+        ...state,
+        brandImageCursorJob: undefined,
+        pendingImageGeneration: undefined,
+        brandImageGenerationStartedAt: undefined,
+        imageGenerationFallback: false,
+        imageGenerationError: {
+          kind,
+          code: errorCode,
+          ...(clientDebug ? { debug: clientDebug } : {}),
+        },
+      },
     },
-  };
+    { code: errorCode, message: debugMessage || publicErrorCode }
+  );
 }
+
+export type { BrandImagePublicErrorCode };
 
 export function brandImageConfigured(): boolean {
   return Boolean(

@@ -29,6 +29,10 @@ type BuilderChatComposerProps = {
   /** Voice controls, send button, etc. */
   trailing?: ReactNode;
   ariaLabel?: string;
+  /** Input + trailing controls on one row (mobile onboarding). */
+  compactRow?: boolean;
+  maxLength?: number;
+  charCountTone?: 'default' | 'warning' | 'limit';
 };
 
 const LINE_HEIGHT_PX = 22;
@@ -45,6 +49,9 @@ export function BuilderChatComposer({
   formClassName,
   trailing,
   ariaLabel,
+  compactRow,
+  maxLength,
+  charCountTone = 'default',
 }: BuilderChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composingRef = useRef(false);
@@ -87,14 +94,25 @@ export function BuilderChatComposer({
   return (
     <div className={cn('min-w-0 flex-1', className)}>
       <form
-        className={cn('flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-2', formClassName)}
+        className={cn(
+          'flex gap-2',
+          compactRow ? 'flex-row items-end' : 'flex-col sm:flex-row sm:items-end',
+          formClassName
+        )}
         onSubmit={onFormSubmit}
       >
         <textarea
           ref={textareaRef}
           rows={1}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            let next = e.target.value;
+            if (maxLength !== undefined && next.length > maxLength) {
+              next = next.slice(0, maxLength);
+            }
+            onChange(next);
+          }}
+          maxLength={maxLength}
           onKeyDown={onKeyDown}
           onCompositionStart={() => {
             composingRef.current = true;
@@ -115,9 +133,27 @@ export function BuilderChatComposer({
         />
         {trailing}
       </form>
-      <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">
-        {uiString(language, 'shiftEnterNewLine')}
-      </p>
+      <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+        {maxLength !== undefined ? (
+          <span
+            data-testid="composer-char-counter"
+            className={cn(
+              'font-medium tabular-nums',
+              charCountTone === 'limit' && 'text-red-700 dark:text-red-300',
+              charCountTone === 'warning' && 'text-amber-800 dark:text-amber-200',
+              charCountTone === 'default' && 'text-[var(--muted)]'
+            )}
+            aria-live="polite"
+          >
+            {value.length}/{maxLength}
+          </span>
+        ) : (
+          <span />
+        )}
+        <p className="hidden text-[var(--muted)] sm:block">
+          {uiString(language, 'shiftEnterNewLine')}
+        </p>
+      </div>
     </div>
   );
 }

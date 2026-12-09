@@ -22,19 +22,26 @@ export function extractEmail(text: string): string | null {
   return parsed.ok ? parsed.value : null;
 }
 
+/** SA mobile: 0XXXXXXXXX (10 digits) or +27XXXXXXXXX (11 digits after country code). */
+export function normalizeSaPhoneDigits(text: string): string | null {
+  const digits = text.replace(/\D/g, '');
+  if (digits.startsWith('27') && digits.length === 11) return digits;
+  if (digits.startsWith('0') && digits.length === 10) return `27${digits.slice(1)}`;
+  return null;
+}
+
+export function formatSaPhoneE164(digits27: string): string {
+  return `+${digits27}`;
+}
+
 export function parseSaPhoneInput(
   text: string
 ): { ok: true; value: string } | { ok: false } {
   const trimmed = text.trim();
   if (!trimmed || !/^[\d\s()+-]+$/.test(trimmed)) return { ok: false };
-  const digits = trimmed.replace(/\D/g, '');
-  if (digits.startsWith('27') && digits.length === 11) {
-    return { ok: true, value: trimmed.replace(/\s+/g, ' ').trim() };
-  }
-  if (digits.startsWith('0') && digits.length === 10) {
-    return { ok: true, value: trimmed.replace(/\s+/g, ' ').trim() };
-  }
-  return { ok: false };
+  const normalized = normalizeSaPhoneDigits(trimmed);
+  if (!normalized) return { ok: false };
+  return { ok: true, value: formatSaPhoneE164(normalized) };
 }
 
 export function parseHttpUrlInput(

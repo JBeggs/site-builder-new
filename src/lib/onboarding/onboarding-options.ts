@@ -288,6 +288,10 @@ export function normalizeOnboardingQuickReply(
   if (t === ONLINE_ONLY_ADDRESS_OPTION) return ONLINE_ONLY_ADDRESS_OPTION;
   if (t === ADDRESS_SKIP_OPTION) return ADDRESS_SKIP_OPTION;
   if (/^use owner email/i.test(t) && phase === 'contact') return '__use_owner_email__';
+  if (phase === 'account_email') {
+    if (t === uiString(chatLanguage, 'ownerEmailMyAccount')) return '__owner_email_use_existing__';
+    if (t === uiString(chatLanguage, 'ownerEmailUseDifferent')) return '__owner_email_use_different__';
+  }
   if ((t === 'Skip' || t === SOCIAL_SKIP_OPTION) && phase === 'contact') return '__contact_skip__';
   if (t === 'Modern layout') return 'modern';
   if (t === 'Classic layout') return 'classic';

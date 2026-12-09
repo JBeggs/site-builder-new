@@ -1,5 +1,21 @@
 export const LOGO_GENERATION_NOTES_MAX_LENGTH = 300;
 
+/** At or above this length, show a warning colour on the logo-notes counter. */
+export const LOGO_GENERATION_NOTES_WARN_AT = 260;
+
+export type LogoGenerationNotesCountTone = 'default' | 'warning' | 'limit';
+
+export function clampLogoGenerationNotesInput(value: string): string {
+  if (value.length <= LOGO_GENERATION_NOTES_MAX_LENGTH) return value;
+  return value.slice(0, LOGO_GENERATION_NOTES_MAX_LENGTH);
+}
+
+export function logoGenerationNotesCountTone(length: number): LogoGenerationNotesCountTone {
+  if (length >= LOGO_GENERATION_NOTES_MAX_LENGTH) return 'limit';
+  if (length >= LOGO_GENERATION_NOTES_WARN_AT) return 'warning';
+  return 'default';
+}
+
 /** English design notes only — stored in draft state for AI logo prompts. */
 export function sanitizeLogoGenerationNotes(raw: string): string {
   let t = raw

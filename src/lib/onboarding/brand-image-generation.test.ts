@@ -84,7 +84,7 @@ describe('brand image generation UX helpers', () => {
   });
 
   it('uses sensible timeout budgets', () => {
-    assert.equal(BRAND_IMAGE_GENERATION_TIMEOUT_MS, 90_000);
+    assert.equal(BRAND_IMAGE_GENERATION_TIMEOUT_MS, 15 * 60 * 1000);
     assert.equal(BRAND_IMAGE_SLOW_HINT_MS, 20_000);
   });
 
@@ -102,10 +102,34 @@ describe('brand image generation UX helpers', () => {
     assert.ok(src.includes('brandImageBusy'));
     assert.ok(src.includes('if (brandImageBusy) return []'));
     assert.ok(src.includes('Array.isArray(data.quickReplies)'));
-    assert.ok(src.includes('failBrandImageGeneration'));
-    assert.ok(!src.match(/pendingImageGeneration[\s\S]*loading,\s*handleBrandImageApiResponse/));
+    assert.ok(src.includes('useOnboardingBrandImageGeneration'));
     assert.ok(src.includes('shouldShowBrandImageGenerationError'));
-    assert.ok(src.includes('shouldApplyOnboardingSession'));
+  });
+
+  it('brand image hook avoids aborting in-flight starts on effect cleanup', () => {
+    const hook = readFileSync(
+      'src/lib/onboarding/use-onboarding-brand-image-generation.ts',
+      'utf8'
+    );
+    assert.ok(!hook.includes('AbortController'));
+    assert.ok(hook.includes('stateForBrandImageStartRequest'));
+    assert.ok(hook.includes('stateForBrandImageStatusRequest'));
+    assert.ok(hook.includes('visibilitychange'));
+    assert.ok(hook.includes('readBrandImageCursorJob'));
+  });
+
+  it('exposes brand image health route and gated debug error toggle in UI', () => {
+    const health = readFileSync(
+      'src/app/api/onboarding/brand-image/health/route.ts',
+      'utf8'
+    );
+    const ui = readFileSync(
+      'src/components/onboarding/onboarding-image-generation-error.tsx',
+      'utf8'
+    );
+    assert.ok(health.includes('getBrandImageHealthReport'));
+    assert.ok(ui.includes('OnboardingDebugErrorToggle'));
+    assert.ok(ui.includes('showDebugErrors'));
   });
 
   it('generate-images routes export maxDuration for Vercel', () => {

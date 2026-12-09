@@ -1,9 +1,10 @@
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { onboardingImageErrorMessage } from '@/lib/i18n/onboarding-image-errors';
 import type { OnboardingState } from './types';
+import type { OnboardingApiMeta } from './onboarding-debug-types';
 import { imageKindLabel } from '@/lib/i18n/onboarding-assistant-copy';
 
-export type GenerateImagesApiResponse = {
+export type GenerateImagesApiResponse = OnboardingApiMeta & {
   ok?: boolean;
   status?: 'running' | 'done' | 'failed';
   runStatus?: string;
@@ -11,6 +12,9 @@ export type GenerateImagesApiResponse = {
   fallback?: boolean;
   allowanceExceeded?: boolean;
   errorCode?: AiImageErrorCode;
+  publicErrorCode?: import('@/lib/onboarding/brand-image-public-error').BrandImagePublicErrorCode;
+  httpStatus?: number;
+  apiError?: string;
   usage?: { monthlyUsed?: number; monthlyLimit?: number };
   pricingNote?: string;
   state?: OnboardingState;

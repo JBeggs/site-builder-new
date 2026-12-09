@@ -216,7 +216,8 @@ export function OwnerAiEditor({
               <>
                 <VoiceChatControls
                   languageCode={language}
-                  onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+                  composerValue={input}
+                  onComposerChange={setInput}
                   speakEnabled={speak}
                   onSpeakEnabledChange={setSpeak}
                   lastAssistantText={lastAssistant}

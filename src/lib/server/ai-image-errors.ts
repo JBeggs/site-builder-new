@@ -3,6 +3,7 @@ export type AiImageErrorCode =
   | 'image_model_unavailable'
   | 'image_allowance_exceeded'
   | 'image_timeout'
+  | 'image_request_too_large'
   | 'image_content_filtered'
   | 'image_run_failed'
   | 'image_provider_error';

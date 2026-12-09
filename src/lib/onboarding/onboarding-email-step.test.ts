@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
 import { emptyOnboardingState, type ChatMessage, type OnboardingState } from './types';
 import { EXAMPLE_OWNER_EMAIL } from './onboarding-quick-reply-intent';
+import { ownerEmailRegistrationStamp } from './onboarding-registration-tokens';
 import { seedOpeningMessages } from './opening-turn';
 import { stripOnboardingHintFromBubble } from './onboarding-options';
 
@@ -41,6 +42,10 @@ describe('onboarding email step quick replies', () => {
     let state: OnboardingState = emailPhaseState();
     state = runScriptedOnboardingTurn(messages.slice(0, 2), state).state;
     state = runScriptedOnboardingTurn(messages.slice(0, 3), state).state;
+    state = {
+      ...state,
+      ownerEmailRegistration: ownerEmailRegistrationStamp('jody.owner@gmail.com', true),
+    };
     const turn = runScriptedOnboardingTurn(messages, state);
     assert.equal(turn.state.email, 'jody.owner@gmail.com');
     assert.equal(turn.state.phase, 'account_password');
