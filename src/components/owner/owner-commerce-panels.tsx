@@ -11,13 +11,17 @@ import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
 import {
   applyFeatureConsentBulk,
   applyFeatureConsentBulkForPlan,
+  FEATURE_CONSENT_UPGRADE_HREF,
   featureCatalogByPlanSections,
+  featureConsentOwnerPanelIntro,
   featureConsentPlanAvailable,
+  featureConsentPlanSectionHeading,
   featureConsentPlanSectionNeedsUpgrade,
   type FeatureConsentId,
   type FeatureConsentMap,
+  type FeatureConsentMeta,
 } from '@/lib/commerce/feature-consent';
-import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
+import type { AiPlanId } from '@/config/ai-allowances';
 import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
@@ -143,7 +147,8 @@ export function OwnerSettingsPanel() {
 
   const planId = billingPlanId as AiPlanId;
   const featureSections = featureCatalogByPlanSections(siteMode);
-  const planLabel = AI_PLANS[planId]?.label ?? billingPlanId;
+  const currentPlanHeading = featureConsentPlanSectionHeading(planId, siteMode);
+  const planLabel = currentPlanHeading.label;
 
   useEffect(() => {
     load();
@@ -199,10 +204,7 @@ export function OwnerSettingsPanel() {
           <CardTitle>Feature choices</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5 text-sm">
-          <p className="text-[var(--muted)]">
-            Choose what shows on your storefront. Free features are on by default. Your plan:{' '}
-            <span className="font-medium text-[var(--foreground)]">{planLabel}</span>.
-          </p>
+          <p className="text-[var(--muted)]">{featureConsentOwnerPanelIntro(planLabel)}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={selectAllAvailable}>
               Select all available
@@ -212,7 +214,8 @@ export function OwnerSettingsPanel() {
             </Button>
           </div>
           {featureSections.map((section) => {
-            const sectionLabel = AI_PLANS[section.plan]?.label ?? section.plan;
+            const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+            const sectionLabel = heading.label;
             const needsUpgrade = featureConsentPlanSectionNeedsUpgrade(section.plan, planId);
             const sectionHasToggles = section.features.some((f) =>
               featureConsentPlanAvailable(f, planId)
@@ -220,7 +223,20 @@ export function OwnerSettingsPanel() {
             return (
               <section key={section.plan} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--foreground)]">{sectionLabel}</h3>
+                  <div className="min-w-0 space-y-0.5">
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                      {sectionLabel}
+                      {heading.priceConfigured ? `: ${heading.priceFormatted}` : null}
+                    </h3>
+                    {heading.keyLimitSummary ? (
+                      <p className="text-xs text-[var(--muted)]">{heading.keyLimitSummary}</p>
+                    ) : null}
+                    {!heading.priceConfigured ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        Plan price not defined in config for &quot;{section.plan}&quot;.
+                      </p>
+                    ) : null}
+                  </div>
                   {sectionHasToggles ? (
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -266,34 +282,25 @@ export function OwnerSettingsPanel() {
                 </div>
                 {needsUpgrade ? (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
-                    Upgrade to {sectionLabel} or higher to turn on these features.
+                    Upgrade to {sectionLabel} or higher to turn on these features.{' '}
+                    <Link
+                      href={FEATURE_CONSENT_UPGRADE_HREF}
+                      className="font-medium text-[var(--accent)] underline underline-offset-2"
+                    >
+                      Upgrade
+                    </Link>
                   </p>
                 ) : null}
-                <ul className="space-y-2">
-                  {section.features.map((f) => {
-                    const available = featureConsentPlanAvailable(f, planId);
-                    const inputId = `owner-feature-${f.id}`;
-                    return (
-                      <li key={f.id}>
-                        <label
-                          htmlFor={inputId}
-                          className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
-                            available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
-                          }`}
-                        >
-                          <input
-                            id={inputId}
-                            type="checkbox"
-                            className="mt-1 h-4 w-4 accent-[var(--accent)]"
-                            disabled={!available}
-                            checked={available && featureConsent[f.id] === true}
-                            onChange={(e) => toggleFeature(f.id, e.target.checked)}
-                          />
-                          <span className="font-medium text-[var(--foreground)]">{f.label}</span>
-                        </label>
-                      </li>
-                    );
-                  })}
+                <ul className="space-y-3">
+                  {section.features.map((f) => (
+                    <FeatureConsentRow
+                      key={f.id}
+                      meta={f}
+                      available={featureConsentPlanAvailable(f, planId)}
+                      checked={featureConsent[f.id] === true}
+                      onToggle={(on) => toggleFeature(f.id, on)}
+                    />
+                  ))}
                 </ul>
               </section>
             );
@@ -301,7 +308,7 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="owner-settings-commerce">
         <CardHeader>
           <CardTitle>Commerce & payments</CardTitle>
         </CardHeader>
@@ -419,7 +426,7 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="owner-settings-integrations">
         <CardHeader>
           <CardTitle>Integrations</CardTitle>
         </CardHeader>
@@ -453,7 +460,7 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="owner-settings-analytics">
         <CardHeader>
           <CardTitle>Analytics</CardTitle>
         </CardHeader>
@@ -495,6 +502,57 @@ export function OwnerSettingsPanel() {
 
       <Button onClick={() => void save()}>{saved ? 'Saved' : 'Save settings'}</Button>
     </div>
+  );
+}
+
+function FeatureConsentRow({
+  meta,
+  available,
+  checked,
+  onToggle,
+}: {
+  meta: FeatureConsentMeta;
+  available: boolean;
+  checked: boolean;
+  onToggle: (on: boolean) => void;
+}) {
+  const inputId = `owner-feature-${meta.id}`;
+  const hint = meta.setupHint;
+  return (
+    <li>
+      <label
+        htmlFor={inputId}
+        className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
+          available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+        }`}
+      >
+        <input
+          id={inputId}
+          type="checkbox"
+          className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+          disabled={!available}
+          checked={available && checked}
+          onChange={(e) => onToggle(e.target.checked)}
+        />
+        <span className="min-w-0 space-y-1">
+          <span className="block font-medium text-[var(--foreground)]">{meta.label}</span>
+          <span className="block text-xs leading-relaxed text-[var(--muted)]">{meta.description}</span>
+        </span>
+      </label>
+      {hint ? (
+        <p className="ml-6 mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          {hint.text}{' '}
+          {hint.ownerHref ? (
+            <Link
+              href={hint.ownerHref}
+              className="font-medium text-[var(--accent)] underline underline-offset-2"
+            >
+              {hint.ownerLinkLabel ?? 'Open settings'}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+    </li>
   );
 }
 

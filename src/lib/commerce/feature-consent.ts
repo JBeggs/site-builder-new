@@ -12,29 +12,27 @@ import type { OnboardingState } from '@/lib/onboarding/types';
 import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 import { featureConsentIntro } from '@/lib/i18n/feature-consent-copy';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import {
+  FEATURE_CONSENT_CATALOG,
+  FEATURE_CONSENT_IDS,
+  type FeatureConsentId,
+  type FeatureConsentMeta,
+} from './feature-consent-catalog';
 
-export const FEATURE_CONSENT_IDS = [
-  'whatsapp_email_enquiries',
-  'ai_assisted_edits',
-  'online_card_checkout',
-  'custom_domain',
-  'newsletter_signup',
-  'calcom_bookings',
-  'courier_guy_shipping',
-  'news_publisher_site',
-  'storefront_contact_form',
-  'storefront_about_page',
-  'storefront_shipping_page',
-  'storefront_returns_page',
-  'storefront_faq_page',
-  'storefront_privacy_page',
-  'storefront_terms_page',
-  'storefront_articles_promo',
-  'storefront_community_band',
-  'storefront_cookie_notice',
-] as const;
-
-export type FeatureConsentId = (typeof FEATURE_CONSENT_IDS)[number];
+export {
+  FEATURE_CONSENT_CATALOG,
+  FEATURE_CONSENT_IDS,
+  OWNER_FEATURE_CONSENT_LINKS,
+  type FeatureConsentId,
+  type FeatureConsentMeta,
+  type FeatureConsentSetupHint,
+} from './feature-consent-catalog';
+export {
+  FEATURE_CONSENT_UPGRADE_HREF,
+  featureConsentOwnerPanelIntro,
+  featureConsentPlanSectionHeading,
+  type FeatureConsentPlanSectionHeading,
+} from './feature-consent-plan-display';
 
 /** Shown in onboarding optional extras — keep this list short. */
 export const ONBOARDING_PROMPTED_FEATURE_IDS: FeatureConsentId[] = [
@@ -90,120 +88,6 @@ export function featureConsentPlanSectionNeedsUpgrade(
 }
 
 export type FeatureConsentMap = Partial<Record<FeatureConsentId, boolean>>;
-
-export type FeatureConsentMeta = {
-  id: FeatureConsentId;
-  label: string;
-  minPlan: AiPlanId;
-  commerceOnly?: boolean;
-  newsOnly?: boolean;
-};
-
-export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
-  {
-    id: 'whatsapp_email_enquiries',
-    label: 'WhatsApp & email enquiries',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'ai_assisted_edits',
-    label: 'AI-assisted site edits in your dashboard',
-    minPlan: 'free',
-  },
-  {
-    id: 'online_card_checkout',
-    label: 'Online card checkout (Yoco & PayFast)',
-    minPlan: 'start',
-    commerceOnly: true,
-  },
-  {
-    id: 'custom_domain',
-    label: 'Custom domain (your own .co.za, etc.)',
-    minPlan: 'start',
-  },
-  {
-    id: 'newsletter_signup',
-    label: 'Newsletter sign-up in your storefront footer',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'calcom_bookings',
-    label: 'Cal.com booking embed on your contact page',
-    minPlan: 'grow',
-  },
-  {
-    id: 'courier_guy_shipping',
-    label: 'Courier Guy live shipping quotes at checkout',
-    minPlan: 'grow',
-    commerceOnly: true,
-  },
-  {
-    id: 'news_publisher_site',
-    label: 'Public news site (articles, categories, search)',
-    minPlan: 'news',
-    newsOnly: true,
-  },
-  {
-    id: 'storefront_contact_form',
-    label: 'Contact form on your storefront',
-    minPlan: 'free',
-  },
-  {
-    id: 'storefront_about_page',
-    label: 'About / Our Story page',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_shipping_page',
-    label: 'Shipping information page',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_returns_page',
-    label: 'Returns & exchanges page',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_faq_page',
-    label: 'FAQ page',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_privacy_page',
-    label: 'Privacy policy page',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_terms_page',
-    label: 'Terms of service page',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_articles_promo',
-    label: 'Articles in navigation & home',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_community_band',
-    label: '“Join our community” sign-up band on home',
-    minPlan: 'free',
-    commerceOnly: true,
-  },
-  {
-    id: 'storefront_cookie_notice',
-    label: 'Cookie notice banner',
-    minPlan: 'free',
-  },
-];
 
 const PLAN_RANK: Record<AiPlanId, number> = {
   free: 0,
