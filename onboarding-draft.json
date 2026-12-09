@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:21:29.455Z",
+  "updatedAt": "2026-12-09T07:22:14.565Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -63,6 +63,18 @@
     "brandColorsConfirmed": true,
     "brandingStep": "banner_intro",
     "imageGenerationFallback": false,
+    "brandImageGenerationStartedAt": 1796800899702,
+    "brandImageCursorJob": {
+      "kind": "banner",
+      "agentId": "bc-7cd3830f-ab81-409d-a009-323893fce411",
+      "runId": "run-b8f8ca17-f486-4608-bddb-f05fc6328062",
+      "fileStem": "google-8962b0c8",
+      "modelUsed": "composer-2.5",
+      "startedAt": 1796800899702,
+      "usageKey": "onboarding:8f6035bb-3e03-497d-ab9e-aedef2e8b1f3:1xbBu8:Ta85takkXiI53B6VPwsHKnjyltRqeWio9E-fMUfjGn8",
+      "consumptionId": "",
+      "backendCommitted": true
+    },
     "logoStoredLocally": true
   },
   "messages": [
@@ -421,6 +433,18 @@
       "role": "assistant",
       "content": "Homepage banner (optional): upload, generate with AI, or skip. Generated images use your free monthly AI allowance.",
       "createdAt": 1796800888054
+    },
+    {
+      "id": "1796800891241-v6rhe8",
+      "role": "user",
+      "content": "Generate banner with AI",
+      "createdAt": 1796800891241
+    },
+    {
+      "id": "1796800891806-qtpl78",
+      "role": "assistant",
+      "content": "Generating your banner — this can take up to a minute, please wait…\n\nEach AI image generation uses one of your monthly AI edits (10 free on Free). Need more? Start plan — R99/month (50 AI edits/month) or buy credit packs from R49.",
+      "createdAt": 1796800891806
     }
   ],
   "screen": "chat"
