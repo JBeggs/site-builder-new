@@ -46,9 +46,18 @@ export const ONBOARDING_PROMPTED_FEATURE_IDS: FeatureConsentId[] = [
   'newsletter_signup',
 ];
 
-/** Turned on when absent from saved config (commerce sites). */
+/** Free-tier catalog entries default on when absent from saved config (per site mode). */
+export function freePlanDefaultOnFeatureIds(siteMode?: 'commerce' | 'news'): FeatureConsentId[] {
+  return catalogFeaturesForSiteMode(siteMode)
+    .filter((f) => f.minPlan === 'free')
+    .map((f) => f.id);
+}
+
+/** @deprecated Prefer freePlanDefaultOnFeatureIds — kept for tests and imports. */
 export const FREE_SITE_DEFAULT_ON_FEATURE_IDS: FeatureConsentId[] = [
   'whatsapp_email_enquiries',
+  'ai_assisted_edits',
+  'newsletter_signup',
   'storefront_contact_form',
   'storefront_about_page',
   'storefront_shipping_page',
@@ -56,7 +65,29 @@ export const FREE_SITE_DEFAULT_ON_FEATURE_IDS: FeatureConsentId[] = [
   'storefront_faq_page',
   'storefront_privacy_page',
   'storefront_terms_page',
+  'storefront_articles_promo',
+  'storefront_community_band',
+  'storefront_cookie_notice',
 ];
+
+export const FEATURE_CONSENT_PLAN_SECTION_ORDER: AiPlanId[] = ['free', 'start', 'grow', 'news'];
+
+export function featureCatalogByPlanSections(
+  siteMode?: 'commerce' | 'news'
+): Array<{ plan: AiPlanId; features: FeatureConsentMeta[] }> {
+  const catalog = catalogFeaturesForSiteMode(siteMode);
+  return FEATURE_CONSENT_PLAN_SECTION_ORDER.map((plan) => ({
+    plan,
+    features: catalog.filter((f) => f.minPlan === plan),
+  })).filter((section) => section.features.length > 0);
+}
+
+export function featureConsentPlanSectionNeedsUpgrade(
+  sectionPlan: AiPlanId,
+  billingPlanId: AiPlanId
+): boolean {
+  return !planMeetsFeature(sectionPlan, billingPlanId);
+}
 
 export type FeatureConsentMap = Partial<Record<FeatureConsentId, boolean>>;
 
@@ -222,7 +253,7 @@ export function featureConsentWithSiteDefaults(
   const planId = ctx.billingPlanId || 'free';
   const out = mergeFeatureConsent(input);
 
-  for (const id of FREE_SITE_DEFAULT_ON_FEATURE_IDS) {
+  for (const id of freePlanDefaultOnFeatureIds(ctx.siteMode)) {
     if (out[id] !== undefined) continue;
     const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
     if (!meta || !featureMetaAppliesToSite(meta, { news })) continue;
@@ -233,6 +264,7 @@ export function featureConsentWithSiteDefaults(
     if (out[id] !== undefined) continue;
     const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
     if (!meta || !featureMetaAppliesToSite(meta, { news })) continue;
+    if (meta.minPlan === 'free') continue;
     out[id] = false;
   }
 
@@ -255,6 +287,23 @@ export function applyFeatureConsentBulk(
   const next = { ...current };
   const value = mode === 'select_available';
   for (const meta of catalogFeaturesForSiteMode(siteMode)) {
+    if (!featureConsentPlanAvailable(meta, billingPlanId)) continue;
+    next[meta.id] = value;
+  }
+  return next;
+}
+
+export function applyFeatureConsentBulkForPlan(
+  current: FeatureConsentMap,
+  billingPlanId: AiPlanId,
+  siteMode: 'commerce' | 'news' | undefined,
+  planSection: AiPlanId,
+  mode: 'select_available' | 'clear_available'
+): FeatureConsentMap {
+  const next = { ...current };
+  const value = mode === 'select_available';
+  for (const meta of catalogFeaturesForSiteMode(siteMode)) {
+    if (meta.minPlan !== planSection) continue;
     if (!featureConsentPlanAvailable(meta, billingPlanId)) continue;
     next[meta.id] = value;
   }

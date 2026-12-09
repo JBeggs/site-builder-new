@@ -10,12 +10,14 @@ import { Textarea } from '@/components/ui/textarea';
 import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
 import {
   applyFeatureConsentBulk,
-  catalogFeaturesForSiteMode,
+  applyFeatureConsentBulkForPlan,
+  featureCatalogByPlanSections,
   featureConsentPlanAvailable,
+  featureConsentPlanSectionNeedsUpgrade,
   type FeatureConsentId,
   type FeatureConsentMap,
 } from '@/lib/commerce/feature-consent';
-import type { AiPlanId } from '@/config/ai-allowances';
+import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
 import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
@@ -140,7 +142,8 @@ export function OwnerSettingsPanel() {
   }, []);
 
   const planId = billingPlanId as AiPlanId;
-  const featureRows = catalogFeaturesForSiteMode(siteMode);
+  const featureSections = featureCatalogByPlanSections(siteMode);
+  const planLabel = AI_PLANS[planId]?.label ?? billingPlanId;
 
   useEffect(() => {
     load();
@@ -195,11 +198,10 @@ export function OwnerSettingsPanel() {
         <CardHeader>
           <CardTitle>Feature choices</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
+        <CardContent className="space-y-5 text-sm">
           <p className="text-[var(--muted)]">
-            Free storefront pages and enquiry cart are on by default for new sites; optional extras
-            from onboarding appear here too. Plan:{' '}
-            <span className="font-medium capitalize">{billingPlanId}</span>.
+            Choose what shows on your storefront. Free features are on by default. Your plan:{' '}
+            <span className="font-medium text-[var(--foreground)]">{planLabel}</span>.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={selectAllAvailable}>
@@ -209,35 +211,91 @@ export function OwnerSettingsPanel() {
               Clear all
             </Button>
           </div>
-          {featureRows.map((f) => {
-            const available = featureConsentPlanAvailable(f, planId);
-            const inputId = `owner-feature-${f.id}`;
+          {featureSections.map((section) => {
+            const sectionLabel = AI_PLANS[section.plan]?.label ?? section.plan;
+            const needsUpgrade = featureConsentPlanSectionNeedsUpgrade(section.plan, planId);
+            const sectionHasToggles = section.features.some((f) =>
+              featureConsentPlanAvailable(f, planId)
+            );
             return (
-              <label
-                key={f.id}
-                htmlFor={inputId}
-                className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
-                  available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
-                }`}
-              >
-                <input
-                  id={inputId}
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 accent-[var(--accent)]"
-                  disabled={!available}
-                  checked={available && featureConsent[f.id] === true}
-                  onChange={(e) => toggleFeature(f.id, e.target.checked)}
-                />
-                <span>
-                  <span className="font-medium text-[var(--foreground)]">{f.label}</span>
-                  <span className="block text-xs text-[var(--muted)]">From {f.minPlan} plan</span>
-                  {!available ? (
-                    <span className="block text-xs text-amber-700 dark:text-amber-400">
-                      Upgrade to {f.minPlan} or higher to enable
-                    </span>
+              <section key={section.plan} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">{sectionLabel}</h3>
+                  {sectionHasToggles ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        onClick={() =>
+                          setFeatureConsent((prev) =>
+                            applyFeatureConsentBulkForPlan(
+                              prev,
+                              planId,
+                              siteMode,
+                              section.plan,
+                              'select_available'
+                            )
+                          )
+                        }
+                      >
+                        Select all
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        onClick={() =>
+                          setFeatureConsent((prev) =>
+                            applyFeatureConsentBulkForPlan(
+                              prev,
+                              planId,
+                              siteMode,
+                              section.plan,
+                              'clear_available'
+                            )
+                          )
+                        }
+                      >
+                        Clear
+                      </Button>
+                    </div>
                   ) : null}
-                </span>
-              </label>
+                </div>
+                {needsUpgrade ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Upgrade to {sectionLabel} or higher to turn on these features.
+                  </p>
+                ) : null}
+                <ul className="space-y-2">
+                  {section.features.map((f) => {
+                    const available = featureConsentPlanAvailable(f, planId);
+                    const inputId = `owner-feature-${f.id}`;
+                    return (
+                      <li key={f.id}>
+                        <label
+                          htmlFor={inputId}
+                          className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
+                            available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                          }`}
+                        >
+                          <input
+                            id={inputId}
+                            type="checkbox"
+                            className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                            disabled={!available}
+                            checked={available && featureConsent[f.id] === true}
+                            onChange={(e) => toggleFeature(f.id, e.target.checked)}
+                          />
+                          <span className="font-medium text-[var(--foreground)]">{f.label}</span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             );
           })}
         </CardContent>

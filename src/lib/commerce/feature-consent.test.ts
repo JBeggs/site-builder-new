@@ -80,7 +80,19 @@ describe('feature consent', () => {
     assert.equal(resolved.storefront_faq_page, true);
     assert.equal(resolved.newsletter_signup, true);
     assert.equal(resolved.online_card_checkout, false);
-    assert.equal(resolved.ai_assisted_edits, undefined);
+    assert.equal(resolved.ai_assisted_edits, true);
+    assert.equal(resolved.storefront_articles_promo, true);
+    assert.equal(resolved.storefront_cookie_notice, true);
+  });
+
+  it('keeps explicit onboarding no for paid extras but not free-tier prompts', () => {
+    const resolved = featureConsentWithSiteDefaults(
+      { newsletter_signup: false, online_card_checkout: false },
+      { billingPlanId: 'start', siteMode: 'commerce' }
+    );
+    assert.equal(resolved.newsletter_signup, false);
+    assert.equal(resolved.online_card_checkout, false);
+    assert.equal(resolved.whatsapp_email_enquiries, true);
   });
 
   it('select all and clear all touch only plan-available features', () => {
