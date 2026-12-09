@@ -16,6 +16,7 @@ import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
+import { OnboardingDebugErrorToggle } from '@/components/onboarding/onboarding-debug-error-toggle';
 import {
   REVIEW_TAB_ORDER,
   type ReviewTabId,
@@ -62,6 +63,8 @@ export function OnboardingReviewPanel({
   saving,
   saveFlash,
   error,
+  errorDebug,
+  showDebugErrors,
   launchErrorCode,
   onSignOut,
   previewLayout,
@@ -81,6 +84,8 @@ export function OnboardingReviewPanel({
   saving?: boolean;
   saveFlash?: boolean;
   error: string | null;
+  errorDebug?: import('@/lib/onboarding/onboarding-debug-types').OnboardingClientDebugError | null;
+  showDebugErrors?: boolean;
   launchErrorCode?: string | null;
   onSignOut?: () => void;
   previewLayout?: StoreLayoutId | null;
@@ -260,6 +265,10 @@ export function OnboardingReviewPanel({
       {error && (
         <div className="space-y-2 px-4 pb-2 sm:px-6">
           <p className="text-sm text-red-600">{error}</p>
+          <OnboardingDebugErrorToggle
+            showDebugErrors={Boolean(showDebugErrors)}
+            debug={errorDebug}
+          />
           {launchErrorCode === 'wrong_account_signed_in' && onSignOut && (
             <Button variant="outline" size="sm" onClick={onSignOut}>
               {uiString(lang, 'launchSignOut')}

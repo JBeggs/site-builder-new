@@ -15,17 +15,14 @@ import {
   BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE,
   clearBrandImageTransientsForKind,
 } from './brand-image-generation';
-import { brandImagePublicErrorCode } from './brand-image-public-error';
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
+import type { OnboardingApiMeta, OnboardingClientDebugError } from './onboarding-debug-types';
+import { debugErrorFromApi } from './onboarding-debug-client';
 import {
   stateForBrandImageStartRequest,
   stateForBrandImageStatusRequest,
 } from './onboarding-brand-image-api-state';
-import {
-  formatBrandImageErrorDetails,
-  mapHttpStatusToImageErrorCode,
-  type BrandImageErrorMeta,
-} from './brand-image-error-details';
+import { mapHttpStatusToImageErrorCode } from './brand-image-error-details';
 import {
   clearBrandImageCursorJobStorage,
   persistBrandImageCursorJob,
@@ -53,6 +50,8 @@ type Params = {
   setLoading: (v: boolean) => void;
   setQuickReplies: (labels: string[]) => void;
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  showDebugErrorsRef: React.MutableRefObject<boolean>;
+  ingestOnboardingApiMeta: (data: OnboardingApiMeta | null | undefined) => void;
 };
 
 export function useOnboardingBrandImageGeneration({
@@ -65,6 +64,8 @@ export function useOnboardingBrandImageGeneration({
   setLoading,
   setQuickReplies,
   setMessages,
+  showDebugErrorsRef,
+  ingestOnboardingApiMeta,
 }: Params) {
   const messagesRef = useRef(messages);
   const screenRef = useRef(screen);
@@ -80,11 +81,18 @@ export function useOnboardingBrandImageGeneration({
       kind: 'logo' | 'banner',
       code: AiImageErrorCode,
       session = onboardingSessionRef.current,
-      meta?: BrandImageErrorMeta
+      meta?: OnboardingClientDebugError
     ) => {
       if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
       clearBrandImageCursorJobStorage();
-      const publicCode = brandImagePublicErrorCode(code);
+      const debug =
+        showDebugErrorsRef.current && meta
+          ? {
+              httpStatus: meta.httpStatus,
+              code: meta.code || code,
+              message: meta.message,
+            }
+          : undefined;
       const next: OnboardingState = {
         ...onboardingStateRef.current,
         pendingImageGeneration: undefined,
@@ -94,14 +102,7 @@ export function useOnboardingBrandImageGeneration({
         imageGenerationError: {
           kind,
           code,
-          publicCode,
-          httpStatus: meta?.httpStatus,
-          details: formatBrandImageErrorDetails({
-            code,
-            publicCode,
-            httpStatus: meta?.httpStatus,
-            apiError: meta?.apiError,
-          }),
+          ...(debug ? { debug } : {}),
         },
       };
       setState(next);
@@ -151,21 +152,30 @@ export function useOnboardingBrandImageGeneration({
             },
           ]
         : priorMessages;
+      ingestOnboardingApiMeta(data);
       let mergedState = nextState;
-      if (mergedState.imageGenerationError && (data.httpStatus || data.apiError)) {
-        const err = mergedState.imageGenerationError;
+      if (mergedState.imageGenerationError && showDebugErrorsRef.current) {
+        const debug =
+          mergedState.imageGenerationError.debug ||
+          debugErrorFromApi(true, {
+            ...data,
+            code: mergedState.imageGenerationError.code,
+          });
+        if (debug) {
+          mergedState = {
+            ...mergedState,
+            imageGenerationError: {
+              ...mergedState.imageGenerationError,
+              debug,
+            },
+          };
+        }
+      } else if (mergedState.imageGenerationError) {
+        const { debug: _d, ...err } = mergedState.imageGenerationError;
+        void _d;
         mergedState = {
           ...mergedState,
-          imageGenerationError: {
-            ...err,
-            httpStatus: data.httpStatus ?? err.httpStatus,
-            details: formatBrandImageErrorDetails({
-              code: err.code,
-              publicCode: err.publicCode,
-              httpStatus: data.httpStatus ?? err.httpStatus,
-              apiError: data.apiError,
-            }),
-          },
+          imageGenerationError: err,
         };
       }
       setState(mergedState);
@@ -183,7 +193,15 @@ export function useOnboardingBrandImageGeneration({
       dispatchAiUsageRefresh();
       return withAssistant;
     },
-    [onboardingSessionRef, onboardingStateRef, setMessages, setQuickReplies, setState]
+    [
+      ingestOnboardingApiMeta,
+      onboardingSessionRef,
+      onboardingStateRef,
+      setMessages,
+      setQuickReplies,
+      setState,
+      showDebugErrorsRef,
+    ]
   );
 
   const parseGenerateImagesResponse = useCallback(async (res: Response): Promise<GenerateImagesApiResponse> => {
@@ -204,9 +222,9 @@ export function useOnboardingBrandImageGeneration({
       ok: false,
       status: 'failed',
       errorCode,
-      publicErrorCode: brandImagePublicErrorCode(errorCode),
       httpStatus: res.status,
       apiError: apiError ?? apiErrorFromBody(),
+      publicErrorCode: undefined,
     });
 
     if (res.status === 504 || res.status === 408) {
@@ -237,7 +255,6 @@ export function useOnboardingBrandImageGeneration({
         httpStatus: res.status,
         errorCode,
         apiError: parsed.apiError || parsed.error,
-        publicErrorCode: errorCode ? brandImagePublicErrorCode(errorCode) : parsed.publicErrorCode,
         status:
           parsed.status ||
           (parsed.ok === false
@@ -262,10 +279,16 @@ export function useOnboardingBrandImageGeneration({
       const code =
         data.errorCode ||
         (data.httpStatus ? mapHttpStatusToImageErrorCode(data.httpStatus) : 'image_provider_error');
-      failBrandImageGeneration(kind, code, session, {
-        httpStatus: data.httpStatus,
-        apiError: data.apiError,
-      });
+      failBrandImageGeneration(
+        kind,
+        code,
+        session,
+        data.debugError ?? {
+          httpStatus: data.httpStatus,
+          code: data.errorCode || code,
+          message: data.apiError,
+        }
+      );
     },
     [failBrandImageGeneration]
   );
@@ -278,6 +301,7 @@ export function useOnboardingBrandImageGeneration({
       priorMessages = messagesRef.current
     ) => {
       if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+      ingestOnboardingApiMeta(data);
       if (data.status === 'running') {
         imageGenPollFailRef.current = 0;
         if (data.state) {
@@ -308,6 +332,7 @@ export function useOnboardingBrandImageGeneration({
     [
       failFromGenerateImagesResponse,
       finalizeBrandImageGeneration,
+      ingestOnboardingApiMeta,
       onboardingSessionRef,
       setState,
     ]
@@ -386,14 +411,16 @@ export function useOnboardingBrandImageGeneration({
         } catch {
           failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
             httpStatus: usageRes.status,
-            apiError: 'usage_non_json',
+            code: 'usage_non_json',
+            message: 'Could not read AI usage response',
           });
           return;
         }
         if (!usageRes.ok) {
           failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
             httpStatus: usageRes.status,
-            apiError: 'ai_usage_http',
+            code: 'ai_usage_http',
+            message: 'AI usage request failed',
           });
           return;
         }
@@ -402,7 +429,8 @@ export function useOnboardingBrandImageGeneration({
         if (!canGenerate) {
           failBrandImageGenerationRef.current(pending, 'image_allowance_exceeded', session, {
             httpStatus: 200,
-            apiError: 'allowance_check',
+            code: 'allowance_exceeded',
+            message: 'No AI edits remaining',
           });
           dispatchAiUsageRefresh();
           return;
@@ -435,7 +463,8 @@ export function useOnboardingBrandImageGeneration({
         if (pendingStartTokenRef.current !== token) return;
         if (document.visibilityState === 'hidden') return;
         failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
-          apiError: err instanceof Error ? err.message.slice(0, 120) : 'network_error',
+          code: 'network_error',
+          message: err instanceof Error ? err.message.slice(0, 120) : 'network_error',
         });
       } finally {
         if (
@@ -492,7 +521,8 @@ export function useOnboardingBrandImageGeneration({
           ) {
             failBrandImageGenerationRef.current(job.kind, 'image_provider_error', session, {
               httpStatus: data.httpStatus,
-              apiError: `poll_fail_${imageGenPollFailRef.current}`,
+              code: 'poll_fail',
+              message: `attempt_${imageGenPollFailRef.current}`,
             });
           }
           if (data.status === 'running' && data.state) {
@@ -510,7 +540,8 @@ export function useOnboardingBrandImageGeneration({
         imageGenPollFailRef.current += 1;
         if (imageGenPollFailRef.current >= BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE) {
           failBrandImageGenerationRef.current(job.kind, 'image_provider_error', session, {
-            apiError: `poll_network_fail_${imageGenPollFailRef.current}`,
+            code: 'poll_network_fail',
+            message: `attempt_${imageGenPollFailRef.current}`,
           });
         }
       }

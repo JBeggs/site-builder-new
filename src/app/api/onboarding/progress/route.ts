@@ -12,6 +12,7 @@ import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { serverGetCompany } from '@/lib/server/backend-server';
+import { attachOnboardingResponseMeta, onboardingClientMetaOnly } from '@/lib/server/onboarding-api-response';
 
 export const maxDuration = 60;
 
@@ -21,7 +22,14 @@ function progressError(
   message: string,
   extra?: Record<string, unknown>
 ) {
-  return NextResponse.json({ ok: false, error: message, code, ...extra }, { status });
+  return NextResponse.json(
+    attachOnboardingResponseMeta({ ok: false, error: message, code, ...extra }, {
+      httpStatus: status,
+      code,
+      message,
+    }),
+    { status }
+  );
 }
 
 export async function GET(request: Request) {
@@ -52,6 +60,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
+      ...onboardingClientMetaOnly(),
       configured: false,
       draft: {
         state,
@@ -116,6 +125,7 @@ export async function PUT(request: Request) {
     });
 
     return NextResponse.json({
+      ...onboardingClientMetaOnly(),
       ok: true,
       updatedAt: result.updatedAt,
       persisted: result.persisted,

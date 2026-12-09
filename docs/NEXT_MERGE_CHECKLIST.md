@@ -5,6 +5,7 @@ This file is mirrored to **JBeggs/site-builder-testing** `main` on the same comm
 
 ## Go-live / owner setup
 
+- Turn `SHOW_DEBUG_ERRORS` off in Vercel before going live.
 - **Yoco & PayFast:** Each provider needs the owner's **own** merchant account created and verified, with its gateway keys added (deployment env or 3pillars integration settings), before online card payments will work. Until keys are in place, storefront checkout uses WhatsApp/email enquiry (no customer-facing payment errors).
 
 ## Pre-merge verify

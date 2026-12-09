@@ -200,10 +200,8 @@ export interface OnboardingState {
   imageGenerationError?: {
     kind: 'logo' | 'banner';
     code: import('@/lib/server/ai-image-errors').AiImageErrorCode;
-    publicCode?: import('@/lib/onboarding/brand-image-public-error').BrandImagePublicErrorCode;
-    httpStatus?: number;
-    /** e.g. HTTP 413 · request_too_large · error text */
-    details?: string;
+    /** Sanitized technical details — only when server SHOW_DEBUG_ERRORS=true. */
+    debug?: import('@/lib/onboarding/onboarding-debug-types').OnboardingClientDebugError;
   };
   contactEmail?: string;
   contactPhone?: string;

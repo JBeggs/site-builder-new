@@ -118,7 +118,7 @@ describe('brand image generation UX helpers', () => {
     assert.ok(hook.includes('readBrandImageCursorJob'));
   });
 
-  it('exposes brand image health route and error details in UI', () => {
+  it('exposes brand image health route and gated debug error toggle in UI', () => {
     const health = readFileSync(
       'src/app/api/onboarding/brand-image/health/route.ts',
       'utf8'
@@ -128,8 +128,8 @@ describe('brand image generation UX helpers', () => {
       'utf8'
     );
     assert.ok(health.includes('getBrandImageHealthReport'));
-    assert.ok(ui.includes('Details:'));
-    assert.ok(ui.includes('font-mono'));
+    assert.ok(ui.includes('OnboardingDebugErrorToggle'));
+    assert.ok(ui.includes('showDebugErrors'));
   });
 
   it('generate-images routes export maxDuration for Vercel', () => {

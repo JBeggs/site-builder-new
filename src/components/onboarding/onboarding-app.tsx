@@ -108,6 +108,10 @@ import {
   type ReviewFocusTarget,
 } from '@/lib/onboarding/onboarding-review-focus';
 import { onboardingStateAfterRegistrationCheck } from '@/lib/onboarding/onboarding-registration-client';
+import { useOnboardingShowDebugErrors } from '@/lib/onboarding/use-onboarding-show-debug-errors';
+import type { OnboardingApiMeta, OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
+import { debugErrorFromApi } from '@/lib/onboarding/onboarding-debug-client';
+import { OnboardingDebugErrorToggle } from '@/components/onboarding/onboarding-debug-error-toggle';
 
 type Screen = OnboardingScreen;
 
@@ -179,6 +183,10 @@ export function OnboardingApp() {
       : []
   );
   const [error, setError] = useState<string | null>(null);
+  const [errorDebug, setErrorDebug] = useState<OnboardingClientDebugError | null>(null);
+  const { showDebugErrors, ingestOnboardingApiMeta } = useOnboardingShowDebugErrors();
+  const showDebugErrorsRef = useRef(showDebugErrors);
+  showDebugErrorsRef.current = showDebugErrors;
   const [speakEnabled, setSpeakEnabled] = useState(false);
   const [lastAssistantText, setLastAssistantText] = useState<string>();
   const [expectedVersion, setExpectedVersion] = useState<number | null>(() =>
@@ -227,6 +235,28 @@ export function OnboardingApp() {
     []
   );
 
+  const applyOnboardingClientFailure = useCallback(
+    (
+      friendly: string,
+      res: Response,
+      data: (OnboardingApiMeta & { error?: string; code?: string }) | null
+    ) => {
+      if (data) ingestOnboardingApiMeta(data);
+      const enabled = data?.showDebugErrors ?? showDebugErrorsRef.current;
+      setError(friendly);
+      setErrorDebug(
+        data
+          ? (debugErrorFromApi(enabled, {
+              ...data,
+              httpStatus: res.status,
+              error: data.error ?? friendly,
+            }) ?? null)
+          : null
+      );
+    },
+    [ingestOnboardingApiMeta]
+  );
+
   const persistReviewDraft = useCallback(
     async (draftState: OnboardingState, screen: OnboardingScreen = 'review') => {
       saveOnboardingProgress({ state: draftState, messages, screen });
@@ -235,7 +265,7 @@ export function OnboardingApp() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
       if (companyId) headers['X-Company-Id'] = companyId;
-      await fetch('/api/onboarding/progress', {
+      const res = await fetch('/api/onboarding/progress', {
         method: 'PUT',
         headers,
         body: JSON.stringify({
@@ -244,17 +274,35 @@ export function OnboardingApp() {
           screen,
         }),
       });
+      const data = (await res.json().catch(() => null)) as (OnboardingApiMeta & {
+        error?: string;
+        code?: string;
+      }) | null;
+      if (!res.ok) {
+        applyOnboardingClientFailure(
+          data?.error ||
+            'Could not save onboarding progress on the server. Your answers are still kept in this browser.',
+          res,
+          data
+        );
+        throw new Error(data?.code || 'draft_save_failed');
+      }
+      ingestOnboardingApiMeta(data);
     },
-    [messages]
+    [applyOnboardingClientFailure, ingestOnboardingApiMeta, messages]
   );
 
   const saveReviewProgress = useCallback(async () => {
     setReviewSaving(true);
     const draftState = onboardingStateRef.current;
     try {
+      setError(null);
+      setErrorDebug(null);
       await persistReviewDraft(draftState, 'review');
       setReviewSavedFlash(true);
       window.setTimeout(() => setReviewSavedFlash(false), 2500);
+    } catch {
+      // applyOnboardingClientFailure already set error + debug
     } finally {
       setReviewSaving(false);
     }
@@ -295,6 +343,8 @@ export function OnboardingApp() {
       setLoading,
       setQuickReplies,
       setMessages,
+      showDebugErrorsRef,
+      ingestOnboardingApiMeta,
     });
 
   const visibleOptions = useMemo(() => {
@@ -356,6 +406,7 @@ export function OnboardingApp() {
     setInput('');
     setPasswordDraft('');
     setError(null);
+    setErrorDebug(null);
     setLaunchErrorCode(null);
     setLastAssistantText(fresh.messages[0]?.content);
     saveOnboardingProgress({
@@ -383,16 +434,35 @@ export function OnboardingApp() {
           body: JSON.stringify({ messages: apiMessages, state: nextState }),
           signal: controller.signal,
         });
-        const data = await res.json();
+        const data = (await res.json()) as OnboardingApiMeta & {
+          assistantMessage?: string;
+          error?: string;
+          code?: string;
+          state?: OnboardingState;
+          quickReplies?: string[];
+          embedPricingPlans?: boolean;
+          pricingPlans?: unknown;
+          pricingPlansLead?: string;
+        };
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-        if (!res.ok) throw new Error(data.error || 'Chat failed');
+        if (!res.ok) {
+          applyOnboardingClientFailure(
+            data.error || 'Chat failed. Please try again.',
+            res,
+            data
+          );
+          return;
+        }
+        ingestOnboardingApiMeta(data);
+        setError(null);
+        setErrorDebug(null);
         const assistantMsg: ChatMessage = {
           id: uid(),
           role: 'assistant',
-          content: data.assistantMessage,
+          content: data.assistantMessage ?? '',
           createdAt: Date.now(),
           embedPricingPlans: data.embedPricingPlans,
-          pricingPlans: data.pricingPlans,
+          pricingPlans: data.pricingPlans as ChatMessage['pricingPlans'],
           pricingPlansLead: data.pricingPlansLead,
         };
         const withAssistant = [...uiMessages, assistantMsg];
@@ -428,7 +498,8 @@ export function OnboardingApp() {
       } catch (err) {
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
         if (err instanceof Error && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'Chat failed');
+        setError('Chat failed. Please try again.');
+        setErrorDebug(null);
       } finally {
         if (chatAbortRef.current === controller) chatAbortRef.current = null;
         if (shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
@@ -436,7 +507,7 @@ export function OnboardingApp() {
         }
       }
     },
-    [screen, state.phase]
+    [applyOnboardingClientFailure, ingestOnboardingApiMeta, screen, state.phase]
   );
 
   const submitOptionalExtras = useCallback(
@@ -631,6 +702,16 @@ export function OnboardingApp() {
         if (companyId) headers['X-Company-Id'] = companyId;
         const res = await fetch('/api/onboarding/progress', { headers });
         const data = await res.json();
+        ingestOnboardingApiMeta(data);
+        if (!res.ok) {
+          applyOnboardingClientFailure(
+            data?.error ||
+              'Could not load onboarding progress from the server. Continue from this browser.',
+            res,
+            data
+          );
+          return;
+        }
         if (data.configured) {
           setSiteLaunched(true);
           return;
@@ -681,12 +762,21 @@ export function OnboardingApp() {
           screen,
         }),
       }).then(async (res) => {
-        if (res.ok) return;
-        const data = (await res.json().catch(() => null)) as {
+        const data = (await res.json().catch(() => null)) as (OnboardingApiMeta & {
           code?: string;
           error?: string;
-        } | null;
+        }) | null;
+        if (res.ok) {
+          ingestOnboardingApiMeta(data);
+          return;
+        }
         console.warn('[onboarding] progress sync failed', data?.code || res.status, data?.error);
+        applyOnboardingClientFailure(
+          data?.error ||
+            'Could not save onboarding progress on the server. Your answers are still kept in this browser.',
+          res,
+          data
+        );
       });
     }, 1200);
     return () => window.clearTimeout(handle);
@@ -723,6 +813,7 @@ export function OnboardingApp() {
     setLaunching(true);
     setScreen('progress');
     setError(null);
+    setErrorDebug(null);
     setLaunchErrorCode(null);
     const launchState = resolveOnboardingStateForLaunch(onboardingStateRef.current);
     setState(launchState);
@@ -747,7 +838,12 @@ export function OnboardingApp() {
       if (companyId) probeHeaders['X-Company-Id'] = companyId;
 
       const modeRes = await fetch('/api/onboarding/launch-mode', { headers: probeHeaders });
-      const modeData = (await modeRes.json()) as { launchMode?: string; code?: string };
+      const modeData = (await modeRes.json()) as OnboardingApiMeta & {
+        launchMode?: string;
+        code?: string;
+        error?: string;
+      };
+      ingestOnboardingApiMeta(modeData);
       const launchMode =
         modeData.launchMode === 'owner_republish'
           ? 'owner_republish'
@@ -768,6 +864,14 @@ export function OnboardingApp() {
               ? uiString(chatLang, 'launchOwnerSignInRequired')
               : 'Launch is not available with the current sign-in.';
         setError(message);
+        setErrorDebug(
+          debugErrorFromApi(Boolean(modeData.showDebugErrors), {
+            ...modeData,
+            httpStatus: modeRes.status,
+            code,
+            error: message,
+          }) ?? null
+        );
         setLaunchErrorCode(code);
         setScreen('review');
         return;
@@ -784,9 +888,19 @@ export function OnboardingApp() {
         headers,
         body: JSON.stringify({ state: launchState }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as OnboardingApiMeta & {
+        success?: boolean;
+        error?: string;
+        message?: string;
+        code?: string;
+        resume?: boolean;
+        state?: Partial<OnboardingState>;
+        steps?: { label: string; state: string }[];
+        configVersion?: number;
+      };
+      ingestOnboardingApiMeta(data);
       if (!res.ok || data.success === false) {
-        let message = data.error || data.message || 'Launch failed';
+        let message = data.error || data.message || 'Launch failed. Please try again.';
         if (data.code === 'wrong_account_signed_in') {
           message = uiString(chatLang, 'launchWrongAccount');
         }
@@ -802,6 +916,14 @@ export function OnboardingApp() {
           saveOnboardingProgress({ state: launchState, messages, screen: 'progress' });
         }
         setError(message);
+        setErrorDebug(
+          debugErrorFromApi(Boolean(data.showDebugErrors), {
+            ...data,
+            httpStatus: res.status,
+            code: data.code,
+            error: message,
+          }) ?? null
+        );
         setLaunchErrorCode(data.code || null);
         if (data.resume) {
           setProgressSteps([
@@ -821,16 +943,19 @@ export function OnboardingApp() {
           state: s.state,
         }))
       );
-      setExpectedVersion(data.configVersion);
-      setProgressSteps((steps) =>
-        steps.map((s) =>
-          s.label.toLowerCase().includes('vercel') ? { ...s, state: 'running' } : s
-        )
-      );
-      await pollDeploy(data.configVersion);
+      if (typeof data.configVersion === 'number') {
+        setExpectedVersion(data.configVersion);
+        setProgressSteps((steps) =>
+          steps.map((s) =>
+            s.label.toLowerCase().includes('vercel') ? { ...s, state: 'running' } : s
+          )
+        );
+        await pollDeploy(data.configVersion);
+      }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Launch failed';
+      const message = 'Launch failed. Please check your connection and try again.';
       setError(message);
+      setErrorDebug(null);
       setLaunchErrorCode('network_error');
       setProgressSteps([
         { label: 'Account setup', state: 'error', detail: message },
@@ -877,6 +1002,8 @@ export function OnboardingApp() {
           onLaunch={launch}
           launching={launching}
           error={error}
+          errorDebug={errorDebug}
+          showDebugErrors={showDebugErrors}
           launchErrorCode={launchErrorCode}
           onSignOut={() => {
             auth.logout();
@@ -928,12 +1055,11 @@ export function OnboardingApp() {
             )}
             {error && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
-                {launchErrorCode && (
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-600">
-                    {launchErrorCode.replace(/_/g, ' ')}
-                  </p>
-                )}
                 <p className="whitespace-pre-wrap">{error}</p>
+                <OnboardingDebugErrorToggle
+                  showDebugErrors={showDebugErrors}
+                  debug={errorDebug}
+                />
               </div>
             )}
             {(launchErrorCode === 'email_already_registered' ||
@@ -1148,8 +1274,8 @@ export function OnboardingApp() {
               <OnboardingImageGenerationError
                 kind={state.imageGenerationError.kind}
                 code={state.imageGenerationError.code}
-                publicCode={state.imageGenerationError.publicCode}
-                details={state.imageGenerationError.details}
+                debug={state.imageGenerationError.debug}
+                showDebugErrors={showDebugErrors}
                 language={chatLang}
                 disabled={loading || launching}
                 onRetry={() => {
@@ -1283,7 +1409,13 @@ export function OnboardingApp() {
               />
             </div>
             {error && (
-              <p className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">{error}</p>
+              <div className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">
+                <p>{error}</p>
+                <OnboardingDebugErrorToggle
+                  showDebugErrors={showDebugErrors}
+                  debug={errorDebug}
+                />
+              </div>
             )}
           </CardContent>
         </Card>

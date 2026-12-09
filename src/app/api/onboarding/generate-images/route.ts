@@ -23,6 +23,7 @@ import {
 import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
@@ -30,7 +31,13 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
   if (configured) {
-    return NextResponse.json({ error: 'Site is already configured' }, { status: 403 });
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        { error: 'Site is already configured' },
+        { httpStatus: 403, code: 'site_configured', message: 'Site is already configured' }
+      ),
+      { status: 403 }
+    );
   }
 
   const body = (await request.json()) as {
@@ -39,13 +46,26 @@ export async function POST(request: Request) {
   };
   const kind = body.kind;
   if (kind !== 'logo' && kind !== 'banner') {
-    return NextResponse.json({ error: 'Invalid kind' }, { status: 400 });
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        { error: 'Invalid image kind.' },
+        { httpStatus: 400, code: 'invalid_kind', message: 'kind must be logo or banner' }
+      ),
+      { status: 400 }
+    );
   }
 
   const state = body.state || ({} as OnboardingState);
   if (state.brandImageCursorJob) {
     return NextResponse.json(
-      { error: 'An image agent run is already in progress. Poll status until it completes.' },
+      attachOnboardingResponseMeta(
+        { error: 'Image generation is already running. Please wait a moment.' },
+        {
+          httpStatus: 409,
+          code: 'brand_image_job_in_progress',
+          message: 'brandImageCursorJob already set',
+        }
+      ),
       { status: 409 }
     );
   }
@@ -96,23 +116,25 @@ export async function POST(request: Request) {
       });
       await commitBrandImageGenerationUsage(usageKey);
       const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
-      return NextResponse.json({
-        ok: true,
-        status: 'done',
-        images,
-        pricingNote: imageGenerationPricingNote(),
-        usage: allowance.status,
-        state: {
-          ...withExtra,
-          pendingImageGeneration: undefined,
-          brandImageGenerationStartedAt: undefined,
-          imageGenerationFallback: false,
-          imageGenerationError: undefined,
-          ...(kind === 'logo'
-            ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
-            : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
-        },
-      });
+      return NextResponse.json(
+        attachOnboardingResponseMeta({
+          ok: true,
+          status: 'done',
+          images,
+          pricingNote: imageGenerationPricingNote(),
+          usage: allowance.status,
+          state: {
+            ...withExtra,
+            pendingImageGeneration: undefined,
+            brandImageGenerationStartedAt: undefined,
+            imageGenerationFallback: false,
+            imageGenerationError: undefined,
+            ...(kind === 'logo'
+              ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
+              : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
+          },
+        })
+      );
     }
 
     if (cursorBrandImageAvailable()) {
@@ -135,12 +157,12 @@ export async function POST(request: Request) {
           ...brandRepoCreateLogFields(),
         });
         return NextResponse.json(
-          {
+          attachOnboardingResponseMeta({
             ok: true,
             status: 'running',
             pricingNote: imageGenerationPricingNote(),
             state: mergeJobIntoState(withExtra, job),
-          },
+          }),
           { status: 202 }
         );
       } catch (cursorErr) {
@@ -171,23 +193,25 @@ export async function POST(request: Request) {
     await commitBrandImageGenerationUsage(usageKey);
     const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
 
-    return NextResponse.json({
-      ok: true,
-      status: 'done',
-      images,
-      pricingNote: imageGenerationPricingNote(),
-      usage: allowance.status,
-      state: {
-        ...withExtra,
-        pendingImageGeneration: undefined,
-        brandImageGenerationStartedAt: undefined,
-        imageGenerationFallback: false,
-        imageGenerationError: undefined,
-        ...(kind === 'logo'
-          ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
-          : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
-      },
-    });
+    return NextResponse.json(
+      attachOnboardingResponseMeta({
+        ok: true,
+        status: 'done',
+        images,
+        pricingNote: imageGenerationPricingNote(),
+        usage: allowance.status,
+        state: {
+          ...withExtra,
+          pendingImageGeneration: undefined,
+          brandImageGenerationStartedAt: undefined,
+          imageGenerationFallback: false,
+          imageGenerationError: undefined,
+          ...(kind === 'logo'
+            ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
+            : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
+        },
+      })
+    );
   } catch (err) {
     const classified =
       err instanceof AiImageGenerationError
@@ -200,6 +224,8 @@ export async function POST(request: Request) {
       providerCode: classified.providerCode,
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
-    return NextResponse.json(imageGenerationFailurePayload(kind, state, classified.code));
+    return NextResponse.json(
+      imageGenerationFailurePayload(kind, state, classified.code, false, classified.message)
+    );
   }
 }

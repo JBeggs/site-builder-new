@@ -5,6 +5,7 @@ import {
   WRONG_ACCOUNT_LAUNCH_CODE,
 } from '@/lib/server/onboarding-launch-mode';
 import { PublishAuthError } from '@/lib/server/publish-auth';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 
 export async function GET(request: Request) {
   try {
@@ -15,16 +16,23 @@ export async function GET(request: Request) {
         : launchMode.mode === 'owner_sign_in_required'
           ? OWNER_SIGN_IN_REQUIRED_CODE
           : undefined;
-    return NextResponse.json({ launchMode: launchMode.mode, code });
+    return NextResponse.json(attachOnboardingResponseMeta({ launchMode: launchMode.mode, code }));
   } catch (err) {
     if (err instanceof PublishAuthError) {
       return NextResponse.json(
-        { launchMode: 'wrong_account', code: WRONG_ACCOUNT_LAUNCH_CODE },
+        attachOnboardingResponseMeta({
+          launchMode: 'wrong_account',
+          code: WRONG_ACCOUNT_LAUNCH_CODE,
+        }),
         { status: 200 }
       );
     }
+    const message = err instanceof Error ? err.message : 'Could not resolve launch mode';
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Could not resolve launch mode' },
+      attachOnboardingResponseMeta(
+        { error: message },
+        { httpStatus: 500, code: 'launch_mode_failed', message }
+      ),
       { status: 500 }
     );
   }

@@ -30,8 +30,22 @@ export function sanitizeOnboardingState(state: OnboardingState): OnboardingState
   void bannerDataUrl;
   void generatedLogoCandidates;
   void generatedBannerCandidates;
+  const imageGenerationError = rest.imageGenerationError
+    ? (() => {
+        const { debug, details, publicCode, ...err } = rest.imageGenerationError as typeof rest.imageGenerationError & {
+          details?: unknown;
+          publicCode?: unknown;
+        };
+        void debug;
+        void details;
+        void publicCode;
+        return err;
+      })()
+    : undefined;
+
   return {
     ...rest,
+    ...(imageGenerationError ? { imageGenerationError } : {}),
     products: state.products.map((p) => ({
       ...p,
       imageDataUrl: p.imageDataUrl ? LOCAL_IMAGE_PLACEHOLDER : undefined,

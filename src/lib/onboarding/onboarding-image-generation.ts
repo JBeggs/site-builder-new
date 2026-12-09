@@ -1,9 +1,10 @@
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { onboardingImageErrorMessage } from '@/lib/i18n/onboarding-image-errors';
 import type { OnboardingState } from './types';
+import type { OnboardingApiMeta } from './onboarding-debug-types';
 import { imageKindLabel } from '@/lib/i18n/onboarding-assistant-copy';
 
-export type GenerateImagesApiResponse = {
+export type GenerateImagesApiResponse = OnboardingApiMeta & {
   ok?: boolean;
   status?: 'running' | 'done' | 'failed';
   runStatus?: string;
