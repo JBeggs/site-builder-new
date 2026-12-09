@@ -6,6 +6,8 @@ import { clearBrandImageTransientsForKind } from './brand-image-generation';
 export const ONBOARDING_LOGO_IMAGE_TOKEN = '__onboarding_logo_image__';
 export const ONBOARDING_BANNER_IMAGE_TOKEN = '__onboarding_banner_image__';
 export const ONBOARDING_PRODUCT_IMAGE_TOKEN = '__onboarding_product_image__';
+export const ONBOARDING_USE_LOGO_TOKEN = '__use_uploaded_logo__';
+export const ONBOARDING_USE_BANNER_TOKEN = '__use_uploaded_banner__';
 
 export const ONBOARDING_IMAGE_UPLOAD_TOKENS = [
   ONBOARDING_LOGO_IMAGE_TOKEN,
@@ -30,6 +32,14 @@ export function imageUploadChatLabel(language: string | undefined, kind: Onboard
 export function isOnboardingImageUploadToken(text: string): boolean {
   const t = text.trim();
   return (ONBOARDING_IMAGE_UPLOAD_TOKENS as readonly string[]).includes(t);
+}
+
+export function onboardingLogoAlreadySaved(state: OnboardingState): boolean {
+  return Boolean(state.logoDataUrl?.trim() || state.logoStoredLocally);
+}
+
+export function onboardingBannerAlreadySaved(state: OnboardingState): boolean {
+  return Boolean(state.bannerDataUrl?.trim() || state.bannerStoredLocally);
 }
 
 /** Infer which brand/product slot an pasted data URL belongs to. */

@@ -58,6 +58,10 @@ import {
   ONBOARDING_BANNER_IMAGE_TOKEN,
   ONBOARDING_LOGO_IMAGE_TOKEN,
   ONBOARDING_PRODUCT_IMAGE_TOKEN,
+  ONBOARDING_USE_BANNER_TOKEN,
+  ONBOARDING_USE_LOGO_TOKEN,
+  onboardingBannerAlreadySaved,
+  onboardingLogoAlreadySaved,
 } from '@/lib/onboarding/onboarding-image-upload-turn';
 import {
   parseEmailInput,
@@ -1023,6 +1027,17 @@ export function runScriptedOnboardingTurn(
           };
         }
 
+        if (val === ONBOARDING_USE_LOGO_TOKEN) {
+          if (next.logoDataUrl && step.startsWith('logo')) {
+            return startBanner();
+          }
+        }
+        if (val === ONBOARDING_USE_BANNER_TOKEN) {
+          if (next.bannerDataUrl && (step.startsWith('banner') || step === 'banner_intro')) {
+            return goLayout();
+          }
+        }
+
         if (val === '__branding_skip__' || isOnboardingSkipIntent(rawInput, next.chatLanguage)) {
           if (step.startsWith('banner') || step === 'banner_intro') {
             return goLayout();
@@ -1093,7 +1108,9 @@ export function runScriptedOnboardingTurn(
       const introMsg =
         step === 'banner_intro'
           ? assistantMessage(langCode, 'bannerIntroShort')
-          : assistantMessage(langCode, 'logoIntroShort');
+          : step.startsWith('logo') && onboardingLogoAlreadySaved(next)
+            ? assistantMessage(langCode, 'logoAlreadySavedIntro')
+            : assistantMessage(langCode, 'logoIntroShort');
       return {
         assistantMessage: introMsg,
         quickReplies: opts.options,

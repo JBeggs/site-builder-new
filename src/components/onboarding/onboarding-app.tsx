@@ -106,6 +106,8 @@ import {
   stashOnboardingImageAttachment,
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
+import { hydrateOnboardingBrandImagesFromLocal } from '@/lib/onboarding/onboarding-brand-image-hydrate';
+import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
 
 type Screen = OnboardingScreen;
 
@@ -133,11 +135,11 @@ function bootstrapFromLocal() {
       quickReplies: languageQuickReplyLabels(),
     };
   }
-  const merged = {
+  const merged = hydrateOnboardingBrandImagesFromLocal({
     ...emptyOnboardingState(),
     ...initial.state,
     products: initial.state.products || [],
-  };
+  });
   const gated = ensureLanguageFirst(merged, initial.messages || []);
   const messages = normalizeOnboardingMessages(gated.messages, {
     chatLanguage: merged.chatLanguage,
@@ -400,7 +402,10 @@ export function OnboardingApp() {
         const withAssistant = [...uiMessages, assistantMsg];
         const lastScriptedUser = [...apiMessages].reverse().find((m) => m.role === 'user');
         const userOutbound = lastScriptedUser?.content ?? '';
-        let nextOnboardingState = data.state as OnboardingState;
+        let nextOnboardingState = mergeOnboardingBrandImagesIntoState(
+          data.state as OnboardingState,
+          nextState
+        );
         if (mustChooseLanguageFirst(nextOnboardingState)) {
           nextOnboardingState = clearTransientOnboardingState(nextOnboardingState);
         }

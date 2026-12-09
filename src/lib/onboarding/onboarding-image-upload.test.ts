@@ -9,7 +9,13 @@ import {
   outboundTokenForImageUpload,
 } from './onboarding-image-upload-turn';
 import { shouldShowBrandColorsUi } from './brand-colors-protocol';
-import { onboardingMessagesForScriptedApi, scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
+import {
+  onboardingMessagesForScriptedApi,
+  scrubChatMessageContentForServer,
+} from './onboarding-chat-image-sanitize';
+import { sanitizeMessagesForServer } from './onboarding-chat-sanitize';
+import { onboardingOptionsForPhase } from './onboarding-options';
+import { ONBOARDING_USE_LOGO_TOKEN } from './onboarding-image-upload-turn';
 import { sanitizeOnboardingMessagesForServer } from './sanitize-draft';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
 import { shouldShowBrandImageGenerationError } from './brand-image-generation';
@@ -84,6 +90,48 @@ describe('onboarding image upload chat', () => {
     ]);
     assert.equal(out[0]?.imageAttachmentId, undefined);
     assert.ok(!out[0]?.content.includes('base64'));
+  });
+
+  it('server sanitize keeps logo upload token for the scripted turn', () => {
+    const token = outboundTokenForImageUpload('logo');
+    assert.equal(scrubChatMessageContentForServer(token, 'logo'), token);
+    const state = stateAtBranding('logo_intro');
+    const sanitized = sanitizeMessagesForServer(
+      [
+        { id: 'a1', role: 'assistant', content: 'Thanks — pick logo options.', createdAt: 1 },
+        {
+          id: 'u1',
+          role: 'user',
+          content: imageUploadChatLabel('en', 'logo'),
+          createdAt: 2,
+          imageAttachmentKind: 'logo',
+        },
+      ],
+      state
+    );
+    const lastUser = [...sanitized].reverse().find((m) => m.role === 'user');
+    assert.equal(lastUser?.content, token);
+    const turn = runScriptedOnboardingTurn(sanitized, {
+      ...state,
+      logoDataUrl: tinyPng,
+    });
+    assert.equal(turn.state.brandingStep, 'banner_intro');
+  });
+
+  it('shows Use this logo instead of skip when a logo is already saved', () => {
+    const state = { ...stateAtBranding('logo_intro'), logoDataUrl: tinyPng };
+    const opts = onboardingOptionsForPhase('logo', state);
+    assert.ok(opts.options.some((o) => /use this logo/i.test(o)));
+    assert.ok(!opts.options.some((o) => /skip logo/i.test(o)));
+  });
+
+  it('use logo token advances to banner when logo is saved', () => {
+    const base = { ...stateAtBranding('logo_intro'), logoDataUrl: tinyPng };
+    const turn = runScriptedOnboardingTurn(
+      [{ id: 'u1', role: 'user', content: ONBOARDING_USE_LOGO_TOKEN, createdAt: 1 }],
+      base
+    );
+    assert.equal(turn.state.brandingStep, 'banner_intro');
   });
 
   it('script accepts logo upload token from state', () => {

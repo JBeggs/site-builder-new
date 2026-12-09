@@ -160,6 +160,8 @@ export const xh: Record<UiKey, string> = {
   logoUploadedChat: 'Ilogo ilayishiwe',
   bannerUploadedChat: 'Ibhanara ilayishiwe',
   productPhotoUploadedChat: 'Umfanekiso womkhiqizo ulayishiwe',
+  useUploadedLogo: 'Sebenzisa le logo',
+  useUploadedBanner: 'Sebenzisa le bhanera',
   accountPasswordFieldHint: 'Sebenzisa indawo yephasiwedi ekhuselekileyo engezantsi (hayi ibhokisi yencoko).',
   reviewSectionBusiness: 'Ishishini',
   reviewSectionBrand: 'Uphawu',

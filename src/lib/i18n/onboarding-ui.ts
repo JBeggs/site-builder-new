@@ -131,6 +131,8 @@ export type UiKey =
   | 'logoUploadedChat'
   | 'bannerUploadedChat'
   | 'productPhotoUploadedChat'
+  | 'useUploadedLogo'
+  | 'useUploadedBanner'
   | 'brandImageProgressLogo'
   | 'brandImageProgressBanner'
   | 'brandImageProgressHint'
@@ -327,6 +329,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'logoUploadedChat',
   'bannerUploadedChat',
   'productPhotoUploadedChat',
+  'useUploadedLogo',
+  'useUploadedBanner',
   'brandImageProgressLogo',
   'brandImageProgressBanner',
   'brandImageProgressHint',
@@ -553,6 +557,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   logoUploadedChat: 'Logo uploaded',
   bannerUploadedChat: 'Banner uploaded',
   productPhotoUploadedChat: 'Product photo uploaded',
+  useUploadedLogo: 'Use this logo',
+  useUploadedBanner: 'Use this banner',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
   reviewSectionBrand: 'Brand',
@@ -777,6 +783,8 @@ const af: Record<UiKey, string> = {
   logoUploadedChat: 'Logo opgelaai',
   bannerUploadedChat: 'Banier opgelaai',
   productPhotoUploadedChat: 'Produktfoto opgelaai',
+  useUploadedLogo: 'Gebruik hierdie logo',
+  useUploadedBanner: 'Gebruik hierdie banier',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
   reviewSectionBrand: 'Handelsmerk',
@@ -999,6 +1007,8 @@ const zu: Record<UiKey, string> = {
   logoUploadedChat: 'Ilogo ilayishiwe',
   bannerUploadedChat: 'Ibhanera ilayishiwe',
   productPhotoUploadedChat: 'Isithombe somkhiqizo silayishiwe',
+  useUploadedLogo: 'Sebenzisa le logo',
+  useUploadedBanner: 'Sebenzisa le bhanera',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
   reviewSectionBrand: 'Ibhrendi',

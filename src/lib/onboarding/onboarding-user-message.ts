@@ -31,6 +31,8 @@ import {
   ONBOARDING_BANNER_IMAGE_TOKEN,
   ONBOARDING_LOGO_IMAGE_TOKEN,
   ONBOARDING_PRODUCT_IMAGE_TOKEN,
+  ONBOARDING_USE_BANNER_TOKEN,
+  ONBOARDING_USE_LOGO_TOKEN,
 } from './onboarding-image-upload-turn';
 
 /** Internal quick-reply tokens must never appear in user-visible chat. */
@@ -65,6 +67,8 @@ export const INTERNAL_QUICK_REPLY_TOKENS = [
   ONBOARDING_LOGO_IMAGE_TOKEN,
   ONBOARDING_BANNER_IMAGE_TOKEN,
   ONBOARDING_PRODUCT_IMAGE_TOKEN,
+  ONBOARDING_USE_LOGO_TOKEN,
+  ONBOARDING_USE_BANNER_TOKEN,
 ] as const;
 
 const OUTBOUND_LABELS: Record<string, string> = {
@@ -75,6 +79,8 @@ const OUTBOUND_LABELS: Record<string, string> = {
   __gen_banner__: 'Generate banner with AI',
   __upload_logo__: 'Upload my logo',
   __upload_banner__: 'Upload my banner',
+  [ONBOARDING_USE_LOGO_TOKEN]: 'Use this logo',
+  [ONBOARDING_USE_BANNER_TOKEN]: 'Use this banner',
   __branding_skip__: 'Skip',
   __use_owner_email__: 'Use owner email',
   __contact_skip__: 'Skip',
