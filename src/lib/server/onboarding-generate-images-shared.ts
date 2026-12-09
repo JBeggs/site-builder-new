@@ -1,5 +1,5 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
-import type { AiImageErrorCode } from './ai-image-errors';
+import { AiImageGenerationError, type AiImageErrorCode } from './ai-image-errors';
 import {
   brandImagePublicErrorCode,
   type BrandImagePublicErrorCode,
@@ -36,12 +36,20 @@ export function imageGenerationFailurePayload(
   state: OnboardingState,
   errorCode: AiImageErrorCode,
   allowanceExceeded = false,
-  debugMessage?: string
+  debugMessage?: string,
+  classified?: Pick<
+    AiImageGenerationError,
+    'providerStatus' | 'providerCode' | 'providerMessage' | 'message'
+  >
 ) {
   const publicErrorCode = brandImagePublicErrorCode(errorCode);
+  const detail = debugMessage || classified?.message || publicErrorCode;
   const clientDebug = buildOnboardingClientDebugError({
-    code: errorCode,
-    message: debugMessage || publicErrorCode,
+    httpStatus: classified?.providerStatus,
+    code: classified?.providerCode || errorCode,
+    message:
+      classified?.providerMessage?.trim() ||
+      (classified?.providerStatus ? `${detail} (HTTP ${classified.providerStatus})` : detail),
   });
   return attachOnboardingResponseMeta(
     {

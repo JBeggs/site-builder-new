@@ -320,6 +320,7 @@ export function useOnboardingBrandImageGeneration({
         errorCode,
         apiError: parsed.apiError || parsed.error,
         status,
+        debugError: parsed.debugError,
       };
     } catch {
       return fail(mapHttpStatusToImageErrorCode(res.status));
@@ -515,10 +516,14 @@ export function useOnboardingBrandImageGeneration({
         const monthlyRemaining = (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
         const canGenerate = monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
         if (!canGenerate) {
+          const monthlyRemaining =
+            (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
           failBrandImageGenerationRef.current(pending, 'image_allowance_exceeded', session, {
             httpStatus: 200,
             code: 'allowance_exceeded',
-            message: 'No AI edits remaining',
+            message: showDebugErrorsRef.current
+              ? `remaining=${Math.max(0, monthlyRemaining)} credits=${usage.creditBalance ?? 0} used=${usage.monthlyUsed ?? 0}/${usage.monthlyLimit ?? 10}`
+              : 'No AI edits remaining',
           });
           dispatchAiUsageRefresh();
           return;

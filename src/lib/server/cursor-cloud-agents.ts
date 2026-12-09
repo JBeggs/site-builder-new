@@ -1,3 +1,5 @@
+import { classifyImageProviderFailure } from './ai-image-errors';
+
 const CURSOR_API_BASE = 'https://api.cursor.com/v1';
 
 export type CursorAgentCreateResult = {
@@ -98,10 +100,13 @@ export async function createCursorCloudAgent(params: {
 
     const text = await res.text();
     lastError = text.slice(0, 500);
+    if (res.status === 429 || res.status === 402 || res.status === 403) {
+      throw classifyImageProviderFailure(res.status, text);
+    }
     if (res.status !== 400 && res.status !== 422) break;
   }
 
-  throw new Error(`Cursor agent create failed: ${lastError || 'unknown error'}`);
+  throw classifyImageProviderFailure(502, lastError || 'Cursor agent create failed');
 }
 
 export async function fetchCursorAgentStatus(agentId: string): Promise<{

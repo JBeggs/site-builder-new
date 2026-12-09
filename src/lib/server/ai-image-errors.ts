@@ -106,6 +106,12 @@ export function classifyCursorAgentCreateFailure(err: unknown): AiImageGeneratio
   if (/abort|timeout|timed out/i.test(msg)) {
     return new AiImageGenerationError('image_timeout', 'Cursor request timed out');
   }
+  if (/\b429\b/.test(msg) || low.includes('rate limit') || low.includes('too many requests')) {
+    return new AiImageGenerationError('image_provider_error', 'Cursor rate limited', {
+      providerStatus: 429,
+      providerMessage: msg.slice(0, 300),
+    });
+  }
   return new AiImageGenerationError('image_run_failed', msg.slice(0, 500));
 }
 

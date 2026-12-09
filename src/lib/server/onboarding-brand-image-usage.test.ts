@@ -4,6 +4,7 @@ import { planMonthlyLimit } from '@/config/ai-allowances';
 import { localGetCompanyAiUsage } from './ai-usage-local';
 import { aiUsageStatus, getCompanyAiUsage, reserveAiEdit } from './ai-usage-store';
 import { commitBrandImageGenerationUsage } from './onboarding-brand-image-usage';
+import { writeBrandImageJobCache } from './brand-image-job-result-store';
 
 describe('onboarding brand image usage billing', () => {
   const prevBackend = process.env.AI_USAGE_BACKEND;
@@ -38,6 +39,34 @@ describe('onboarding brand image usage billing', () => {
       usageCommitted: true,
     });
     assert.equal(skipped.usageCommitted, true);
+    const usage = await localGetCompanyAiUsage(key);
+    assert.equal(usage.monthlyUsed, 1);
+  });
+
+  it('commits at most once per cursor job when polls race', async () => {
+    const key = `session:test-race-${Date.now()}`;
+    const job = {
+      agentId: 'agent-race',
+      runId: 'run-race',
+      kind: 'logo' as const,
+      fileStem: 'x',
+      modelUsed: 'm',
+      startedAt: Date.now(),
+      usageKey: key,
+    };
+    await writeBrandImageJobCache(job, {
+      status: 'done',
+      updatedAt: new Date().toISOString(),
+      imageDataUrls: ['data:image/png;base64,AA'],
+      previewUrls: ['data:image/webp;base64,BB'],
+      fullUrls: ['/api/x'],
+      setId: 'set-race',
+    });
+    await Promise.all([
+      commitBrandImageGenerationUsage(key, job),
+      commitBrandImageGenerationUsage(key, job),
+      commitBrandImageGenerationUsage(key, job),
+    ]);
     const usage = await localGetCompanyAiUsage(key);
     assert.equal(usage.monthlyUsed, 1);
   });

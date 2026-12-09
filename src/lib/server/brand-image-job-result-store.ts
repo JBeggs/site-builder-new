@@ -11,6 +11,8 @@ export type BrandImageJobCacheDone = {
   previewUrls: string[];
   fullUrls: string[];
   setId: string;
+  /** Billing already committed for this agent run (parallel status polls). */
+  usageCommitted?: boolean;
 };
 
 export type BrandImageJobCacheFailed = {

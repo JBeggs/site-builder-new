@@ -93,7 +93,13 @@ export async function POST(request: Request) {
         monthlyLimit: allowance.status.monthlyLimit,
       });
       return NextResponse.json({
-        ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', true),
+        ...imageGenerationFailurePayload(
+          kind,
+          state,
+          'image_allowance_exceeded',
+          true,
+          `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`
+        ),
         usage: allowance.status,
       });
     }
@@ -166,12 +172,27 @@ export async function POST(request: Request) {
         );
       } catch (cursorErr) {
         const message = cursorErr instanceof Error ? cursorErr.message : String(cursorErr);
+        const classified =
+          cursorErr instanceof AiImageGenerationError
+            ? cursorErr
+            : new AiImageGenerationError('image_run_failed', message.slice(0, 300));
         console.error('[onboarding/generate-images] cursor_agent_start_failed', {
           kind,
-          message: message.slice(0, 300),
+          ...brandImageErrorLogFields(classified.code),
+          providerStatus: classified.providerStatus,
+          message: classified.message.slice(0, 300),
         });
         if (!directImageApiFallbackEnabled()) {
-          throw cursorErr;
+          return NextResponse.json(
+            imageGenerationFailurePayload(
+              kind,
+              state,
+              classified.code,
+              false,
+              classified.message,
+              classified
+            )
+          );
         }
       }
     }
@@ -213,7 +234,14 @@ export async function POST(request: Request) {
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
     return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, classified.code, false, classified.message)
+      imageGenerationFailurePayload(
+        kind,
+        state,
+        classified.code,
+        false,
+        classified.message,
+        classified
+      )
     );
   }
 }
