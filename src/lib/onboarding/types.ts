@@ -179,6 +179,7 @@ export interface OnboardingState {
     usageKey: string;
     consumptionId?: string;
     backendCommitted?: boolean;
+    usageCommitted?: boolean;
   };
   imageGenerationFallback?: boolean;
   imageGenerationError?: {

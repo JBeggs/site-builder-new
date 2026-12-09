@@ -131,6 +131,8 @@ export type UiKey =
   | 'logoUploadedChat'
   | 'bannerUploadedChat'
   | 'productPhotoUploadedChat'
+  | 'useUploadedLogo'
+  | 'useUploadedBanner'
   | 'brandImageProgressLogo'
   | 'brandImageProgressBanner'
   | 'brandImageProgressHint'
@@ -145,6 +147,9 @@ export type UiKey =
   | 'reviewTabBusiness'
   | 'reviewTabBrand'
   | 'reviewTabContact'
+  | 'reviewTabAccount'
+  | 'reviewAccountSectionLead'
+  | 'reviewContactEmailHint'
   | 'reviewTabPages'
   | 'reviewTabProducts'
   | 'reviewTabFeatures'
@@ -327,6 +332,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'logoUploadedChat',
   'bannerUploadedChat',
   'productPhotoUploadedChat',
+  'useUploadedLogo',
+  'useUploadedBanner',
   'brandImageProgressLogo',
   'brandImageProgressBanner',
   'brandImageProgressHint',
@@ -341,6 +348,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewTabBusiness',
   'reviewTabBrand',
   'reviewTabContact',
+  'reviewTabAccount',
+  'reviewAccountSectionLead',
+  'reviewContactEmailHint',
   'reviewTabPages',
   'reviewTabProducts',
   'reviewTabFeatures',
@@ -553,6 +563,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   logoUploadedChat: 'Logo uploaded',
   bannerUploadedChat: 'Banner uploaded',
   productPhotoUploadedChat: 'Product photo uploaded',
+  useUploadedLogo: 'Use this logo',
+  useUploadedBanner: 'Use this banner',
   accountPasswordFieldHint: 'Use the secure password field below (not the chat box).',
   reviewSectionBusiness: 'Business',
   reviewSectionBrand: 'Brand',
@@ -562,6 +574,10 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewTabBusiness: 'Business',
   reviewTabBrand: 'Brand',
   reviewTabContact: 'Contact',
+  reviewTabAccount: 'Account',
+  reviewAccountSectionLead:
+    'Your 3Pillars owner login — used only to register and manage this site. Customers never see this password.',
+  reviewContactEmailHint: 'Shown to customers on your site. This is not your owner login email.',
   reviewTabPages: 'Pages',
   reviewTabProducts: 'Products',
   reviewTabFeatures: 'Features',
@@ -777,6 +793,8 @@ const af: Record<UiKey, string> = {
   logoUploadedChat: 'Logo opgelaai',
   bannerUploadedChat: 'Banier opgelaai',
   productPhotoUploadedChat: 'Produktfoto opgelaai',
+  useUploadedLogo: 'Gebruik hierdie logo',
+  useUploadedBanner: 'Gebruik hierdie banier',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',
   reviewSectionBusiness: 'Besigheid',
   reviewSectionBrand: 'Handelsmerk',
@@ -786,6 +804,10 @@ const af: Record<UiKey, string> = {
   reviewTabBusiness: 'Besigheid',
   reviewTabBrand: 'Handelsmerk',
   reviewTabContact: 'Kontak',
+  reviewTabAccount: 'Rekening',
+  reviewAccountSectionLead:
+    'Jou 3Pillars-eienaarsaanmelding — net om hierdie webwerf te registreer en te bestuur. Kliënte sien nie hierdie wagwoord nie.',
+  reviewContactEmailHint: 'Wat kliënte op jou werf sien. Dit is nie jou eienaars-e-pos nie.',
   reviewTabPages: 'Bladsye',
   reviewTabProducts: 'Produkte',
   reviewTabFeatures: 'Kenmerke',
@@ -999,6 +1021,8 @@ const zu: Record<UiKey, string> = {
   logoUploadedChat: 'Ilogo ilayishiwe',
   bannerUploadedChat: 'Ibhanera ilayishiwe',
   productPhotoUploadedChat: 'Isithombe somkhiqizo silayishiwe',
+  useUploadedLogo: 'Sebenzisa le logo',
+  useUploadedBanner: 'Sebenzisa le bhanera',
   accountPasswordFieldHint: 'Sebenzisa inkambu yephasiwedi evikelekile ngezansi (hhayi ibhokisi lengxoxo).',
   reviewSectionBusiness: 'Ibhizinisi',
   reviewSectionBrand: 'Ibhrendi',
@@ -1008,6 +1032,10 @@ const zu: Record<UiKey, string> = {
   reviewTabBusiness: 'Ibhizinisi',
   reviewTabBrand: 'Uphawu',
   reviewTabContact: 'Oxhumana nabo',
+  reviewTabAccount: 'I-akhawunti',
+  reviewAccountSectionLead:
+    'Ukungena kwakho njengomninimboni we-3Pillars — kusetshenziswa ukubhalisa nokuphatha le sayithi kuphela. Amakhasimende awaboni le phasiwedi.',
+  reviewContactEmailHint: 'Okubonwa amakhasimende esayithini lakho. Akuyona i-imeyili yomninimboni.',
   reviewTabPages: 'Amakhasi',
   reviewTabProducts: 'Imikhiqizo',
   reviewTabFeatures: 'Izici',

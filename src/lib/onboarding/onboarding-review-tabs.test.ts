@@ -12,14 +12,17 @@ describe('onboarding review tabs', () => {
   it('maps fields to tabs', () => {
     assert.equal(reviewFieldTab('companyName'), 'business');
     assert.equal(reviewFieldTab('pageContent.shop'), 'pages');
-    assert.equal(reviewFieldTab('email'), 'plan');
+    assert.equal(reviewFieldTab('email'), 'account');
     assert.equal(reviewFieldTab('contactPhone'), 'contact');
   });
 
-  it('flags plan tab when email missing', () => {
+  it('flags account tab when email missing', () => {
     const state = { ...emptyOnboardingState(), companyName: 'Acme', whatYouSell: 'stuff' };
-    assert.equal(reviewTabHasIssues(state, 'plan'), true);
-    assert.equal(reviewTabHasIssues({ ...state, email: 'a@b.co', password: 'passwordpassword' }, 'plan'), false);
+    assert.equal(reviewTabHasIssues(state, 'account'), true);
+    assert.equal(
+      reviewTabHasIssues({ ...state, email: 'a@b.co', password: 'passwordpassword' }, 'account'),
+      false
+    );
   });
 
   it('groups proposals by tab', () => {
@@ -43,9 +46,9 @@ describe('onboarding review tabs', () => {
         source: 'rules' as const,
       },
     ];
-    assert.equal(proposalsForTab('plan', proposals).length, 1);
+    assert.equal(proposalsForTab('account', proposals).length, 1);
     const map = reviewTabIssueMap(emptyOnboardingState(), proposals);
-    assert.equal(map.plan, true);
+    assert.equal(map.account, true);
     assert.equal(map.business, true);
   });
 });

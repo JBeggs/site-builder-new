@@ -9,6 +9,7 @@ import type { CompanyAiUsage } from './ai-usage-types';
 import { AiAllowanceExceededError, aiUsageStatus } from './ai-usage-types';
 import { randomUUID } from 'crypto';
 
+/** Writable on a single Node host; on Vercel serverless this file is ephemeral — set AI_USAGE_BACKEND=true for durable counts. */
 const DATA_DIR = path.join(process.cwd(), 'data');
 const USAGE_FILE = path.join(DATA_DIR, 'ai-usage.json');
 
