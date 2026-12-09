@@ -190,12 +190,41 @@ export function cursorRunStatusNormalized(status: string | undefined): string {
 
 export function cursorRunStillRunning(status: string | undefined): boolean {
   const s = cursorRunStatusNormalized(status);
-  return s === 'CREATING' || s === 'RUNNING' || s === 'QUEUED' || s === 'PENDING';
+  if (!s) return true;
+  return (
+    s === 'CREATING' ||
+    s === 'RUNNING' ||
+    s === 'QUEUED' ||
+    s === 'PENDING' ||
+    s === 'IN_PROGRESS' ||
+    s === 'WORKING' ||
+    s === 'STARTED' ||
+    s === 'STARTING'
+  );
 }
 
 export function cursorRunFinishedOk(status: string | undefined): boolean {
   const s = cursorRunStatusNormalized(status);
-  return s === 'FINISHED' || s === 'COMPLETED' || s === 'SUCCEEDED' || s === 'SUCCESS';
+  return (
+    s === 'FINISHED' ||
+    s === 'COMPLETED' ||
+    s === 'SUCCEEDED' ||
+    s === 'SUCCESS' ||
+    s === 'COMPLETE' ||
+    s === 'DONE'
+  );
+}
+
+export function cursorRunFinishedFailed(status: string | undefined): boolean {
+  const s = cursorRunStatusNormalized(status);
+  return (
+    s === 'FAILED' ||
+    s === 'FAILURE' ||
+    s === 'ERROR' ||
+    s === 'CANCELLED' ||
+    s === 'CANCELED' ||
+    s === 'STOPPED'
+  );
 }
 
 export async function listCursorArtifacts(agentId: string): Promise<{ path?: string }[]> {

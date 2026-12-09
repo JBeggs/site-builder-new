@@ -347,10 +347,9 @@ export function useOnboardingBrandImageGeneration({
         return;
       }
       if (data.ok === false || data.status === 'failed') {
+        imageGenPollFailRef.current = 0;
         finalizeBrandImageGeneration(kind, data, priorMessages, session);
-        if (data.allowanceExceeded || data.errorCode === 'image_allowance_exceeded') {
-          dispatchAiUsageRefresh();
-        }
+        dispatchAiUsageRefresh();
         return;
       }
       if (data.status === 'done') {

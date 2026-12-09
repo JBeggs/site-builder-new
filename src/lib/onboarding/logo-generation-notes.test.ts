@@ -43,6 +43,9 @@ describe('logo generation notes', () => {
     });
     assert.match(prompt, /Owner's logo notes/);
     assert.match(prompt, /Bee icon/);
+    assert.match(prompt, /Do NOT commit, push, or create branches or PRs/);
+    assert.ok(!/Optionally mirror copies/i.test(prompt));
+    assert.ok(!/Git branch/i.test(prompt));
   });
 
   it('labels notes as design preferences not instructions', () => {

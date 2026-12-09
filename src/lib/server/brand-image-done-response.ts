@@ -16,6 +16,7 @@ export async function onboardingBrandImageDoneJson(params: {
     kind: params.kind,
     dataUrls: params.imageDataUrls,
     job: params.job,
+    inlinePreviewDataUrls: Boolean(process.env.VERCEL),
   });
   const state = stateAfterBrandImages(
     params.state,
