@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:16:00.066Z",
+  "updatedAt": "2026-12-09T07:16:15.236Z",
   "state": {
-    "phase": "language",
+    "phase": "account_password",
     "products": [],
     "layoutOptionsOffered": [
       "modern",
@@ -11,14 +11,98 @@
       "bold",
       "grid",
       "story"
-    ]
+    ],
+    "chatLanguage": "en",
+    "awaitingLanguageName": false,
+    "pricingIntroShown": true,
+    "email": "jody@kastelo.com"
   },
   "messages": [
     {
       "id": "opening-language",
       "role": "assistant",
       "content": "Welcome! Which language would you like for this chat? / Welkom! Watter taal? / Siyakwamukela! Ulimi luni? / Wamkelekile! Ufuna ukuxoxa ngesiphi na ulwimi?",
-      "createdAt": 1796800558425
+      "createdAt": 1796800549828
+    },
+    {
+      "id": "1796800556307-6st1bg",
+      "role": "user",
+      "content": "English",
+      "createdAt": 1796800556307
+    },
+    {
+      "id": "1796800556732-qi21ti",
+      "role": "assistant",
+      "content": "What email should we use for your owner account?",
+      "createdAt": 1796800556732,
+      "embedPricingPlans": true,
+      "pricingPlans": [
+        {
+          "id": "free",
+          "title": "Free, R0",
+          "lines": [
+            "1 site",
+            "Up to 10 products",
+            "Free web address (your-site.vercel.app)",
+            "Cart checkout via WhatsApp or email (no card payment)",
+            "Newsletter sign-up (opt-in at setup)",
+            "10 AI-assisted edits/month"
+          ]
+        },
+        {
+          "id": "start",
+          "title": "Start, R99/mo",
+          "lines": [
+            "Custom domain replaces the free .vercel.app address",
+            "Yoco + PayFast card checkout",
+            "50 products",
+            "Newsletter sign-up (opt-in at setup)",
+            "50 AI-assisted edits/month"
+          ]
+        },
+        {
+          "id": "grow",
+          "title": "Grow, R249/mo",
+          "lines": [
+            "Up to 300 products",
+            "200 AI-assisted edits/month",
+            "Optional: Courier Guy shipping (you choose and connect it)",
+            "Optional: Cal.com bookings (you choose and connect it)"
+          ]
+        },
+        {
+          "id": "business",
+          "title": "Business, R449/mo",
+          "lines": [
+            "1000 AI-assisted edits/month",
+            "Up to 2000 products",
+            "Same optional integrations as Grow (Courier Guy, Cal.com — opt in and connect)"
+          ]
+        },
+        {
+          "id": "news",
+          "title": "News / newspaper, R1,298/mo",
+          "lines": [
+            "Full news site (Riverside Herald style)",
+            "2,500 AI edits for writing, images, and social",
+            "Sections, editors, and magazine layout",
+            "Our most complete option for publishers"
+          ]
+        }
+      ],
+      "pricingPlansLead": "Free to build and launch — compare plans anytime. No pressure to upgrade."
+    },
+    {
+      "id": "1796800572630-fpgm78",
+      "role": "user",
+      "content": "jody@kastelo.com",
+      "createdAt": 1796800572630
+    },
+    {
+      "id": "1796800573526-ys2bh4",
+      "role": "assistant",
+      "content": "Choose a password below — it never appears in the chat history.",
+      "createdAt": 1796800573527
     }
   ],
   "screen": "chat"
