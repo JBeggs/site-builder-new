@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T08:00:39.708Z",
+  "updatedAt": "2026-12-09T08:01:35.504Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -574,5 +574,5 @@
       "createdAt": 1796801054977
     }
   ],
-  "screen": "progress"
+  "screen": "review"
 }
