@@ -23,8 +23,13 @@ import { parseApiFieldErrors } from '@/lib/api-errors';
 import {
   parseProductCsv,
   productCsvTemplate,
-  type ProductCsvRow,
 } from '@/lib/products-csv';
+import {
+  bulkRowFromCsv,
+  emptyBulkProductRow,
+  type BulkProductRow,
+} from '@/lib/products/bulk-product-row';
+import { ProductCategorySelect } from '@/components/products/product-category-select';
 import type { Category, Product, ProductCreatePayload } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,16 +52,6 @@ const emptyQuickForm = () => ({
   stockQuantity: '',
   sku: '',
   status: 'active' as 'active' | 'draft',
-});
-
-const emptyBulkRow = (): ProductCsvRow => ({
-  name: '',
-  price: '',
-  description: '',
-  category_slug: '',
-  stock_quantity: '',
-  sku: '',
-  status: 'active',
 });
 
 class FieldValidationError extends Error {
@@ -100,7 +95,10 @@ export function ProductsManager({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const [bulkRows, setBulkRows] = useState<ProductCsvRow[]>([emptyBulkRow(), emptyBulkRow()]);
+  const [bulkRows, setBulkRows] = useState<BulkProductRow[]>([
+    emptyBulkProductRow(),
+    emptyBulkProductRow(),
+  ]);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [limitSnapshot, setLimitSnapshot] = useState<ProductLimitSnapshot | null>(null);
@@ -332,12 +330,12 @@ export function ProductsManager({
       setBulkResult('No product rows found in CSV.');
       return;
     }
-    setBulkRows(rows);
+    setBulkRows(rows.map((row) => bulkRowFromCsv(row, cats)));
     setBulkResult(`Loaded ${rows.length} rows from CSV. Review and click “Create all”.`);
     setTab('bulk');
   };
 
-  const runBulkCreate = async (rows: ProductCsvRow[]) => {
+  const runBulkCreate = async (rows: BulkProductRow[]) => {
     if (readOnly) return;
     const validRows = rows.filter((r) => r.name.trim());
     if (limitSnapshot && validRows.length > limitSnapshot.remaining) {
@@ -355,10 +353,10 @@ export function ProductsManager({
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
       if (!row.name.trim()) continue;
-      const categoryId = resolveCategoryId(row.category_slug);
+      const categoryId = row.categoryId.trim();
       if (!categoryId) {
         failed += 1;
-        errors.push(`Row ${i + 1}: unknown category “${row.category_slug}”`);
+        errors.push(`Row ${i + 1}: choose a category`);
         continue;
       }
       try {
@@ -509,7 +507,7 @@ export function ProductsManager({
                 disabled={readOnly}
                 error={quickErrors.price}
               />
-              <CategorySelect
+              <ProductCategorySelect
                 label="Category"
                 categories={cats}
                 value={quick.categoryId}
@@ -517,6 +515,8 @@ export function ProductsManager({
                 disabled={readOnly}
                 error={quickErrors.category}
                 onRefresh={loadAll}
+                allowEmpty={false}
+                emptyLabel="Select category"
               />
               <div className="sm:col-span-2">
                 <Textarea
@@ -705,7 +705,7 @@ export function ProductsManager({
                 variant="outline"
                 size="sm"
                 disabled={readOnly}
-                onClick={() => setBulkRows((r) => [...r, emptyBulkRow()])}
+                onClick={() => setBulkRows((r) => [...r, emptyBulkProductRow()])}
               >
                 <Plus className="mr-1 h-4 w-4" />
                 Row
@@ -739,16 +739,19 @@ export function ProductsManager({
                       );
                     }}
                   />
-                  <Input
-                    placeholder="Category slug"
-                    value={row.category_slug}
-                    disabled={readOnly}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                  <ProductCategorySelect
+                    categories={cats}
+                    value={row.categoryId}
+                    onChange={(id) => {
                       setBulkRows((rows) =>
-                        rows.map((r, i) => (i === idx ? { ...r, category_slug: val } : r))
+                        rows.map((r, i) => (i === idx ? { ...r, categoryId: id } : r))
                       );
                     }}
+                    disabled={readOnly}
+                    onRefresh={loadAll}
+                    compact
+                    allowEmpty
+                    emptyLabel="No category"
                   />
                   <Input
                     placeholder="Stock"
@@ -804,13 +807,15 @@ export function ProductsManager({
             onChange={(e) => setEditForm((p) => ({ ...p, price: e.target.value }))}
             error={editErrors.price}
           />
-          <CategorySelect
+          <ProductCategorySelect
             label="Category"
             categories={cats}
             value={editForm.categoryId}
             onChange={(id) => setEditForm((p) => ({ ...p, categoryId: id }))}
             error={editErrors.category}
             onRefresh={loadAll}
+            allowEmpty={false}
+            emptyLabel="Select category"
           />
           <div className="sm:col-span-2">
             <Textarea
@@ -833,78 +838,6 @@ export function ProductsManager({
         onConfirm={confirmDelete}
         onCancel={() => setDeleteId(null)}
       />
-    </div>
-  );
-}
-
-function CategorySelect({
-  label,
-  categories,
-  value,
-  onChange,
-  disabled,
-  error,
-  onRefresh,
-}: {
-  label: string;
-  categories: Category[];
-  value: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
-  error?: string;
-  onRefresh: () => void;
-}) {
-  const [newName, setNewName] = useState('');
-  const [creating, setCreating] = useState(false);
-
-  const createCategory = async () => {
-    if (!newName.trim()) return;
-    setCreating(true);
-    try {
-      const cat = await categoryApi.create({ name: newName.trim() });
-      await onRefresh();
-      onChange(cat.id);
-      setNewName('');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  return (
-    <div>
-      {label && <label className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>}
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'w-full rounded-lg border px-3 py-2 text-sm',
-          error ? 'border-red-300' : 'border-gray-300',
-          disabled && 'cursor-not-allowed bg-gray-50'
-        )}
-      >
-        <option value="">Select category</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
-      {!disabled && (
-        <div className="mt-2 flex gap-2">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="New category name"
-            className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-          />
-          <Button type="button" size="sm" variant="outline" isLoading={creating} onClick={createCategory}>
-            Add
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
