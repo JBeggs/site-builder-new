@@ -10,8 +10,8 @@ This file is mirrored to **JBeggs/site-builder-testing** `main` on the same comm
 
 ## Vercel / draft saves
 
-- Onboarding progress saved from the app goes to **`onboarding-drafts`** (GitHub branch) and `/tmp` or `.data/` — **not** `main`. `vercel.json` disables deploys for that branch and `scripts/vercel-should-build.sh` skips builds when a commit only touches draft files.
-- GitHub draft commits are **debounced** (~3 minutes per browser session); launches and `site-config.json` publishes still merge to `main` and deploy normally.
+- Onboarding progress is **never** committed to GitHub. Resume uses the browser (`localStorage`) plus per-session server files (`/tmp` or `ONBOARDING_DRAFT_DIR`). Only **Generate site** / launch publishes `site-config.json` to `main`.
+- `vercel.json` **`ignoreCommand`** (`scripts/vercel-should-build.sh`) still skips accidental deploys when a commit only touches legacy `onboarding-draft.json` paths.
 
 ## Pre-merge verify
 

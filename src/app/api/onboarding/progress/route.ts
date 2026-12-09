@@ -94,7 +94,6 @@ export async function PUT(request: Request) {
       screen: 'chat' | 'review' | 'progress';
       accessToken?: string;
       companyId?: string;
-      commitToGithub?: boolean;
     };
     try {
       body = (await request.json()) as typeof body;
@@ -125,7 +124,6 @@ export async function PUT(request: Request) {
       screen: body.screen || 'chat',
       accessToken,
       companyId,
-      commitToGithub: Boolean(body.commitToGithub),
     });
 
     return NextResponse.json({
