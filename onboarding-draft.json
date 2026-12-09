@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:24:48.374Z",
+  "updatedAt": "2026-12-09T07:25:33.472Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -50,7 +50,7 @@
       "onlineOnly": true
     },
     "addressLine": "Online only — no street address",
-    "contactEmail": "jody@kastelo.com",
+    "contactEmail": "jody2@kastelo.com",
     "contactPhone": "0723345543",
     "brandColorUndo": {
       "primary": "#4F46E5",
@@ -574,5 +574,5 @@
       "createdAt": 1796801054977
     }
   ],
-  "screen": "progress"
+  "screen": "review"
 }
