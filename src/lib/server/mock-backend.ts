@@ -588,6 +588,7 @@ export const mockBackend = {
         lastName: customer.lastName,
         phone: customer.phone,
         isStoreOwner: customer.isStoreOwner,
+        canManageSite: customer.isStoreOwner,
       },
     };
   },
@@ -616,6 +617,7 @@ export const mockBackend = {
         lastName: customer.lastName,
         phone: customer.phone,
         isStoreOwner: customer.isStoreOwner,
+        canManageSite: customer.isStoreOwner,
       },
     };
   },

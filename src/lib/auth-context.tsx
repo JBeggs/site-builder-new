@@ -6,7 +6,8 @@ import { auth, companies } from './api';
 import { AUTH_SESSION_EXPIRED_EVENT } from './auth-events';
 import type { User, Company, LoginProfile, LoginResponse, RegisterData, RegisterResponse } from './types';
 import { getAuthSessionMeta, storeAuthSessionMeta } from './auth-session';
-import { userCanManageCompany } from './company-permissions';
+import { userCanManageStorefront } from './storefront/storefront-role';
+import { STOREFRONT_OWNER_SESSION_EVENT } from './auth-events';
 
 interface AuthContextValue {
   user: User | null;
@@ -16,6 +17,7 @@ interface AuthContextValue {
   canManageCompany: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
+  applyOwnerLoginResponse: (response: LoginResponse) => void;
   login: (email: string, password: string) => Promise<LoginResponse>;
   register: (data: RegisterData) => Promise<RegisterResponse>;
   logout: () => void;
@@ -33,7 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isCompanyOwner, setIsCompanyOwner] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const canManageCompany = userCanManageCompany(isCompanyOwner, profile?.role);
+  const canManageCompany = userCanManageStorefront({
+    isCompanyOwner,
+    profileRole: profile?.role,
+    isStaff: user?.is_staff,
+    isSuperuser: user?.is_superuser,
+  });
 
   const applySessionFromLogin = useCallback((response: LoginResponse | RegisterResponse) => {
     if ('user' in response && response.user) {
@@ -53,8 +60,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     storeAuthSessionMeta({
       isCompanyOwner: owner,
       profileRole: response.profile?.role ?? null,
+      isStaff: response.user?.is_staff,
+      isSuperuser: response.user?.is_superuser,
     });
   }, []);
+
+  const applyOwnerLoginResponse = useCallback(
+    (response: LoginResponse) => {
+      applySessionFromLogin(response);
+    },
+    [applySessionFromLogin]
+  );
 
   const refreshCompany = useCallback(async () => {
     try {
@@ -78,6 +94,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (meta.profileRole) {
           setProfile({ role: meta.profileRole as LoginProfile['role'] });
         }
+        if (meta.isStaff || meta.isSuperuser) {
+          setUser((prev) => ({
+            id: prev?.id ?? 0,
+            email: prev?.email ?? '',
+            is_staff: meta.isStaff,
+            is_superuser: meta.isSuperuser,
+          }));
+        }
       }
 
       try {
@@ -98,11 +122,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setProfile(null);
       setCompany(null);
-      router.push('/login');
+      router.push('/account/login');
     };
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
   }, [router]);
+
+  useEffect(() => {
+    const onStorefrontOwner = (event: Event) => {
+      const detail = (event as CustomEvent<LoginResponse>).detail;
+      if (detail) applyOwnerLoginResponse(detail);
+    };
+    window.addEventListener(STOREFRONT_OWNER_SESSION_EVENT, onStorefrontOwner);
+    return () => window.removeEventListener(STOREFRONT_OWNER_SESSION_EVENT, onStorefrontOwner);
+  }, [applyOwnerLoginResponse]);
 
   const login = async (email: string, password: string): Promise<LoginResponse> => {
     const response = await auth.login(email, password);
@@ -122,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCompany(null);
     setIsCompanyOwner(false);
     auth.logout();
-    router.push('/login');
+    router.push('/account/login');
   };
 
   return (
@@ -135,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         canManageCompany,
         isAuthenticated: Boolean(user) || auth.isAuthenticated(),
         isLoading,
+        applyOwnerLoginResponse,
         login,
         register,
         logout,

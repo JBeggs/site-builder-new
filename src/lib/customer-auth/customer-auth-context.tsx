@@ -16,14 +16,21 @@ import {
   setCustomerSession,
 } from './storage';
 import type { CustomerProfile, CustomerSession } from './types';
+import { persistOwnerLoginSession } from '@/lib/api';
+import { STOREFRONT_OWNER_SESSION_EVENT } from '@/lib/auth-events';
+import type { LoginResponse } from '@/lib/types';
+import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
+
+type SignInResult = { role: StorefrontSignInRole };
 
 type CustomerAuthContextValue = {
   session: CustomerSession | null;
   profile: CustomerProfile | null;
   isAuthenticated: boolean;
   isStoreOwner: boolean;
+  canManageSite: boolean;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SignInResult>;
   register: (input: {
     email: string;
     password: string;
@@ -50,17 +57,30 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, [refreshSession]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await fetch('/api/store/customer/login', {
+  const login = useCallback(async (email: string, password: string): Promise<SignInResult> => {
+    const res = await fetch('/api/store/sign-in', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Login failed');
-    const next = data as CustomerSession;
+
+    if (data.role === 'manager') {
+      clearCustomerSession();
+      setSession(null);
+      const owner = data.owner as LoginResponse;
+      persistOwnerLoginSession(owner);
+      window.dispatchEvent(
+        new CustomEvent(STOREFRONT_OWNER_SESSION_EVENT, { detail: owner })
+      );
+      return { role: 'manager' };
+    }
+
+    const next = data.session as CustomerSession;
     setCustomerSession(next);
     setSession(next);
+    return { role: 'shopper' };
   }, []);
 
   const register = useCallback(
@@ -91,19 +111,22 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     void fetch('/api/store/customer/logout', { method: 'POST' });
   }, []);
 
+  const canManageSite = Boolean(session?.profile.canManageSite);
+
   const value = useMemo(
     () => ({
       session,
       profile: session?.profile ?? null,
       isAuthenticated: Boolean(session?.access || getCustomerTokens()?.access),
-      isStoreOwner: Boolean(session?.profile.isStoreOwner),
+      isStoreOwner: canManageSite,
+      canManageSite,
       loading,
       login,
       register,
       logout,
       refreshSession,
     }),
-    [loading, login, logout, register, refreshSession, session]
+    [canManageSite, loading, login, logout, register, refreshSession, session]
   );
 
   return (

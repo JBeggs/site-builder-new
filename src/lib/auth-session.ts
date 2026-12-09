@@ -3,6 +3,8 @@ const AUTH_SESSION_KEY = 'auth_session_meta';
 export interface AuthSessionMeta {
   isCompanyOwner: boolean;
   profileRole: string | null;
+  isStaff?: boolean;
+  isSuperuser?: boolean;
 }
 
 export function storeAuthSessionMeta(meta: AuthSessionMeta): void {

@@ -2,6 +2,10 @@ import { loadSiteConfigFromDisk } from './load-site-config';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import type { CustomerProfile, CustomerSession } from '@/lib/customer-auth/types';
 import type { StoreOrder } from '@/lib/store/cart-types';
+import {
+  storefrontLoginCanManageSite,
+  type TenantLoginPayload,
+} from '@/lib/storefront/storefront-role';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -13,18 +17,12 @@ async function siteTenant() {
   return config;
 }
 
-function mapSession(
-  data: {
-    access: string;
-    refresh: string;
-    user?: { email?: string; first_name?: string; last_name?: string; is_owner?: boolean };
-    company?: { id: string; slug: string; is_owner?: boolean };
-    profile?: { phone?: string; role?: string };
-  },
+export function mapTenantLoginToCustomerSession(
+  data: TenantLoginPayload,
   slug: string,
   companyId: string
 ): CustomerSession {
-  const isStoreOwner = Boolean(data.user?.is_owner ?? data.company?.is_owner);
+  const canManageSite = storefrontLoginCanManageSite(data);
   return {
     access: data.access,
     refresh: data.refresh,
@@ -35,7 +33,8 @@ function mapSession(
       firstName: data.user?.first_name || '',
       lastName: data.user?.last_name || '',
       phone: data.profile?.phone || '',
-      isStoreOwner,
+      isStoreOwner: canManageSite,
+      canManageSite,
     },
   };
 }
@@ -72,7 +71,7 @@ export async function customerRegister(body: {
       'Registration failed';
     throw new Error(msg);
   }
-  return mapSession(data, config.companySlug, config.companyId);
+  return mapTenantLoginToCustomerSession(data, config.companySlug, config.companyId);
 }
 
 export async function customerLogin(body: { email: string; password: string }) {
@@ -94,7 +93,7 @@ export async function customerLogin(body: { email: string; password: string }) {
     const msg = typeof data.error === 'string' ? data.error : 'Login failed';
     throw new Error(msg);
   }
-  return mapSession(data, config.companySlug, config.companyId);
+  return mapTenantLoginToCustomerSession(data, config.companySlug, config.companyId);
 }
 
 export async function fetchCustomerOrders(accessToken: string): Promise<StoreOrder[]> {

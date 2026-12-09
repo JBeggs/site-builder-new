@@ -16,11 +16,13 @@ export function OwnerPageClient({
   language,
   demoEditor = false,
   mockOwner = false,
+  initialTab,
 }: {
   config: SiteConfig | null;
   language: string;
   demoEditor?: boolean;
   mockOwner?: boolean;
+  initialTab?: string;
 }) {
   const router = useRouter();
   const { isAuthenticated, isLoading, canManageCompany } = useAuth();
@@ -66,7 +68,7 @@ export function OwnerPageClient({
   }
 
   if (mockOwner && config) {
-    return <OwnerDashboard config={config} language={language} />;
+    return <OwnerDashboard config={config} language={language} initialTab={initialTab} />;
   }
 
   if (!mockOwner && (!isAuthenticated || !canManageCompany)) {
@@ -77,7 +79,7 @@ export function OwnerPageClient({
     );
   }
 
-  return <OwnerDashboard config={config} language={language} />;
+  return <OwnerDashboard config={config} language={language} initialTab={initialTab} />;
 }
 
 function CardMessage({

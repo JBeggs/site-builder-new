@@ -14,12 +14,6 @@ export function StorefrontBuiltInFooterAuth() {
       <Link href={BUILTIN_STOREFRONT_AUTH.customerAccount} className="hover:text-[var(--foreground)]">
         My account
       </Link>
-      <Link
-        href={BUILTIN_STOREFRONT_AUTH.ownerLogin}
-        className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
-      >
-        Owner login
-      </Link>
     </div>
   );
 }

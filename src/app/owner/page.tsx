@@ -4,7 +4,7 @@ import { OwnerPageClient } from './owner-page-client';
 export default async function OwnerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ demo?: string; mockOwner?: string }>;
+  searchParams: Promise<{ demo?: string; mockOwner?: string; tab?: string }>;
 }) {
   const config = await loadSiteConfigFromDisk();
   const sp = await searchParams;
@@ -16,6 +16,7 @@ export default async function OwnerPage({
       language={config?.preferredLanguage || 'en'}
       demoEditor={demo}
       mockOwner={mockOwner}
+      initialTab={sp.tab}
     />
   );
 }

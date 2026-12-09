@@ -41,14 +41,23 @@ type Overview = {
 
 type NavId = 'overview' | 'editor' | 'orders' | 'leads' | 'settings';
 
+const VALID_TABS: NavId[] = ['overview', 'editor', 'orders', 'leads', 'settings'];
+
+function parseOwnerTab(value: string | undefined): NavId {
+  if (value && VALID_TABS.includes(value as NavId)) return value as NavId;
+  return 'editor';
+}
+
 export function OwnerDashboard({
   config,
   language,
+  initialTab,
 }: {
   config: SiteConfig;
   language: string;
+  initialTab?: string;
 }) {
-  const [nav, setNav] = useState<NavId>('editor');
+  const [nav, setNav] = useState<NavId>(parseOwnerTab(initialTab));
   const [overview, setOverview] = useState<Overview | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
