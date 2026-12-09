@@ -3,7 +3,10 @@ import { readFile, writeFile } from 'fs/promises';
 import path from 'path';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import type { AiPlanId } from '@/config/ai-allowances';
-import { applyFeatureConsentToConfigFields } from '@/lib/commerce/feature-consent';
+import {
+  applyFeatureConsentToConfigFields,
+  featureConsentWithSiteDefaults,
+} from '@/lib/commerce/feature-consent';
 import { commerceSettingsForBillingPlan } from '@/lib/commerce/plan-commerce';
 import { providersNeedingMerchantSetup } from '@/lib/commerce/payment-provider-credentials';
 import {
@@ -19,13 +22,18 @@ export async function GET() {
   try {
     const raw = await readFile(CONFIG_PATH, 'utf8');
     const config = parseSiteConfig(JSON.parse(raw));
+    const billingPlanId = (config.billingPlanId || 'free') as AiPlanId;
     return NextResponse.json({
       commerce: config.commerce,
       seo: config.seo,
       analytics: config.analytics,
       integrations: config.integrations,
-      featureConsent: config.featureConsent,
+      featureConsent: featureConsentWithSiteDefaults(config.featureConsent, {
+        billingPlanId,
+        siteMode: config.siteMode,
+      }),
       billingPlanId: config.billingPlanId,
+      siteMode: config.siteMode ?? 'commerce',
     });
   } catch {
     return NextResponse.json({ error: 'Config not found' }, { status: 404 });
@@ -77,7 +85,8 @@ export async function PATCH(request: Request) {
       const commerce = commerceSettingsForBillingPlan(
         planId,
         savedConfig.commerce,
-        savedConfig.featureConsent
+        savedConfig.featureConsent,
+        savedConfig.siteMode
       );
       const pending = providersNeedingMerchantSetup(
         commerce.paymentProviders,

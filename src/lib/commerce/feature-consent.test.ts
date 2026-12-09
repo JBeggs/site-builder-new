@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  applyFeatureConsentBulk,
   commerceFromFeatureConsent,
   featureConsentAccepted,
+  featureConsentWithSiteDefaults,
+  featuresOfferedInOnboarding,
   integrationsFromFeatureConsent,
   nextFeatureConsentPrompt,
+  ONBOARDING_PROMPTED_FEATURE_IDS,
   parseFeatureConsentReply,
 } from './feature-consent';
 import { emptyOnboardingState } from '@/lib/onboarding/types';
@@ -49,7 +53,14 @@ describe('feature consent', () => {
     }
   });
 
-  it('walks onboarding feature queue', () => {
+  it('offers only the short onboarding prompt set', () => {
+    const state = { ...emptyOnboardingState(), whatYouSell: 'bakery', productsSkipped: true };
+    const offered = featuresOfferedInOnboarding(state);
+    assert.deepEqual(offered, ONBOARDING_PROMPTED_FEATURE_IDS);
+    assert.ok(!offered.includes('storefront_contact_form'));
+  });
+
+  it('walks legacy one-by-one feature consent queue in prompt order', () => {
     const state = emptyOnboardingState();
     assert.ok(nextFeatureConsentPrompt({ ...state, whatYouSell: 'bakery' }));
     const answered = {
@@ -57,7 +68,28 @@ describe('feature consent', () => {
       whatYouSell: 'bakery',
       featureConsent: { whatsapp_email_enquiries: true },
     };
-    assert.ok(nextFeatureConsentPrompt(answered));
+    assert.equal(nextFeatureConsentPrompt(answered), 'online_card_checkout');
+  });
+
+  it('defaults free storefront pages on when unset', () => {
+    const resolved = featureConsentWithSiteDefaults(
+      { newsletter_signup: true },
+      { billingPlanId: 'free', siteMode: 'commerce' }
+    );
+    assert.equal(resolved.storefront_contact_form, true);
+    assert.equal(resolved.storefront_faq_page, true);
+    assert.equal(resolved.newsletter_signup, true);
+    assert.equal(resolved.online_card_checkout, false);
+    assert.equal(resolved.ai_assisted_edits, undefined);
+  });
+
+  it('select all and clear all touch only plan-available features', () => {
+    const base = featureConsentWithSiteDefaults({}, { billingPlanId: 'free', siteMode: 'commerce' });
+    const all = applyFeatureConsentBulk(base, 'free', 'commerce', 'select_available');
+    assert.equal(all.ai_assisted_edits, true);
+    assert.equal(all.online_card_checkout, false);
+    const cleared = applyFeatureConsentBulk(all, 'free', 'commerce', 'clear_available');
+    assert.equal(cleared.storefront_contact_form, false);
   });
 
   it('requires consent and plan for storefront acceptance', () => {

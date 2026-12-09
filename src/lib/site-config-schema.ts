@@ -121,7 +121,7 @@ export const siteConfigSchema = z.object({
   analytics: analyticsSettingsSchema.optional(),
   integrations: integrationsSettingsSchema.optional(),
   news: newsSettingsSchema.optional(),
-  /** Owner opt-in per feature — nothing turns on until explicitly accepted. */
+  /** Owner feature toggles; unset commerce page flags inherit free-tier defaults at runtime. */
   featureConsent: featureConsentSchema,
 });
 

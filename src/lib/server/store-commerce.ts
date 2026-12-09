@@ -47,7 +47,12 @@ export function storefrontCtxFromRequest(request: Request): StorefrontRequestCon
 export async function getCommerceSettings(): Promise<CommerceSettings> {
   const config = await loadSiteConfigFromDisk();
   const planId = (config?.billingPlanId || 'free') as AiPlanId;
-  return commerceSettingsForBillingPlan(planId, config?.commerce, config?.featureConsent);
+  return commerceSettingsForBillingPlan(
+    planId,
+    config?.commerce,
+    config?.featureConsent,
+    config?.siteMode
+  );
 }
 
 export async function ensureGuestCartToken(ctx: StorefrontRequestContext): Promise<string> {
@@ -107,7 +112,8 @@ export async function createOrder(
   const rawSettings = commerceSettingsForBillingPlan(
     planId,
     config.commerce,
-    config.featureConsent
+    config.featureConsent,
+    config.siteMode
   );
   const settings = effectiveStorefrontCommerce(rawSettings);
   if (!settings.onlineCheckoutEnabled) {

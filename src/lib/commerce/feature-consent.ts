@@ -36,6 +36,28 @@ export const FEATURE_CONSENT_IDS = [
 
 export type FeatureConsentId = (typeof FEATURE_CONSENT_IDS)[number];
 
+/** Shown in onboarding optional extras — keep this list short. */
+export const ONBOARDING_PROMPTED_FEATURE_IDS: FeatureConsentId[] = [
+  'whatsapp_email_enquiries',
+  'online_card_checkout',
+  'custom_domain',
+  'calcom_bookings',
+  'courier_guy_shipping',
+  'newsletter_signup',
+];
+
+/** Turned on when absent from saved config (commerce sites). */
+export const FREE_SITE_DEFAULT_ON_FEATURE_IDS: FeatureConsentId[] = [
+  'whatsapp_email_enquiries',
+  'storefront_contact_form',
+  'storefront_about_page',
+  'storefront_shipping_page',
+  'storefront_returns_page',
+  'storefront_faq_page',
+  'storefront_privacy_page',
+  'storefront_terms_page',
+];
+
 export type FeatureConsentMap = Partial<Record<FeatureConsentId, boolean>>;
 
 export type FeatureConsentMeta = {
@@ -164,13 +186,79 @@ export function planMeetsFeature(minPlan: AiPlanId, billingPlanId: AiPlanId): bo
   return PLAN_RANK[billingPlanId] >= PLAN_RANK[minPlan];
 }
 
+function featureMetaAppliesToSite(
+  meta: FeatureConsentMeta,
+  site: { news: boolean }
+): boolean {
+  if (meta.commerceOnly && site.news) return false;
+  if (meta.newsOnly && !site.news) return false;
+  return true;
+}
+
+export function catalogFeaturesForSiteMode(siteMode?: 'commerce' | 'news'): FeatureConsentMeta[] {
+  const news = siteMode === 'news';
+  return FEATURE_CONSENT_CATALOG.filter((f) => featureMetaAppliesToSite(f, { news }));
+}
+
 export function featuresOfferedInOnboarding(state: OnboardingState): FeatureConsentId[] {
   const news = isNewsSite(state);
-  return FEATURE_CONSENT_CATALOG.filter((f) => {
-    if (f.commerceOnly && news) return false;
-    if (f.newsOnly && !news) return false;
-    return true;
-  }).map((f) => f.id);
+  return ONBOARDING_PROMPTED_FEATURE_IDS.filter((id) => {
+    const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
+    return meta ? featureMetaAppliesToSite(meta, { news }) : false;
+  });
+}
+
+export type FeatureConsentSiteContext = {
+  billingPlanId: AiPlanId;
+  siteMode?: 'commerce' | 'news';
+};
+
+/** Merge saved consent with free-tier defaults and explicit off for unanswered onboarding prompts. */
+export function featureConsentWithSiteDefaults(
+  input: FeatureConsentMap | null | undefined,
+  ctx: FeatureConsentSiteContext
+): FeatureConsentMap {
+  const news = ctx.siteMode === 'news';
+  const planId = ctx.billingPlanId || 'free';
+  const out = mergeFeatureConsent(input);
+
+  for (const id of FREE_SITE_DEFAULT_ON_FEATURE_IDS) {
+    if (out[id] !== undefined) continue;
+    const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
+    if (!meta || !featureMetaAppliesToSite(meta, { news })) continue;
+    if (planMeetsFeature(meta.minPlan, planId)) out[id] = true;
+  }
+
+  for (const id of ONBOARDING_PROMPTED_FEATURE_IDS) {
+    if (out[id] !== undefined) continue;
+    const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
+    if (!meta || !featureMetaAppliesToSite(meta, { news })) continue;
+    out[id] = false;
+  }
+
+  return out;
+}
+
+export function featureConsentPlanAvailable(
+  meta: FeatureConsentMeta,
+  billingPlanId: AiPlanId
+): boolean {
+  return planMeetsFeature(meta.minPlan, billingPlanId);
+}
+
+export function applyFeatureConsentBulk(
+  current: FeatureConsentMap,
+  billingPlanId: AiPlanId,
+  siteMode: 'commerce' | 'news' | undefined,
+  mode: 'select_available' | 'clear_available'
+): FeatureConsentMap {
+  const next = { ...current };
+  const value = mode === 'select_available';
+  for (const meta of catalogFeaturesForSiteMode(siteMode)) {
+    if (!featureConsentPlanAvailable(meta, billingPlanId)) continue;
+    next[meta.id] = value;
+  }
+  return next;
 }
 
 export function nextFeatureConsentPrompt(state: OnboardingState): FeatureConsentId | null {
@@ -211,10 +299,13 @@ export function mergeFeatureConsent(input?: FeatureConsentMap | null): FeatureCo
 }
 
 export function featureConsentAccepted(
-  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent'>,
+  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent' | 'siteMode'>,
   id: FeatureConsentId
 ): boolean {
-  const consent = config.featureConsent || {};
+  const consent = featureConsentWithSiteDefaults(config.featureConsent, {
+    billingPlanId: (config.billingPlanId || 'free') as AiPlanId,
+    siteMode: config.siteMode,
+  });
   if (consent[id] !== true) return false;
   const meta = FEATURE_CONSENT_CATALOG.find((f) => f.id === id);
   if (!meta) return false;

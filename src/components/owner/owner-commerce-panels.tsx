@@ -8,10 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
 import {
-  FEATURE_CONSENT_CATALOG,
+  applyFeatureConsentBulk,
+  catalogFeaturesForSiteMode,
+  featureConsentPlanAvailable,
   type FeatureConsentId,
   type FeatureConsentMap,
 } from '@/lib/commerce/feature-consent';
+import type { AiPlanId } from '@/config/ai-allowances';
 import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
@@ -112,6 +115,7 @@ export function OwnerSettingsPanel() {
   });
   const [featureConsent, setFeatureConsent] = useState<FeatureConsentMap>({});
   const [billingPlanId, setBillingPlanId] = useState('free');
+  const [siteMode, setSiteMode] = useState<'commerce' | 'news'>('commerce');
   const [saved, setSaved] = useState(false);
   const [pendingPayments, setPendingPayments] = useState<
     Array<{ provider: 'yoco' | 'payfast'; signupUrl: string }>
@@ -127,8 +131,12 @@ export function OwnerSettingsPanel() {
         if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
         if (d.featureConsent) setFeatureConsent(d.featureConsent);
         if (d.billingPlanId) setBillingPlanId(d.billingPlanId);
+        if (d.siteMode === 'news' || d.siteMode === 'commerce') setSiteMode(d.siteMode);
       });
   }, []);
+
+  const planId = billingPlanId as AiPlanId;
+  const featureRows = catalogFeaturesForSiteMode(siteMode);
 
   useEffect(() => {
     load();
@@ -167,6 +175,16 @@ export function OwnerSettingsPanel() {
     setFeatureConsent((prev) => ({ ...prev, [id]: on }));
   };
 
+  const selectAllAvailable = () => {
+    setFeatureConsent((prev) =>
+      applyFeatureConsentBulk(prev, planId, siteMode, 'select_available')
+    );
+  };
+
+  const clearAllAvailable = () => {
+    setFeatureConsent((prev) => applyFeatureConsentBulk(prev, planId, siteMode, 'clear_available'));
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -175,23 +193,49 @@ export function OwnerSettingsPanel() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p className="text-[var(--muted)]">
-            Nothing is visible on your storefront unless you turn it on here (and your plan includes
-            it). Plan: <span className="font-medium capitalize">{billingPlanId}</span>.
+            Free storefront pages and enquiry cart are on by default for new sites; optional extras
+            from onboarding appear here too. Plan:{' '}
+            <span className="font-medium capitalize">{billingPlanId}</span>.
           </p>
-          {FEATURE_CONSENT_CATALOG.map((f) => (
-            <label key={f.id} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={featureConsent[f.id] === true}
-                onChange={(e) => toggleFeature(f.id, e.target.checked)}
-              />
-              <span>
-                <span className="font-medium">{f.label}</span>
-                <span className="block text-xs text-[var(--muted)]">From {f.minPlan} plan</span>
-              </span>
-            </label>
-          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={selectAllAvailable}>
+              Select all available
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={clearAllAvailable}>
+              Clear all
+            </Button>
+          </div>
+          {featureRows.map((f) => {
+            const available = featureConsentPlanAvailable(f, planId);
+            const inputId = `owner-feature-${f.id}`;
+            return (
+              <label
+                key={f.id}
+                htmlFor={inputId}
+                className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
+                  available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                }`}
+              >
+                <input
+                  id={inputId}
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                  disabled={!available}
+                  checked={available && featureConsent[f.id] === true}
+                  onChange={(e) => toggleFeature(f.id, e.target.checked)}
+                />
+                <span>
+                  <span className="font-medium text-[var(--foreground)]">{f.label}</span>
+                  <span className="block text-xs text-[var(--muted)]">From {f.minPlan} plan</span>
+                  {!available ? (
+                    <span className="block text-xs text-amber-700 dark:text-amber-400">
+                      Upgrade to {f.minPlan} or higher to enable
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            );
+          })}
         </CardContent>
       </Card>
 
