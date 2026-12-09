@@ -734,6 +734,9 @@ export function OnboardingApp() {
       if (!data.ok || data.status === 'failed') {
         setError(null);
         finalizeBrandImageGeneration(kind, data, messages, session);
+        if (data.allowanceExceeded || data.errorCode === 'image_allowance_exceeded') {
+          dispatchAiUsageRefresh();
+        }
         return;
       }
       if (data.status === 'done') {
@@ -791,6 +794,21 @@ export function OnboardingApp() {
     (async () => {
       setLoading(true);
       try {
+        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
+        const usage = (await usageRes.json()) as {
+          monthlyUsed?: number;
+          monthlyLimit?: number;
+          creditBalance?: number;
+        };
+        const monthlyRemaining =
+          (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
+        const canGenerate =
+          monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
+        if (!canGenerate) {
+          failBrandImageGeneration(pending, 'image_allowance_exceeded', session);
+          dispatchAiUsageRefresh();
+          return;
+        }
         const res = await fetch('/api/onboarding/generate-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -896,6 +914,21 @@ export function OnboardingApp() {
       setLoading(true);
       setError(null);
       try {
+        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
+        const usage = (await usageRes.json()) as {
+          monthlyUsed?: number;
+          monthlyLimit?: number;
+          creditBalance?: number;
+        };
+        const monthlyRemaining =
+          (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
+        const canGenerate =
+          monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
+        if (!canGenerate) {
+          failBrandImageGeneration(kind, 'image_allowance_exceeded', session);
+          dispatchAiUsageRefresh();
+          return;
+        }
         const res = await fetch('/api/onboarding/generate-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

@@ -31,8 +31,11 @@ export type OnboardingBrandImageCursorJob = {
   modelUsed: string;
   startedAt: number;
   usageKey: string;
+  /** Legacy reserve-on-start; refunded on failure when present. */
   consumptionId?: string;
   backendCommitted?: boolean;
+  /** Set after a successful generation consumes one edit (prevents double charge). */
+  usageCommitted?: boolean;
 };
 
 function slugStem(name: string): string {
@@ -160,8 +163,6 @@ export async function startOnboardingBrandImageCursorJob(params: {
   brandColor?: string;
   ownerLogoNotes?: string;
   usageKey: string;
-  consumptionId?: string;
-  backendCommitted?: boolean;
 }): Promise<OnboardingBrandImageCursorJob> {
   const fileStem = slugStem(params.businessName);
   const brandColor = params.brandColor || '#4F46E5';
@@ -210,8 +211,6 @@ export async function startOnboardingBrandImageCursorJob(params: {
       modelUsed: launched.modelUsed,
       startedAt: Date.now(),
       usageKey: params.usageKey,
-      consumptionId: params.consumptionId,
-      backendCommitted: params.backendCommitted,
     };
   } catch (err) {
     throw classifyCursorAgentCreateFailure(err);

@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import {
-  refundOnboardingBrandImageEdit,
-  reserveOnboardingBrandImageEdit,
-} from '@/lib/server/onboarding-ai-usage';
+import { assertOnboardingBrandImageEditAllowed } from '@/lib/server/onboarding-ai-usage';
+import { commitBrandImageGenerationUsage } from '@/lib/server/onboarding-brand-image-usage';
 import { generateOnboardingBrandImages } from '@/lib/server/ai-image-client';
 import { AiImageGenerationError } from '@/lib/server/ai-image-errors';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
@@ -54,8 +52,6 @@ export async function POST(request: Request) {
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
   const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;
 
-  let consumptionId: string | undefined;
-  let backendCommitted: boolean | undefined;
   let usageKey = '';
 
   try {
@@ -70,22 +66,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const reserved = await reserveOnboardingBrandImageEdit();
-    usageKey = reserved.usageKey;
-    if (!reserved.allowed) {
+    const allowance = await assertOnboardingBrandImageEditAllowed();
+    usageKey = allowance.usageKey;
+    if (!allowance.allowed) {
       console.error('[onboarding/generate-images]', {
         kind,
         code: 'image_allowance_exceeded',
-        monthlyUsed: reserved.status?.monthlyUsed,
-        monthlyLimit: reserved.status?.monthlyLimit,
+        monthlyUsed: allowance.status.monthlyUsed,
+        monthlyLimit: allowance.status.monthlyLimit,
       });
       return NextResponse.json({
         ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', true),
-        usage: reserved.status,
+        usage: allowance.status,
       });
     }
-    consumptionId = reserved.consumptionId;
-    backendCommitted = reserved.backendCommitted;
 
     if (mockApiEnabled()) {
       const images = await generateOnboardingBrandImages({
@@ -96,12 +90,14 @@ export async function POST(request: Request) {
         ownerLogoNotes,
         count: 3,
       });
+      await commitBrandImageGenerationUsage(usageKey);
       const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
       return NextResponse.json({
         ok: true,
         status: 'done',
         images,
         pricingNote: imageGenerationPricingNote(),
+        usage: allowance.status,
         state: {
           ...withExtra,
           pendingImageGeneration: undefined,
@@ -124,8 +120,6 @@ export async function POST(request: Request) {
           brandColor: state.brandColor,
           ownerLogoNotes,
           usageKey,
-          consumptionId,
-          backendCommitted,
         });
         const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
         console.info('[onboarding/generate-images]', {
@@ -163,7 +157,6 @@ export async function POST(request: Request) {
         code: 'image_api_key_missing',
         providerCode: 'CURSOR_API_KEY_missing',
       });
-      await refundOnboardingBrandImageEdit(usageKey, consumptionId, backendCommitted);
       return NextResponse.json(
         imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
       );
@@ -171,6 +164,7 @@ export async function POST(request: Request) {
 
     const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
 
+    await commitBrandImageGenerationUsage(usageKey);
     const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
 
     return NextResponse.json({
@@ -178,6 +172,7 @@ export async function POST(request: Request) {
       status: 'done',
       images,
       pricingNote: imageGenerationPricingNote(),
+      usage: allowance.status,
       state: {
         ...withExtra,
         pendingImageGeneration: undefined,
@@ -190,9 +185,6 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    if (usageKey) {
-      await refundOnboardingBrandImageEdit(usageKey, consumptionId, backendCommitted);
-    }
     const classified =
       err instanceof AiImageGenerationError
         ? err

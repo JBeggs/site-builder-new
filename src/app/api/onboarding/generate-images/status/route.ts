@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { refundOnboardingBrandImageEdit } from '@/lib/server/onboarding-ai-usage';
+import {
+  commitBrandImageGenerationUsage,
+  refundLegacyBrandImageUsage,
+  stateWithCommittedBrandImageUsage,
+} from '@/lib/server/onboarding-brand-image-usage';
 import { AiImageGenerationError } from '@/lib/server/ai-image-errors';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import {
@@ -50,6 +54,8 @@ export async function POST(request: Request) {
         try {
           const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
           if (images.length) {
+            const commit = await commitBrandImageGenerationUsage(job.usageKey, job);
+            const stateWithUsage = stateWithCommittedBrandImageUsage(state, job.usageKey, commit);
             console.info('[onboarding/generate-images/status]', {
               kind,
               jobId: brandImageJobLogId(job),
@@ -63,7 +69,7 @@ export async function POST(request: Request) {
               status: 'done',
               images,
               pricingNote: imageGenerationPricingNote(),
-              state: stateAfterBrandImages(state, kind, images),
+              state: stateAfterBrandImages(stateWithUsage, kind, images),
             });
           }
         } catch (fallbackErr) {
@@ -80,11 +86,7 @@ export async function POST(request: Request) {
         }
       }
 
-      await refundOnboardingBrandImageEdit(
-        job.usageKey,
-        job.consumptionId,
-        job.backendCommitted
-      );
+      await refundLegacyBrandImageUsage(job);
       console.error('[onboarding/generate-images/status]', {
         kind,
         jobId: brandImageJobLogId(job),
@@ -94,6 +96,9 @@ export async function POST(request: Request) {
       });
       return NextResponse.json(imageGenerationFailurePayload(kind, state, cursorCode));
     }
+
+    const commit = await commitBrandImageGenerationUsage(job.usageKey, job);
+    const stateWithUsage = stateWithCommittedBrandImageUsage(state, job.usageKey, commit);
 
     console.info('[onboarding/generate-images/status]', {
       kind,
@@ -107,10 +112,10 @@ export async function POST(request: Request) {
       status: 'done',
       images: polled.images,
       pricingNote: imageGenerationPricingNote(),
-      state: stateAfterBrandImages(state, kind, polled.images),
+      state: stateAfterBrandImages(stateWithUsage, kind, polled.images),
     });
   } catch (err) {
-    await refundOnboardingBrandImageEdit(job.usageKey, job.consumptionId, job.backendCommitted);
+    await refundLegacyBrandImageUsage(job);
     const classified =
       err instanceof AiImageGenerationError
         ? err
