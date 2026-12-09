@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import type { OnboardingState } from '@/lib/onboarding/types';
+import { NextResponse, after } from 'next/server';
+import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { assertOnboardingBrandImageEditAllowed } from '@/lib/server/onboarding-ai-usage';
 import { commitBrandImageGenerationUsage } from '@/lib/server/onboarding-brand-image-usage';
@@ -25,6 +25,8 @@ import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error'
 import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
+import { writeBrandImageJobCache } from '@/lib/server/brand-image-job-result-store';
+import { runBrandImageCursorJobToCache } from '@/lib/server/brand-image-job-runner';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
@@ -138,6 +140,23 @@ export async function POST(request: Request) {
           usageKey,
         });
         const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+        const merged = mergeJobIntoState(withExtra, job);
+        await writeBrandImageJobCache(job, {
+          status: 'running',
+          updatedAt: new Date().toISOString(),
+        });
+        after(() => {
+          runBrandImageCursorJobToCache(job, {
+            kind,
+            state: { ...emptyOnboardingState(), ...state, ...merged },
+          }).catch((bgErr) => {
+            console.error('[onboarding/generate-images] background_job_failed', {
+              kind,
+              jobId: brandImageJobLogId(job),
+              message: bgErr instanceof Error ? bgErr.message.slice(0, 300) : String(bgErr),
+            });
+          });
+        });
         console.info('[onboarding/generate-images]', {
           kind,
           mode: 'cursor_agent',
@@ -151,7 +170,7 @@ export async function POST(request: Request) {
             ok: true,
             status: 'running',
             pricingNote: imageGenerationPricingNote(),
-            state: mergeJobIntoState(withExtra, job),
+            state: merged,
           }),
           { status: 202 }
         );

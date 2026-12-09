@@ -37,6 +37,8 @@ export async function packBrandImageCandidatesForClient(params: {
   kind: 'logo' | 'banner';
   dataUrls: string[];
   job?: OnboardingBrandImageCursorJob;
+  /** Serverless: embed small webp previews in JSON (survives cross-instance /tmp). */
+  inlinePreviewDataUrls?: boolean;
 }): Promise<{ setId: string; previewUrls: string[]; fullUrls: string[] }> {
   const setId = await createBrandImageCandidateSetId();
   const fullBuffers: Buffer[] = [];
@@ -67,9 +69,11 @@ export async function packBrandImageCandidatesForClient(params: {
     thumbBuffers,
   });
 
-  const previewUrls = fullBuffers.map((_, i) =>
-    brandImageCandidateApiUrl(setId, i, 'thumb')
-  );
+  const previewUrls = params.inlinePreviewDataUrls
+    ? thumbBuffers.map(
+        (buf) => `data:image/webp;base64,${buf.toString('base64')}`
+      )
+    : fullBuffers.map((_, i) => brandImageCandidateApiUrl(setId, i, 'thumb'));
   const fullUrls = fullBuffers.map((_, i) => brandImageCandidateApiUrl(setId, i, 'full'));
   return { setId, previewUrls, fullUrls };
 }

@@ -5,6 +5,7 @@ import {
   cursorApiConfigured,
   cursorRunFinishedOk,
   cursorRunStillRunning,
+  cursorRunFinishedFailed,
   cursorRunStatusNormalized,
   downloadCursorArtifactBytes,
   fetchCursorRun,
@@ -237,6 +238,16 @@ export async function pollOnboardingBrandImageCursorJob(
     const runStatus = cursorRunStatusNormalized(run.status);
     if (cursorRunStillRunning(run.status)) {
       return { status: 'running', runStatus };
+    }
+    if (cursorRunFinishedFailed(run.status)) {
+      const detail =
+        run.error?.trim() ||
+        run.result?.trim() ||
+        `status ${runStatus || 'unknown'}`;
+      return {
+        status: 'failed',
+        error: new AiImageGenerationError('image_run_failed', `Cursor run failed (${detail})`),
+      };
     }
     if (!cursorRunFinishedOk(run.status)) {
       const detail =

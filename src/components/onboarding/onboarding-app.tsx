@@ -1246,7 +1246,7 @@ export function OnboardingApp() {
               <OnboardingChatMessageList
                 messages={messages}
                 loading={loading || brandImageBusy}
-                brandImageWorking={brandImageBusy && !state.imageGenerationError}
+                brandImageWorking={false}
                 chatLanguage={chatLang}
                 phase={state.phase}
               />

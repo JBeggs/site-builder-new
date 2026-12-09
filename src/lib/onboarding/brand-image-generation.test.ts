@@ -84,7 +84,7 @@ describe('brand image generation UX helpers', () => {
   });
 
   it('uses sensible timeout budgets', () => {
-    assert.equal(BRAND_IMAGE_GENERATION_TIMEOUT_MS, 15 * 60 * 1000);
+    assert.equal(BRAND_IMAGE_GENERATION_TIMEOUT_MS, 90_000);
     assert.equal(BRAND_IMAGE_SLOW_HINT_MS, 20_000);
   });
 
@@ -137,5 +137,7 @@ describe('brand image generation UX helpers', () => {
     const status = readFileSync('src/app/api/onboarding/generate-images/status/route.ts', 'utf8');
     assert.ok(post.includes('export const maxDuration'));
     assert.ok(status.includes('export const maxDuration'));
+    assert.ok(post.includes('after('));
+    assert.ok(post.includes('runBrandImageCursorJobToCache'));
   });
 });
