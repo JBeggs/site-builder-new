@@ -52,7 +52,6 @@ import {
   normalizeOnboardingQuickReply,
   onboardingOptionsForPhase,
 } from '@/lib/onboarding/onboarding-options';
-import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
 import { onboardingInputPlaceholder } from '@/lib/onboarding/onboarding-input-placeholder';
 import {
   clampLogoGenerationNotesInput,
@@ -67,6 +66,13 @@ import {
 } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
+import {
+  isQuickReplyAllowedForState,
+  pickNewestOnboardingSnapshot,
+  prepareOutboundChatMessage,
+  repairOnboardingRestore,
+  serverDraftToPersisted,
+} from '@/lib/onboarding/onboarding-restore';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
@@ -156,11 +162,20 @@ function bootstrapFromLocal() {
     chatLanguage: merged.chatLanguage,
     phase: merged.phase,
   });
-  return {
-    screen: (initial.screen && initial.screen !== 'progress' ? initial.screen : 'chat') as Screen,
-    messages,
+  const screen = (
+    initial.screen && initial.screen !== 'progress' ? initial.screen : 'chat'
+  ) as Screen;
+  const repaired = repairOnboardingRestore({
     state: gated.state,
-    quickReplies: gated.quickReplies ?? (initial.messages?.length ? [] : languageQuickReplyLabels()),
+    messages,
+    quickReplies: initial.quickReplies ?? gated.quickReplies ?? undefined,
+    screen,
+  });
+  return {
+    screen: repaired.screen,
+    messages: repaired.messages,
+    state: repaired.state,
+    quickReplies: repaired.quickReplies,
   };
 }
 
@@ -381,8 +396,10 @@ export function OnboardingApp() {
     if (brandImageBusy) return [];
     const labels =
       quickReplies.length > 0 ? quickReplies : phaseOptions.options;
-    return labels.map((label) => ({ label }));
-  }, [brandImageBusy, brandImageErrorVisible, phaseOptions.options, quickReplies]);
+  return labels
+    .filter((label) => isQuickReplyAllowedForState(label, state))
+    .map((label) => ({ label }));
+  }, [brandImageBusy, brandImageErrorVisible, phaseOptions.options, quickReplies, state]);
 
   const abortOnboardingInFlightUi = useCallback(() => {
     chatAbortRef.current?.abort();
@@ -513,15 +530,17 @@ export function OnboardingApp() {
         setState(nextOnboardingState);
         setMessages(withAssistant);
         const nextOpts = onboardingOptionsForPhase(nextOnboardingState.phase, nextOnboardingState);
-        setQuickReplies(
-          Array.isArray(data.quickReplies) ? data.quickReplies : nextOpts.options
-        );
+        const nextQuickReplies = Array.isArray(data.quickReplies)
+          ? data.quickReplies
+          : nextOpts.options;
+        setQuickReplies(nextQuickReplies);
         setLastAssistantText(data.assistantMessage);
         setScreen(nextScreen);
         saveOnboardingProgress({
           state: nextOnboardingState,
           messages: withAssistant,
           screen: nextScreen,
+          quickReplies: nextQuickReplies,
         });
         dispatchAiUsageRefresh();
       } catch (err) {
@@ -624,12 +643,17 @@ export function OnboardingApp() {
         goToScreen(state.answerReview?.completed ? 'review' : 'answer_review');
         return;
       }
-      const normalized = normalizeOnboardingQuickReply(trimmed, state.phase, state.chatLanguage);
-      const outbound = normalized !== '' ? normalized : trimmed;
-      if (!outbound) return;
+      const prepared = prepareOutboundChatMessage(trimmed, state);
+      if (!prepared.ok) {
+        if (prepared.reason === 'stale_quick_reply') {
+          setError(uiString(chatLang, 'onboardingStaleQuickReply'));
+        }
+        return;
+      }
+      const outbound = prepared.outbound;
       setError(null);
       sendChatInFlight.current = true;
-      const displayContent = userMessageDisplayText(trimmed, state.phase, state.chatLanguage);
+      const displayContent = prepared.display;
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
@@ -652,6 +676,11 @@ export function OnboardingApp() {
               ? uiString(chatLang, 'contactPhoneInvalid')
               : uiString(chatLang, 'ownerEmailInvalid')
           );
+          return;
+        }
+        if (checked.block === 'stale_quick_reply') {
+          setMessages(messages);
+          setError(uiString(chatLang, 'onboardingStaleQuickReply'));
           return;
         }
         if (checked.block) {
@@ -745,37 +774,54 @@ export function OnboardingApp() {
           setSiteLaunched(true);
           return;
         }
-        if (!data.draft?.state) return;
-        const merged = resolvePhaseFromAnswers(
-          mergeOnboardingStates(onboardingStateRef.current, data.draft.state)
-        );
+        const localSnap = loadOnboardingProgress();
+        const serverSnap = serverDraftToPersisted(data.draft ?? null);
+        const picked = pickNewestOnboardingSnapshot(localSnap, serverSnap);
+        if (!picked?.state) return;
+
+        let mergedState = hydrateOnboardingBrandImagesFromLocal({
+          ...emptyOnboardingState(),
+          ...picked.state,
+          products: picked.state.products || [],
+        });
         const inFlightJob =
           onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
         if (inFlightJob) {
-          merged.brandImageCursorJob = inFlightJob;
-          merged.brandImageGenerationStartedAt =
-            onboardingStateRef.current.brandImageGenerationStartedAt ?? inFlightJob.startedAt;
-          if (onboardingStateRef.current.pendingImageGeneration) {
-            merged.pendingImageGeneration = onboardingStateRef.current.pendingImageGeneration;
-          }
+          mergedState = {
+            ...mergedState,
+            brandImageCursorJob: inFlightJob,
+            brandImageGenerationStartedAt:
+              onboardingStateRef.current.brandImageGenerationStartedAt ?? inFlightJob.startedAt,
+            pendingImageGeneration:
+              onboardingStateRef.current.pendingImageGeneration ?? mergedState.pendingImageGeneration,
+          };
         }
-        const draftMessages = data.draft.messages?.length ? data.draft.messages : messages;
-        const gated = ensureLanguageFirst(merged, draftMessages);
-        setState(gated.state);
-        setMessages(
-          normalizeOnboardingMessages(gated.messages, {
-            chatLanguage: gated.state.chatLanguage,
-            phase: gated.state.phase,
-          })
-        );
-        if (gated.quickReplies) setQuickReplies(gated.quickReplies);
-        if (data.draft.screen && !mustChooseLanguageFirst(gated.state)) {
-          setScreen(data.draft.screen);
+
+        const gated = ensureLanguageFirst(mergedState, picked.messages || []);
+        const normalizedMessages = normalizeOnboardingMessages(gated.messages, {
+          chatLanguage: gated.state.chatLanguage,
+          phase: gated.state.phase,
+        });
+        const screenPick =
+          picked.screen && picked.screen !== 'progress' ? picked.screen : ('chat' as Screen);
+        const repaired = repairOnboardingRestore({
+          state: gated.state,
+          messages: normalizedMessages,
+          quickReplies: picked.quickReplies ?? gated.quickReplies ?? undefined,
+          screen: mustChooseLanguageFirst(gated.state) ? 'chat' : screenPick,
+        });
+
+        setState(repaired.state);
+        setMessages(repaired.messages);
+        setQuickReplies(repaired.quickReplies);
+        if (!mustChooseLanguageFirst(repaired.state)) {
+          setScreen(repaired.screen);
         }
         saveOnboardingProgress({
-          state: gated.state,
-          messages: gated.messages,
-          screen: data.draft.screen || screen,
+          state: repaired.state,
+          messages: repaired.messages,
+          screen: repaired.screen,
+          quickReplies: repaired.quickReplies,
         });
       } catch {
         // local progress only
@@ -1331,7 +1377,9 @@ export function OnboardingApp() {
                   const errKind = state.imageGenerationError!.kind;
                   if (errKind === 'logo') {
                     setState((s) => ({ ...s, imageGenerationError: undefined }));
-                    void sendChat(REGEN_LOGO_TOKEN);
+                    if (state.phase === 'logo') {
+                      regenerateBrandImages('logo');
+                    }
                     return;
                   }
                   setState((s) => ({
@@ -1364,6 +1412,10 @@ export function OnboardingApp() {
               className="border-t-0 bg-[var(--surface)]/60"
               disabled={loading || launching || brandImageBusy}
               onPick={(label) => {
+                if (!isQuickReplyAllowedForState(label, state)) {
+                  setError(uiString(chatLang, 'onboardingStaleQuickReply'));
+                  return;
+                }
                 const canonical = canonicalizeOnboardingOption(label, chatLang);
                 if (canonical === 'Upload my logo') {
                   openBrandImageFilePicker('logo');

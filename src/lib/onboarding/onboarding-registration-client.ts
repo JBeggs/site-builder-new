@@ -7,6 +7,8 @@ import {
   ownerEmailRegistrationStamp,
 } from './onboarding-registration-tokens';
 import { parseEmailInput, parseSaPhoneInput } from './onboarding-field-validation';
+import { isQuickReplyAllowedForState } from './onboarding-restore';
+import { isInternalQuickReplyToken } from './onboarding-user-message';
 
 export type RegistrationAvailabilityResponse =
   | { ok: true; available: boolean; lookupSupported: boolean }
@@ -42,6 +44,9 @@ export async function onboardingStateAfterRegistrationCheck(
       isOwnerEmailDifferentIntent(outbound, state.chatLanguage)
     ) {
       return { state };
+    }
+    if (isInternalQuickReplyToken(outbound) && !isQuickReplyAllowedForState(outbound, state)) {
+      return { state, block: 'stale_quick_reply' };
     }
     const parsed = parseEmailInput(outbound);
     if (!parsed.ok) return { state };

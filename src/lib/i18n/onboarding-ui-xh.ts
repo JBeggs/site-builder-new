@@ -61,6 +61,8 @@ export const xh: Record<UiKey, string> = {
     'Elo qhosho lisimzekelo kuphela. Chwetheza idilesi ye-imeyile yangempela oyifunayo.',
   ownerEmailInvalid:
     'Ayibonakali njenge-imeyile. Sebenzisa idilesi yakho ene-@ nedomeyini (umz. wena@ishishini.co.za).',
+  onboardingStaleQuickReply:
+    'Elo qhosha lalinye inqanaba elidlulileyo. Sebenzisa iinketho zolu nyango engezansi, okanye chwetheza impendulo yakho.',
   ownerEmailAlreadyRegisteredChat:
     'Le imeyile sele iku-3Pillars. Ukuba yeyakho, qhubeka ufake iphasiwedi. Kungenjalo khetha enye imeyile.',
   ownerEmailMyAccount: 'Le yeyam i-akhawunti, faka iphasiwedi',
