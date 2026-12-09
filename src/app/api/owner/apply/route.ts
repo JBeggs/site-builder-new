@@ -3,7 +3,7 @@ import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { ownerChangeSetSchema } from '@/lib/server/owner-change-schema';
 import { applyOwnerChangeSet } from '@/lib/server/owner-apply';
-import { aiConfigured } from '@/lib/server/ai-client';
+import { aiConfigured, nonEmptyErrorMessage } from '@/lib/server/ai-client';
 import {
   aiAllowanceResponse,
   isAiAllowanceError,
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Apply failed' },
+      { error: nonEmptyErrorMessage(err, 'Apply failed') },
       { status: 502 }
     );
   }

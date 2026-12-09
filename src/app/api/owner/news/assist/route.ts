@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
-import { aiConfigured } from '@/lib/server/ai-client';
+import { aiConfigured, nonEmptyErrorMessage } from '@/lib/server/ai-client';
 import {
   aiAllowanceResponse,
   isAiAllowanceError,
@@ -39,6 +39,9 @@ export async function POST(request: Request) {
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
-    return NextResponse.json({ error: 'Assist failed' }, { status: 502 });
+    return NextResponse.json(
+      { error: nonEmptyErrorMessage(err, 'Assist failed') },
+      { status: 502 }
+    );
   }
 }

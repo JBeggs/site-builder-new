@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { chatCompletion, aiConfigured } from '@/lib/server/ai-client';
+import { aiConfigured, chatCompletion, nonEmptyErrorMessage } from '@/lib/server/ai-client';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'AI suggest failed' },
+      { error: nonEmptyErrorMessage(err, 'AI suggest failed') },
       { status: 502 }
     );
   }

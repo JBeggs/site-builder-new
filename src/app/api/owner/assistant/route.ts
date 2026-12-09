@@ -3,7 +3,7 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { proposeOwnerChanges } from '@/lib/server/owner-ai';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
-import { aiConfigured } from '@/lib/server/ai-client';
+import { aiConfigured, nonEmptyErrorMessage } from '@/lib/server/ai-client';
 import {
   aiAllowanceResponse,
   isAiAllowanceError,
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Assistant failed' },
+      { error: nonEmptyErrorMessage(err, 'Assistant failed') },
       { status: 502 }
     );
   }
