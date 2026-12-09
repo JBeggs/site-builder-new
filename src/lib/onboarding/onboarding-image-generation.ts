@@ -12,7 +12,6 @@ export type GenerateImagesApiResponse = OnboardingApiMeta & {
   imageUrls?: string[];
   candidateFullUrls?: string[];
   brandImageCandidateSetId?: string;
-  fallback?: boolean;
   allowanceExceeded?: boolean;
   errorCode?: AiImageErrorCode;
   publicErrorCode?: import('@/lib/onboarding/brand-image-public-error').BrandImagePublicErrorCode;

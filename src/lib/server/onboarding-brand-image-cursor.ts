@@ -137,28 +137,6 @@ export function pickBrandImageArtifactPaths(
   return [...found].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
-/** When agents omit the slug stem, still pick numbered files under onboarding-brand. */
-export function pickBrandImageArtifactPathsRelaxed(
-  items: { path?: string }[],
-  fileStem: string,
-  kind: 'logo' | 'banner'
-): string[] {
-  const strict = pickBrandImageArtifactPaths(items, fileStem, kind);
-  if (strict.length) return strict;
-  const kindToken = kind === 'logo' ? 'logo' : 'banner';
-  const loose = new Set<string>();
-  for (const item of items) {
-    const p = (item.path || '').replace(/\\/g, '/');
-    if (!p) continue;
-    const low = p.toLowerCase();
-    if (!low.includes(BRAND_IMAGE_ARTIFACT_DIR)) continue;
-    const base = p.split('/').pop() || '';
-    if (!new RegExp(`${kindToken}-\\d+\\.(png|jpe?g|webp)$`, 'i').test(base)) continue;
-    loose.add(p);
-  }
-  return [...loose].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-}
-
 export function brandRepoCreateLogFields(): { repoHost: string; repoPath: string; branch: string } {
   const branch = branchRef();
   try {
@@ -318,7 +296,7 @@ export async function pollOnboardingBrandImageCursorJob(
       });
       return { status: 'failed', failureStep: 'cursor_artifact_list', error };
     }
-    const paths = pickBrandImageArtifactPathsRelaxed(items, job.fileStem, job.kind);
+    const paths = pickBrandImageArtifactPaths(items, job.fileStem, job.kind);
     const artifactPathsListed = items
       .map((i) => i.path)
       .filter((p): p is string => Boolean(p))
@@ -397,7 +375,6 @@ export function mergeJobIntoState(
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: job.startedAt,
     imageGenerationError: undefined,
-    imageGenerationFallback: false,
   };
 }
 
@@ -412,7 +389,6 @@ export function stateAfterBrandImages(
     brandImageCursorJob: undefined,
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: undefined,
-    imageGenerationFallback: false,
     imageGenerationError: undefined,
     brandImageCandidateSetId: candidateSetId,
   };

@@ -6,7 +6,6 @@ export type BrandImageFailureStep =
   | 'start_cursor_create'
   | 'status_poll'
   | 'status_handler'
-  | 'after_job'
   | 'cursor_poll'
   | 'cursor_artifact_list'
   | 'cursor_artifact_download'

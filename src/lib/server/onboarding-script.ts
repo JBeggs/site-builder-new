@@ -1154,15 +1154,6 @@ export function runScriptedOnboardingTurn(
         }
       }
 
-      if (next.imageGenerationFallback) {
-        next.imageGenerationFallback = false;
-        return {
-          assistantMessage: assistantMessage(langCode, 'aiImageUnavailable'),
-          quickReplies: onboardingOptionsForPhase('logo', next).options,
-          state: next,
-        };
-      }
-
       const opts = onboardingOptionsForPhase('logo', next);
       const introMsg = assistantBrandingStepIntro(langCode, step, next);
       return {

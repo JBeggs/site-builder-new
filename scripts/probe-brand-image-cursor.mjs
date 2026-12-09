@@ -12,7 +12,7 @@ import {
 } from '../src/lib/server/cursor-cloud-agents.ts';
 import {
   buildLogoPrompt,
-  pickBrandImageArtifactPathsRelaxed,
+  pickBrandImageArtifactPaths,
   brandRepoCreateLogFields,
 } from '../src/lib/server/onboarding-brand-image-cursor.ts';
 import { brandRepoUrl } from '../src/lib/server/onboarding-brand-repo.ts';
@@ -53,7 +53,7 @@ async function main() {
     console.log(`poll ${i + 1} status=${st}`);
     if (cursorRunFinishedOk(run.status)) {
       const items = await listCursorArtifacts(launched.agentId);
-      const paths = pickBrandImageArtifactPathsRelaxed(items, fileStem, 'logo');
+      const paths = pickBrandImageArtifactPaths(items, fileStem, 'logo');
       console.log(
         'artifacts',
         items.map((x) => x.path).slice(0, 8),

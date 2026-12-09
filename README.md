@@ -65,7 +65,7 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `CURSOR_MODEL_ID` | No | Cloud agent model for brand images (default `composer-2.5`, same family as Riverside Herald when `CURSOR_MODEL_ID` is set there) |
 | `CURSOR_BRAND_REPO_URL` | No | GitHub HTTPS URL agents commit `onboarding-brand/*` deliverables into (defaults to `https://github.com/${GITHUB_REPO}`) |
 | `CURSOR_BRAND_REPO_BRANCH` | No | Branch agents push to (default `main`) |
-| `AI_IMAGE_MODEL` | No | Optional direct image API fallback when `CURSOR_API_KEY` is unset (also needs `AI_API_KEY`) |
+| `AI_IMAGE_MODEL` | No | Used by mock/local image tests only; onboarding logo/banner uses Cursor agent (`CURSOR_API_KEY`) |
 
 **GitHub token scopes:** classic PAT needs `repo` (or fine-grained: **Contents** read/write on this repository). Do **not** grant Vercel API tokens to this app.
 

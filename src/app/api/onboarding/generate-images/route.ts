@@ -1,4 +1,4 @@
-import { NextResponse, after } from 'next/server';
+import { NextResponse } from 'next/server';
 import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
 import { stateForBrandImageStartRequest } from '@/lib/onboarding/onboarding-brand-image-api-state';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
@@ -17,8 +17,6 @@ import {
 } from '@/lib/server/onboarding-brand-image-cursor';
 import {
   brandImageConfigured,
-  directImageApiFallbackEnabled,
-  generateBrandImagesViaDirectApi,
   httpStatusForImageGenerationFailurePayload,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
@@ -29,7 +27,6 @@ import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-h
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
 import { writeBrandImageJobCache } from '@/lib/server/brand-image-job-result-store';
-import { runBrandImageCursorJobToCache } from '@/lib/server/brand-image-job-runner';
 import { logBrandImageFailure } from '@/lib/server/brand-image-debug';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
@@ -113,7 +110,7 @@ export async function POST(request: Request) {
       });
       const body = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
         step: 'start',
-        debugMessage: 'No Cursor or direct image API configured',
+        debugMessage: 'CURSOR_API_KEY not configured',
       });
       return NextResponse.json(body, {
         status: httpStatusForImageGenerationFailurePayload(body),
@@ -179,18 +176,6 @@ export async function POST(request: Request) {
           status: 'running',
           updatedAt: new Date().toISOString(),
         });
-        after(() => {
-          runBrandImageCursorJobToCache(job, {
-            kind,
-            state: { ...emptyOnboardingState(), ...state, ...merged },
-          }).catch((bgErr) => {
-            logBrandImageFailure('after_job', {
-              kind,
-              jobId: brandImageJobLogId(job),
-              message: bgErr instanceof Error ? bgErr.message.slice(0, 300) : String(bgErr),
-            });
-          });
-        });
         console.info('[onboarding/generate-images]', {
           kind,
           mode: 'cursor_agent',
@@ -225,28 +210,9 @@ export async function POST(request: Request) {
       }
     }
 
-    if (directImageApiFallbackEnabled()) {
-      const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
-      await commitBrandImageGenerationUsage(usageKey);
-      const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
-      return NextResponse.json(
-        await onboardingBrandImageDoneJson({
-          kind,
-          state: withExtra,
-          imageDataUrls: images,
-          extra: { usage: allowance.status },
-        })
-      );
-    }
-
-    console.error('[onboarding/generate-images]', {
-      kind,
-      ...brandImageErrorLogFields('image_api_key_missing'),
-      reason: 'no_cursor_and_no_direct_api',
-    });
     const missingBody = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
       step: 'start',
-      debugMessage: 'No Cursor agent and no direct image API',
+      debugMessage: 'Cursor brand-image agent not available',
     });
     return NextResponse.json(missingBody, {
       status: httpStatusForImageGenerationFailurePayload(missingBody),

@@ -110,12 +110,6 @@ export async function handleBrandImageStatusRequest(
   if (polled.status === 'failed') {
     const cursorCode = polled.error.code;
     await refundLegacyBrandImageUsage(job);
-    await writeBrandImageJobCache(job, {
-      status: 'failed',
-      updatedAt: new Date().toISOString(),
-      errorCode: cursorCode,
-      message: polled.error.message,
-    });
     return imageGenerationFailurePayload(kind, state, cursorCode, {
       step: polled.failureStep ?? 'cursor_poll',
       classified: polled.error,

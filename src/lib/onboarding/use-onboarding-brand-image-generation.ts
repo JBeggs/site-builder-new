@@ -13,7 +13,6 @@ import {
   brandImageGenerationStartedAt,
   BRAND_IMAGE_GENERATION_TIMEOUT_MS,
   BRAND_IMAGE_POLL_INTERVAL_MS,
-  BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE,
   clearBrandImageTransientsForKind,
 } from './brand-image-generation';
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
@@ -82,7 +81,6 @@ export function useOnboardingBrandImageGeneration({
   messagesRef.current = messages;
   screenRef.current = screen;
 
-  const imageGenPollFailRef = useRef(0);
   const pendingStartTokenRef = useRef<string | null>(null);
   const pollTickRef = useRef<(() => void) | null>(null);
 
@@ -109,7 +107,6 @@ export function useOnboardingBrandImageGeneration({
         pendingImageGeneration: undefined,
         brandImageCursorJob: undefined,
         brandImageGenerationStartedAt: undefined,
-        imageGenerationFallback: false,
         imageGenerationError: {
           kind,
           code,
@@ -367,7 +364,6 @@ export function useOnboardingBrandImageGeneration({
       if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
       ingestOnboardingApiMeta(data);
       if (data.status === 'running') {
-        imageGenPollFailRef.current = 0;
         if (data.state) {
           persistBrandImageCursorJob(data.state.brandImageCursorJob);
           setState((prev) => {
@@ -385,7 +381,6 @@ export function useOnboardingBrandImageGeneration({
         return;
       }
       if (data.ok === false || data.status === 'failed') {
-        imageGenPollFailRef.current = 0;
         console.error('[brand-image] client_failure', {
           kind,
           errorCode: data.errorCode,
@@ -398,7 +393,6 @@ export function useOnboardingBrandImageGeneration({
         return;
       }
       if (data.status === 'done') {
-        imageGenPollFailRef.current = 0;
         return finalizeBrandImageGeneration(kind, data, priorMessages, session);
       }
       console.warn('[onboarding] unexpected generate-images response', data);
@@ -502,7 +496,6 @@ export function useOnboardingBrandImageGeneration({
     const token = `${pending}:${Date.now()}`;
     pendingStartTokenRef.current = token;
     const session = onboardingSessionRef.current;
-    imageGenPollFailRef.current = 0;
 
     (async () => {
       setLoading(true);
@@ -655,7 +648,6 @@ export function useOnboardingBrandImageGeneration({
         }
         const data = await parseGenerateImagesResponseRef.current(res);
         if (data.status === 'running') {
-          imageGenPollFailRef.current = 0;
           if (data.state) {
             setState((prev) => {
               const nextJob = data.state?.brandImageCursorJob;
@@ -672,7 +664,6 @@ export function useOnboardingBrandImageGeneration({
           return;
         }
         if (data.status === 'failed' || data.ok === false) {
-          imageGenPollFailRef.current = 0;
           console.error('[brand-image] client_poll_failure', {
             kind: job.kind,
             errorCode: data.errorCode,
@@ -684,41 +675,22 @@ export function useOnboardingBrandImageGeneration({
           return;
         }
         if (!res.ok) {
-          imageGenPollFailRef.current =
-            document.visibilityState === 'visible'
-              ? imageGenPollFailRef.current + 1
-              : imageGenPollFailRef.current;
-          if (
-            document.visibilityState === 'visible' &&
-            imageGenPollFailRef.current >= BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE
-          ) {
-            failBrandImageGenerationRef.current(job.kind, 'image_provider_error', session, {
-              step: 'client_status_fetch',
-              httpStatus: data.httpStatus,
-              code: 'poll_fail',
-              message: `status poll failed after ${imageGenPollFailRef.current} attempts`,
-            });
-          }
+          console.error('[brand-image] client_poll_http_error', {
+            kind: job.kind,
+            httpStatus: res.status,
+          });
           return;
         }
-        imageGenPollFailRef.current = 0;
         handleBrandImageApiResponseRef.current(job.kind, data, session);
       } catch (err) {
         if (disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
           return;
         }
         if (document.visibilityState === 'hidden') return;
-        imageGenPollFailRef.current += 1;
-        if (imageGenPollFailRef.current >= BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE) {
-          failBrandImageGenerationRef.current(job.kind, 'image_provider_error', session, {
-            step: 'client_status_fetch',
-            code: 'poll_network_fail',
-            message:
-              err instanceof Error
-                ? err.message.slice(0, 120)
-                : `poll network fail (${imageGenPollFailRef.current} attempts)`,
-          });
-        }
+        console.error('[brand-image] client_poll_network_error', {
+          kind: job.kind,
+          message: err instanceof Error ? err.message.slice(0, 120) : String(err),
+        });
       }
     };
 
@@ -726,7 +698,6 @@ export function useOnboardingBrandImageGeneration({
       if (disposed) return;
       const job = resolveJob();
       if (!job) {
-        imageGenPollFailRef.current = 0;
         clearPollingTimer();
         return;
       }
@@ -751,7 +722,6 @@ export function useOnboardingBrandImageGeneration({
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        imageGenPollFailRef.current = 0;
         void tick();
       }
     };
@@ -778,7 +748,6 @@ export function useOnboardingBrandImageGeneration({
     const job = onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
     if (job && !brandImageCursorJobIsStale(job)) return;
     pendingStartTokenRef.current = null;
-    imageGenPollFailRef.current = 0;
     clearBrandImageCursorJobStorage();
     setState((prev) => {
       const cleared = clearBrandImageTransientsForKind(prev, kind);
@@ -795,7 +764,6 @@ export function useOnboardingBrandImageGeneration({
 
   const resetBrandImageClient = useCallback(() => {
     pendingStartTokenRef.current = null;
-    imageGenPollFailRef.current = 0;
     clearBrandImageCursorJobStorage();
   }, []);
 

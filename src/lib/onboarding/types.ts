@@ -198,7 +198,6 @@ export interface OnboardingState {
     backendCommitted?: boolean;
     usageCommitted?: boolean;
   };
-  imageGenerationFallback?: boolean;
   imageGenerationError?: {
     kind: 'logo' | 'banner';
     code: import('@/lib/server/ai-image-errors').AiImageErrorCode;

@@ -11,28 +11,8 @@ import {
 import { logBrandImageFailure, type BrandImageFailureStep } from './brand-image-debug';
 import { httpStatusForBrandImageFailure } from './brand-image-failure-http';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
-import { generateOnboardingBrandImages } from './ai-image-client';
-
-/** Primary image provider only when Cursor is not configured (not a runtime fallback). */
-export function directImageApiFallbackEnabled(): boolean {
-  return Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_IMAGE_MODEL?.trim());
-}
-
-export async function generateBrandImagesViaDirectApi(params: {
-  kind: 'logo' | 'banner';
-  state: OnboardingState;
-  count?: number;
-}): Promise<string[]> {
-  const state = params.state;
-  return generateOnboardingBrandImages({
-    kind: params.kind,
-    businessName: state.companyName || 'My shop',
-    whatYouSell: state.whatYouSell || state.description || 'products and services',
-    brandColor: state.brandColor,
-    ownerLogoNotes: params.kind === 'logo' ? state.logoGenerationNotes : undefined,
-    count: params.count ?? 3,
-  });
-}
+import { cursorBrandImageAvailable } from './onboarding-brand-image-cursor';
+import { mockApiEnabled } from './mock-backend';
 
 function stateAfterBrandImageFailure(
   state: OnboardingState,
@@ -55,7 +35,6 @@ function stateAfterBrandImageFailure(
     brandImageCursorJob: undefined,
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: undefined,
-    imageGenerationFallback: false,
     imageGenerationError: {
       kind,
       code: errorCode,
@@ -105,7 +84,6 @@ export function imageGenerationFailurePayload(
     {
       ok: false as const,
       status: 'failed' as const,
-      fallback: true,
       errorCode,
       publicErrorCode,
       allowanceExceeded,
@@ -129,9 +107,7 @@ export function httpStatusForImageGenerationFailurePayload(
 
 export type { BrandImagePublicErrorCode };
 
+/** Logo/banner generation is available when Cursor agent is configured (or mock API in dev). */
 export function brandImageConfigured(): boolean {
-  return Boolean(
-    process.env.CURSOR_API_KEY?.trim() ||
-      (process.env.AI_API_KEY?.trim() && process.env.AI_IMAGE_MODEL?.trim())
-  );
+  return mockApiEnabled() || cursorBrandImageAvailable();
 }
