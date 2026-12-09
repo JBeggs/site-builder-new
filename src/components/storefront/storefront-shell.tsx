@@ -23,6 +23,8 @@ import { HouseCommunityBand } from '@/components/storefront/house/house-communit
 import { articlesPromoEnabled, communityBandEnabled } from '@/lib/storefront/storefront-site';
 import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
 import { primaryProductListImage } from '@/lib/products/product-gallery-urls';
+import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
+import { StorefrontPageHero } from '@/components/storefront/house/storefront-page-hero';
 
 const layoutStyles = {
   modern: {
@@ -150,9 +152,10 @@ export function StorefrontShell({
         <>
           {view === 'shop' && (
             <section>
-              <PageHero
-                heading={config.pageContent?.shop?.heading || 'Products'}
-                intro={config.pageContent?.shop?.intro}
+              <StorefrontPageHero
+                config={config}
+                hero={resolveStorefrontPageHero(config, 'shop')}
+                variant="compact"
               />
               {categories.length > 0 && (
                 <div className="mb-6 flex flex-wrap gap-2">
@@ -201,9 +204,10 @@ export function StorefrontShell({
 
           {view === 'about' && (
             <section className="prose mx-auto max-w-2xl dark:prose-invert">
-              <PageHero
-                heading={config.pageContent?.about?.heading || `About ${config.name}`}
-                intro={config.pageContent?.about?.intro}
+              <StorefrontPageHero
+                config={config}
+                hero={resolveStorefrontPageHero(config, 'about')}
+                variant="compact"
               />
               <p className="mt-4 whitespace-pre-wrap text-[var(--foreground)]">
                 {config.about || config.description}
@@ -213,9 +217,10 @@ export function StorefrontShell({
 
           {view === 'contact' && (
             <section className="mx-auto max-w-lg space-y-4">
-              <PageHero
-                heading={config.pageContent?.contact?.heading || 'Contact us'}
-                intro={config.pageContent?.contact?.intro}
+              <StorefrontPageHero
+                config={config}
+                hero={resolveStorefrontPageHero(config, 'contact')}
+                variant="compact"
               />
               {config.contact.email && (
                 <p className="flex items-center gap-2 text-[var(--foreground)]">
@@ -248,15 +253,6 @@ export function StorefrontShell({
         </>
       )}
     </StorefrontFrame>
-  );
-}
-
-function PageHero({ heading, intro }: { heading: string; intro?: string }) {
-  return (
-    <div className="mb-8">
-      <h2 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">{heading}</h2>
-      {intro ? <p className="mt-2 max-w-2xl text-[var(--muted)]">{intro}</p> : null}
-    </div>
   );
 }
 

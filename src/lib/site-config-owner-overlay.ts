@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { SiteConfig } from '@/lib/site-config';
 import {
+  ownerBrandOverlaySchema,
+  storefrontPageHeroSchema,
+} from '@/lib/site-config-schema';
+import {
   analyticsSettingsSchema,
   commerceSettingsSchema,
   integrationsSettingsSchema,
@@ -37,6 +41,8 @@ export const siteConfigOwnerOverlaySchema = z.object({
   featureConsent: z.record(z.string(), z.boolean()).optional(),
   pageSeo: z.record(z.string(), pageSeoEntrySchema).optional(),
   catalogSeo: catalogSeoSchema.optional(),
+  pageHeroes: z.record(z.string(), storefrontPageHeroSchema).optional(),
+  brand: ownerBrandOverlaySchema.optional(),
 });
 
 export type SiteConfigOwnerOverlay = z.infer<typeof siteConfigOwnerOverlaySchema>;
@@ -60,10 +66,18 @@ export function mergeOwnerOverlayIntoSiteConfig(
   const catalogSeo = overlay.catalogSeo
     ? { ...(base.catalogSeo || {}), ...overlay.catalogSeo }
     : base.catalogSeo;
+  const pageHeroes = overlay.pageHeroes
+    ? { ...(base.pageHeroes || {}), ...overlay.pageHeroes }
+    : base.pageHeroes;
+  const brand = overlay.brand;
   return {
     ...base,
     pageSeo,
     catalogSeo,
+    pageHeroes,
+    ...(brand?.logoUrl ? { logoUrl: brand.logoUrl } : {}),
+    ...(brand?.brandColor ? { brandColor: brand.brandColor } : {}),
+    ...(brand?.layout ? { layout: brand.layout } : {}),
     commerce: mergeCommerceSettings({ ...base.commerce, ...overlay.commerce }),
     seo: mergeSeoSettings({ ...base.seo, ...overlay.seo }),
     analytics: mergeAnalyticsSettings({ ...base.analytics, ...overlay.analytics }),

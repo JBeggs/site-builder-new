@@ -9,6 +9,7 @@ import { serverListPublishedArticles } from '@/lib/server/backend-server';
 import { notFound } from 'next/navigation';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { articlesPromoEnabled } from '@/lib/storefront/storefront-site';
+import { PolicyPageHero } from '@/components/storefront/house/policy-page-hero';
 
 export default async function BlogPage() {
   const config = await loadSiteConfigFromDisk();
@@ -17,7 +18,7 @@ export default async function BlogPage() {
 
   return (
     <StorefrontChildPage activeNav="blog" mainClassName="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-bold text-[var(--foreground)]">Articles</h1>
+      <PolicyPageHero pageId="blog" />
       {config.preferredLanguageLabel && (
         <p className="mb-4 text-xs text-[var(--muted)]">
           Chat language: {config.preferredLanguageLabel}

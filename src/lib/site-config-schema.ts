@@ -30,6 +30,23 @@ export const pageHeroSchema = z.object({
   intro: z.string().max(2000).optional(),
 });
 
+export const storefrontPageHeroSchema = z.object({
+  heading: z.string().max(200).optional(),
+  subline: z.string().max(2000).optional(),
+  imageUrl: z.string().max(2_000_000).optional(),
+  buttonLabel: z.string().max(80).optional(),
+  buttonHref: z.string().max(500).optional(),
+});
+
+export const ownerBrandOverlaySchema = z.object({
+  logoUrl: z.string().max(2_000_000).optional(),
+  brandColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
+  layout: storeLayoutSchema.optional(),
+});
+
 export const pageContentSchema = z.object({
   about: pageHeroSchema.optional(),
   contact: pageHeroSchema.optional(),
@@ -120,6 +137,7 @@ export const siteConfigSchema = z.object({
   policyPages: policyPagesSchema.optional(),
   about: z.string().max(10000).optional(),
   pageContent: pageContentSchema.optional(),
+  pageHeroes: z.record(z.string(), storefrontPageHeroSchema).optional(),
   contact: z.object({
     email: z.string().email().optional(),
     phone: z.string().max(40).optional(),

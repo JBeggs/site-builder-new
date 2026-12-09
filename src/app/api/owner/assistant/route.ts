@@ -12,6 +12,7 @@ import {
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
+import { ownerEditorTabContext, type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
 
 export async function POST(request: Request) {
   try {
@@ -36,11 +37,15 @@ export async function POST(request: Request) {
       message: string;
       language?: string;
       history?: { role: 'user' | 'assistant'; content: string }[];
+      editorTab?: string;
     };
     const auth = ownerAiAuth(owner);
     const meterGemini = aiConfigured();
+    const tabNote = body.editorTab
+      ? `${ownerEditorTabContext(body.editorTab as OwnerEditorTabId)} `
+      : '';
     const result = await proposeOwnerChanges({
-      message: body.message,
+      message: tabNote + body.message,
       language: body.language || config.preferredLanguage || 'en',
       config,
       history: body.history || [],
