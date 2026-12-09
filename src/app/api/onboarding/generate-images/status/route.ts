@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import type { OnboardingState } from '@/lib/onboarding/types';
+import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
+import { stateForBrandImageStatusRequest } from '@/lib/onboarding/onboarding-brand-image-api-state';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { refundLegacyBrandImageUsage } from '@/lib/server/onboarding-brand-image-usage';
 import { imageGenerationFailurePayload } from '@/lib/server/onboarding-generate-images-shared';
@@ -19,7 +20,10 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json()) as { state?: OnboardingState };
-  const state = body.state || ({} as OnboardingState);
+  const state: OnboardingState = {
+    ...emptyOnboardingState(),
+    ...stateForBrandImageStatusRequest(body.state || emptyOnboardingState()),
+  };
   const job = state.brandImageCursorJob;
   if (!job) {
     return NextResponse.json({ error: 'No brand image agent job in progress.' }, { status: 400 });

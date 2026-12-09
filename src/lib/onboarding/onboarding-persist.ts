@@ -1,5 +1,6 @@
 import type { ChatMessage, OnboardingState } from './types';
 import { stripBrandCandidatesForLocalStorage } from './onboarding-brand-image-candidate-client';
+import { stripBrandImageFlightForLocalStorage } from './brand-image-job-client';
 
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 
@@ -34,7 +35,9 @@ function hydrateRevisionFromStorage(): void {
 }
 
 function stripHeavyFieldsForQuota(state: OnboardingState): OnboardingState {
-  const stripped = stripBrandCandidatesForLocalStorage(state);
+  const stripped = stripBrandImageFlightForLocalStorage(
+    stripBrandCandidatesForLocalStorage(state)
+  );
   return {
     ...stripped,
     logoDataUrl: undefined,
@@ -77,7 +80,9 @@ export function saveOnboardingProgress(payload: {
     version: 1,
     updatedAt: Date.now(),
     revision: revisionCounter,
-    state: stripBrandCandidatesForLocalStorage(state),
+    state: stripBrandImageFlightForLocalStorage(
+      stripBrandCandidatesForLocalStorage(state)
+    ),
     messages,
     screen: payload.screen,
     quickReplies: payload.quickReplies,

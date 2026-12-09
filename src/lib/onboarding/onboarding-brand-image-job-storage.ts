@@ -2,6 +2,26 @@ import type { OnboardingBrandImageCursorJob } from '@/lib/server/onboarding-bran
 
 const SESSION_KEY = 'sitebuilder_onboarding_brand_image_job_v1';
 
+/** iOS 12–14: CustomEvent constructor can throw on some builds — use Event fallback. */
+export function dispatchBrandImageJobEvent(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('sitebuilder-brand-image-job'));
+      return;
+    }
+  } catch {
+    // fall through
+  }
+  try {
+    const ev = document.createEvent('Event');
+    ev.initEvent('sitebuilder-brand-image-job', true, true);
+    window.dispatchEvent(ev);
+  } catch {
+    // ignore
+  }
+}
+
 export function persistBrandImageCursorJob(
   job: OnboardingBrandImageCursorJob | undefined
 ): void {
@@ -15,9 +35,7 @@ export function persistBrandImageCursorJob(
     const prev = sessionStorage.getItem(SESSION_KEY);
     if (prev === raw) return;
     sessionStorage.setItem(SESSION_KEY, raw);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('sitebuilder-brand-image-job'));
-    }
+    dispatchBrandImageJobEvent();
   } catch {
     // private mode / quota
   }

@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
+import { stateForBrandImageStartRequest } from '@/lib/onboarding/onboarding-brand-image-api-state';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { assertOnboardingBrandImageEditAllowed } from '@/lib/server/onboarding-ai-usage';
 import { commitBrandImageGenerationUsage } from '@/lib/server/onboarding-brand-image-usage';
@@ -58,21 +59,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const state = body.state || ({} as OnboardingState);
-  if (state.brandImageCursorJob) {
-    return NextResponse.json(
-      attachOnboardingResponseMeta(
-        { error: 'Image generation is already running. Please wait a moment.' },
-        {
-          httpStatus: 409,
-          code: 'brand_image_job_in_progress',
-          message: 'brandImageCursorJob already set',
-        }
-      ),
-      { status: 409 }
-    );
-  }
-
+  const state: OnboardingState = {
+    ...emptyOnboardingState(),
+    ...stateForBrandImageStartRequest(body.state || emptyOnboardingState()),
+  };
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
   const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;

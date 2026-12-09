@@ -40,6 +40,10 @@ import {
   stripBrandCandidatesForLocalStorage,
 } from './onboarding-brand-image-candidate-client';
 import { stashBrandPreviewMemoryKeys } from './brand-image-preview-memory';
+import {
+  brandImageCursorJobIsStale,
+  shouldClearBrandImageJobBeforeStart,
+} from './brand-image-job-client';
 
 function uid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -296,23 +300,26 @@ export function useOnboardingBrandImageGeneration({
         (parsed.ok === false || parsed.status === 'failed'
           ? mapHttpStatusToImageErrorCode(res.status)
           : undefined);
+      const status =
+        parsed.status ||
+        (parsed.ok === false
+          ? 'failed'
+          : res.ok
+            ? parsed.images?.length ||
+                parsed.imageUrls?.length ||
+                parsed.state?.generatedLogoCandidates?.length ||
+                parsed.state?.generatedBannerCandidates?.length
+              ? 'done'
+              : undefined
+            : 'failed');
+      const failed = status === 'failed' || parsed.ok === false || !res.ok;
       return {
         ...parsed,
+        ok: failed ? false : parsed.ok ?? res.ok,
         httpStatus: res.status,
         errorCode,
         apiError: parsed.apiError || parsed.error,
-        status:
-          parsed.status ||
-          (parsed.ok === false
-            ? 'failed'
-            : res.ok
-              ? parsed.images?.length ||
-                  parsed.imageUrls?.length ||
-                  parsed.state?.generatedLogoCandidates?.length ||
-                  parsed.state?.generatedBannerCandidates?.length
-                ? 'done'
-                : undefined
-              : 'failed'),
+        status,
       };
     } catch {
       return fail(mapHttpStatusToImageErrorCode(res.status));
@@ -401,7 +408,11 @@ export function useOnboardingBrandImageGeneration({
   failFromGenerateImagesResponseRef.current = failFromGenerateImagesResponse;
 
   useEffect(() => {
-    const stored = readBrandImageCursorJob();
+    let stored = readBrandImageCursorJob();
+    if (stored && brandImageCursorJobIsStale(stored)) {
+      clearBrandImageCursorJobStorage();
+      stored = undefined;
+    }
     if (
       stored &&
       !onboardingStateRef.current.brandImageCursorJob &&
@@ -439,9 +450,33 @@ export function useOnboardingBrandImageGeneration({
 
   useEffect(() => {
     const pending = state.pendingImageGeneration;
-    if (!pending || state.brandImageCursorJob) {
+    if (!pending) {
       pendingStartTokenRef.current = null;
       return;
+    }
+
+    const existingJob =
+      state.brandImageCursorJob ?? readBrandImageCursorJob();
+    if (existingJob && !shouldClearBrandImageJobBeforeStart(pending, existingJob)) {
+      pendingStartTokenRef.current = null;
+      if (!state.brandImageCursorJob) {
+        setState((prev) => ({
+          ...prev,
+          brandImageCursorJob: existingJob,
+          pendingImageGeneration: undefined,
+          brandImageGenerationStartedAt: existingJob.startedAt,
+        }));
+      }
+      return;
+    }
+    if (existingJob && shouldClearBrandImageJobBeforeStart(pending, existingJob)) {
+      clearBrandImageCursorJobStorage();
+      const cleared = clearBrandImageTransientsForKind(
+        onboardingStateRef.current,
+        existingJob.kind
+      );
+      onboardingStateRef.current = cleared;
+      setState(cleared);
     }
 
     const token = `${pending}:${Date.now()}`;
@@ -490,14 +525,27 @@ export function useOnboardingBrandImageGeneration({
         }
         if (pendingStartTokenRef.current !== token) return;
 
+        let startBody: string;
+        try {
+          startBody = JSON.stringify({
+            kind: pending,
+            state: stateForBrandImageStartRequest(onboardingStateRef.current),
+          });
+        } catch (stringifyErr) {
+          failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
+            code: 'request_body_error',
+            message:
+              stringifyErr instanceof Error
+                ? stringifyErr.message.slice(0, 120)
+                : 'Could not build request body',
+          });
+          return;
+        }
         const res = await fetch('/api/onboarding/generate-images', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({
-            kind: pending,
-            state: stateForBrandImageStartRequest(onboardingStateRef.current),
-          }),
+          body: startBody,
         });
         if (pendingStartTokenRef.current !== token) return;
         const data = await parseGenerateImagesResponseRef.current(res);
@@ -534,8 +582,15 @@ export function useOnboardingBrandImageGeneration({
     let intervalId = 0;
     const session = onboardingSessionRef.current;
 
-    const resolveJob = () =>
-      onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+    const resolveJob = () => {
+      const job =
+        onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+      if (job && brandImageCursorJobIsStale(job)) {
+        clearBrandImageCursorJobStorage();
+        return undefined;
+      }
+      return job;
+    };
 
     const clearPollingTimer = () => {
       if (intervalId) {
@@ -563,12 +618,12 @@ export function useOnboardingBrandImageGeneration({
           return;
         }
         const data = await parseGenerateImagesResponseRef.current(res);
-        if (data.status === 'failed' && data.ok === false) {
+        if (data.status === 'failed' || data.ok === false) {
           imageGenPollFailRef.current = 0;
           handleBrandImageApiResponseRef.current(job.kind, data, session);
           return;
         }
-        if (data.status === 'running' || (!res.ok && data.status !== 'failed')) {
+        if (data.status === 'running' || !res.ok) {
           imageGenPollFailRef.current =
             document.visibilityState === 'visible'
               ? imageGenPollFailRef.current + 1
@@ -668,7 +723,11 @@ export function useOnboardingBrandImageGeneration({
   ]);
 
   const regenerateBrandImages = useCallback((kind: 'logo' | 'banner') => {
-    if (onboardingStateRef.current.brandImageCursorJob) return;
+    const job = onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+    if (job && !brandImageCursorJobIsStale(job)) return;
+    pendingStartTokenRef.current = null;
+    imageGenPollFailRef.current = 0;
+    clearBrandImageCursorJobStorage();
     setState((prev) => {
       const cleared = clearBrandImageTransientsForKind(prev, kind);
       return {

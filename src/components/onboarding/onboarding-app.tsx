@@ -113,7 +113,11 @@ import {
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
 import { hydrateOnboardingBrandImagesFromLocal } from '@/lib/onboarding/onboarding-brand-image-hydrate';
-import { readBrandImageCursorJob } from '@/lib/onboarding/onboarding-brand-image-job-storage';
+import {
+  clearBrandImageCursorJobStorage,
+  readBrandImageCursorJob,
+} from '@/lib/onboarding/onboarding-brand-image-job-storage';
+import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
 import {
@@ -784,8 +788,12 @@ export function OnboardingApp() {
           ...picked.state,
           products: picked.state.products || [],
         });
-        const inFlightJob =
+        let inFlightJob =
           onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+        if (inFlightJob && brandImageCursorJobIsStale(inFlightJob)) {
+          clearBrandImageCursorJobStorage();
+          inFlightJob = undefined;
+        }
         if (inFlightJob) {
           mergedState = {
             ...mergedState,
