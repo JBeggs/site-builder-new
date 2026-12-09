@@ -83,7 +83,7 @@ export function HouseNewsHeader({
         </Link>
 
         <div className="hidden min-w-0 flex-1 items-center justify-end gap-2 lg:flex">
-          <nav className="flex max-w-md shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 xl:max-w-xl">
+          <nav className="flex min-w-0 max-w-md shrink flex-wrap items-center justify-end gap-x-3 gap-y-1 xl:max-w-lg">
             {navItems.map((item) => (
               <Link
                 key={`${item.href}-${item.label}`}
@@ -104,9 +104,11 @@ export function HouseNewsHeader({
               </Link>
             ))}
           </nav>
-          <StorefrontHeaderAuthLinks />
-          <ThemeToggle />
-          <StorefrontAccountNav brandColor={brandColor} />
+          <div className="flex min-w-0 max-w-[min(100%,32rem)] items-center gap-2">
+            <StorefrontHeaderAuthLinks className="min-w-0 flex-1" />
+            <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
+          </div>
+          <ThemeToggle className="shrink-0" />
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
@@ -150,10 +152,12 @@ export function HouseNewsHeader({
                 linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
                 onNavigate={() => setMenuOpen(false)}
               />
-              <div className="flex items-center gap-3">
-                <ThemeToggle />
-                <StorefrontAccountNav brandColor={brandColor} />
-              </div>
+              <StorefrontAccountNav
+                brandColor={brandColor}
+                inline
+                onNavigate={() => setMenuOpen(false)}
+              />
+              <ThemeToggle />
             </div>
           </nav>
         </div>

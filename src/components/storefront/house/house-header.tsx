@@ -91,7 +91,7 @@ export function HouseHeader({
           </div>
         </Link>
 
-        <div className="hidden min-w-0 flex-1 items-center justify-end gap-3 md:flex lg:gap-4">
+        <div className="hidden min-w-0 flex-1 items-center justify-end gap-2 md:flex lg:gap-3">
           <nav className="flex shrink-0 items-center gap-4 lg:gap-5">
             {navItems.map((item) => (
               <Link
@@ -109,9 +109,11 @@ export function HouseHeader({
               </Link>
             ))}
           </nav>
-          <StorefrontHeaderAuthLinks />
-          <ThemeToggle />
-          <StorefrontAccountNav brandColor={brandColor} />
+          <div className="flex min-w-0 max-w-[min(100%,36rem)] items-center gap-2">
+            <StorefrontHeaderAuthLinks className="min-w-0 flex-1" />
+            <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
+          </div>
+          <ThemeToggle className="shrink-0" />
           {cartOn && <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />}
         </div>
 
@@ -146,9 +148,13 @@ export function HouseHeader({
                 linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
                 onNavigate={() => setMenuOpen(false)}
               />
+              <StorefrontAccountNav
+                brandColor={brandColor}
+                inline
+                onNavigate={() => setMenuOpen(false)}
+              />
               <div className="flex items-center gap-3">
               <ThemeToggle />
-              <StorefrontAccountNav brandColor={brandColor} />
               {cartOn && (
                 <button
                   type="button"
