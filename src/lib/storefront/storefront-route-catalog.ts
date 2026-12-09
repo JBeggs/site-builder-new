@@ -34,7 +34,8 @@ export const STOREFRONT_USER_ROUTES: ReadonlyArray<{
   { path: '/owner?tab=leads', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
   { path: '/owner?tab=settings', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
   { path: '/products', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
-  { path: '/products/new', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
+  { path: '/products?tab=quick', roles: ['manager'], linkedFrom: ['products-quick-tab'] },
+  { path: '/products/new', roles: ['manager'], linkedFrom: ['legacy-add-product-redirect'] },
   { path: '/products/edit/:id', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'product-edit-link'] },
   { path: BUILTIN_STOREFRONT_AUTH.customerLogin, roles: ['guest'], linkedFrom: ['header-sign-in'] },
 ];

@@ -45,7 +45,6 @@ describe('storefront route nav coverage', () => {
       '/owner?tab=leads',
       '/owner?tab=settings',
       '/products',
-      '/products/new',
     ];
     for (const href of required) {
       assert.ok(MANAGER_NAV_LINK_HREFS.includes(href), `missing nav link ${href}`);
