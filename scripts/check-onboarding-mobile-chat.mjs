@@ -1,6 +1,6 @@
 /**
- * Mobile onboarding chat layout: first assistant message visible, no horizontal overflow.
- * PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 node scripts/check-onboarding-mobile-chat.mjs
+ * Onboarding chat layout at multiple viewports: visible first message, tall message area, no overflow.
+ * PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 npm run test:onboarding-mobile-chat
  */
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -8,10 +8,15 @@ import path from 'path';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
 const ARTIFACTS = process.env.ONBOARDING_MOBILE_ARTIFACTS || '/opt/cursor/artifacts';
+const MIN_MSG_AREA_RATIO = 0.55;
 
 const VIEWPORTS = [
   { width: 320, height: 568, name: 'iphone-se' },
   { width: 375, height: 667, name: 'iphone-6' },
+  { width: 768, height: 1024, name: 'ipad-portrait' },
+  { width: 1280, height: 800, name: 'laptop-1280' },
+  { width: 1440, height: 900, name: 'desktop-1440' },
+  { width: 1920, height: 1080, name: 'desktop-1920' },
 ];
 
 async function measureOverflow(page) {
@@ -27,21 +32,23 @@ async function measureOverflow(page) {
   });
 }
 
-async function firstAssistantFullyVisible(page) {
+async function measureLayout(page) {
   return page.evaluate(() => {
     const scroll = document.querySelector('[data-testid="onboarding-messages-scroll"]');
     const msg = document.querySelector('[data-testid="onboarding-first-assistant-message"]');
+    const vh = window.innerHeight;
     if (!scroll || !msg) return { ok: false, reason: 'missing_elements' };
     const sr = scroll.getBoundingClientRect();
     const mr = msg.getBoundingClientRect();
     const tol = 2;
+    const msgAreaRatio = sr.height / vh;
     return {
-      ok: mr.top >= sr.top - tol && mr.bottom <= sr.bottom + tol,
+      visible:
+        mr.top >= sr.top - tol && mr.bottom <= sr.bottom + tol,
+      msgAreaHeight: sr.height,
+      viewportHeight: vh,
+      msgAreaRatio,
       scrollTop: scroll.scrollTop,
-      msgTop: mr.top,
-      msgBottom: mr.bottom,
-      viewTop: sr.top,
-      viewBottom: sr.bottom,
     };
   });
 }
@@ -60,7 +67,7 @@ async function runViewport(browser, vp) {
   await page.waitForTimeout(400);
 
   const overflow = await measureOverflow(page);
-  const visible = await firstAssistantFullyVisible(page);
+  const layout = await measureLayout(page);
 
   if (vp.name === 'iphone-6') {
     mkdirSync(ARTIFACTS, { recursive: true });
@@ -68,7 +75,18 @@ async function runViewport(browser, vp) {
     await page.screenshot({ path: shot, fullPage: false });
     writeFileSync(
       path.join(ARTIFACTS, 'onboarding-mobile-chat-375x667-after.meta.json'),
-      JSON.stringify({ overflow, visible }, null, 2)
+      JSON.stringify({ overflow, layout }, null, 2)
+    );
+    console.log('screenshot:', shot);
+  }
+
+  if (vp.name === 'desktop-1440') {
+    mkdirSync(ARTIFACTS, { recursive: true });
+    const shot = path.join(ARTIFACTS, 'onboarding-chat-1440x900-after.png');
+    await page.screenshot({ path: shot, fullPage: false });
+    writeFileSync(
+      path.join(ARTIFACTS, 'onboarding-chat-1440x900-after.meta.json'),
+      JSON.stringify({ overflow, layout }, null, 2)
     );
     console.log('screenshot:', shot);
   }
@@ -84,10 +102,17 @@ async function runViewport(browser, vp) {
       `${vp.name} horizontal overflow: doc ${overflow.docScrollWidth}/${overflow.docClientWidth} body ${overflow.bodyScrollWidth}/${overflow.bodyClientWidth}`
     );
   }
-  if (!visible.ok) {
-    throw new Error(`${vp.name} first assistant not fully visible: ${JSON.stringify(visible)}`);
+  if (!layout.visible) {
+    throw new Error(`${vp.name} first assistant not fully visible: ${JSON.stringify(layout)}`);
   }
-  console.log(`ok ${vp.name} ${vp.width}x${vp.height}`);
+  if (layout.msgAreaRatio < MIN_MSG_AREA_RATIO - 0.01) {
+    throw new Error(
+      `${vp.name} message area ${(layout.msgAreaRatio * 100).toFixed(1)}% of viewport (need >= ${MIN_MSG_AREA_RATIO * 100}%)`
+    );
+  }
+  console.log(
+    `ok ${vp.name} ${vp.width}x${vp.height} msgArea=${(layout.msgAreaRatio * 100).toFixed(1)}%`
+  );
 }
 
 async function main() {
@@ -96,7 +121,7 @@ async function main() {
     for (const vp of VIEWPORTS) {
       await runViewport(browser, vp);
     }
-    console.log('onboarding mobile chat layout OK');
+    console.log('onboarding chat viewport layout OK');
   } finally {
     await browser.close();
   }

@@ -31,7 +31,7 @@ export function OnboardingProgressHeader({
 
   return (
     <div
-      className="border-b border-[var(--border)] bg-[var(--surface)]/80 px-3 py-2 backdrop-blur-sm max-[400px]:px-3 max-[400px]:py-1.5 sm:space-y-2 sm:px-4 sm:py-3"
+      className="border-b border-[var(--border)] bg-[var(--surface)]/80 px-3 py-2 backdrop-blur-sm max-[400px]:px-3 max-[400px]:py-1.5 sm:space-y-1.5 sm:px-4 sm:py-2"
       data-testid="onboarding-progress-header"
     >
       <div className="flex items-center gap-2 text-xs text-[var(--muted)] max-[400px]:mb-1 sm:justify-between">

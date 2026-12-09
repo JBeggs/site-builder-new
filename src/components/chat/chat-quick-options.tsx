@@ -46,12 +46,12 @@ export function ChatQuickOptions({
   return (
     <div
       className={cn(
-        'shrink-0 space-y-2 border-t border-[var(--border)]/70 px-3 py-2 max-[400px]:py-2 sm:px-4 sm:py-3',
+        'shrink-0 space-y-2 border-t border-[var(--border)]/70 px-3 py-2 max-[400px]:py-2 sm:px-4 sm:py-2',
         className
       )}
     >
       {hint ? (
-        <p className="text-xs font-medium text-[var(--muted)] max-[400px]:sr-only">{hint}</p>
+        <p className="text-xs font-medium text-[var(--muted)] max-xl:sr-only">{hint}</p>
       ) : null}
       {variant === 'cards' ? (
         <div className="grid gap-2 sm:grid-cols-2">

@@ -18,7 +18,7 @@ export function OnboardingChatToolbar({
   onStartOver: () => void;
 }) {
   return (
-    <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2 sm:px-4 sm:pb-3 sm:pt-4">
+    <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2 sm:px-4 sm:py-2.5">
       <div className="flex items-center gap-2 max-[400px]:gap-1.5 sm:gap-3">
         <CardTitle
           className={cn(
@@ -63,7 +63,7 @@ export function OnboardingChatToolbar({
           )}
         </div>
       </div>
-      <p className="mt-1 hidden text-sm leading-snug text-[var(--muted)] sm:block">
+      <p className="mt-1 hidden text-sm leading-snug text-[var(--muted)] 2xl:block">
         {uiString(chatLang, 'assistantSubtitle')}
       </p>
     </CardHeader>
