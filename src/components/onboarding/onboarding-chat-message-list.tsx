@@ -93,7 +93,7 @@ function MessageBubble({
       <div
         data-testid={testId}
         className={cn(
-          'max-w-[min(92%,32rem)] min-w-0 overflow-x-hidden break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
+          'max-w-[min(92%,32rem)] min-w-0 overflow-x-hidden break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm [overflow-wrap:anywhere]',
           isUser
             ? 'border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--foreground)]'
             : 'border border-[var(--chip-border)] bg-[var(--accent-soft)] text-[var(--foreground)] dark:bg-[var(--surface-elevated)]'

@@ -39,6 +39,7 @@ import {
   rememberBrandImageCandidateUrlPairs,
   stripBrandCandidatesForLocalStorage,
 } from './onboarding-brand-image-candidate-client';
+import { stashBrandPreviewMemoryKeys } from './brand-image-preview-memory';
 
 function uid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -140,13 +141,13 @@ export function useOnboardingBrandImageGeneration({
       if (!nextState.generatedLogoCandidates?.length) {
         const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
         if (kind === 'logo' && fromApi?.length) {
-          nextState.generatedLogoCandidates = fromApi;
+          nextState.generatedLogoCandidates = stashBrandPreviewMemoryKeys(fromApi);
         }
       }
       if (!nextState.generatedBannerCandidates?.length) {
         const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
         if (kind === 'banner' && fromApi?.length) {
-          nextState.generatedBannerCandidates = fromApi;
+          nextState.generatedBannerCandidates = stashBrandPreviewMemoryKeys(fromApi);
         }
       }
       if (!nextState.brandImageCursorJob) {
@@ -208,11 +209,33 @@ export function useOnboardingBrandImageGeneration({
           ? []
           : onboardingOptionsForPhase(mergedState.phase, mergedState).options
       );
-      saveOnboardingProgress({
+      const save = saveOnboardingProgress({
         state: stripBrandCandidatesForLocalStorage(mergedState),
         messages: withAssistant,
         screen: screenRef.current,
       });
+      if (!save.ok && !mergedState.imageGenerationError) {
+        mergedState = {
+          ...mergedState,
+          imageGenerationError: {
+            kind,
+            code: 'image_provider_error',
+            ...(showDebugErrorsRef.current
+              ? {
+                  debug: {
+                    code: save.reason === 'quota' ? 'storage_quota' : 'storage_error',
+                    message:
+                      save.reason === 'quota'
+                        ? 'Browser storage full (common on iOS). Try Start over or clear site data.'
+                        : 'Could not save progress locally.',
+                  },
+                }
+              : {}),
+          },
+        };
+        onboardingStateRef.current = mergedState;
+        setState(mergedState);
+      }
       dispatchAiUsageRefresh();
       return withAssistant;
     },
@@ -491,7 +514,6 @@ export function useOnboardingBrandImageGeneration({
       } catch (err) {
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
         if (pendingStartTokenRef.current !== token) return;
-        if (document.visibilityState === 'hidden') return;
         failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
           code: 'network_error',
           message: err instanceof Error ? err.message.slice(0, 120) : 'network_error',

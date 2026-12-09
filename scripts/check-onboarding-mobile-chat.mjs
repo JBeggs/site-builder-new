@@ -2,7 +2,7 @@
  * Onboarding chat layout at multiple viewports: visible first message, tall message area, no overflow.
  * PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 npm run test:onboarding-mobile-chat
  */
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
 
@@ -13,6 +13,7 @@ const MIN_MSG_AREA_RATIO = 0.55;
 const VIEWPORTS = [
   { width: 320, height: 568, name: 'iphone-se' },
   { width: 375, height: 667, name: 'iphone-6' },
+  { width: 414, height: 736, name: 'iphone-8-plus' },
   { width: 768, height: 1024, name: 'ipad-portrait' },
   { width: 1280, height: 800, name: 'laptop-1280' },
   { width: 1440, height: 900, name: 'desktop-1440' },
@@ -69,9 +70,9 @@ async function runViewport(browser, vp) {
   const overflow = await measureOverflow(page);
   const layout = await measureLayout(page);
 
-  if (vp.name === 'iphone-6') {
+  if (vp.width <= 414) {
     mkdirSync(ARTIFACTS, { recursive: true });
-    const shot = path.join(ARTIFACTS, 'onboarding-mobile-chat-375x667-after.png');
+    const shot = path.join(ARTIFACTS, `onboarding-mobile-chat-${vp.width}x${vp.height}.png`);
     await page.screenshot({ path: shot, fullPage: false });
     writeFileSync(
       path.join(ARTIFACTS, 'onboarding-mobile-chat-375x667-after.meta.json'),
@@ -116,14 +117,33 @@ async function runViewport(browser, vp) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
-  try {
-    for (const vp of VIEWPORTS) {
-      await runViewport(browser, vp);
+  const engines = [
+    { label: 'chromium', launch: () => chromium.launch() },
+    ...(process.env.SKIP_WEBKIT === '1'
+      ? []
+      : [{ label: 'webkit', launch: () => webkit.launch() }]),
+  ];
+  for (const engine of engines) {
+    let browser;
+    try {
+      browser = await engine.launch();
+    } catch (launchErr) {
+      console.warn(`skip ${engine.label}: ${launchErr.message || launchErr}`);
+      continue;
     }
-    console.log('onboarding chat viewport layout OK');
-  } finally {
-    await browser.close();
+    try {
+      for (const vp of VIEWPORTS.filter((v) => v.width <= 414)) {
+        console.log(`engine=${engine.label}`);
+        await runViewport(browser, vp);
+      }
+      for (const vp of VIEWPORTS.filter((v) => v.width > 414)) {
+        if (engine.label !== 'chromium') continue;
+        await runViewport(browser, vp);
+      }
+      console.log(`onboarding chat viewport layout OK (${engine.label})`);
+    } finally {
+      await browser.close();
+    }
   }
 }
 

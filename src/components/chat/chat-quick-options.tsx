@@ -46,7 +46,7 @@ export function ChatQuickOptions({
   return (
     <div
       className={cn(
-        'shrink-0 space-y-2 border-t border-[var(--border)]/70 px-3 py-2 max-[400px]:py-2 sm:px-4 sm:py-2',
+        'min-w-0 max-w-full shrink-0 space-y-2 overflow-x-hidden border-t border-[var(--border)]/70 px-3 py-2 max-[400px]:py-2 sm:px-4 sm:py-2',
         className
       )}
     >
@@ -77,7 +77,7 @@ export function ChatQuickOptions({
         </div>
       ) : (
         <div
-          className="flex flex-wrap gap-2 max-[400px]:-mx-1 max-[400px]:flex-nowrap max-[400px]:overflow-x-auto max-[400px]:pb-1 max-[400px]:[scrollbar-width:none] max-[400px]:[&::-webkit-scrollbar]:hidden"
+          className="flex max-w-full min-w-0 flex-wrap gap-2 max-[400px]:flex-nowrap max-[400px]:overflow-x-auto max-[400px]:pb-1 max-[400px]:[scrollbar-width:none] max-[400px]:[&::-webkit-scrollbar]:hidden"
           data-testid="onboarding-quick-replies"
         >
           {options.map((opt, i) => (
@@ -87,7 +87,7 @@ export function ChatQuickOptions({
               disabled={disabled}
               onClick={() => send(opt.label)}
               className={cn(
-                'chat-chip min-h-11 shrink-0 rounded-full px-3.5 py-2 text-xs font-medium shadow-sm transition-colors max-[400px]:min-h-11',
+                'chat-chip max-w-[min(100%,18rem)] min-h-11 shrink-0 truncate rounded-full px-3.5 py-2 text-xs font-medium shadow-sm transition-colors max-[400px]:min-h-11',
                 'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
                 disabled && 'pointer-events-none opacity-50'
               )}

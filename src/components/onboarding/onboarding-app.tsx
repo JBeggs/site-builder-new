@@ -1211,17 +1211,17 @@ export function OnboardingApp() {
 
   return (
     <OnboardingShell>
-      <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col overflow-x-hidden">
+      <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden sm:max-w-6xl">
         {siteLaunched && (
           <div className="mb-4 shrink-0 max-[400px]:mb-0 max-[400px]:px-3 max-[400px]:pt-3">
             <SiteResetControl chatLanguage={chatLang} />
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 max-[400px]:gap-0 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_min(320px,30vw)] lg:items-stretch lg:gap-6">
+        <div className="flex h-full min-h-0 min-w-0 max-w-full flex-1 flex-col gap-4 max-[400px]:gap-0 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_min(320px,30vw)] lg:items-stretch lg:gap-6">
         <Card
           data-testid="onboarding-chat-card"
           className={cn(
-            'flex h-full min-h-0 flex-1 flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
+            'flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
             'max-[400px]:rounded-none max-[400px]:border-x-0 max-[400px]:shadow-none'
           )}
         >
@@ -1334,7 +1334,7 @@ export function OnboardingApp() {
                   <Input
                     type="password"
                     autoComplete="new-password"
-                    className="sm:max-w-xs"
+                    className="text-base sm:max-w-xs"
                     value={passwordDraft}
                     onChange={(e) => setPasswordDraft(e.target.value)}
                     placeholder={uiString(chatLang, 'passwordFieldPlaceholder')}
@@ -1468,7 +1468,7 @@ export function OnboardingApp() {
                 e.target.value = '';
               }}
             />
-            <div className="shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
+            <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
               <BuilderChatComposer
                 value={input}
                 onChange={onComposerInputChange}
@@ -1607,8 +1607,7 @@ function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
-        'h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))] max-h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))]',
+        'onboarding-viewport-shell flex min-h-0 w-full min-w-0 max-w-full flex-col overflow-x-hidden overflow-y-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
         'px-3 py-3 sm:px-4 sm:py-4 max-[400px]:p-0'
       )}
     >
