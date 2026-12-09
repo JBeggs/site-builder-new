@@ -55,14 +55,13 @@ import { sanitizeLogoGenerationNotes } from '@/lib/onboarding/logo-generation-no
 import { isDataImageUrl } from '@/lib/onboarding/onboarding-image-attachments';
 import { clearBrandImageTransientsForKind } from '@/lib/onboarding/brand-image-generation';
 import {
-  ONBOARDING_BANNER_IMAGE_TOKEN,
-  ONBOARDING_LOGO_IMAGE_TOKEN,
   ONBOARDING_PRODUCT_IMAGE_TOKEN,
   ONBOARDING_USE_BANNER_TOKEN,
   ONBOARDING_USE_LOGO_TOKEN,
-  onboardingBannerAlreadySaved,
-  onboardingLogoAlreadySaved,
+  brandingImageUploadPayload,
+  shouldApplyBrandingImageUpload,
 } from '@/lib/onboarding/onboarding-image-upload-turn';
+import { assistantBrandingStepIntro } from '@/lib/onboarding/onboarding-branding-intro';
 import {
   parseEmailInput,
   parseHttpUrlInput,
@@ -1033,9 +1032,31 @@ export function runScriptedOnboardingTurn(
           }
         }
         if (val === ONBOARDING_USE_BANNER_TOKEN) {
-          if (next.bannerDataUrl && (step.startsWith('banner') || step === 'banner_intro')) {
+          if (
+            next.bannerDataUrl &&
+            (step.startsWith('banner') || step === 'banner_pick')
+          ) {
             return goLayout();
           }
+        }
+
+        const brandingUpload = brandingImageUploadPayload(rawInput, next);
+        if (
+          brandingUpload?.kind === 'banner' &&
+          shouldApplyBrandingImageUpload('banner', step, rawInput)
+        ) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
+          next.bannerDataUrl = brandingUpload.dataUrl;
+          return goLayout();
+        }
+        if (
+          brandingUpload?.kind === 'logo' &&
+          shouldApplyBrandingImageUpload('logo', step, rawInput)
+        ) {
+          Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
+          next.logoDataUrl = brandingUpload.dataUrl;
+          next.generatedLogoCandidates = undefined;
+          return startBanner();
         }
 
         if (val === '__branding_skip__' || isOnboardingSkipIntent(rawInput, next.chatLanguage)) {
@@ -1051,34 +1072,6 @@ export function runScriptedOnboardingTurn(
             quickReplies: [],
             state: next,
           };
-        }
-
-        const bannerImagePayload =
-          isDataImageUrl(rawInput) && rawInput
-            ? rawInput
-            : rawInput === ONBOARDING_BANNER_IMAGE_TOKEN
-              ? next.bannerDataUrl
-              : undefined;
-        const logoImagePayload =
-          isDataImageUrl(rawInput) && rawInput
-            ? rawInput
-            : rawInput === ONBOARDING_LOGO_IMAGE_TOKEN
-              ? next.logoDataUrl
-              : undefined;
-
-        if (bannerImagePayload) {
-          if (step.startsWith('banner') || next.brandingStep === 'banner_pick') {
-            Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
-            next.bannerDataUrl = bannerImagePayload;
-            return goLayout();
-          }
-        }
-
-        if (logoImagePayload) {
-          Object.assign(next, clearBrandImageTransientsForKind(next, 'logo'));
-          next.logoDataUrl = logoImagePayload;
-          next.generatedLogoCandidates = undefined;
-          return startBanner();
         }
 
         if (step === 'logo_pick' && next.generatedLogoCandidates?.includes(rawInput)) {
@@ -1105,12 +1098,7 @@ export function runScriptedOnboardingTurn(
       }
 
       const opts = onboardingOptionsForPhase('logo', next);
-      const introMsg =
-        step === 'banner_intro'
-          ? assistantMessage(langCode, 'bannerIntroShort')
-          : step.startsWith('logo') && onboardingLogoAlreadySaved(next)
-            ? assistantMessage(langCode, 'logoAlreadySavedIntro')
-            : assistantMessage(langCode, 'logoIntroShort');
+      const introMsg = assistantBrandingStepIntro(langCode, step, next);
       return {
         assistantMessage: introMsg,
         quickReplies: opts.options,

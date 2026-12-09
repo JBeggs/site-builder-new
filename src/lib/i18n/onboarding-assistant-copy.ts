@@ -34,6 +34,7 @@ export type AssistantMessageKey =
   | 'bannerIntroShort'
   | 'logoIntroShort'
   | 'logoAlreadySavedIntro'
+  | 'bannerAlreadySavedIntro'
   | 'creatingImageOptions'
   | 'uploadImageHint'
   | 'aiImageUnavailable'
@@ -107,6 +108,8 @@ const en: Row = {
   logoIntroShort: 'Logo — upload, generate with AI (uses one AI edit), or skip.',
   logoAlreadySavedIntro:
     'You already have a logo saved. Tap Use this logo to continue, upload a different file, or generate new options with AI.',
+  bannerAlreadySavedIntro:
+    'You already have a banner saved. Tap Use this banner to continue, upload a different file, or generate new options with AI.',
   creatingImageOptions:
     'Generating your {kind} — this can take up to a minute, please wait…',
   uploadImageHint: 'Use the upload button below the chat to choose an image file from your device.',
@@ -197,6 +200,8 @@ const af: Row = {
   logoIntroShort: 'Logo — laai op, genereer met KI (gebruik een redigering), of slaan oor.',
   logoAlreadySavedIntro:
     'Jy het reeds \'n logo gestoor. Tik Gebruik hierdie logo om voort te gaan, laai \'n ander lêer op, of genereer nuwe opsies met KI.',
+  bannerAlreadySavedIntro:
+    'Jy het reeds \'n banier gestoor. Tik Gebruik hierdie banier om voort te gaan, laai \'n ander lêer op, of genereer nuwe opsies met KI.',
   creatingImageOptions:
     'Genereer jou {kind} — dit kan tot ’n minuut neem, wag asseblief…',
   uploadImageHint: 'Gebruik die oplaai-knoppie onder die klets om ’n beeldlêer te kies.',
@@ -286,6 +291,8 @@ const zu: Row = {
   logoIntroShort: 'Ilogo — layisha, khiqiza nge-AI (kusetshenziswa ukuhlela okukodwa), noma weqa.',
   logoAlreadySavedIntro:
     'Usuvele ulondoloze ilogo. Thepha Sebenzisa le logo ukuze uqhubeke, layisha esinye ifayela, noma khiqiza izinketho ezintsha nge-AI.',
+  bannerAlreadySavedIntro:
+    'Usuvele ulondoloze ibhanera. Thepha Sebenzisa le bhanera ukuze uqhubeke, layisha esinye ifayela, noma khiqiza izinketho ezintsha nge-AI.',
   creatingImageOptions:
     'Sikukhulula i-{kind} yakho — kungathatha umzuzu, sicela ulinde…',
   uploadImageHint: 'Sebenzisa inkinobho yokulayisha ngezansi kwengxoxo ukukhetha ifayela lesithombe.',
@@ -376,6 +383,8 @@ const xh: Row = {
   logoIntroShort: 'Ilogo — layisha, yenza nge-AI (isetyenziswa uhlengahlengiso olulodwa), okanye yeqa.',
   logoAlreadySavedIntro:
     'Sele ugcine ilogo. Cofa Sebenzisa le logo ukuze uqhubeke, layisha enye ifayile, okanye wenze izinketho ezintsha nge-AI.',
+  bannerAlreadySavedIntro:
+    'Sele ugcine ibhanara. Cofa Sebenzisa le bhanara ukuze uqhubeke, layisha enye ifayile, okanye wenze izinketho ezintsha nge-AI.',
   creatingImageOptions:
     'Siyenza i-{kind} yakho — inokuthatha imizuzu embalwa, nceda ulinde…',
   uploadImageHint: 'Sebenzisa inkinobho yokulayisha engezantsi kwencoko ukukhetha ifayile yomfanekiso.',

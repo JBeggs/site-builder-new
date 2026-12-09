@@ -200,7 +200,11 @@ export function onboardingOptionsForPhase(
           variant: 'chips',
         };
       }
-      if (step === 'logo_pick' || step === 'banner_pick') {
+      if (step === 'banner_pick' && onboardingBannerAlreadySaved(state)) {
+        options.push(uiString(state.chatLanguage, 'useUploadedBanner'));
+        options.push('Upload my banner');
+        options.push('Generate banner with AI');
+      } else if (step === 'logo_pick' || step === 'banner_pick') {
         options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');
         if (isBanner ? !onboardingBannerAlreadySaved(state) : !onboardingLogoAlreadySaved(state)) {
           options.push(isBanner ? 'Skip banner for now' : 'Skip logo for now');
@@ -213,7 +217,6 @@ export function onboardingOptionsForPhase(
         options.push(uiString(state.chatLanguage, 'useUploadedBanner'));
         options.push('Upload my banner');
         options.push('Generate banner with AI');
-        options.push('Skip banner for now');
       } else {
         options.push(isBanner ? 'Upload my banner' : 'Upload my logo');
         options.push(isBanner ? 'Generate banner with AI' : 'Generate logo with AI');

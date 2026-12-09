@@ -59,6 +59,58 @@ export function resolveOnboardingImageUploadKind(
   return 'logo';
 }
 
+const SCRIPTED_UPLOAD_LABEL_LANGS = ['en', 'af', 'zu', 'xh'] as const;
+
+/** Resolve logo/banner upload from chat line (tokens, localized labels, or inline data URLs). */
+export function brandingImageUploadPayload(
+  rawInput: string,
+  state: OnboardingState
+): { kind: 'logo' | 'banner'; dataUrl: string } | null {
+  const t = rawInput.trim();
+  if (t === ONBOARDING_BANNER_IMAGE_TOKEN && state.bannerDataUrl?.trim()) {
+    return { kind: 'banner', dataUrl: state.bannerDataUrl };
+  }
+  if (t === ONBOARDING_LOGO_IMAGE_TOKEN && state.logoDataUrl?.trim()) {
+    return { kind: 'logo', dataUrl: state.logoDataUrl };
+  }
+  for (const lang of SCRIPTED_UPLOAD_LABEL_LANGS) {
+    if (t === imageUploadChatLabel(lang, 'banner') && state.bannerDataUrl?.trim()) {
+      return { kind: 'banner', dataUrl: state.bannerDataUrl };
+    }
+    if (t === imageUploadChatLabel(lang, 'logo') && state.logoDataUrl?.trim()) {
+      return { kind: 'logo', dataUrl: state.logoDataUrl };
+    }
+  }
+  if (isDataImageUrl(t) && state.phase === 'logo') {
+    const kind = resolveOnboardingImageUploadKind(state, t);
+    if (kind === 'banner' || kind === 'logo') {
+      return { kind, dataUrl: t };
+    }
+  }
+  return null;
+}
+
+export function shouldApplyBrandingImageUpload(
+  kind: 'logo' | 'banner',
+  brandingStep: OnboardingState['brandingStep'],
+  rawInput: string
+): boolean {
+  const step = brandingStep || 'logo_intro';
+  const t = rawInput.trim();
+  if (kind === 'banner') {
+    if (t === ONBOARDING_BANNER_IMAGE_TOKEN) return true;
+    for (const lang of SCRIPTED_UPLOAD_LABEL_LANGS) {
+      if (t === imageUploadChatLabel(lang, 'banner')) return true;
+    }
+    return step.startsWith('banner') || step === 'banner_pick';
+  }
+  if (t === ONBOARDING_LOGO_IMAGE_TOKEN) return true;
+  for (const lang of SCRIPTED_UPLOAD_LABEL_LANGS) {
+    if (t === imageUploadChatLabel(lang, 'logo')) return true;
+  }
+  return step.startsWith('logo') || step === 'logo_pick' || step === 'logo_intro';
+}
+
 export function applyImageUploadToState(
   state: OnboardingState,
   kind: OnboardingImageUploadKind,
