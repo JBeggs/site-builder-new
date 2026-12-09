@@ -80,13 +80,22 @@ export async function createCursorCloudAgent(params: {
     if (res.ok) {
       const data = (await res.json()) as {
         id?: string;
-        agent?: { id?: string; url?: string; status?: string; latestRunId?: string };
+        latestRunId?: string;
+        latest_run_id?: string;
+        agent?: { id?: string; url?: string; status?: string; latestRunId?: string; latest_run_id?: string };
         run?: { id?: string };
+        runs?: { id?: string }[];
         pullRequestUrl?: string;
         prUrl?: string;
       };
       const agentId = data.agent?.id || data.id || '';
-      const runId = data.run?.id || data.agent?.latestRunId;
+      const runId =
+        data.run?.id ||
+        data.agent?.latestRunId ||
+        data.agent?.latest_run_id ||
+        data.latestRunId ||
+        data.latest_run_id ||
+        data.runs?.[0]?.id;
       return {
         agentId,
         runId,
@@ -112,6 +121,21 @@ export async function createCursorCloudAgent(params: {
 export async function fetchCursorAgentStatus(agentId: string): Promise<{
   status?: string;
   prUrl?: string;
+  latestRunId?: string;
+}> {
+  const record = await fetchCursorAgentRecord(agentId);
+  return {
+    status: record.status,
+    prUrl: record.prUrl,
+    latestRunId: record.latestRunId,
+  };
+}
+
+/** GET /agents/:id — normalizes run id fields from Cursor API variants. */
+export async function fetchCursorAgentRecord(agentId: string): Promise<{
+  status?: string;
+  prUrl?: string;
+  latestRunId?: string;
 }> {
   const apiKey = process.env.CURSOR_API_KEY?.trim();
   if (!apiKey) return {};
@@ -121,14 +145,49 @@ export async function fetchCursorAgentStatus(agentId: string): Promise<{
   });
   if (!res.ok) return {};
   const data = (await res.json()) as {
-    agent?: { status?: string };
+    agent?: {
+      status?: string;
+      latestRunId?: string;
+      latest_run_id?: string;
+    };
+    run?: { id?: string };
+    runs?: { id?: string }[];
+    latestRunId?: string;
+    latest_run_id?: string;
     pullRequestUrl?: string;
     prUrl?: string;
   };
+  const agent = data.agent;
+  const latestRunId =
+    data.run?.id ||
+    agent?.latestRunId ||
+    agent?.latest_run_id ||
+    data.latestRunId ||
+    data.latest_run_id ||
+    data.runs?.[0]?.id;
   return {
-    status: data.agent?.status,
+    status: agent?.status,
     prUrl: data.pullRequestUrl || data.prUrl,
+    latestRunId,
   };
+}
+
+/** Cursor sometimes returns the agent before a run id exists. */
+export async function resolveCursorAgentRunId(
+  agentId: string,
+  hintRunId?: string
+): Promise<string | undefined> {
+  if (hintRunId?.trim()) return hintRunId.trim();
+  if (!agentId.trim()) return undefined;
+  const delays = [0, 800, 1600, 2500, 4000, 6000, 9000, 12_000];
+  for (const waitMs of delays) {
+    if (waitMs > 0) {
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+    const record = await fetchCursorAgentRecord(agentId);
+    if (record.latestRunId?.trim()) return record.latestRunId.trim();
+  }
+  return undefined;
 }
 
 export type CursorRunPayload = {

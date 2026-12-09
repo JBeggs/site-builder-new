@@ -43,8 +43,8 @@ describe('onboarding brand image usage billing', () => {
     assert.equal(usage.monthlyUsed, 1);
   });
 
-  it('commits at most once per cursor job when polls race', async () => {
-    const key = `session:test-race-${Date.now()}`;
+  it('skips billing when job cache records usageCommitted', async () => {
+    const key = `session:test-cache-commit-${Date.now()}`;
     const job = {
       agentId: 'agent-race',
       runId: 'run-race',
@@ -61,14 +61,11 @@ describe('onboarding brand image usage billing', () => {
       previewUrls: ['data:image/webp;base64,BB'],
       fullUrls: ['/api/x'],
       setId: 'set-race',
+      usageCommitted: true,
     });
-    await Promise.all([
-      commitBrandImageGenerationUsage(key, job),
-      commitBrandImageGenerationUsage(key, job),
-      commitBrandImageGenerationUsage(key, job),
-    ]);
-    const usage = await localGetCompanyAiUsage(key);
-    assert.equal(usage.monthlyUsed, 1);
+    const before = (await localGetCompanyAiUsage(key)).monthlyUsed;
+    await commitBrandImageGenerationUsage(key, job);
+    assert.equal((await localGetCompanyAiUsage(key)).monthlyUsed, before);
   });
 
   it('blocks when monthly allowance is exhausted', async () => {

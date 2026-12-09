@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   pickBrandImageArtifactPaths,
+  pickBrandImageArtifactPathsRelaxed,
   bytesToDataUrl,
   buildLogoPrompt,
   buildBannerPrompt,
@@ -26,6 +27,16 @@ describe('onboarding brand image cursor artifacts', () => {
     ]);
     const banners = pickBrandImageArtifactPaths(items, stem, 'banner');
     assert.deepEqual(banners, [`artifacts/onboarding-brand/${stem}-banner-1.jpg`]);
+  });
+
+  it('relaxed pick accepts onboarding-brand logo-N files without slug stem', () => {
+    const items = [
+      { path: 'artifacts/onboarding-brand/logo-1.png' },
+      { path: 'artifacts/onboarding-brand/logo-2.png' },
+      { path: 'artifacts/onboarding-brand/logo-3.png' },
+    ];
+    const picked = pickBrandImageArtifactPathsRelaxed(items, 'wrong-stem', 'logo');
+    assert.deepEqual(picked, items.map((i) => i.path));
   });
 
   it('bytesToDataUrl encodes png', () => {

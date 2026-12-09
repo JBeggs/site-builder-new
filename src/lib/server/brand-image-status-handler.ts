@@ -11,11 +11,7 @@ import {
   type BrandImageJobCacheDone,
 } from './brand-image-job-result-store';
 import { onboardingBrandImageDoneJson } from './brand-image-done-response';
-import {
-  directImageApiFallbackEnabled,
-  generateBrandImagesViaDirectApi,
-  imageGenerationFailurePayload,
-} from './onboarding-generate-images-shared';
+import { imageGenerationFailurePayload } from './onboarding-generate-images-shared';
 import {
   commitBrandImageGenerationUsage,
   refundLegacyBrandImageUsage,
@@ -26,6 +22,7 @@ import { attachOnboardingResponseMeta } from './onboarding-api-response';
 import { stateAfterBrandImages } from './onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from './brand-image-public-error';
 import { AiImageGenerationError } from './ai-image-errors';
+import { tryDirectBrandImageFallback } from './brand-image-direct-fallback';
 
 async function responseFromCacheDone(
   kind: 'logo' | 'banner',
@@ -73,6 +70,15 @@ export async function handleBrandImageStatusRequest(
     return responseFromCacheDone(kind, state, job, cached);
   }
   if (cached?.status === 'failed') {
+    const fallback = await tryDirectBrandImageFallback({
+      kind,
+      state,
+      job,
+      logMode: 'cache_hit_failed_direct_fallback',
+      cursorFailureCode: cached.errorCode,
+    });
+    if (fallback) return fallback;
+
     await refundLegacyBrandImageUsage(job);
     console.error('[onboarding/generate-images/status]', {
       kind,
@@ -91,23 +97,15 @@ export async function handleBrandImageStatusRequest(
   }
 
   if (brandImageJobPastClientWait(job)) {
-    if (directImageApiFallbackEnabled()) {
-      try {
-        const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
-        if (images.length) {
-          const commit = await commitBrandImageGenerationUsage(job.usageKey, job);
-          const stateWithUsage = stateWithCommittedBrandImageUsage(state, job.usageKey, commit);
-          return onboardingBrandImageDoneJson({
-            kind,
-            state: stateWithUsage,
-            imageDataUrls: images,
-            job,
-          });
-        }
-      } catch {
-        // fall through
-      }
-    }
+    const fallback = await tryDirectBrandImageFallback({
+      kind,
+      state,
+      job,
+      logMode: 'client_wait_direct_fallback',
+      cursorFailureCode: 'image_timeout',
+    });
+    if (fallback) return fallback;
+
     await refundLegacyBrandImageUsage(job);
     return imageGenerationFailurePayload(kind, state, 'image_timeout');
   }
@@ -130,32 +128,14 @@ export async function handleBrandImageStatusRequest(
 
   if (polled.status === 'failed') {
     const cursorCode = polled.error.code;
-    if (directImageApiFallbackEnabled()) {
-      try {
-        const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
-        if (images.length) {
-          const commit = await commitBrandImageGenerationUsage(job.usageKey, job);
-          const stateWithUsage = stateWithCommittedBrandImageUsage(state, job.usageKey, commit);
-          return onboardingBrandImageDoneJson({
-            kind,
-            state: stateWithUsage,
-            imageDataUrls: images,
-            job,
-          });
-        }
-      } catch (fallbackErr) {
-        const message =
-          fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
-        console.error('[onboarding/generate-images/status]', {
-          kind,
-          jobId: brandImageJobLogId(job),
-          runId: job.runId,
-          mode: 'direct_api_fallback_failed',
-          cursorFailureCode: cursorCode,
-          message: message.slice(0, 300),
-        });
-      }
-    }
+    const fallback = await tryDirectBrandImageFallback({
+      kind,
+      state,
+      job,
+      logMode: 'cursor_poll_direct_fallback',
+      cursorFailureCode: cursorCode,
+    });
+    if (fallback) return fallback;
 
     await refundLegacyBrandImageUsage(job);
     await writeBrandImageJobCache(job, {
@@ -188,6 +168,7 @@ export async function handleBrandImageStatusRequest(
     previewUrls: body.imageUrls || [],
     fullUrls: body.candidateFullUrls || [],
     setId: body.brandImageCandidateSetId || '',
+    usageCommitted: true,
   });
 
   return json;

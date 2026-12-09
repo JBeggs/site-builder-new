@@ -9,11 +9,8 @@ import {
   type BrandImageJobCacheDone,
 } from './brand-image-job-result-store';
 import { packBrandImageCandidatesForClient } from './brand-image-candidate-pack';
-import {
-  directImageApiFallbackEnabled,
-  generateBrandImagesViaDirectApi,
-} from './onboarding-generate-images-shared';
 import type { AiImageErrorCode } from './ai-image-errors';
+import { tryDirectBrandImageFallback } from './brand-image-direct-fallback';
 
 const POLL_SLEEP_MS = 3500;
 
@@ -89,41 +86,27 @@ export async function runBrandImageCursorJobToCache(
       return;
     }
 
-    if (directImageApiFallbackEnabled()) {
-      try {
-        const images = await generateBrandImagesViaDirectApi({
-          kind: ctx.kind,
-          state: ctx.state,
-          count: 3,
-        });
-        if (images.length) {
-          await storeDone(job, ctx.kind, images);
-          return;
-        }
-      } catch {
-        // fall through
-      }
-    }
+    const fallback = await tryDirectBrandImageFallback({
+      kind: ctx.kind,
+      state: ctx.state,
+      job,
+      logMode: 'background_cursor_poll_fallback',
+      cursorFailureCode: polled.error.code,
+    });
+    if (fallback) return;
 
     await storeFailed(job, polled.error.code, polled.error.message);
     return;
   }
 
-  if (directImageApiFallbackEnabled()) {
-    try {
-      const images = await generateBrandImagesViaDirectApi({
-        kind: ctx.kind,
-        state: ctx.state,
-        count: 3,
-      });
-      if (images.length) {
-        await storeDone(job, ctx.kind, images);
-        return;
-      }
-    } catch {
-      // fall through
-    }
-  }
+  const timeoutFallback = await tryDirectBrandImageFallback({
+    kind: ctx.kind,
+    state: ctx.state,
+    job,
+    logMode: 'background_cursor_timeout_fallback',
+    cursorFailureCode: 'image_timeout',
+  });
+  if (timeoutFallback) return;
 
   await storeFailed(job, 'image_timeout', 'Logo generation timed out');
 }

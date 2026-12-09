@@ -10,6 +10,7 @@ import {
   downloadCursorArtifactBytes,
   fetchCursorRun,
   listCursorArtifacts,
+  resolveCursorAgentRunId,
 } from './cursor-cloud-agents';
 import { brandRepoUrl } from './onboarding-brand-repo';
 import {
@@ -23,6 +24,8 @@ import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-
 export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
 export const BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX = `artifacts/${BRAND_IMAGE_ARTIFACT_DIR}`;
 export const BRAND_IMAGE_JOB_TIMEOUT_MS = 15 * 60 * 1000;
+/** After run success, artifacts may take a short while to appear in the Cursor API. */
+export const BRAND_IMAGE_ARTIFACT_INDEX_GRACE_MS = 3 * 60 * 1000;
 
 export const BRAND_IMAGE_AGENT_NO_GIT_LINE =
   'Do NOT commit, push, or create branches or PRs; only save the listed run artifacts.';
@@ -135,6 +138,28 @@ export function pickBrandImageArtifactPaths(
   return [...found].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
+/** When agents omit the slug stem, still pick numbered files under onboarding-brand. */
+export function pickBrandImageArtifactPathsRelaxed(
+  items: { path?: string }[],
+  fileStem: string,
+  kind: 'logo' | 'banner'
+): string[] {
+  const strict = pickBrandImageArtifactPaths(items, fileStem, kind);
+  if (strict.length) return strict;
+  const kindToken = kind === 'logo' ? 'logo' : 'banner';
+  const loose = new Set<string>();
+  for (const item of items) {
+    const p = (item.path || '').replace(/\\/g, '/');
+    if (!p) continue;
+    const low = p.toLowerCase();
+    if (!low.includes(BRAND_IMAGE_ARTIFACT_DIR)) continue;
+    const base = p.split('/').pop() || '';
+    if (!new RegExp(`${kindToken}-\\d+\\.(png|jpe?g|webp)$`, 'i').test(base)) continue;
+    loose.add(p);
+  }
+  return [...loose].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
 export function brandRepoCreateLogFields(): { repoHost: string; repoPath: string; branch: string } {
   const branch = branchRef();
   try {
@@ -202,7 +227,8 @@ export async function startOnboardingBrandImageCursorJob(params: {
       modelUsed: launched.modelUsed,
       ...repoMeta,
     });
-    if (!launched.agentId || !launched.runId) {
+    const runId = await resolveCursorAgentRunId(launched.agentId, launched.runId);
+    if (!launched.agentId || !runId) {
       throw new AiImageGenerationError(
         'image_run_failed',
         'Cursor agent started without run id'
@@ -211,7 +237,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
     return {
       kind: params.kind,
       agentId: launched.agentId,
-      runId: launched.runId,
+      runId,
       fileStem,
       modelUsed: launched.modelUsed,
       startedAt: Date.now(),
@@ -254,33 +280,22 @@ export async function pollOnboardingBrandImageCursorJob(
       };
     }
     if (!cursorRunFinishedOk(run.status)) {
-      const detail =
-        run.error?.trim() ||
-        run.result?.trim() ||
-        `status ${runStatus || 'unknown'}`;
-      console.error('[onboarding/brand-image-cursor] run_terminal_failure', {
-        jobId: brandImageJobLogId(job),
-        runId: job.runId,
-        runStatus,
-        runError: run.error?.slice(0, 400),
-        runResult: run.result?.slice(0, 400),
-        fileStem: job.fileStem,
-      });
-      return {
-        status: 'failed',
-        error: new AiImageGenerationError(
-          'image_run_failed',
-          `Cursor run ended (${detail})`
-        ),
-      };
+      return { status: 'running', runStatus: runStatus || 'PENDING' };
     }
 
     const items = await listCursorArtifacts(job.agentId);
-    const paths = pickBrandImageArtifactPaths(items, job.fileStem, job.kind);
+    const paths = pickBrandImageArtifactPathsRelaxed(items, job.fileStem, job.kind);
     const artifactPathsListed = items
       .map((i) => i.path)
       .filter((p): p is string => Boolean(p))
       .slice(0, 12);
+    if (
+      !paths.length &&
+      Date.now() - job.startedAt < BRAND_IMAGE_ARTIFACT_INDEX_GRACE_MS
+    ) {
+      return { status: 'running', runStatus: runStatus || 'AWAITING_ARTIFACTS' };
+    }
+
     if (!paths.length) {
       console.error('[onboarding/brand-image-cursor] no_matching_artifacts', {
         jobId: brandImageJobLogId(job),
