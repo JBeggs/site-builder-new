@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:17:30.090Z",
+  "updatedAt": "2026-12-09T07:18:22.060Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -20,11 +20,24 @@
     "whatYouSell": "News / magazine site",
     "siteMode": "news",
     "description": "News / magazine site",
-    "contextCollectField": "cta",
-    "contextSkipped": {},
+    "contextSkipped": {
+      "cta": true,
+      "social": true
+    },
     "targetCustomers": "School children and young adults",
     "uniqueSellingPoints": "Prise",
-    "openingHours": "online anytimer"
+    "openingHours": "online anytimer",
+    "toneOfVoice": "playful",
+    "serviceArea": "suburbs",
+    "paidExtrasSelections": [
+      {
+        "featureId": "plan_news",
+        "label": "News",
+        "priceZarMonthly": 1298,
+        "planId": "news"
+      }
+    ],
+    "newsCoverageAreas": "Schooling"
   },
   "messages": [
     {
@@ -184,6 +197,66 @@
       "role": "assistant",
       "content": "Main call to action on your site? (your own phrase, or Skip)",
       "createdAt": 1796800648472
+    },
+    {
+      "id": "1796800654713-blsxvv",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796800654713
+    },
+    {
+      "id": "1796800655270-hz3hbz",
+      "role": "assistant",
+      "content": "How should your brand sound? (friendly, premium, playful, professional — or describe)",
+      "createdAt": 1796800655270
+    },
+    {
+      "id": "1796800661870-bdtx10",
+      "role": "user",
+      "content": "playful",
+      "createdAt": 1796800661870
+    },
+    {
+      "id": "1796800662182-1w046j",
+      "role": "assistant",
+      "content": "Social links (optional): paste a Facebook, Instagram, or website URL — or Skip",
+      "createdAt": 1796800662182
+    },
+    {
+      "id": "1796800664244-2jwr36",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796800664244
+    },
+    {
+      "id": "1796800664730-8r2sm6",
+      "role": "assistant",
+      "content": "Where do you serve customers? (suburbs, cities, online nationwide, etc.)",
+      "createdAt": 1796800664730
+    },
+    {
+      "id": "1796800671682-vx2v7a",
+      "role": "user",
+      "content": "suburbs",
+      "createdAt": 1796800671682
+    },
+    {
+      "id": "1796800672199-51vzmp",
+      "role": "assistant",
+      "content": "News publisher plan — R1,298/month with 2,500 AI edits for writing, images, and social posts. Built for small SA newsrooms; upgrade only if you need the extra capacity.\n\nWhat areas or communities does Google cover?",
+      "createdAt": 1796800672199
+    },
+    {
+      "id": "1796800700089-8qfozb",
+      "role": "user",
+      "content": "Schooling",
+      "createdAt": 1796800700089
+    },
+    {
+      "id": "1796800700653-w6kuto",
+      "role": "assistant",
+      "content": "Which sections or categories do you want on the homepage? List them comma-separated.",
+      "createdAt": 1796800700653
     }
   ],
   "screen": "chat"
