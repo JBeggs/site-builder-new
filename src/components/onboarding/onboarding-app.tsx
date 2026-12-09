@@ -59,6 +59,7 @@ import {
   LOGO_GENERATION_NOTES_MAX_LENGTH,
   logoGenerationNotesCountTone,
 } from '@/lib/onboarding/logo-generation-notes';
+import { fetchBrandImageCandidateDataUrl } from '@/lib/onboarding/onboarding-brand-image-candidate-client';
 import {
   mergeOnboardingStates,
   sanitizeOnboardingMessagesForServer,
@@ -106,6 +107,7 @@ import {
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
 import { hydrateOnboardingBrandImagesFromLocal } from '@/lib/onboarding/onboarding-brand-image-hydrate';
+import { readBrandImageCursorJob } from '@/lib/onboarding/onboarding-brand-image-job-storage';
 import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
 import {
@@ -745,8 +747,18 @@ export function OnboardingApp() {
         }
         if (!data.draft?.state) return;
         const merged = resolvePhaseFromAnswers(
-          mergeOnboardingStates(state, data.draft.state)
+          mergeOnboardingStates(onboardingStateRef.current, data.draft.state)
         );
+        const inFlightJob =
+          onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+        if (inFlightJob) {
+          merged.brandImageCursorJob = inFlightJob;
+          merged.brandImageGenerationStartedAt =
+            onboardingStateRef.current.brandImageGenerationStartedAt ?? inFlightJob.startedAt;
+          if (onboardingStateRef.current.pendingImageGeneration) {
+            merged.pendingImageGeneration = onboardingStateRef.current.pendingImageGeneration;
+          }
+        }
         const draftMessages = data.draft.messages?.length ? data.draft.messages : messages;
         const gated = ensureLanguageFirst(merged, draftMessages);
         setState(gated.state);
@@ -1244,7 +1256,12 @@ export function OnboardingApp() {
                     title="Pick a logo"
                     images={state.generatedLogoCandidates!}
                     disabled={loading}
-                    onPick={(src) => void sendOnboardingImageUpload(src, 'logo')}
+                    onPick={(src) => {
+                      void (async () => {
+                        const dataUrl = await fetchBrandImageCandidateDataUrl(src);
+                        await sendOnboardingImageUpload(dataUrl, 'logo');
+                      })();
+                    }}
                     onRegenerate={() => void regenerateBrandImages('logo')}
                   />
                 )}
@@ -1254,7 +1271,12 @@ export function OnboardingApp() {
                     title="Pick a homepage banner"
                     images={state.generatedBannerCandidates!}
                     disabled={loading}
-                    onPick={(src) => void sendOnboardingImageUpload(src, 'banner')}
+                    onPick={(src) => {
+                      void (async () => {
+                        const dataUrl = await fetchBrandImageCandidateDataUrl(src);
+                        await sendOnboardingImageUpload(dataUrl, 'banner');
+                      })();
+                    }}
                     onRegenerate={() => void regenerateBrandImages('banner')}
                   />
                 )}

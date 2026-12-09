@@ -11,7 +11,13 @@ export function persistBrandImageCursorJob(
       sessionStorage.removeItem(SESSION_KEY);
       return;
     }
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(job));
+    const raw = JSON.stringify(job);
+    const prev = sessionStorage.getItem(SESSION_KEY);
+    if (prev === raw) return;
+    sessionStorage.setItem(SESSION_KEY, raw);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sitebuilder-brand-image-job'));
+    }
   } catch {
     // private mode / quota
   }

@@ -9,6 +9,9 @@ export type GenerateImagesApiResponse = OnboardingApiMeta & {
   status?: 'running' | 'done' | 'failed';
   runStatus?: string;
   images?: string[];
+  imageUrls?: string[];
+  candidateFullUrls?: string[];
+  brandImageCandidateSetId?: string;
   fallback?: boolean;
   allowanceExceeded?: boolean;
   errorCode?: AiImageErrorCode;
@@ -21,10 +24,20 @@ export type GenerateImagesApiResponse = OnboardingApiMeta & {
 };
 
 /** Failures use the inline error panel only — no duplicate assistant bubble. */
+function brandImageResultCount(data: GenerateImagesApiResponse): number {
+  return (
+    data.imageUrls?.length ||
+    data.images?.length ||
+    data.state?.generatedLogoCandidates?.length ||
+    data.state?.generatedBannerCandidates?.length ||
+    0
+  );
+}
+
 export function shouldAddChatMessageAfterBrandImageApi(
   data: GenerateImagesApiResponse
 ): boolean {
-  return Boolean(data.ok && data.status === 'done' && data.images?.length);
+  return Boolean(data.ok && data.status === 'done' && brandImageResultCount(data) > 0);
 }
 
 export function assistantMessageAfterImageGeneration(
@@ -32,7 +45,7 @@ export function assistantMessageAfterImageGeneration(
   data: GenerateImagesApiResponse,
   chatLanguage?: string
 ): string {
-  if (data.ok && data.images?.length) {
+  if (data.ok && brandImageResultCount(data) > 0) {
     const label = imageKindLabel(chatLanguage, kind);
     return `Pick a ${label} option below.${data.pricingNote ? `\n\n${data.pricingNote}` : ''}`;
   }

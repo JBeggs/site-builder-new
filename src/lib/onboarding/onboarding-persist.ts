@@ -1,4 +1,5 @@
 import type { ChatMessage, OnboardingState } from './types';
+import { stripBrandCandidatesForLocalStorage } from './onboarding-brand-image-candidate-client';
 
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 
@@ -20,7 +21,7 @@ export function saveOnboardingProgress(payload: {
   try {
     const data: OnboardingPersisted = {
       version: 1,
-      state: payload.state,
+      state: stripBrandCandidatesForLocalStorage(payload.state),
       messages: payload.messages,
       screen: payload.screen,
     };

@@ -24,6 +24,7 @@ import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cu
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
@@ -117,22 +118,11 @@ export async function POST(request: Request) {
       await commitBrandImageGenerationUsage(usageKey);
       const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
       return NextResponse.json(
-        attachOnboardingResponseMeta({
-          ok: true,
-          status: 'done',
-          images,
-          pricingNote: imageGenerationPricingNote(),
-          usage: allowance.status,
-          state: {
-            ...withExtra,
-            pendingImageGeneration: undefined,
-            brandImageGenerationStartedAt: undefined,
-            imageGenerationFallback: false,
-            imageGenerationError: undefined,
-            ...(kind === 'logo'
-              ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
-              : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
-          },
+        await onboardingBrandImageDoneJson({
+          kind,
+          state: withExtra,
+          imageDataUrls: images,
+          extra: { usage: allowance.status },
         })
       );
     }
@@ -194,22 +184,11 @@ export async function POST(request: Request) {
     const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
 
     return NextResponse.json(
-      attachOnboardingResponseMeta({
-        ok: true,
-        status: 'done',
-        images,
-        pricingNote: imageGenerationPricingNote(),
-        usage: allowance.status,
-        state: {
-          ...withExtra,
-          pendingImageGeneration: undefined,
-          brandImageGenerationStartedAt: undefined,
-          imageGenerationFallback: false,
-          imageGenerationError: undefined,
-          ...(kind === 'logo'
-            ? { generatedLogoCandidates: images, brandingStep: 'logo_pick' as const }
-            : { generatedBannerCandidates: images, brandingStep: 'banner_pick' as const }),
-        },
+      await onboardingBrandImageDoneJson({
+        kind,
+        state: withExtra,
+        imageDataUrls: images,
+        extra: { usage: allowance.status },
       })
     );
   } catch (err) {
