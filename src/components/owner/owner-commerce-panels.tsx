@@ -31,6 +31,7 @@ import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
 } from '@/lib/commerce/payment-provider-signup';
+import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 
 function authHeaders(): Record<string, string> {
   const tokens = auth.getTokens();
@@ -132,22 +133,43 @@ export function OwnerSettingsPanel() {
   const [billingPlanId, setBillingPlanId] = useState('free');
   const [siteMode, setSiteMode] = useState<'commerce' | 'news'>('commerce');
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [pendingPayments, setPendingPayments] = useState<
     Array<{ provider: 'yoco' | 'payfast'; signupUrl: string }>
   >([]);
 
   const load = useCallback(() => {
+    setLoadError(null);
+    setSessionExpired(false);
     fetch('/api/owner/settings', { headers: authHeaders() })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.commerce) setCommerce((c) => ({ ...c, ...d.commerce }));
-        if (d.seo) setSeo((s) => ({ ...s, ...d.seo }));
-        if (d.analytics) setAnalytics((a) => ({ ...a, ...d.analytics }));
-        if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
-        if (d.featureConsent) setFeatureConsent(d.featureConsent);
-        if (d.billingPlanId) setBillingPlanId(d.billingPlanId);
+      .then(async (r) => {
+        const d = (await r.json()) as Record<string, unknown>;
+        if (!r.ok) {
+          setLoadError(typeof d.error === 'string' ? d.error : 'Could not load settings.');
+          if (r.status === 401) setSessionExpired(true);
+          return;
+        }
+        if (d.commerce && typeof d.commerce === 'object') {
+          setCommerce((c) => ({ ...c, ...(d.commerce as object) }));
+        }
+        if (d.seo && typeof d.seo === 'object') {
+          setSeo((s) => ({ ...s, ...(d.seo as object) }));
+        }
+        if (d.analytics && typeof d.analytics === 'object') {
+          setAnalytics((a) => ({ ...a, ...(d.analytics as object) }));
+        }
+        if (d.integrations && typeof d.integrations === 'object') {
+          setIntegrations((i) => ({ ...i, ...(d.integrations as object) }));
+        }
+        if (d.featureConsent && typeof d.featureConsent === 'object') {
+          setFeatureConsent(d.featureConsent as FeatureConsentMap);
+        }
+        if (typeof d.billingPlanId === 'string') setBillingPlanId(d.billingPlanId);
         if (d.siteMode === 'news' || d.siteMode === 'commerce') setSiteMode(d.siteMode);
-      });
+      })
+      .catch(() => setLoadError('Could not load settings.'));
   }, []);
 
   const planId = billingPlanId as AiPlanId;
@@ -167,11 +189,19 @@ export function OwnerSettingsPanel() {
   }, [saved]);
 
   async function save() {
-    await fetch('/api/owner/settings', {
+    setSaveError(null);
+    setSessionExpired(false);
+    const r = await fetch('/api/owner/settings', {
       method: 'PATCH',
       headers: authHeaders(),
       body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
     });
+    const d = (await r.json().catch(() => ({}))) as { error?: string };
+    if (!r.ok) {
+      setSaveError(typeof d.error === 'string' ? d.error : 'Save failed.');
+      if (r.status === 401) setSessionExpired(true);
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -206,6 +236,25 @@ export function OwnerSettingsPanel() {
 
   return (
     <div className="space-y-6">
+      {sessionExpired ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50"
+        >
+          Your session expired — sign in again.{' '}
+          <Link
+            href={BUILTIN_STOREFRONT_AUTH.ownerLogin}
+            className="font-medium text-[var(--accent)] underline underline-offset-2"
+          >
+            Sign in
+          </Link>
+        </p>
+      ) : null}
+      {loadError || saveError ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {saveError ?? loadError}
+        </p>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Feature choices</CardTitle>

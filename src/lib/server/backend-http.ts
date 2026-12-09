@@ -11,6 +11,14 @@ export function backendHttpErrorMessage(status: number, path: string): string {
   return `Backend returned ${status} for ${path}.`;
 }
 
+/** Parses `Backend returned {status} for …` owner-facing messages (before any `: detail` suffix). */
+export function httpStatusFromBackendErrorMessage(message: string): number {
+  const match = /^Backend returned (\d{3}) for /.exec(message);
+  if (!match) return 502;
+  const status = Number(match[1]);
+  return status >= 400 && status < 600 ? status : 502;
+}
+
 export function unwrapBackendData<T>(payload: unknown): T {
   if (payload && typeof payload === 'object' && 'data' in payload) {
     return (payload as { data: T }).data;

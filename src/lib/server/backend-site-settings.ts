@@ -1,4 +1,9 @@
-import { backendAuthedFetch, backendHttpErrorMessage } from './backend-http';
+import { BackendApiError } from './backend-api-error';
+import {
+  backendAuthedFetch,
+  backendHttpErrorMessage,
+  httpStatusFromBackendErrorMessage,
+} from './backend-http';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import {
   parseSiteConfigOwnerOverlay,
@@ -107,6 +112,23 @@ export function ownerOverlaySaveErrorMessage(err: unknown): string {
   }
   if (err instanceof Error) return err.message;
   return 'Save failed';
+}
+
+export function ownerOverlayRouteError(err: unknown): { error: string; status: number } {
+  if (err instanceof BackendApiError && err.upstream) {
+    return {
+      error: backendHttpErrorMessage(err.upstream.httpStatus, err.upstream.path),
+      status:
+        err.upstream.httpStatus >= 400 && err.upstream.httpStatus < 600
+          ? err.upstream.httpStatus
+          : 502,
+    };
+  }
+  const error = ownerOverlaySaveErrorMessage(err);
+  if (error.startsWith('Backend returned ')) {
+    return { error, status: httpStatusFromBackendErrorMessage(error) };
+  }
+  return { error, status: 502 };
 }
 
 export { backendHttpErrorMessage };
