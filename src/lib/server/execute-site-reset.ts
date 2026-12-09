@@ -1,3 +1,5 @@
+import { writeFile } from 'fs/promises';
+import path from 'path';
 import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { clearOnboardingDraft } from './onboarding-draft-store';
 import {
@@ -57,6 +59,8 @@ export async function executeApprovedSiteReset(params: {
   }
 
   if (mockApiEnabled()) {
+    const configPath = path.join(process.cwd(), 'site-config.json');
+    await writeFile(configPath, configJson, 'utf8');
     await mockPublishFiles();
   } else {
     await publishFilesToMainRepo({

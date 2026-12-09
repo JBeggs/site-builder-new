@@ -20,6 +20,8 @@ import {
   STOREFRONT_OWNER_SESSION_EVENT,
   STOREFRONT_SESSION_REFRESHED,
 } from '@/lib/auth-events';
+import { storeAuthSessionMeta } from '@/lib/auth-session';
+import { mirrorCustomerSessionToOwnerStorage } from '@/lib/storefront/storefront-session-sync';
 import type { LoginResponse } from '@/lib/types';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
 import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
@@ -89,6 +91,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       const customerSession = ownerLoginResponseToCustomerSession(owner);
       setCustomerSession(customerSession);
       setSession(customerSession);
+      mirrorCustomerSessionToOwnerStorage(customerSession);
+      storeAuthSessionMeta({
+        isCompanyOwner: true,
+        profileRole: owner.profile?.role ?? 'business_owner',
+        isStaff: owner.user?.is_staff,
+        isSuperuser: owner.user?.is_superuser,
+      });
       window.dispatchEvent(
         new CustomEvent(STOREFRONT_OWNER_SESSION_EVENT, { detail: owner })
       );

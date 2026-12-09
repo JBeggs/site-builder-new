@@ -348,6 +348,22 @@ export const companies = {
 
 export const products = {
   async list(params?: { category?: string; status?: string; search?: string }): Promise<Product[]> {
+    if (mockPublicEnabled() && typeof window !== 'undefined') {
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+      const res = await ownerFetch('/api/owner/catalog');
+      const payload = (await res.json()) as { products?: Product[]; error?: string };
+      if (!res.ok) {
+        throw new ApiError(payload.error || 'Could not load products', res.status, payload);
+      }
+      let rows = payload.products ?? [];
+      if (params?.status) rows = rows.filter((p) => p.status === params.status);
+      if (params?.category) rows = rows.filter((p) => p.category === params.category);
+      if (params?.search) {
+        const q = params.search.toLowerCase();
+        rows = rows.filter((p) => p.name.toLowerCase().includes(q));
+      }
+      return rows;
+    }
     const searchParams = new URLSearchParams();
     if (params?.category) searchParams.set('category', params.category);
     if (params?.status) searchParams.set('status', params.status);
@@ -358,6 +374,12 @@ export const products = {
   },
 
   async get(id: string): Promise<Product> {
+    if (mockPublicEnabled() && typeof window !== 'undefined') {
+      const list = await products.list();
+      const found = list.find((p) => p.id === id);
+      if (!found) throw new ApiError('Product not found', 404);
+      return found;
+    }
     const response = await fetchApi<unknown>(`/v1/products/${id}/`);
     return unwrapData<Product>(response);
   },
@@ -418,6 +440,11 @@ export const products = {
 
 export const productImages = {
   async upload(file: File): Promise<ProductImageUpload> {
+    if (mockPublicEnabled() && typeof window !== 'undefined') {
+      const id = `mock-img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const url = `https://placehold.co/600x600/png?text=${encodeURIComponent(file.name.slice(0, 12))}`;
+      return { id, url, thumbnail_url: url };
+    }
     const tokens = getStoredTokens();
     const companyId = getStoredCompanyId();
     const formData = new FormData();
@@ -452,6 +479,15 @@ export const productImages = {
 
 export const categories = {
   async list(): Promise<Category[]> {
+    if (mockPublicEnabled() && typeof window !== 'undefined') {
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+      const res = await ownerFetch('/api/owner/catalog');
+      const payload = (await res.json()) as { categories?: Category[]; error?: string };
+      if (!res.ok) {
+        throw new ApiError(payload.error || 'Could not load categories', res.status, payload);
+      }
+      return payload.categories ?? [];
+    }
     const response = await fetchApi<unknown>('/v1/categories/');
     return unwrapList<Category>(response);
   },

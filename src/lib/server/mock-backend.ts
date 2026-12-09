@@ -124,6 +124,21 @@ export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
 }
 
+function ensureMockE2EStoreOwner() {
+  if (!mockApiEnabled()) return;
+  const email = 'owner@sunrise.test';
+  if ([...mockCustomers.values()].some((c) => c.email === email)) return;
+  mockCustomers.set('e2e-owner', {
+    id: 'e2e-owner',
+    email,
+    password: 'OwnerPass1!',
+    firstName: 'E2E',
+    lastName: 'Owner',
+    phone: '+27000000001',
+    isStoreOwner: true,
+  });
+}
+
 function scenario(): string {
   return process.env.MOCK_AUTH_SCENARIO || 'happy';
 }
@@ -265,7 +280,25 @@ export const mockBackend = {
   },
 
   listOwnerProducts() {
-    return mockProducts.map((p) => ({ id: p.id, slug: p.slug, name: p.name }));
+    ensureMockStorefrontCatalog();
+    return mockProducts.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      price: p.price,
+      image: p.image,
+      images: (p as { images?: string[] }).images ?? [p.image],
+      category: p.category,
+      status: p.status,
+      in_stock: p.in_stock,
+      stock_quantity: 10,
+    }));
+  },
+
+  listOwnerCategories() {
+    ensureMockStorefrontCatalog();
+    return [{ id: categoryId, slug: 'shop', name: 'Shop', description: '' }];
   },
 
   deleteProduct(productId: string) {
@@ -606,6 +639,7 @@ export const mockBackend = {
     companyId: string;
     companySlug: string;
   }) {
+    ensureMockE2EStoreOwner();
     const customer = [...mockCustomers.values()].find((c) => c.email === input.email);
     if (!customer || customer.password !== input.password) {
       throw new Error('Invalid email or password');

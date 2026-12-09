@@ -1,0 +1,119 @@
+import { test, expect } from '@playwright/test';
+import { copyFileSync } from 'fs';
+import path from 'path';
+import {
+  E2E_COMPANY_ID,
+  E2E_OWNER_EMAIL,
+  loginAsOwner,
+  loginAsSuperuser,
+  screenshotStep,
+} from './helpers/auth';
+
+const fixtureConfig = path.join(__dirname, 'fixtures', 'site-config.json');
+const rootConfig = path.join(__dirname, '..', 'site-config.json');
+
+function restoreLaunchedFixture() {
+  copyFileSync(fixtureConfig, rootConfig);
+}
+
+test.describe.serial('owner mock E2E flows', () => {
+  test('(1) owner sign-in then dashboard loads', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    await expect(page.getByRole('heading', { name: 'Sunrise Bakery' })).toBeVisible();
+    await expect(page.getByText('Owner', { exact: true }).first()).toBeVisible();
+    await screenshotStep(page, 'flow-1-owner-dashboard');
+  });
+
+  test('(4) quick-add product with 5 images; edit shows 5/5', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/products?tab=quick');
+    await page.locator('input[name="name"]').fill('E2E Five Gallery');
+    await page.getByPlaceholder('0.00').fill('99');
+    const categorySelect = page.locator('select').first();
+    await categorySelect.waitFor();
+    await categorySelect.selectOption({ label: 'Shop' });
+
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    for (let i = 0; i < 5; i += 1) {
+      const fileInput = page.locator('input[type="file"]').first();
+      await fileInput.setInputFiles({
+        name: `img-${i}.png`,
+        mimeType: 'image/png',
+        buffer: png,
+      });
+      await expect(page.getByText(`${i + 1} / 5`)).toBeVisible({ timeout: 15_000 });
+    }
+    await page.getByRole('button', { name: 'Add product' }).click();
+    await expect(page.getByText('E2E Five Gallery')).toBeVisible({ timeout: 30_000 });
+
+    const row = page.locator('li').filter({ hasText: 'E2E Five Gallery' });
+    await row.getByRole('button', { name: 'Edit' }).click();
+    await expect(page.getByText('5 / 5')).toBeVisible({ timeout: 15_000 });
+    await screenshotStep(page, 'flow-4-product-5-images');
+  });
+
+  test('(5) AI editor loads all tabs without error; save works', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner?tab=editor');
+    await expect(page.getByRole('heading', { name: 'AI site editor' }).first()).toBeVisible({
+      timeout: 30_000,
+    });
+    const tabs = ['Brand', 'Pages and heroes', 'Products', 'Blog', 'Payments and shipping', 'SEO', 'Extras'];
+    for (const label of tabs) {
+      await page.getByRole('button', { name: label, exact: true }).click();
+      await expect(page.getByText(/failed|502|Session expired/i)).not.toBeVisible();
+      await page.waitForTimeout(400);
+    }
+    await page.getByRole('button', { name: 'Brand', exact: true }).click();
+    const saveResponse = page.waitForResponse(
+      (r) => r.url().includes('/api/owner/editor') && r.request().method() === 'PATCH'
+    );
+    await page.getByRole('button', { name: 'Save brand' }).click();
+    expect((await saveResponse).ok()).toBeTruthy();
+    await screenshotStep(page, 'flow-5-ai-editor-save');
+  });
+
+  test('(6) SHOW_DEBUG_ERRORS shows real error in UI', async ({ page }) => {
+    await page.goto('/e2e-forced-error');
+    await expect(page.getByTestId('onboarding-debug-error-line')).toBeVisible();
+    await expect(page.getByTestId('onboarding-debug-error-line')).toContainText('boom');
+    await screenshotStep(page, 'flow-6-debug-error-boom');
+  });
+
+  test('(3) superuser start over DELETE progress succeeds', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsSuperuser(page, '/owner');
+    await expect(page.getByRole('button', { name: /Start over \/ new site/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Start over \/ new site/i }).click();
+    await expect(page.getByText('Authentication required')).not.toBeVisible({ timeout: 5_000 });
+    await page.waitForURL((url) => url.pathname === '/', { timeout: 60_000 });
+    await screenshotStep(page, 'flow-3-superuser-start-over');
+  });
+
+  test('(2) site reset approve, complete, draft clear, land on onboarding', async ({ page, request }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Reset my site|reset my site/i }).click();
+    await expect(page.getByText(/Reset requested|confirm payment/i)).toBeVisible({ timeout: 30_000 });
+
+    const approve = await request.post('/api/test/e2e/mock-approve-site-reset', {
+      data: { companyId: E2E_COMPANY_ID },
+    });
+    expect(approve.ok()).toBeTruthy();
+
+    await page.goto('/owner');
+    await page.waitForURL('**/', { timeout: 60_000 });
+    await expect(page.getByText(/Which language would you like/i)).toBeVisible({
+      timeout: 60_000,
+    });
+    await screenshotStep(page, 'flow-2-reset-onboarding');
+  });
+});

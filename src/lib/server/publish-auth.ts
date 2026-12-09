@@ -76,7 +76,10 @@ export async function assertCanPublish(request: Request): Promise<{
   }
   const accessToken = authorization.slice('Bearer '.length);
 
-  if (mockApiEnabled() && accessToken === 'mock-access') {
+  if (
+    mockApiEnabled() &&
+    (accessToken === 'mock-access' || accessToken === 'mock-superuser')
+  ) {
     const config = await loadSiteConfigFromDisk();
     if (config && config.companyId === companyId) {
       return {
