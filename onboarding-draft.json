@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T06:27:11.104Z",
+  "updatedAt": "2026-12-09T06:27:28.567Z",
   "state": {
     "phase": "language",
     "products": [],
@@ -18,7 +18,7 @@
       "id": "opening-language",
       "role": "assistant",
       "content": "Welcome! Which language would you like for this chat? / Welkom! Watter taal? / Siyakwamukela! Ulimi luni? / Wamkelekile! Ufuna ukuxoxa ngesiphi na ulwimi?",
-      "createdAt": 1796797629353
+      "createdAt": 1796797646879
     }
   ],
   "screen": "chat"
