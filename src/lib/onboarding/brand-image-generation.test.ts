@@ -108,6 +108,20 @@ describe('brand image generation UX helpers', () => {
     assert.ok(src.includes('shouldApplyOnboardingSession'));
   });
 
+  it('exposes brand image health route and error details in UI', () => {
+    const health = readFileSync(
+      'src/app/api/onboarding/brand-image/health/route.ts',
+      'utf8'
+    );
+    const ui = readFileSync(
+      'src/components/onboarding/onboarding-image-generation-error.tsx',
+      'utf8'
+    );
+    assert.ok(health.includes('getBrandImageHealthReport'));
+    assert.ok(ui.includes('Details:'));
+    assert.ok(ui.includes('font-mono'));
+  });
+
   it('generate-images routes export maxDuration for Vercel', () => {
     const post = readFileSync('src/app/api/onboarding/generate-images/route.ts', 'utf8');
     const status = readFileSync('src/app/api/onboarding/generate-images/status/route.ts', 'utf8');

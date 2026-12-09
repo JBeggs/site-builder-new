@@ -18,6 +18,7 @@ import {
   generateBrandImagesViaDirectApi,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
+import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 
 export const maxDuration = 60;
 
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
         kind,
         jobId: brandImageJobLogId(job),
         runId: job.runId,
-        code: cursorCode,
+        ...brandImageErrorLogFields(cursorCode),
         cursorMessage: polled.error.message?.slice(0, 300),
       });
       return NextResponse.json(imageGenerationFailurePayload(kind, state, cursorCode));
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
       kind,
       jobId: brandImageJobLogId(job),
       runId: job.runId,
-      code: classified.code,
+      ...brandImageErrorLogFields(classified.code),
       message: classified.message?.slice(0, 300),
     });
     return NextResponse.json(imageGenerationFailurePayload(kind, state, classified.code));

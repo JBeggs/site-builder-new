@@ -4,10 +4,15 @@ import { Button } from '@/components/ui/button';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { onboardingImageErrorMessage } from '@/lib/i18n/onboarding-image-errors';
+import {
+  brandImagePublicErrorCode,
+  type BrandImagePublicErrorCode,
+} from '@/lib/onboarding/brand-image-public-error';
 
 export function OnboardingImageGenerationError({
   kind,
   code,
+  publicCode,
   language,
   onRetry,
   onSkip,
@@ -16,6 +21,7 @@ export function OnboardingImageGenerationError({
 }: {
   kind: 'logo' | 'banner';
   code: AiImageErrorCode;
+  publicCode?: BrandImagePublicErrorCode;
   language: string;
   onRetry: () => void;
   onSkip: () => void;
@@ -31,9 +37,14 @@ export function OnboardingImageGenerationError({
       ? uiString(language, 'imageErrorUploadLogo')
       : uiString(language, 'imageErrorUploadBanner');
 
+  const detailCode = publicCode ?? brandImagePublicErrorCode(code);
+
   return (
     <div className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
       <p>{onboardingImageErrorMessage(language, code)}</p>
+      <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/80">
+        Details: <span className="font-mono">{detailCode}</span>
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="primary" disabled={disabled} onClick={onRetry}>
           {uiString(language, 'imageErrorRetry')}

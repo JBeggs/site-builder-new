@@ -200,6 +200,7 @@ export interface OnboardingState {
   imageGenerationError?: {
     kind: 'logo' | 'banner';
     code: import('@/lib/server/ai-image-errors').AiImageErrorCode;
+    publicCode?: import('@/lib/onboarding/brand-image-public-error').BrandImagePublicErrorCode;
   };
   contactEmail?: string;
   contactPhone?: string;

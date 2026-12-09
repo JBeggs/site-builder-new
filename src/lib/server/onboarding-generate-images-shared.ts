@@ -1,5 +1,9 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
 import type { AiImageErrorCode } from './ai-image-errors';
+import {
+  brandImagePublicErrorCode,
+  type BrandImagePublicErrorCode,
+} from './brand-image-public-error';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { generateOnboardingBrandImages } from './ai-image-client';
 
@@ -29,11 +33,13 @@ export function imageGenerationFailurePayload(
   errorCode: AiImageErrorCode,
   allowanceExceeded = false
 ) {
+  const publicErrorCode = brandImagePublicErrorCode(errorCode);
   return {
     ok: false as const,
     status: 'failed' as const,
     fallback: true,
     errorCode,
+    publicErrorCode,
     allowanceExceeded,
     pricingNote: imageGenerationPricingNote(),
     state: {
@@ -42,10 +48,12 @@ export function imageGenerationFailurePayload(
       pendingImageGeneration: undefined,
       brandImageGenerationStartedAt: undefined,
       imageGenerationFallback: false,
-      imageGenerationError: { kind, code: errorCode },
+      imageGenerationError: { kind, code: errorCode, publicCode: publicErrorCode },
     },
   };
 }
+
+export type { BrandImagePublicErrorCode };
 
 export function brandImageConfigured(): boolean {
   return Boolean(

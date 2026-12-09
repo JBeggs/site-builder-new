@@ -47,8 +47,10 @@ import {
   brandImageGenerationInFlight,
   brandImageGenerationStartedAt,
   BRAND_IMAGE_GENERATION_TIMEOUT_MS,
+  clearBrandImageTransientsForKind,
   shouldShowBrandImageGenerationError,
 } from '@/lib/onboarding/brand-image-generation';
+import { brandImagePublicErrorCode } from '@/lib/onboarding/brand-image-public-error';
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { resolveOnboardingScreenAfterTurn } from '@/lib/onboarding/onboarding-screen-after-turn';
 import { OnboardingOptionalExtrasPanel } from '@/components/onboarding/onboarding-optional-extras-panel';
@@ -334,7 +336,11 @@ export function OnboardingApp() {
         brandImageCursorJob: undefined,
         brandImageGenerationStartedAt: undefined,
         imageGenerationFallback: false,
-        imageGenerationError: { kind, code },
+        imageGenerationError: {
+          kind,
+          code,
+          publicCode: brandImagePublicErrorCode(code),
+        },
       };
       setState(next);
       setQuickReplies(onboardingOptionsForPhase(next.phase, next).options);
@@ -791,10 +797,25 @@ export function OnboardingApp() {
   const parseGenerateImagesResponse = useCallback(
     async (res: Response): Promise<GenerateImagesApiResponse> => {
       const text = await res.text();
+      const fail = (errorCode: AiImageErrorCode): GenerateImagesApiResponse => ({
+        ok: false,
+        status: 'failed',
+        errorCode,
+        publicErrorCode: brandImagePublicErrorCode(errorCode),
+      });
+      if (res.status === 504 || res.status === 408) {
+        return fail('image_timeout');
+      }
+      if (res.status === 502 || res.status === 503) {
+        return fail('image_provider_error');
+      }
+      if (res.status === 413) {
+        return fail('image_provider_error');
+      }
       try {
         return JSON.parse(text) as GenerateImagesApiResponse;
       } catch {
-        return { ok: false, status: 'failed', errorCode: 'image_provider_error' };
+        return fail('image_provider_error');
       }
     },
     []
@@ -938,58 +959,21 @@ export function OnboardingApp() {
     parseGenerateImagesResponse,
   ]);
 
-  const regenerateBrandImages = useCallback(
-    async (kind: 'logo' | 'banner') => {
-      if (onboardingStateRef.current.brandImageCursorJob) return;
-      if (kind === 'logo') {
-        void sendChat(REGEN_LOGO_TOKEN);
-        return;
-      }
-      const session = onboardingSessionRef.current;
-      const controller = new AbortController();
-      regenerateImageAbortRef.current = controller;
-      setLoading(true);
-      setError(null);
-      try {
-        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
-        const usage = (await usageRes.json()) as {
-          monthlyUsed?: number;
-          monthlyLimit?: number;
-          creditBalance?: number;
-        };
-        const monthlyRemaining =
-          (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
-        const canGenerate =
-          monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
-        if (!canGenerate) {
-          failBrandImageGeneration(kind, 'image_allowance_exceeded', session);
-          dispatchAiUsageRefresh();
-          return;
-        }
-        const res = await fetch('/api/onboarding/generate-images', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind, state: onboardingStateRef.current }),
-          signal: controller.signal,
-        });
-        const data = (await res.json()) as GenerateImagesApiResponse;
-        if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-        handleBrandImageApiResponse(kind, data, session);
-      } catch (err) {
-        if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-        if (err instanceof Error && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'Regenerate failed');
-      } finally {
-        if (regenerateImageAbortRef.current === controller) {
-          regenerateImageAbortRef.current = null;
-        }
-        if (shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
-          setLoading(false);
-        }
-      }
-    },
-    [handleBrandImageApiResponse, sendChat]
-  );
+  const regenerateBrandImages = useCallback((kind: 'logo' | 'banner') => {
+    if (onboardingStateRef.current.brandImageCursorJob) return;
+    setError(null);
+    setState((prev) => {
+      const cleared = clearBrandImageTransientsForKind(prev, kind);
+      return {
+        ...cleared,
+        ...(kind === 'logo'
+          ? { generatedLogoCandidates: undefined, brandingStep: 'logo_pick' as const }
+          : { generatedBannerCandidates: undefined, brandingStep: 'banner_pick' as const }),
+        pendingImageGeneration: kind,
+        brandImageGenerationStartedAt: Date.now(),
+      };
+    });
+  }, []);
 
   const summary = useMemo(
     () => [
@@ -1447,6 +1431,7 @@ export function OnboardingApp() {
               <OnboardingImageGenerationError
                 kind={state.imageGenerationError.kind}
                 code={state.imageGenerationError.code}
+                publicCode={state.imageGenerationError.publicCode}
                 language={chatLang}
                 disabled={loading || launching}
                 onRetry={() => {

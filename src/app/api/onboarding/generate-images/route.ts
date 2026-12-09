@@ -21,6 +21,8 @@ import {
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
 import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cursor';
+import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
+import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
@@ -56,10 +58,12 @@ export async function POST(request: Request) {
 
   try {
     if (!brandImageConfigured() && !mockApiEnabled()) {
+      const health = getBrandImageHealthReport();
       console.error('[onboarding/generate-images]', {
         kind,
-        code: 'image_api_key_missing',
-        providerCode: 'CURSOR_OR_AI_IMAGE_not_configured',
+        ...brandImageErrorLogFields('image_api_key_missing'),
+        envPresent: health.env,
+        capabilities: health.capabilities,
       });
       return NextResponse.json(
         imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
@@ -71,7 +75,7 @@ export async function POST(request: Request) {
     if (!allowance.allowed) {
       console.error('[onboarding/generate-images]', {
         kind,
-        code: 'image_allowance_exceeded',
+        ...brandImageErrorLogFields('image_allowance_exceeded'),
         monthlyUsed: allowance.status.monthlyUsed,
         monthlyLimit: allowance.status.monthlyLimit,
       });
@@ -154,8 +158,8 @@ export async function POST(request: Request) {
     if (!directImageApiFallbackEnabled()) {
       console.error('[onboarding/generate-images]', {
         kind,
-        code: 'image_api_key_missing',
-        providerCode: 'CURSOR_API_KEY_missing',
+        ...brandImageErrorLogFields('image_api_key_missing'),
+        reason: 'cursor_unavailable_and_no_direct_api',
       });
       return NextResponse.json(
         imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
@@ -191,7 +195,7 @@ export async function POST(request: Request) {
         : new AiImageGenerationError('image_provider_error', err instanceof Error ? err.message : 'failed');
     console.error('[onboarding/generate-images]', {
       kind,
-      code: classified.code,
+      ...brandImageErrorLogFields(classified.code),
       providerStatus: classified.providerStatus,
       providerCode: classified.providerCode,
       providerMessage: classified.providerMessage?.slice(0, 200),
