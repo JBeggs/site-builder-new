@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T08:20:05.787Z",
+  "updatedAt": "2026-12-09T08:21:40.239Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -19,9 +19,13 @@
     "companyName": "Free range farming",
     "whatYouSell": "Home & garden",
     "description": "Home & garden",
-    "contextCollectField": "usp",
-    "contextSkipped": {},
-    "targetCustomers": "Everyone"
+    "contextCollectField": "tone",
+    "contextSkipped": {
+      "usp": true
+    },
+    "targetCustomers": "Everyone",
+    "openingHours": "7 days a week 5am - 9pm",
+    "primaryCta": "Chickens have feeling too"
   },
   "messages": [
     {
@@ -157,6 +161,42 @@
       "role": "assistant",
       "content": "What makes you different from competitors? (your unique selling points)",
       "createdAt": 1796804404944
+    },
+    {
+      "id": "1796804408025-y5tena",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796804408025
+    },
+    {
+      "id": "1796804408374-zuvuo9",
+      "role": "assistant",
+      "content": "Opening hours or availability? (describe in your own words, or Skip if not relevant)",
+      "createdAt": 1796804408374
+    },
+    {
+      "id": "1796804439572-40xo05",
+      "role": "user",
+      "content": "7 days a week 5am - 9pm",
+      "createdAt": 1796804439572
+    },
+    {
+      "id": "1796804440416-vbasou",
+      "role": "assistant",
+      "content": "Main call to action on your site? (your own phrase, or Skip)",
+      "createdAt": 1796804440416
+    },
+    {
+      "id": "1796804498637-zyfslp",
+      "role": "user",
+      "content": "Chickens have feeling too",
+      "createdAt": 1796804498637
+    },
+    {
+      "id": "1796804499388-pmhkmj",
+      "role": "assistant",
+      "content": "How should your brand sound? (friendly, premium, playful, professional — or describe)",
+      "createdAt": 1796804499388
     }
   ],
   "screen": "chat"
