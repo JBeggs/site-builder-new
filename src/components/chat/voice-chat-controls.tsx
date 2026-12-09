@@ -5,6 +5,7 @@ import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { resolveSpeechLocale } from '@/lib/i18n/onboarding-languages';
 import { Button } from '@/components/ui/button';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { cn } from '@/lib/utils';
 
 type SpeechRecognitionCtor = new () => {
   lang: string;
@@ -171,7 +172,7 @@ export function VoiceChatControls({
   const micActionable = speechReady || mediaReady;
 
   return (
-    <div className="flex shrink-0 items-center gap-1" data-voice-chat-controls="">
+    <div className="flex shrink-0 items-center gap-0.5 sm:gap-1" data-voice-chat-controls="">
       <Button
         type="button"
         variant="outline"
@@ -180,7 +181,11 @@ export function VoiceChatControls({
         aria-label={speechReady ? 'Speak your answer' : 'Microphone'}
         data-testid="onboarding-voice-mic"
         onClick={() => void toggleListen()}
-        className={active ? 'border-red-300 text-red-600' : !micActionable ? 'opacity-80' : ''}
+        className={cn(
+          'h-11 w-11 shrink-0 p-0',
+          active && 'border-red-300 text-red-600',
+          !micActionable && 'opacity-80'
+        )}
       >
         {active ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
       </Button>
@@ -188,6 +193,7 @@ export function VoiceChatControls({
         type="button"
         variant="ghost"
         size="sm"
+        className="h-11 w-11 shrink-0 p-0"
         title="Read replies aloud"
         aria-label="Read replies aloud"
         onClick={() => onSpeakEnabledChange(!speakEnabled)}

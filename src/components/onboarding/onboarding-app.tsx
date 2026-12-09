@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Rocket, Send, Sparkles } from 'lucide-react';
+import { Loader2, Rocket, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -34,9 +34,7 @@ import {
   languageQuickReplyLabels,
   seedOpeningMessages,
 } from '@/lib/onboarding/opening-turn';
-import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
-import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
@@ -75,6 +73,8 @@ import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-b
 import { OnboardingBrandImageProgress } from '@/components/onboarding/onboarding-brand-image-progress';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-progress-header';
+import { OnboardingChatToolbar } from '@/components/onboarding/onboarding-chat-toolbar';
+import { useOnboardingVisualViewport } from '@/lib/onboarding/use-onboarding-visual-viewport';
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
@@ -160,6 +160,7 @@ function bootstrapFromLocal() {
 }
 
 export function OnboardingApp() {
+  useOnboardingVisualViewport(true);
   const [clientReady, setClientReady] = useState(false);
   const [screen, setScreen] = useState<Screen>(() =>
     progressDemoActive() ? 'progress' : 'chat'
@@ -1298,50 +1299,32 @@ export function OnboardingApp() {
 
   return (
     <OnboardingShell>
-      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="mx-auto grid h-full max-w-6xl gap-6 overflow-x-hidden max-[400px]:min-h-0 max-[400px]:gap-0 lg:grid-cols-[1fr_320px]">
         {siteLaunched && (
           <div className="lg:col-span-2">
             <SiteResetControl chatLanguage={chatLang} />
           </div>
         )}
-        <Card className="flex h-[min(85vh,780px)] flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5">
+        <Card
+          data-testid="onboarding-chat-card"
+          className={cn(
+            'flex h-[min(85vh,780px)] flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
+            'max-[400px]:h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))] max-[400px]:max-h-none',
+            'max-[400px]:rounded-none max-[400px]:border-x-0 max-[400px]:shadow-none'
+          )}
+        >
           <OnboardingProgressHeader state={state} language={chatLang} />
-          <CardHeader className="border-b border-[var(--border)] bg-[var(--surface)] pb-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-              <div className="min-w-0 flex-1">
-                <CardTitle className="flex items-center gap-2 text-lg leading-snug">
-                  <Sparkles className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                  <span className="min-w-0">{uiString(chatLang, 'assistantTitle')}</span>
-                </CardTitle>
-                <p className="mt-1 text-sm leading-snug text-[var(--muted)]">
-                  {uiString(chatLang, 'assistantSubtitle')}
-                </p>
-              </div>
-              <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-                <AiUsageRingLive language={chatLang} size="sm" />
-                <div className="flex shrink-0 items-center gap-2">
-                  <ThemeToggle />
-                  {!siteLaunched && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="whitespace-nowrap text-xs"
-                      title={uiString(chatLang, 'startOverHint')}
-                      onClick={() => void startOver()}
-                    >
-                      {uiString(chatLang, 'startOver')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </CardHeader>
+          <OnboardingChatToolbar
+            chatLang={chatLang}
+            siteLaunched={siteLaunched}
+            onStartOver={() => void startOver()}
+          />
           <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
             <div
               ref={messagesScrollRef}
+              data-testid="onboarding-messages-scroll"
               className={cn(
-                'min-h-0 overflow-y-auto scroll-smooth overscroll-y-contain',
+                'min-h-0 overflow-y-auto overflow-x-hidden scroll-smooth overscroll-y-contain',
                 state.phase === 'optional_extras' || state.phase === 'feature_consent'
                   ? 'max-h-[min(32vh,240px)] shrink-0 border-b border-[var(--border)]/60'
                   : 'flex-1'
@@ -1555,7 +1538,7 @@ export function OnboardingApp() {
                 e.target.value = '';
               }}
             />
-            <div className="border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-4 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)]">
+            <div className="shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-4">
               <BuilderChatComposer
                 value={input}
                 onChange={setInput}
@@ -1567,8 +1550,9 @@ export function OnboardingApp() {
                 placeholder={composerPlaceholder}
                 language={chatLang}
                 ariaLabel="Send message"
+                compactRow
                 trailing={
-                  <>
+                  <div className="flex shrink-0 items-center gap-0.5">
                     <VoiceChatControls
                       languageCode={state.chatLanguage || 'en'}
                       customLocale={state.chatLanguageCustom}
@@ -1583,15 +1567,15 @@ export function OnboardingApp() {
                     />
                     <Button
                       type="submit"
-                      className="shrink-0"
+                      className="h-11 w-11 shrink-0 p-0"
                       disabled={
                         loading || !input.trim() || state.phase === 'account_password'
                       }
                       aria-label="Send message"
                     >
-                      <Send className="h-4 w-4" />
+                      <Send className="h-4 w-4" aria-hidden />
                     </Button>
-                  </>
+                  </div>
                 }
               />
             </div>
@@ -1601,7 +1585,7 @@ export function OnboardingApp() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="hidden space-y-4 lg:block">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">{uiString(chatLang, 'collectedDetails')}</CardTitle>
@@ -1680,7 +1664,12 @@ function StepDot({ state }: { state: string }) {
 
 function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-[var(--surface-elevated)]/30">
+    <div
+      className={cn(
+        'min-h-screen bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] px-3 py-6 sm:px-4 sm:py-8 dark:from-[var(--surface-elevated)]/30',
+        'max-[400px]:h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))] max-[400px]:min-h-0 max-[400px]:overflow-hidden max-[400px]:p-0 max-[400px]:py-0'
+      )}
+    >
       {children}
     </div>
   );

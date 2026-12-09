@@ -18,38 +18,44 @@ export function OnboardingProgressHeader({
     Math.round((stepInSection / Math.max(stepsInSection, 1)) * 100)
   );
 
+  const sectionWord =
+    language === 'af'
+      ? 'Afd'
+      : language === 'zu'
+        ? 'Isig'
+        : language === 'xh'
+          ? 'Icd'
+          : 'Sec';
+  const stepWord =
+    language === 'af' ? 'St' : language === 'zu' ? 'Isin' : language === 'xh' ? 'Iny' : 'Step';
+
   return (
-    <div className="space-y-2 border-b border-[var(--border)] bg-[var(--surface)]/80 px-4 py-3 backdrop-blur-sm">
-      <div className="flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
-        <span className="font-medium text-[var(--foreground)]">
-          {sectionLabel}
-          <span className="ml-1.5 font-normal text-[var(--muted)]">
-            ·{' '}
-            {language === 'af'
-              ? 'Afdeling'
-              : language === 'zu'
-                ? 'Isigaba'
-                : language === 'xh'
-                  ? 'Icandelo'
-                  : 'Section'}{' '}
-            {sectionIndex}/{sectionTotal}
+    <div
+      className="border-b border-[var(--border)] bg-[var(--surface)]/80 px-3 py-2 backdrop-blur-sm max-[400px]:px-3 max-[400px]:py-1.5 sm:space-y-2 sm:px-4 sm:py-3"
+      data-testid="onboarding-progress-header"
+    >
+      <div className="flex items-center gap-2 text-xs text-[var(--muted)] max-[400px]:mb-1 sm:justify-between">
+        <span className="min-w-0 flex-1 truncate font-medium text-[var(--foreground)] max-[400px]:text-[11px]">
+          <span className="max-[400px]:hidden">
+            {sectionLabel}
+            <span className="ml-1.5 font-normal text-[var(--muted)]">
+              · {sectionWord === 'Sec' ? 'Section' : sectionWord} {sectionIndex}/{sectionTotal}
+            </span>
+          </span>
+          <span className="hidden max-[400px]:inline">
+            {sectionLabel} · {sectionWord} {sectionIndex}/{sectionTotal} · {stepWord}{' '}
+            {stepInSection}/{stepsInSection}
           </span>
         </span>
-        <span>
-          {language === 'af'
-            ? 'Stap'
-            : language === 'zu'
-              ? 'Isinyathelo'
-              : language === 'xh'
-                ? 'Inyathelo'
-                : 'Step'}{' '}
-          {stepInSection} /{' '}
-          {stepsInSection}
+        <span className="shrink-0 max-[400px]:hidden">
+          {stepWord === 'Step' ? 'Step' : stepWord} {stepInSection} / {stepsInSection}
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+      <div className="h-1 overflow-hidden rounded-full bg-[var(--border)] sm:h-1.5">
         <div
-          className={cn('h-full rounded-full bg-indigo-500 transition-all duration-500 ease-out dark:bg-indigo-400')}
+          className={cn(
+            'h-full rounded-full bg-indigo-500 transition-all duration-500 ease-out dark:bg-indigo-400'
+          )}
           style={{ width: `${pct}%` }}
         />
       </div>

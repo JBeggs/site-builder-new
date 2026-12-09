@@ -48,7 +48,8 @@
     "test:viewport-overflow-detection": "node scripts/prove-overflow-detection.mjs",
     "test:onboarding-screen": "npx tsx --test src/lib/onboarding/onboarding-screen-after-turn.test.ts",
     "test:ai-image-errors": "npx tsx --test src/lib/server/ai-image-errors.test.ts",
-    "test:onboarding-brand-cursor": "npx tsx --test src/lib/server/onboarding-brand-image-cursor.test.ts"
+    "test:onboarding-brand-cursor": "npx tsx --test src/lib/server/onboarding-brand-image-cursor.test.ts",
+    "test:onboarding-mobile-chat": "node scripts/check-onboarding-mobile-chat.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

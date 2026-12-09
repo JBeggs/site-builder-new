@@ -29,6 +29,8 @@ type BuilderChatComposerProps = {
   /** Voice controls, send button, etc. */
   trailing?: ReactNode;
   ariaLabel?: string;
+  /** Input + trailing controls on one row (mobile onboarding). */
+  compactRow?: boolean;
 };
 
 const LINE_HEIGHT_PX = 22;
@@ -45,6 +47,7 @@ export function BuilderChatComposer({
   formClassName,
   trailing,
   ariaLabel,
+  compactRow,
 }: BuilderChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composingRef = useRef(false);
@@ -87,7 +90,11 @@ export function BuilderChatComposer({
   return (
     <div className={cn('min-w-0 flex-1', className)}>
       <form
-        className={cn('flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-2', formClassName)}
+        className={cn(
+          'flex gap-2',
+          compactRow ? 'flex-row items-end' : 'flex-col sm:flex-row sm:items-end',
+          formClassName
+        )}
         onSubmit={onFormSubmit}
       >
         <textarea
