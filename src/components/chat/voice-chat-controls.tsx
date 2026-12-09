@@ -78,11 +78,15 @@ export function VoiceChatControls({
   const spokenFinalRef = useRef('');
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const composerValueRef = useRef(composerValue);
-  composerValueRef.current = composerValue;
   const onComposerChangeRef = useRef(onComposerChange);
-  onComposerChangeRef.current = onComposerChange;
   const maxLengthRef = useRef(maxLength);
-  maxLengthRef.current = maxLength;
+  const startRecognitionInstanceRef = useRef<(Ctor: SpeechRecognitionCtor) => void>(() => {});
+
+  useEffect(() => {
+    composerValueRef.current = composerValue;
+    onComposerChangeRef.current = onComposerChange;
+    maxLengthRef.current = maxLength;
+  }, [composerValue, onComposerChange, maxLength]);
 
   const redetect = useCallback(() => {
     setSpeechReady(Boolean(getRecognition()));
@@ -90,11 +94,14 @@ export function VoiceChatControls({
   }, []);
 
   useEffect(() => {
-    redetect();
-    if (typeof document === 'undefined') return;
+    const id = window.setTimeout(() => redetect(), 0);
+    if (typeof document === 'undefined') return () => window.clearTimeout(id);
     const onVis = () => redetect();
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [redetect]);
 
   const clearSilenceTimer = useCallback(() => {
@@ -174,7 +181,7 @@ export function VoiceChatControls({
             setListening(false);
             return;
           }
-          startRecognitionInstance(NextCtor);
+          startRecognitionInstanceRef.current(NextCtor);
           armSilenceTimeout(stopListening);
         } catch {
           setListening(false);
@@ -201,6 +208,10 @@ export function VoiceChatControls({
       stopListening,
     ]
   );
+
+  useEffect(() => {
+    startRecognitionInstanceRef.current = startRecognitionInstance;
+  }, [startRecognitionInstance]);
 
   const tooltip =
     speechReady

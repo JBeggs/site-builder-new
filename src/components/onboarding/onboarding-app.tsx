@@ -191,7 +191,9 @@ export function OnboardingApp() {
   const [errorDebug, setErrorDebug] = useState<OnboardingClientDebugError | null>(null);
   const { showDebugErrors, ingestOnboardingApiMeta } = useOnboardingShowDebugErrors();
   const showDebugErrorsRef = useRef(showDebugErrors);
-  showDebugErrorsRef.current = showDebugErrors;
+  useEffect(() => {
+    showDebugErrorsRef.current = showDebugErrors;
+  }, [showDebugErrors]);
   const [speakEnabled, setSpeakEnabled] = useState(false);
   const [lastAssistantText, setLastAssistantText] = useState<string>();
   const [expectedVersion, setExpectedVersion] = useState<number | null>(() =>
