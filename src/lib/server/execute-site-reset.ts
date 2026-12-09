@@ -66,8 +66,6 @@ export async function executeApprovedSiteReset(params: {
     productRefs: [],
   };
   const configJson = JSON.stringify(stub, null, 2) + '\n';
-  const draftJson = '{}\n';
-
   await writeFile(CONFIG_PATH, configJson, 'utf8');
   await clearOnboardingDraft('');
 
@@ -87,10 +85,7 @@ export async function executeApprovedSiteReset(params: {
     } else {
       await publishFilesToMainRepo({
         message: 'chore: paid site reset — return to onboarding',
-        files: [
-          { path: 'site-config.json', content: configJson },
-          { path: 'onboarding-draft.json', content: draftJson },
-        ],
+        files: [{ path: 'site-config.json', content: configJson }],
       });
     }
   }
