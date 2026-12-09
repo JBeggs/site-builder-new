@@ -17,6 +17,17 @@ describe('attachOnboardingResponseMeta', () => {
     assert.equal(body.debugError, undefined);
   });
 
+  it('debugError.message reflects the thrown error when SHOW_DEBUG_ERRORS=true', () => {
+    process.env.SHOW_DEBUG_ERRORS = 'true';
+    const body = attachOnboardingResponseMeta(
+      { ok: false, error: 'Could not clear onboarding draft.' },
+      { httpStatus: 503, code: 'draft_clear_failed' },
+      new Error('boom')
+    );
+    assert.equal(body.showDebugErrors, true);
+    assert.match(body.debugError?.message ?? '', /boom/);
+  });
+
   it('includes sanitized debugError when SHOW_DEBUG_ERRORS=true', () => {
     process.env.SHOW_DEBUG_ERRORS = 'true';
     const body = attachOnboardingResponseMeta({ ok: false }, {

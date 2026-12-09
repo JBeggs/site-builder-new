@@ -3,6 +3,7 @@ import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { serverUpdateArticle } from '@/lib/server/news-backend';
 import type { NewsArticle } from '@/lib/news/article-types';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function PATCH(
   request: Request,
@@ -23,11 +24,16 @@ export async function PATCH(
     return NextResponse.json({ article, composerUrl });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Update failed' },
-      { status: 500 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'news_update_failed',
+      userMessage: 'Update failed',
+    });
   }
 }

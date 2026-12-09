@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { aiConfigured, chatCompletion, nonEmptyErrorMessage } from '@/lib/server/ai-client';
+import { aiConfigured, chatCompletion } from '@/lib/server/ai-client';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
@@ -66,12 +67,17 @@ export async function POST(request: Request) {
     }
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
     if (isAiAllowanceError(err)) return aiAllowanceResponse(err);
-    return NextResponse.json(
-      { error: nonEmptyErrorMessage(err, 'Suggestion failed') },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'hero_suggest_failed',
+      userMessage: 'Suggestion failed',
+    });
   }
 }

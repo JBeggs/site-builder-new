@@ -50,7 +50,8 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
         resume,
         state: resume ? state : undefined,
       },
-      backendApiErrorToOnboardingDebug(err, 'account_setup')
+      backendApiErrorToOnboardingDebug(err, 'account_setup'),
+      err
     ),
     { status }
   );
@@ -73,7 +74,8 @@ function launchStepErrorResponse(err: unknown, state: OnboardingState, step: str
         resume: hasAuthenticatedSession,
         state: hasAuthenticatedSession ? state : undefined,
       },
-      { httpStatus: 502, code: 'launch_failed', message: friendly }
+      { httpStatus: 502, code: 'launch_failed', step },
+      err
     ),
     { status: 502 }
   );
@@ -99,7 +101,8 @@ function unexpectedErrorResponse(err: unknown, step?: string) {
         error: friendly,
         code,
       },
-      { httpStatus, code, message: debugMessage }
+      { httpStatus, code, step },
+      err
     ),
     { status: httpStatus }
   );

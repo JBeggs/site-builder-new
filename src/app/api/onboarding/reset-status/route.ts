@@ -10,6 +10,7 @@ import {
 import { executeApprovedSiteReset } from '@/lib/server/execute-site-reset';
 import { BackendApiError } from '@/lib/server/backend-api-error';
 import { backendHttpErrorMessage, httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 
 function ownerAuthRequiredResponse(message?: string) {
   const expired =
@@ -106,9 +107,23 @@ export async function GET(request: Request) {
       if (err.status === 401) {
         return ownerAuthRequiredResponse(err.message);
       }
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json(
+        attachOnboardingResponseMeta(
+          { error: err.message },
+          { httpStatus: err.status, code: 'reset_status_auth_failed' },
+          err
+        ),
+        { status: err.status }
+      );
     }
     const { error, status } = routeErrorFromThrown(err);
-    return NextResponse.json({ error }, { status });
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        { error },
+        { httpStatus: status, code: 'reset_status_failed' },
+        err
+      ),
+      { status }
+    );
   }
 }

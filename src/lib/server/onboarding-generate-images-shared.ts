@@ -94,8 +94,8 @@ export function imageGenerationFailurePayload(
       step,
       httpStatus,
       code: errorCode,
-      message: options.debugMessage || detail,
-    }
+    },
+    options.classified ?? new Error(options.debugMessage || detail)
   );
 }
 

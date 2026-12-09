@@ -12,6 +12,7 @@ import {
   providersNeedingMerchantSetup,
   signupUrlForProvider,
 } from '@/lib/commerce/payment-provider-credentials';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function GET(request: Request) {
   try {
@@ -67,11 +68,16 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Overview failed' },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'overview_failed',
+      userMessage: 'Overview failed',
+    });
   }
 }

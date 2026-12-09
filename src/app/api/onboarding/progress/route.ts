@@ -30,14 +30,15 @@ function progressError(
   status: number,
   code: string,
   message: string,
-  extra?: Record<string, unknown>
+  extra?: Record<string, unknown>,
+  cause?: unknown
 ) {
   return NextResponse.json(
-    attachOnboardingResponseMeta({ ok: false, error: message, code, ...extra }, {
-      httpStatus: status,
-      code,
-      message,
-    }),
+    attachOnboardingResponseMeta(
+      { ok: false, error: message, code, ...extra },
+      { httpStatus: status, code },
+      cause
+    ),
     { status }
   );
 }
@@ -85,7 +86,9 @@ export async function GET(request: Request) {
     return progressError(
       500,
       'draft_load_failed',
-      'Could not load onboarding progress. Continue from this browser or try again.'
+      'Could not load onboarding progress. Continue from this browser or try again.',
+      undefined,
+      err
     );
   }
 }
@@ -144,7 +147,7 @@ export async function PUT(request: Request) {
     });
   } catch (err) {
     if (err instanceof OnboardingDraftSaveError) {
-      return progressError(400, err.code, onboardingProgressFailureMessage(err, err.message));
+      return progressError(400, err.code, onboardingProgressFailureMessage(err, err.message), undefined, err);
     }
     console.error('[onboarding/progress] PUT failed', err);
     return progressError(
@@ -153,7 +156,9 @@ export async function PUT(request: Request) {
       onboardingProgressFailureMessage(
         err,
         'Could not save onboarding progress on the server. Your answers are still kept in this browser.'
-      )
+      ),
+      undefined,
+      err
     );
   }
 }
@@ -190,7 +195,9 @@ export async function DELETE(request: Request) {
           return progressError(
             err.status,
             'auth_failed',
-            onboardingProgressFailureMessage(err, 'Authentication required')
+            onboardingProgressFailureMessage(err, 'Authentication required'),
+            undefined,
+            err
           );
         }
         throw err;
@@ -213,7 +220,9 @@ export async function DELETE(request: Request) {
     return progressError(
       onboardingProgressFailureStatus(err, 503),
       'draft_clear_failed',
-      onboardingProgressFailureMessage(err, 'Could not clear onboarding draft.')
+      onboardingProgressFailureMessage(err, 'Could not clear onboarding draft.'),
+      undefined,
+      err
     );
   }
 }
