@@ -37,10 +37,12 @@ export async function deleteOnboardingProgressRequest(
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
   if (!res.ok) {
+    const apiError =
+      typeof data.error === 'string' && data.error.trim() ? data.error.trim() : null;
     const msg =
-      (typeof data.error === 'string' && data.error) ||
+      apiError ||
       (typeof data.message === 'string' && data.message) ||
-      'Could not clear onboarding progress';
+      `Backend returned ${res.status} for /api/onboarding/progress.`;
     throw new Error(msg);
   }
 }

@@ -1,3 +1,28 @@
+export const DEFAULT_AI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
+export const AI_CHAT_COMPLETIONS_PATH = '/chat/completions';
+
+/** Join provider base URL and path without a double slash (strips trailing slashes on base). */
+export function joinAiProviderUrl(baseUrl: string, path: string): string {
+  const base = baseUrl.replace(/\/+$/, '');
+  const segment = path.replace(/^\/+/, '');
+  return segment ? `${base}/${segment}` : base;
+}
+
+export function aiProviderHttpError(status: number, bodyText: string): string {
+  const message = `AI provider returned ${status} for ${AI_CHAT_COMPLETIONS_PATH}.`;
+  const trimmed = bodyText.trim();
+  if (!trimmed) return message;
+  const detail = trimmed.length <= 200 ? trimmed : `${trimmed.slice(0, 200)}…`;
+  return `${message} ${detail}`;
+}
+
+export function nonEmptyErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim()) {
+    return err.message.trim();
+  }
+  return fallback;
+}
+
 export function aiConfigured(): boolean {
   return Boolean(process.env.AI_API_KEY);
 }
@@ -10,9 +35,7 @@ export async function chatCompletion(params: {
 }): Promise<{ content: string; toolCalls?: { name: string; arguments: string }[] }> {
   const key = process.env.AI_API_KEY;
   if (!key) throw new Error('AI not configured');
-  const baseUrl =
-    process.env.AI_BASE_URL ||
-    'https://generativelanguage.googleapis.com/v1beta/openai/';
+  const baseUrl = process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL;
   const model = process.env.AI_MODEL || 'gemini-2.0-flash';
 
   const body: Record<string, unknown> = {
@@ -22,7 +45,8 @@ export async function chatCompletion(params: {
   if (params.tools?.length) body.tools = params.tools;
   if (params.jsonMode) body.response_format = { type: 'json_object' };
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const url = joinAiProviderUrl(baseUrl, AI_CHAT_COMPLETIONS_PATH);
+  const res = await fetch(url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${key}`,
@@ -30,7 +54,9 @@ export async function chatCompletion(params: {
     },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    throw new Error(aiProviderHttpError(res.status, await res.text()));
+  }
   const data = (await res.json()) as {
     choices?: {
       message?: {

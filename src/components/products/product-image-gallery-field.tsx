@@ -161,6 +161,14 @@ function GalleryAddButton({
   inputRef: React.RefObject<HTMLInputElement | null>;
   onPick: (files: FileList | null) => void;
 }) {
+  if (remaining <= 0) {
+    return (
+      <p className="text-xs text-[var(--muted)]">
+        Maximum {MAX_PRODUCT_GALLERY_IMAGES} images
+      </p>
+    );
+  }
+
   return (
     <>
       <input

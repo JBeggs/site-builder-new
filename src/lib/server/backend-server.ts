@@ -240,6 +240,9 @@ export async function serverCreateProduct(
     category: string;
     status?: 'active' | 'draft';
     in_stock?: boolean;
+    stock_quantity?: number | null;
+    track_inventory?: boolean;
+    sku?: string;
   },
   options?: { skipProductLimitCheck?: boolean }
 ) {
@@ -255,6 +258,8 @@ export async function serverCreateProduct(
     companyId,
     body: JSON.stringify({
       ...payload,
+      image: payload.images?.[0] || payload.image,
+      images: payload.images?.length ? payload.images : [payload.image],
       status: payload.status === 'draft' ? 'draft' : 'active',
       in_stock: payload.in_stock !== false,
     }),
@@ -285,7 +290,18 @@ export async function serverPatchProduct(
   accessToken: string,
   companyId: string,
   productId: string,
-  patch: Partial<{ name: string; description: string; price: string }>
+  patch: Partial<{
+    name: string;
+    description: string;
+    price: string;
+    image: string;
+    images: string[];
+    status: 'active' | 'draft';
+    in_stock: boolean;
+    stock_quantity: number | null;
+    track_inventory: boolean;
+    sku: string;
+  }>
 ) {
   if (mockApiEnabled()) return mockBackend.patchProduct(productId, patch);
   return apiFetch(`/v1/products/${productId}/`, {

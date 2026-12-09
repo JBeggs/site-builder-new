@@ -8,6 +8,36 @@ import {
   isSiteResetPending,
 } from '@/lib/server/site-reset-tasks';
 import { executeApprovedSiteReset } from '@/lib/server/execute-site-reset';
+import { BackendApiError } from '@/lib/server/backend-api-error';
+import { backendHttpErrorMessage, httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
+
+function ownerAuthRequiredResponse(message?: string) {
+  const expired =
+    !message ||
+    message === 'Authentication required' ||
+    message === 'Owner authentication required' ||
+    message === 'Session expired';
+  return NextResponse.json(
+    {
+      error: expired ? 'Your session expired — sign in again.' : message,
+    },
+    { status: 401 }
+  );
+}
+
+function routeErrorFromThrown(err: unknown): { error: string; status: number } {
+  if (err instanceof BackendApiError && err.upstream) {
+    return {
+      error: backendHttpErrorMessage(err.upstream.httpStatus, err.upstream.path),
+      status: err.upstream.httpStatus,
+    };
+  }
+  const message = err instanceof Error ? err.message : 'Reset status unavailable';
+  return {
+    error: message,
+    status: httpStatusFromBackendErrorMessage(message),
+  };
+}
 
 export async function GET(request: Request) {
   try {
@@ -18,10 +48,14 @@ export async function GET(request: Request) {
 
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
-      return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
+      return ownerAuthRequiredResponse('Owner authentication required');
     }
 
-    const task = await getSiteResetTask(owner.accessToken, owner.companyId);
+    const lookup = await getSiteResetTask(owner.accessToken, owner.companyId);
+    if (!lookup.ok) {
+      return NextResponse.json({ error: lookup.error }, { status: lookup.status });
+    }
+    const task = lookup.task;
 
     if (!task) {
       return NextResponse.json({ phase: 'none' });
@@ -69,8 +103,12 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {
+      if (err.status === 401) {
+        return ownerAuthRequiredResponse(err.message);
+      }
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
-    return NextResponse.json({ error: 'Reset status unavailable' }, { status: 500 });
+    const { error, status } = routeErrorFromThrown(err);
+    return NextResponse.json({ error }, { status });
   }
 }

@@ -5,6 +5,7 @@ import {
   getCustomerTokens,
   setCustomerSession,
 } from '@/lib/customer-auth/storage';
+import { loadOwnerLaunchSession, saveOwnerLaunchSession } from '@/lib/onboarding/onboarding-owner-launch-session';
 import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
 import type { AuthTokens } from '@/lib/types';
 
@@ -22,24 +23,46 @@ export function readLegacyAuthTokens(): AuthTokens | null {
   }
 }
 
+function readOnboardingLaunchAuthTokens(): AuthTokens | null {
+  const launch = loadOwnerLaunchSession();
+  if (!launch?.accessToken) return null;
+  return {
+    access: launch.accessToken,
+    refresh: launch.refreshToken || '',
+  };
+}
+
 /** Tokens used for refresh (storefront customer session preferred over legacy owner keys). */
 export function readOwnerRefreshTokens(): AuthTokens | null {
   if (typeof window === 'undefined') return null;
   const customer = getCustomerTokens();
   if (customer?.access && customer.refresh) return customer;
-  return readLegacyAuthTokens();
+  const legacy = readLegacyAuthTokens();
+  if (legacy?.access && legacy.refresh) return legacy;
+  const launch = readOnboardingLaunchAuthTokens();
+  if (launch?.access && launch.refresh) return launch;
+  return legacy?.access ? legacy : launch;
 }
 
 export function readOwnerApiCredentials(): { access: string | null; companyId: string | null } {
   if (typeof window === 'undefined') {
     return { access: null, companyId: null };
   }
-  return resolveOwnerApiCredentials({
+  const resolved = resolveOwnerApiCredentials({
     customerTokens: getCustomerTokens(),
     customerSession: getCustomerSession(),
     authTokens: readLegacyAuthTokens(),
     legacyCompanyId: localStorage.getItem(LEGACY_COMPANY_KEY),
   });
+  if (resolved.access && resolved.companyId) {
+    return resolved;
+  }
+  const launch = loadOwnerLaunchSession();
+  if (!launch) return resolved;
+  return {
+    access: resolved.access ?? launch.accessToken,
+    companyId: resolved.companyId ?? launch.backendCompanyId,
+  };
 }
 
 /**
@@ -49,6 +72,7 @@ export function persistOwnerAuthTokens(tokens: AuthTokens): void {
   if (typeof window === 'undefined') return;
   const hadCustomer = Boolean(getCustomerTokens()?.refresh || getCustomerSession());
   const hadLegacy = Boolean(readLegacyAuthTokens());
+  const launch = loadOwnerLaunchSession();
 
   if (hadCustomer) {
     const session = getCustomerSession();
@@ -66,8 +90,19 @@ export function persistOwnerAuthTokens(tokens: AuthTokens): void {
     }
   }
 
-  if (hadLegacy || hadCustomer) {
+  if (hadLegacy || hadCustomer || launch) {
     localStorage.setItem(LEGACY_TOKENS_KEY, JSON.stringify(tokens));
+    if (launch?.backendCompanyId) {
+      localStorage.setItem(LEGACY_COMPANY_KEY, launch.backendCompanyId);
+    }
+  }
+
+  if (launch) {
+    saveOwnerLaunchSession({
+      ...launch,
+      accessToken: tokens.access,
+      refreshToken: tokens.refresh,
+    });
   }
 }
 
