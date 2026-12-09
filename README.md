@@ -30,7 +30,7 @@ Without `AI_API_KEY`, onboarding uses a **scripted** flow in English, Afrikaans,
 
 ### Theme (light / dark)
 
-The app follows `prefers-color-scheme` by default (light when unknown). Owners and visitors can override with the header theme toggle (System / Light / Dark), stored in `localStorage` as `sitebuilder-theme`.
+The app follows `prefers-color-scheme` on first visit (light when unknown). A single header toggle switches light/dark; after the first click the choice is stored in `localStorage` as `sitebuilder-theme` (`light` or `dark`).
 
 ### Onboarding language & voice
 
