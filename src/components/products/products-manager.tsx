@@ -121,14 +121,10 @@ export function ProductsManager({
 
   const loadLimitSnapshot = useCallback(async () => {
     try {
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
       const { access, companyId } = getOwnerApiCredentials();
       if (!access || !companyId) return;
-      const res = await fetch('/api/owner/products', {
-        headers: {
-          Authorization: `Bearer ${access}`,
-          'X-Company-Id': companyId,
-        },
-      });
+      const res = await ownerFetch('/api/owner/products');
       if (!res.ok) return;
       const data = (await res.json()) as { snapshot: ProductLimitSnapshot };
       setLimitSnapshot(data.snapshot);

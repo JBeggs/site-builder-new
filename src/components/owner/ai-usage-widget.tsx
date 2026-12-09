@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Sparkles, Zap } from 'lucide-react';
-import { auth } from '@/lib/api';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AiPlanId } from '@/config/ai-allowances';
@@ -27,17 +27,8 @@ export function AiUsageWidget() {
   const [buying, setBuying] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const headers = useCallback(() => {
-    const tokens = auth.getTokens();
-    const companyId = localStorage.getItem('company_id');
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-    if (companyId) h['X-Company-Id'] = companyId;
-    return h;
-  }, []);
-
   const refresh = useCallback(() => {
-    fetch('/api/owner/ai-usage', { headers: headers() })
+    void ownerFetch('/api/owner/ai-usage')
       .then((r) => r.json())
       .then((d) => {
         if (
@@ -52,7 +43,7 @@ export function AiUsageWidget() {
         setUsage(null);
       })
       .catch(() => setUsage(null));
-  }, [headers]);
+  }, []);
 
   useEffect(() => {
     refresh();
@@ -62,9 +53,9 @@ export function AiUsageWidget() {
     setBuying(packId);
     setMessage(null);
     try {
-      const res = await fetch('/api/owner/ai-credits/checkout', {
+      const res = await ownerFetch('/api/owner/ai-credits/checkout', {
         method: 'POST',
-        headers: headers(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ packId, provider }),
       });
       const data = await res.json();

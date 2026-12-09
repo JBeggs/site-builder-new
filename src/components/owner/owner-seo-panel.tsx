@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
-import { auth } from '@/lib/api';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,14 +18,7 @@ import {
   type PageSeoEntry,
 } from '@/lib/seo/page-seo';
 
-function authHeaders(): Record<string, string> {
-  const tokens = auth.getTokens();
-  const companyId = localStorage.getItem('company_id');
-  const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-  if (companyId) h['X-Company-Id'] = companyId;
-  return h;
-}
+const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
 const TAB_LABEL: Record<OwnerSeoPageId, string> = {
   home: 'Home',
@@ -67,7 +60,7 @@ export function OwnerSeoPanel() {
   const [suggesting, setSuggesting] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/owner/seo', { headers: authHeaders() })
+    void ownerFetch('/api/owner/seo')
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);
@@ -105,9 +98,9 @@ export function OwnerSeoPanel() {
       tab === 'defaults'
         ? { catalogSeo }
         : { pageSeo: { [tab]: pageSeo[tab] || {} } };
-    const res = await fetch('/api/owner/seo', {
+    const res = await ownerFetch('/api/owner/seo', {
       method: 'PATCH',
-      headers: authHeaders(),
+      headers: ownerJsonHeaders,
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -121,9 +114,9 @@ export function OwnerSeoPanel() {
     setSuggesting(true);
     setSuggestError(null);
     try {
-      const res = await fetch('/api/owner/seo/suggest', {
+      const res = await ownerFetch('/api/owner/seo/suggest', {
         method: 'POST',
-        headers: authHeaders(),
+        headers: ownerJsonHeaders,
         body: JSON.stringify({ pageId: tab }),
       });
       const data = await res.json();

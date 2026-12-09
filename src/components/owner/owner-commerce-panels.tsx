@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { auth } from '@/lib/api';
+import {
+  isOwnerSessionExpiredError,
+  ownerFetch,
+  ownerLoginUrlWithNext,
+} from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,23 +35,14 @@ import {
   PAYFAST_SIGNUP_URL,
   YOCO_SIGNUP_URL,
 } from '@/lib/commerce/payment-provider-signup';
-import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
-
-function authHeaders(): Record<string, string> {
-  const tokens = auth.getTokens();
-  const companyId = localStorage.getItem('company_id');
-  const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-  if (companyId) h['X-Company-Id'] = companyId;
-  return h;
-}
+const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
 export function OwnerOrdersPanel() {
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/owner/orders', { headers: authHeaders() })
+    void ownerFetch('/api/owner/orders')
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);
@@ -84,7 +79,7 @@ export function OwnerLeadsPanel() {
   const [leads, setLeads] = useState<ContactLead[]>([]);
 
   useEffect(() => {
-    fetch('/api/owner/leads', { headers: authHeaders() })
+    void ownerFetch('/api/owner/leads')
       .then((r) => r.json())
       .then((d) => setLeads(d.leads || []));
   }, []);
@@ -143,7 +138,7 @@ export function OwnerSettingsPanel() {
   const load = useCallback(() => {
     setLoadError(null);
     setSessionExpired(false);
-    fetch('/api/owner/settings', { headers: authHeaders() })
+    void ownerFetch('/api/owner/settings')
       .then(async (r) => {
         const d = (await r.json()) as Record<string, unknown>;
         if (!r.ok) {
@@ -169,7 +164,13 @@ export function OwnerSettingsPanel() {
         if (typeof d.billingPlanId === 'string') setBillingPlanId(d.billingPlanId);
         if (d.siteMode === 'news' || d.siteMode === 'commerce') setSiteMode(d.siteMode);
       })
-      .catch(() => setLoadError('Could not load settings.'));
+      .catch((e) => {
+        if (isOwnerSessionExpiredError(e)) {
+          setSessionExpired(true);
+          return;
+        }
+        setLoadError('Could not load settings.');
+      });
   }, []);
 
   const planId = billingPlanId as AiPlanId;
@@ -182,7 +183,7 @@ export function OwnerSettingsPanel() {
   }, [load]);
 
   useEffect(() => {
-    fetch('/api/owner/overview', { headers: authHeaders() })
+    void ownerFetch('/api/owner/overview')
       .then((r) => r.json())
       .then((d) => setPendingPayments(d.pendingPaymentSetup || []))
       .catch(() => setPendingPayments([]));
@@ -191,11 +192,20 @@ export function OwnerSettingsPanel() {
   async function save() {
     setSaveError(null);
     setSessionExpired(false);
-    const r = await fetch('/api/owner/settings', {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
-    });
+    let r: Response;
+    try {
+      r = await ownerFetch('/api/owner/settings', {
+        method: 'PATCH',
+        headers: ownerJsonHeaders,
+        body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
+      });
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        return;
+      }
+      throw e;
+    }
     const d = (await r.json().catch(() => ({}))) as { error?: string };
     if (!r.ok) {
       setSaveError(typeof d.error === 'string' ? d.error : 'Save failed.');
@@ -243,7 +253,7 @@ export function OwnerSettingsPanel() {
         >
           Your session expired — sign in again.{' '}
           <Link
-            href={BUILTIN_STOREFRONT_AUTH.ownerLogin}
+            href={ownerLoginUrlWithNext()}
             className="font-medium text-[var(--accent)] underline underline-offset-2"
           >
             Sign in
@@ -638,7 +648,7 @@ export function OwnerStatsCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/owner/stats', { headers: authHeaders() })
+    void ownerFetch('/api/owner/stats')
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error || 'Stats unavailable');

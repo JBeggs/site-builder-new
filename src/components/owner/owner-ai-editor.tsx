@@ -10,13 +10,17 @@ import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import type { OwnerChangeSet } from '@/lib/server/owner-change-schema';
 import { OWNER_OPTIONS_HINT } from '@/lib/owner/owner-editor-options';
 import { OWNER_EDITOR_TABS, type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
-import { auth } from '@/lib/api';
+import {
+  isOwnerSessionExpiredError,
+  ownerAuthHeaders,
+  ownerFetch,
+  ownerLoginUrlWithNext,
+} from '@/lib/owner/owner-fetch';
 import { AiAllowanceBanner } from '@/components/owner/ai-allowance-banner';
 import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import { OwnerEditorDirectControls } from '@/components/owner/owner-editor-direct-controls';
 import { ownerFetchErrorMessage } from '@/lib/owner/owner-api-response';
-import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 import { cn } from '@/lib/utils';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -48,15 +52,11 @@ export function OwnerAiEditor({
   } | null>(null);
 
   const headers = useCallback(() => {
-    const base = ownerHeaders?.() ?? {};
-    const h: Record<string, string> = { 'Content-Type': 'application/json', ...base };
-    if (!h.Authorization || !h['X-Company-Id']) {
-      const tokens = auth.getTokens();
-      const companyId = localStorage.getItem('company_id');
-      if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-      if (companyId) h['X-Company-Id'] = companyId;
+    const base = ownerHeaders?.() ?? ownerAuthHeaders({ 'Content-Type': 'application/json' });
+    if (!base.Authorization) {
+      return ownerAuthHeaders({ 'Content-Type': 'application/json' });
     }
-    return h;
+    return base;
   }, [ownerHeaders]);
 
   const runMessage = async (userMsg: string) => {
@@ -69,7 +69,7 @@ export function OwnerAiEditor({
     setMessages(nextHistory);
     setLoading(true);
     try {
-      const res = await fetch('/api/owner/assistant', {
+      const res = await ownerFetch('/api/owner/assistant', {
         method: 'POST',
         headers: headers(),
         body: JSON.stringify({
@@ -105,7 +105,11 @@ export function OwnerAiEditor({
       setLastAssistant(data.reply);
       setChangeSet(data.changeSet ?? null);
       dispatchAiUsageRefresh();
-    } catch {
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        return;
+      }
       setError('Backend returned 502 for /api/owner/assistant/.');
     } finally {
       setLoading(false);
@@ -120,7 +124,7 @@ export function OwnerAiEditor({
     setError(null);
     setSessionExpired(false);
     try {
-      const res = await fetch('/api/owner/apply', {
+      const res = await ownerFetch('/api/owner/apply', {
         method: 'POST',
         headers: headers(),
         body: JSON.stringify({ changeSet }),
@@ -156,7 +160,11 @@ export function OwnerAiEditor({
         await new Promise((r) => setTimeout(r, 2500));
       }
       setError('Deploy is still in progress — refresh in a minute.');
-    } catch {
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        return;
+      }
       setError('Backend returned 502 for /api/owner/apply/.');
     } finally {
       setDeploying(false);
@@ -189,7 +197,7 @@ export function OwnerAiEditor({
           >
             Your session expired — sign in again.{' '}
             <Link
-              href={BUILTIN_STOREFRONT_AUTH.ownerLogin}
+              href={ownerLoginUrlWithNext()}
               className="font-medium text-[var(--accent)] underline underline-offset-2"
             >
               Sign in

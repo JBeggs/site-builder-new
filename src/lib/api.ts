@@ -11,10 +11,17 @@ import type {
   Category,
   Media,
 } from './types';
+import { refreshAccessToken } from '@/lib/auth/refresh-access-token';
 import { notifyAuthSessionExpired } from './auth-events';
 import { storeAuthSessionMeta, clearAuthSessionMeta } from './auth-session';
 import { getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
 import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
+import {
+  clearOwnerAuthSession,
+  persistOwnerAuthTokens,
+  readLegacyAuthTokens,
+  readOwnerRefreshTokens,
+} from '@/lib/owner/owner-auth-tokens';
 import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
@@ -33,29 +40,8 @@ export class ApiError extends Error {
   }
 }
 
-function readLegacyAuthTokens(): AuthTokens | null {
-  if (typeof window === 'undefined') return null;
-  const stored = localStorage.getItem('auth_tokens');
-  if (!stored) return null;
-  try {
-    return JSON.parse(stored) as AuthTokens;
-  } catch {
-    return null;
-  }
-}
-
 function getStoredTokens(): AuthTokens | null {
-  if (typeof window === 'undefined') return null;
-  const creds = resolveOwnerApiCredentials({
-    customerTokens: getCustomerTokens(),
-    customerSession: getCustomerSession(),
-    authTokens: readLegacyAuthTokens(),
-    legacyCompanyId: localStorage.getItem('company_id'),
-  });
-  if (!creds.access) return null;
-  const customer = getCustomerTokens();
-  if (customer?.access === creds.access) return customer;
-  return readLegacyAuthTokens();
+  return readOwnerRefreshTokens();
 }
 
 function storeTokens(tokens: AuthTokens): void {
@@ -64,10 +50,7 @@ function storeTokens(tokens: AuthTokens): void {
 }
 
 function clearTokens(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('auth_tokens');
-  localStorage.removeItem('company_id');
-  clearAuthSessionMeta();
+  clearOwnerAuthSession();
 }
 
 function getStoredCompanyId(): string | null {
@@ -146,8 +129,8 @@ async function fetchApi<T>(
     const tokens = getStoredTokens();
     if (tokens?.refresh) {
       try {
-        const refreshed = await refreshToken(tokens.refresh);
-        storeTokens(refreshed);
+        const refreshed = await refreshAccessToken(tokens.refresh);
+        persistOwnerAuthTokens(refreshed);
         headers['Authorization'] = `Bearer ${refreshed.access}`;
         const retryResponse = await fetch(url, { ...options, headers });
         if (!retryResponse.ok) {
@@ -199,20 +182,6 @@ function unwrapData<T>(payload: unknown): T {
     return (payload as { data: T }).data;
   }
   return payload as T;
-}
-
-async function refreshToken(refresh: string): Promise<AuthTokens> {
-  const response = await fetch(`${API_BASE_URL}/auth/refresh/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
-  });
-
-  if (!response.ok) {
-    throw new ApiError('Token refresh failed', response.status);
-  }
-
-  return response.json();
 }
 
 export const auth = {
@@ -400,7 +369,8 @@ export const products = {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
       if (companyId) headers['X-Company-Id'] = companyId;
-      const response = await fetch('/api/owner/products', {
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+      const response = await ownerFetch('/api/owner/products', {
         method: 'POST',
         headers,
         body: JSON.stringify(data),

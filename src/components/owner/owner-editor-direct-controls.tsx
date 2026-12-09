@@ -19,6 +19,7 @@ import {
   type StorefrontPageHeroId,
 } from '@/lib/seo/page-hero-content';
 import { parseOwnerFetchError } from '@/lib/owner/owner-api-response';
+import { isOwnerSessionExpiredError, ownerFetch } from '@/lib/owner/owner-fetch';
 import { cn } from '@/lib/utils';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal', 'bold', 'grid', 'story'];
@@ -64,7 +65,7 @@ export function OwnerEditorDirectControls({
     onError(null);
     onSessionExpired(false);
     try {
-      const res = await fetch('/api/owner/editor', { headers: headers() });
+      const res = await ownerFetch('/api/owner/editor', { headers: headers() });
       const { error, status } = await parseOwnerFetchError(res, '/api/owner/editor/');
       if (!res.ok) {
         onError(error);
@@ -76,7 +77,11 @@ export function OwnerEditorDirectControls({
       if (data.enabledHeroPages?.length) {
         setHeroPage(data.enabledHeroPages[0]);
       }
-    } catch {
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        onSessionExpired(true);
+        return;
+      }
       onError('Backend returned 502 for /api/owner/editor/.');
     } finally {
       setLoading(false);
@@ -92,7 +97,7 @@ export function OwnerEditorDirectControls({
     onError(null);
     onSessionExpired(false);
     try {
-      const res = await fetch('/api/owner/editor', {
+      const res = await ownerFetch('/api/owner/editor', {
         method: 'PATCH',
         headers: headers(),
         body: JSON.stringify(body),
@@ -106,7 +111,11 @@ export function OwnerEditorDirectControls({
       await load();
       onSaved?.();
       return true;
-    } catch {
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        onSessionExpired(true);
+        return false;
+      }
       onError('Backend returned 502 for /api/owner/editor/.');
       return false;
     } finally {
@@ -312,7 +321,7 @@ export function OwnerEditorDirectControls({
                 setSuggesting(true);
                 onError(null);
                 try {
-                  const res = await fetch('/api/owner/editor/suggest-hero', {
+                  const res = await ownerFetch('/api/owner/editor/suggest-hero', {
                     method: 'POST',
                     headers: headers(),
                     body: JSON.stringify({ pageId: heroPage }),
