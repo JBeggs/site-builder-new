@@ -1,7 +1,7 @@
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { serverWritablePath } from './server-writable-path';
-import { loadSiteConfigFromDisk } from './load-site-config';
+import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { clearOnboardingDraft } from './onboarding-draft-store';
 import {
   isGithubRepoConfigured,
@@ -52,7 +52,7 @@ export async function executeApprovedSiteReset(params: {
     return 'already_done';
   }
 
-  const config = await loadSiteConfigFromDisk();
+  const config = await loadBakedSiteConfigFromDisk();
   if (!config) {
     return 'skipped';
   }

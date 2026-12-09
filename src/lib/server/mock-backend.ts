@@ -86,6 +86,10 @@ function mockSetCartForToken(token: string, cart: StoreCart) {
 let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
 let mockAiUsage: Record<string, CompanyAiUsage> = {};
+const mockSiteSettingsByCompany = new Map<
+  string,
+  { id: string; key: string; value: string; type: string }[]
+>();
 
 function ensureMockStorefrontCatalog() {
   if (!mockApiEnabled() || mockProducts.length > 0) return;
@@ -710,5 +714,21 @@ export const mockBackend = {
         .length,
       leads7d: mockLeads.length,
     };
+  },
+
+  listSiteSettings(companyId: string, key: string) {
+    return (mockSiteSettingsByCompany.get(companyId) || []).filter((row) => row.key === key);
+  },
+
+  upsertSiteSettingJson(companyId: string, key: string, value: unknown) {
+    const rows = mockSiteSettingsByCompany.get(companyId) || [];
+    const existing = rows.find((r) => r.key === key);
+    const serialized = JSON.stringify(value);
+    if (existing) {
+      existing.value = serialized;
+    } else {
+      rows.push({ id: randomUUID(), key, value: serialized, type: 'json' });
+    }
+    mockSiteSettingsByCompany.set(companyId, rows);
   },
 };
