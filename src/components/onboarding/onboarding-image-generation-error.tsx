@@ -40,7 +40,10 @@ export function OnboardingImageGenerationError({
   const detailCode = publicCode ?? brandImagePublicErrorCode(code);
 
   return (
-    <div className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+    <div
+      data-testid="onboarding-brand-image-error"
+      className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100"
+    >
       <p>{onboardingImageErrorMessage(language, code)}</p>
       <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/80">
         Details: <span className="font-mono">{detailCode}</span>

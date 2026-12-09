@@ -38,20 +38,12 @@ import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
-  assistantMessageAfterImageGeneration,
-  shouldAddChatMessageAfterBrandImageApi,
-  type GenerateImagesApiResponse,
-} from '@/lib/onboarding/onboarding-image-generation';
-import {
   activeBrandImageGenerationKind,
   brandImageGenerationInFlight,
   brandImageGenerationStartedAt,
-  BRAND_IMAGE_GENERATION_TIMEOUT_MS,
-  clearBrandImageTransientsForKind,
   shouldShowBrandImageGenerationError,
 } from '@/lib/onboarding/brand-image-generation';
-import { brandImagePublicErrorCode } from '@/lib/onboarding/brand-image-public-error';
-import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
+import { useOnboardingBrandImageGeneration } from '@/lib/onboarding/use-onboarding-brand-image-generation';
 import { resolveOnboardingScreenAfterTurn } from '@/lib/onboarding/onboarding-screen-after-turn';
 import { OnboardingOptionalExtrasPanel } from '@/components/onboarding/onboarding-optional-extras-panel';
 import { OnboardingImageGenerationError } from '@/components/onboarding/onboarding-image-generation-error';
@@ -201,10 +193,7 @@ export function OnboardingApp() {
   onboardingStateRef.current = state;
   const sendChatInFlight = useRef(false);
   const chatAbortRef = useRef<AbortController | null>(null);
-  const imageGenAbortRef = useRef<AbortController | null>(null);
-  const regenerateImageAbortRef = useRef<AbortController | null>(null);
   const onboardingSessionRef = useRef(initialOnboardingSessionToken());
-  const imageGenPollFailRef = useRef(0);
   const [previewColours, setPreviewColours] = useState<{ primary: string; accent: string } | null>(
     null
   );
@@ -295,6 +284,19 @@ export function OnboardingApp() {
     [state]
   );
 
+  const { regenerateBrandImages, resetBrandImageClient, failBrandImageGeneration } =
+    useOnboardingBrandImageGeneration({
+      state,
+      setState,
+      messages,
+      screen,
+      onboardingStateRef,
+      onboardingSessionRef,
+      setLoading,
+      setQuickReplies,
+      setMessages,
+    });
+
   const visibleOptions = useMemo(() => {
     if (brandImageErrorVisible) return [];
     if (brandImageBusy) return [];
@@ -306,14 +308,10 @@ export function OnboardingApp() {
   const abortOnboardingInFlightUi = useCallback(() => {
     chatAbortRef.current?.abort();
     chatAbortRef.current = null;
-    imageGenAbortRef.current?.abort();
-    imageGenAbortRef.current = null;
-    regenerateImageAbortRef.current?.abort();
-    regenerateImageAbortRef.current = null;
-    imageGenPollFailRef.current = 0;
+    resetBrandImageClient();
     sendChatInFlight.current = false;
     setLoading(false);
-  }, []);
+  }, [resetBrandImageClient]);
 
   const invalidateOnboardingSession = useCallback(() => {
     onboardingSessionRef.current = nextOnboardingSessionToken(onboardingSessionRef.current);
@@ -324,30 +322,6 @@ export function OnboardingApp() {
     invalidateOnboardingSession();
     abortOnboardingInFlightUi();
   }, [abortOnboardingInFlightUi, invalidateOnboardingSession]);
-
-  const failBrandImageGeneration = useCallback(
-    (kind: 'logo' | 'banner', code: AiImageErrorCode, session = onboardingSessionRef.current) => {
-      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-      imageGenAbortRef.current?.abort();
-      imageGenAbortRef.current = null;
-      const next: OnboardingState = {
-        ...onboardingStateRef.current,
-        pendingImageGeneration: undefined,
-        brandImageCursorJob: undefined,
-        brandImageGenerationStartedAt: undefined,
-        imageGenerationFallback: false,
-        imageGenerationError: {
-          kind,
-          code,
-          publicCode: brandImagePublicErrorCode(code),
-        },
-      };
-      setState(next);
-      setQuickReplies(onboardingOptionsForPhase(next.phase, next).options);
-      saveOnboardingProgress({ state: next, messages, screen });
-    },
-    [messages, screen]
-  );
 
   const updateState = useCallback(
     (next: OnboardingState) => {
@@ -717,263 +691,6 @@ export function OnboardingApp() {
     }, 1200);
     return () => window.clearTimeout(handle);
   }, [messages, screen, state]);
-
-  const finalizeBrandImageGeneration = useCallback(
-    (
-      kind: 'logo' | 'banner',
-      data: GenerateImagesApiResponse,
-      priorMessages: ChatMessage[],
-      session = onboardingSessionRef.current
-    ) => {
-      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-      const nextState =
-        data.state ||
-        ({
-          ...onboardingStateRef.current,
-          pendingImageGeneration: undefined,
-          brandImageCursorJob: undefined,
-        } satisfies OnboardingState);
-      const addMessage = shouldAddChatMessageAfterBrandImageApi(data);
-      const withAssistant = addMessage
-        ? [
-            ...priorMessages,
-            {
-              id: uid(),
-              role: 'assistant' as const,
-              content: assistantMessageAfterImageGeneration(
-                kind,
-                data,
-                onboardingStateRef.current.chatLanguage
-              ),
-              createdAt: Date.now(),
-            },
-          ]
-        : priorMessages;
-      setState(nextState);
-      setMessages(withAssistant);
-      setQuickReplies(
-        nextState.imageGenerationError
-          ? []
-          : onboardingOptionsForPhase(nextState.phase, nextState).options
-      );
-      saveOnboardingProgress({ state: nextState, messages: withAssistant, screen });
-      dispatchAiUsageRefresh();
-    },
-    [screen]
-  );
-
-  const handleBrandImageApiResponse = useCallback(
-    (kind: 'logo' | 'banner', data: GenerateImagesApiResponse, session = onboardingSessionRef.current) => {
-      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-      if (data.status === 'running') {
-        imageGenPollFailRef.current = 0;
-        if (data.state) {
-          setError(null);
-          setState(data.state);
-          saveOnboardingProgress({ state: data.state, messages, screen });
-        }
-        return;
-      }
-      if (!data.ok || data.status === 'failed') {
-        setError(null);
-        finalizeBrandImageGeneration(kind, data, messages, session);
-        if (data.allowanceExceeded || data.errorCode === 'image_allowance_exceeded') {
-          dispatchAiUsageRefresh();
-        }
-        return;
-      }
-      if (data.status === 'done') {
-        imageGenPollFailRef.current = 0;
-        setError(null);
-        finalizeBrandImageGeneration(kind, data, messages, session);
-        return;
-      }
-      console.warn('[onboarding] unexpected generate-images response', data);
-      failBrandImageGeneration(kind, 'image_provider_error', session);
-    },
-    [failBrandImageGeneration, finalizeBrandImageGeneration, messages, screen]
-  );
-
-  const parseGenerateImagesResponse = useCallback(
-    async (res: Response): Promise<GenerateImagesApiResponse> => {
-      const text = await res.text();
-      const fail = (errorCode: AiImageErrorCode): GenerateImagesApiResponse => ({
-        ok: false,
-        status: 'failed',
-        errorCode,
-        publicErrorCode: brandImagePublicErrorCode(errorCode),
-      });
-      if (res.status === 504 || res.status === 408) {
-        return fail('image_timeout');
-      }
-      if (res.status === 502 || res.status === 503) {
-        return fail('image_provider_error');
-      }
-      if (res.status === 413) {
-        return fail('image_provider_error');
-      }
-      try {
-        return JSON.parse(text) as GenerateImagesApiResponse;
-      } catch {
-        return fail('image_provider_error');
-      }
-    },
-    []
-  );
-
-  useEffect(() => {
-    if (!brandImageBusy) return;
-    const kind = activeBrandImageGenerationKind(state);
-    if (!kind) return;
-    const started = brandImageGenerationStartedAt(state) ?? Date.now();
-    const session = onboardingSessionRef.current;
-    const remaining = BRAND_IMAGE_GENERATION_TIMEOUT_MS - (Date.now() - started);
-    const id = window.setTimeout(
-      () => failBrandImageGeneration(kind, 'image_timeout', session),
-      Math.max(0, remaining)
-    );
-    return () => window.clearTimeout(id);
-  }, [
-    brandImageBusy,
-    brandImageStartedAt,
-    failBrandImageGeneration,
-    state.brandImageCursorJob?.runId,
-    state.pendingImageGeneration,
-  ]);
-
-  useEffect(() => {
-    const pending = state.pendingImageGeneration;
-    if (!pending || state.brandImageCursorJob) return;
-
-    const session = onboardingSessionRef.current;
-    const controller = new AbortController();
-    imageGenAbortRef.current = controller;
-    imageGenPollFailRef.current = 0;
-    (async () => {
-      setLoading(true);
-      try {
-        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
-        const usage = (await usageRes.json()) as {
-          monthlyUsed?: number;
-          monthlyLimit?: number;
-          creditBalance?: number;
-        };
-        const monthlyRemaining =
-          (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
-        const canGenerate =
-          monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
-        if (!canGenerate) {
-          failBrandImageGeneration(pending, 'image_allowance_exceeded', session);
-          dispatchAiUsageRefresh();
-          return;
-        }
-        const res = await fetch('/api/onboarding/generate-images', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind: pending, state: onboardingStateRef.current }),
-          signal: controller.signal,
-        });
-        const data = await parseGenerateImagesResponse(res);
-        if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-        if (!res.ok && data.ok !== false && data.ok !== true) {
-          failBrandImageGeneration(pending, 'image_provider_error', session);
-          return;
-        }
-        handleBrandImageApiResponse(pending, data, session);
-      } catch (err) {
-        if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-        if (err instanceof Error && err.name === 'AbortError') return;
-        failBrandImageGeneration(pending, 'image_provider_error', session);
-      } finally {
-        if (imageGenAbortRef.current === controller) imageGenAbortRef.current = null;
-        if (shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      controller.abort();
-    };
-  }, [
-    state.pendingImageGeneration,
-    state.brandImageCursorJob?.agentId,
-    handleBrandImageApiResponse,
-    failBrandImageGeneration,
-    parseGenerateImagesResponse,
-  ]);
-
-  useEffect(() => {
-    const job = state.brandImageCursorJob;
-    if (!job) {
-      imageGenPollFailRef.current = 0;
-      return;
-    }
-    const session = onboardingSessionRef.current;
-    let cancelled = false;
-    const tick = async () => {
-      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-      try {
-        const res = await fetch('/api/onboarding/generate-images/status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ state: onboardingStateRef.current }),
-        });
-        const data = await parseGenerateImagesResponse(res);
-        if (cancelled || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
-          return;
-        }
-        if (!res.ok && data.status !== 'failed') {
-          imageGenPollFailRef.current += 1;
-          if (imageGenPollFailRef.current >= 5) {
-            failBrandImageGeneration(job.kind, 'image_provider_error', session);
-          }
-          return;
-        }
-        if (data.status === 'running') {
-          imageGenPollFailRef.current = 0;
-          if (data.state) setState(data.state);
-          return;
-        }
-        handleBrandImageApiResponse(job.kind, data, session);
-      } catch {
-        if (cancelled || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
-          return;
-        }
-        imageGenPollFailRef.current += 1;
-        if (imageGenPollFailRef.current >= 5) {
-          failBrandImageGeneration(job.kind, 'image_provider_error', session);
-        }
-      }
-    };
-    void tick();
-    const id = window.setInterval(() => void tick(), 4000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(id);
-    };
-  }, [
-    state.brandImageCursorJob?.agentId,
-    state.brandImageCursorJob?.runId,
-    failBrandImageGeneration,
-    handleBrandImageApiResponse,
-    parseGenerateImagesResponse,
-  ]);
-
-  const regenerateBrandImages = useCallback((kind: 'logo' | 'banner') => {
-    if (onboardingStateRef.current.brandImageCursorJob) return;
-    setError(null);
-    setState((prev) => {
-      const cleared = clearBrandImageTransientsForKind(prev, kind);
-      return {
-        ...cleared,
-        ...(kind === 'logo'
-          ? { generatedLogoCandidates: undefined, brandingStep: 'logo_pick' as const }
-          : { generatedBannerCandidates: undefined, brandingStep: 'banner_pick' as const }),
-        pendingImageGeneration: kind,
-        brandImageGenerationStartedAt: Date.now(),
-      };
-    });
-  }, []);
 
   const summary = useMemo(
     () => [
