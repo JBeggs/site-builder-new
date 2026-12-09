@@ -61,6 +61,14 @@ export const xh: Record<UiKey, string> = {
     'Elo qhosho lisimzekelo kuphela. Chwetheza idilesi ye-imeyile yangempela oyifunayo.',
   ownerEmailInvalid:
     'Ayibonakali njenge-imeyile. Sebenzisa idilesi yakho ene-@ nedomeyini (umz. wena@ishishini.co.za).',
+  onboardingStaleQuickReply:
+    'Elo qhosha lalinye inqanaba elidlulileyo. Sebenzisa iinketho zolu nyango engezansi, okanye chwetheza impendulo yakho.',
+  ownerEmailAlreadyRegisteredChat:
+    'Le imeyile sele iku-3Pillars. Ukuba yeyakho, qhubeka ufake iphasiwedi. Kungenjalo khetha enye imeyile.',
+  ownerEmailMyAccount: 'Le yeyam i-akhawunti, faka iphasiwedi',
+  ownerEmailUseDifferent: 'Sebenzisa enye imeyile',
+  ownerEmailRecheckRequired:
+    'Sidinga ukuqinisekisa le imeyile kwakhona — linda umzuzwana, uze uyithumele kwakhona.',
   contactPhoneInvalid:
     'Ayibonakali njengenombolo yefowuni yoMzantsi Afrika. Sebenzisa amanani ali-10 aqala ngo-0, okanye uqale ngo-+27.',
   socialUrlInvalid:
@@ -123,6 +131,8 @@ export const xh: Record<UiKey, string> = {
     'Ukuchwetheza ngezwi kufuna i-Chrome okanye i-Edge. Ungasenza ukuchwetheza impendulo yakho.',
   micRecordNoTranscribe:
     'Sirekhode ingxolo, kodwa lo bhrawuza awukwazi ukuguqula intetho. Nceda uchwetheze impendulo yakho.',
+  voiceListeningLabel: 'Iyamamela… cofa ukuze uyekile',
+  voiceListeningStop: 'Yeka ukumamela',
   checkMyAnswers: 'Jonga iimpendulo zam',
   answerReviewIntro:
     'Sibeka iindlela zokulungisa kuphela — akukho nto itshintshayo de uyamkele. I-AI yokuseta yasimahla efana nencoko (hayi i-edits zakho zonyanga zomnini).',

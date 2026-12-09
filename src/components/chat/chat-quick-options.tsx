@@ -44,9 +44,14 @@ export function ChatQuickOptions({
   };
 
   return (
-    <div className={cn('space-y-2 border-t border-[var(--border)]/70 px-4 py-3', className)}>
+    <div
+      className={cn(
+        'shrink-0 space-y-2 border-t border-[var(--border)]/70 px-3 py-2 max-[400px]:py-2 sm:px-4 sm:py-2',
+        className
+      )}
+    >
       {hint ? (
-        <p className="text-xs font-medium text-[var(--muted)]">{hint}</p>
+        <p className="text-xs font-medium text-[var(--muted)] max-xl:sr-only">{hint}</p>
       ) : null}
       {variant === 'cards' ? (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -71,7 +76,10 @@ export function ChatQuickOptions({
           ))}
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2 max-[400px]:-mx-1 max-[400px]:flex-nowrap max-[400px]:overflow-x-auto max-[400px]:pb-1 max-[400px]:[scrollbar-width:none] max-[400px]:[&::-webkit-scrollbar]:hidden"
+          data-testid="onboarding-quick-replies"
+        >
           {options.map((opt, i) => (
             <button
               key={`${opt.label}-${i}`}
@@ -79,7 +87,7 @@ export function ChatQuickOptions({
               disabled={disabled}
               onClick={() => send(opt.label)}
               className={cn(
-                'chat-chip rounded-full px-3.5 py-1.5 text-xs font-medium shadow-sm transition-colors',
+                'chat-chip min-h-11 shrink-0 rounded-full px-3.5 py-2 text-xs font-medium shadow-sm transition-colors max-[400px]:min-h-11',
                 'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
                 disabled && 'pointer-events-none opacity-50'
               )}

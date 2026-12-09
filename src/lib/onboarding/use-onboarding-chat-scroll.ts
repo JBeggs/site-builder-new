@@ -38,5 +38,12 @@ export function useOnboardingChatScroll(messages: ChatMessage[]) {
     }
   }, [messages]);
 
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || messages.length === 0) return;
+    scrollChatContainerToBottom(el, 'auto');
+    nearBottomRef.current = true;
+  }, []);
+
   return { scrollRef, onMessagesScroll };
 }

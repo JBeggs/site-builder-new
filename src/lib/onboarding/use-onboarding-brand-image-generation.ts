@@ -1,0 +1,675 @@
+'use client';
+
+import { useCallback, useEffect, useRef } from 'react';
+import type { ChatMessage, OnboardingState } from './types';
+import {
+  assistantMessageAfterImageGeneration,
+  shouldAddChatMessageAfterBrandImageApi,
+  type GenerateImagesApiResponse,
+} from './onboarding-image-generation';
+import {
+  activeBrandImageGenerationKind,
+  brandImageGenerationStartedAt,
+  BRAND_IMAGE_GENERATION_TIMEOUT_MS,
+  BRAND_IMAGE_POLL_INTERVAL_MS,
+  BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE,
+  clearBrandImageTransientsForKind,
+} from './brand-image-generation';
+import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
+import type { OnboardingApiMeta, OnboardingClientDebugError } from './onboarding-debug-types';
+import { debugErrorFromApi } from './onboarding-debug-client';
+import {
+  stateForBrandImageStartRequest,
+  stateForBrandImageStatusRequest,
+} from './onboarding-brand-image-api-state';
+import { mapHttpStatusToImageErrorCode } from './brand-image-error-details';
+import {
+  clearBrandImageCursorJobStorage,
+  persistBrandImageCursorJob,
+  readBrandImageCursorJob,
+} from './onboarding-brand-image-job-storage';
+import { saveOnboardingProgress, type OnboardingScreen } from './onboarding-persist';
+import { onboardingOptionsForPhase } from './onboarding-options';
+import {
+  shouldApplyOnboardingSession,
+  type OnboardingSessionToken,
+} from './onboarding-transient';
+import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
+import {
+  rememberBrandImageCandidateUrlPairs,
+  stripBrandCandidatesForLocalStorage,
+} from './onboarding-brand-image-candidate-client';
+
+function uid(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+type Params = {
+  state: OnboardingState;
+  setState: React.Dispatch<React.SetStateAction<OnboardingState>>;
+  messages: ChatMessage[];
+  screen: OnboardingScreen;
+  onboardingStateRef: React.MutableRefObject<OnboardingState>;
+  onboardingSessionRef: React.MutableRefObject<OnboardingSessionToken>;
+  setLoading: (v: boolean) => void;
+  setQuickReplies: (labels: string[]) => void;
+  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  showDebugErrorsRef: React.MutableRefObject<boolean>;
+  ingestOnboardingApiMeta: (data: OnboardingApiMeta | null | undefined) => void;
+};
+
+export function useOnboardingBrandImageGeneration({
+  state,
+  setState,
+  messages,
+  screen,
+  onboardingStateRef,
+  onboardingSessionRef,
+  setLoading,
+  setQuickReplies,
+  setMessages,
+  showDebugErrorsRef,
+  ingestOnboardingApiMeta,
+}: Params) {
+  const messagesRef = useRef(messages);
+  const screenRef = useRef(screen);
+  messagesRef.current = messages;
+  screenRef.current = screen;
+
+  const imageGenPollFailRef = useRef(0);
+  const pendingStartTokenRef = useRef<string | null>(null);
+  const pollTickRef = useRef<(() => void) | null>(null);
+
+  const failBrandImageGeneration = useCallback(
+    (
+      kind: 'logo' | 'banner',
+      code: AiImageErrorCode,
+      session = onboardingSessionRef.current,
+      meta?: OnboardingClientDebugError
+    ) => {
+      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+      clearBrandImageCursorJobStorage();
+      const debug =
+        showDebugErrorsRef.current && meta
+          ? {
+              httpStatus: meta.httpStatus,
+              code: meta.code || code,
+              message: meta.message,
+            }
+          : undefined;
+      const next: OnboardingState = {
+        ...onboardingStateRef.current,
+        pendingImageGeneration: undefined,
+        brandImageCursorJob: undefined,
+        brandImageGenerationStartedAt: undefined,
+        imageGenerationFallback: false,
+        imageGenerationError: {
+          kind,
+          code,
+          ...(debug ? { debug } : {}),
+        },
+      };
+      setState(next);
+      setQuickReplies(onboardingOptionsForPhase(next.phase, next).options);
+      saveOnboardingProgress({
+        state: stripBrandCandidatesForLocalStorage(next),
+        messages: messagesRef.current,
+        screen: screenRef.current,
+      });
+    },
+    [onboardingSessionRef, onboardingStateRef, setQuickReplies, setState]
+  );
+
+  const finalizeBrandImageGeneration = useCallback(
+    (
+      kind: 'logo' | 'banner',
+      data: GenerateImagesApiResponse,
+      priorMessages: ChatMessage[],
+      session = onboardingSessionRef.current
+    ) => {
+      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+        return;
+      }
+      const nextState: OnboardingState = data.state
+        ? { ...onboardingStateRef.current, ...data.state }
+        : {
+            ...onboardingStateRef.current,
+            pendingImageGeneration: undefined,
+            brandImageCursorJob: undefined,
+          };
+      if (!nextState.generatedLogoCandidates?.length) {
+        const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
+        if (kind === 'logo' && fromApi?.length) {
+          nextState.generatedLogoCandidates = fromApi;
+        }
+      }
+      if (!nextState.generatedBannerCandidates?.length) {
+        const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
+        if (kind === 'banner' && fromApi?.length) {
+          nextState.generatedBannerCandidates = fromApi;
+        }
+      }
+      if (!nextState.brandImageCursorJob) {
+        clearBrandImageCursorJobStorage();
+      } else {
+        persistBrandImageCursorJob(nextState.brandImageCursorJob);
+      }
+      const addMessage = shouldAddChatMessageAfterBrandImageApi(data);
+      const withAssistant = addMessage
+        ? [
+            ...priorMessages,
+            {
+              id: uid(),
+              role: 'assistant' as const,
+              content: assistantMessageAfterImageGeneration(
+                kind,
+                data,
+                onboardingStateRef.current.chatLanguage
+              ),
+              createdAt: Date.now(),
+            },
+          ]
+        : priorMessages;
+      ingestOnboardingApiMeta(data);
+      rememberBrandImageCandidateUrlPairs(
+        data.imageUrls || data.images,
+        data.candidateFullUrls
+      );
+      let mergedState = nextState;
+      if (mergedState.imageGenerationError && showDebugErrorsRef.current) {
+        const debug =
+          mergedState.imageGenerationError.debug ||
+          debugErrorFromApi(true, {
+            ...data,
+            code: mergedState.imageGenerationError.code,
+          });
+        if (debug) {
+          mergedState = {
+            ...mergedState,
+            imageGenerationError: {
+              ...mergedState.imageGenerationError,
+              debug,
+            },
+          };
+        }
+      } else if (mergedState.imageGenerationError) {
+        const { debug: _d, ...err } = mergedState.imageGenerationError;
+        void _d;
+        mergedState = {
+          ...mergedState,
+          imageGenerationError: err,
+        };
+      }
+      onboardingStateRef.current = mergedState;
+      setState(mergedState);
+      setMessages(withAssistant);
+      setQuickReplies(
+        mergedState.imageGenerationError
+          ? []
+          : onboardingOptionsForPhase(mergedState.phase, mergedState).options
+      );
+      saveOnboardingProgress({
+        state: stripBrandCandidatesForLocalStorage(mergedState),
+        messages: withAssistant,
+        screen: screenRef.current,
+      });
+      dispatchAiUsageRefresh();
+      return withAssistant;
+    },
+    [
+      ingestOnboardingApiMeta,
+      onboardingSessionRef,
+      onboardingStateRef,
+      setMessages,
+      setQuickReplies,
+      setState,
+      showDebugErrorsRef,
+    ]
+  );
+
+  const parseGenerateImagesResponse = useCallback(async (res: Response): Promise<GenerateImagesApiResponse> => {
+    const text = await res.text();
+    const apiErrorFromBody = (): string | undefined => {
+      try {
+        const j = JSON.parse(text) as { error?: string; code?: string; message?: string };
+        return j.error || j.code || j.message;
+      } catch {
+        const trimmed = text.trim();
+        if (!trimmed) return 'empty_body';
+        if (trimmed.startsWith('<')) return 'non_json_html';
+        return trimmed.slice(0, 120);
+      }
+    };
+
+    const fail = (errorCode: AiImageErrorCode, apiError?: string): GenerateImagesApiResponse => ({
+      ok: false,
+      status: 'failed',
+      errorCode,
+      httpStatus: res.status,
+      apiError: apiError ?? apiErrorFromBody(),
+      publicErrorCode: undefined,
+    });
+
+    if (res.status === 504 || res.status === 408) {
+      return fail('image_timeout');
+    }
+    if (res.status === 413) {
+      return fail('image_request_too_large');
+    }
+    if (res.status === 429) {
+      return fail('image_allowance_exceeded');
+    }
+    if (res.status === 401 || res.status === 403) {
+      return fail('image_api_key_missing');
+    }
+    if (res.status === 502 || res.status === 503) {
+      return fail('image_provider_error');
+    }
+
+    try {
+      const parsed = JSON.parse(text) as GenerateImagesApiResponse & { error?: string };
+      const errorCode =
+        parsed.errorCode ||
+        (parsed.ok === false || parsed.status === 'failed'
+          ? mapHttpStatusToImageErrorCode(res.status)
+          : undefined);
+      return {
+        ...parsed,
+        httpStatus: res.status,
+        errorCode,
+        apiError: parsed.apiError || parsed.error,
+        status:
+          parsed.status ||
+          (parsed.ok === false
+            ? 'failed'
+            : res.ok
+              ? parsed.images?.length ||
+                  parsed.imageUrls?.length ||
+                  parsed.state?.generatedLogoCandidates?.length ||
+                  parsed.state?.generatedBannerCandidates?.length
+                ? 'done'
+                : undefined
+              : 'failed'),
+      };
+    } catch {
+      return fail(mapHttpStatusToImageErrorCode(res.status));
+    }
+  }, []);
+
+  const failFromGenerateImagesResponse = useCallback(
+    (
+      kind: 'logo' | 'banner',
+      data: GenerateImagesApiResponse,
+      session: OnboardingSessionToken
+    ) => {
+      const code =
+        data.errorCode ||
+        (data.httpStatus ? mapHttpStatusToImageErrorCode(data.httpStatus) : 'image_provider_error');
+      failBrandImageGeneration(
+        kind,
+        code,
+        session,
+        data.debugError ?? {
+          httpStatus: data.httpStatus,
+          code: data.errorCode || code,
+          message: data.apiError,
+        }
+      );
+    },
+    [failBrandImageGeneration]
+  );
+
+  const handleBrandImageApiResponse = useCallback(
+    (
+      kind: 'logo' | 'banner',
+      data: GenerateImagesApiResponse,
+      session = onboardingSessionRef.current,
+      priorMessages = messagesRef.current
+    ) => {
+      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+      ingestOnboardingApiMeta(data);
+      if (data.status === 'running') {
+        imageGenPollFailRef.current = 0;
+        if (data.state) {
+          persistBrandImageCursorJob(data.state.brandImageCursorJob);
+          setState((prev) => {
+            const nextJob = data.state?.brandImageCursorJob;
+            if (
+              nextJob &&
+              prev.brandImageCursorJob?.runId === nextJob.runId &&
+              prev.brandImageCursorJob?.agentId === nextJob.agentId
+            ) {
+              return prev;
+            }
+            return { ...prev, ...data.state! };
+          });
+        }
+        return;
+      }
+      if (data.ok === false || data.status === 'failed') {
+        finalizeBrandImageGeneration(kind, data, priorMessages, session);
+        if (data.allowanceExceeded || data.errorCode === 'image_allowance_exceeded') {
+          dispatchAiUsageRefresh();
+        }
+        return;
+      }
+      if (data.status === 'done') {
+        imageGenPollFailRef.current = 0;
+        return finalizeBrandImageGeneration(kind, data, priorMessages, session);
+      }
+      console.warn('[onboarding] unexpected generate-images response', data);
+      failFromGenerateImagesResponse(kind, data, session);
+    },
+    [
+      failFromGenerateImagesResponse,
+      finalizeBrandImageGeneration,
+      ingestOnboardingApiMeta,
+      onboardingSessionRef,
+      setState,
+    ]
+  );
+
+  const handleBrandImageApiResponseRef = useRef(handleBrandImageApiResponse);
+  handleBrandImageApiResponseRef.current = handleBrandImageApiResponse;
+  const failBrandImageGenerationRef = useRef(failBrandImageGeneration);
+  failBrandImageGenerationRef.current = failBrandImageGeneration;
+  const parseGenerateImagesResponseRef = useRef(parseGenerateImagesResponse);
+  parseGenerateImagesResponseRef.current = parseGenerateImagesResponse;
+  const failFromGenerateImagesResponseRef = useRef(failFromGenerateImagesResponse);
+  failFromGenerateImagesResponseRef.current = failFromGenerateImagesResponse;
+
+  useEffect(() => {
+    const stored = readBrandImageCursorJob();
+    if (
+      stored &&
+      !onboardingStateRef.current.brandImageCursorJob &&
+      !onboardingStateRef.current.imageGenerationError &&
+      !onboardingStateRef.current.pendingImageGeneration
+    ) {
+      setState((prev) => ({
+        ...prev,
+        brandImageCursorJob: stored,
+        brandImageGenerationStartedAt: stored.startedAt,
+      }));
+    }
+    // once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!activeBrandImageGenerationKind(state)) return;
+    const kind = activeBrandImageGenerationKind(state);
+    if (!kind) return;
+    const started = brandImageGenerationStartedAt(state) ?? Date.now();
+    const session = onboardingSessionRef.current;
+    const remaining = BRAND_IMAGE_GENERATION_TIMEOUT_MS - (Date.now() - started);
+    const id = window.setTimeout(
+      () => failBrandImageGenerationRef.current(kind, 'image_timeout', session),
+      Math.max(0, remaining)
+    );
+    return () => window.clearTimeout(id);
+  }, [
+    state.brandImageCursorJob?.runId,
+    state.pendingImageGeneration,
+    state.imageGenerationError,
+    state.brandImageGenerationStartedAt,
+  ]);
+
+  useEffect(() => {
+    const pending = state.pendingImageGeneration;
+    if (!pending || state.brandImageCursorJob) {
+      pendingStartTokenRef.current = null;
+      return;
+    }
+
+    const token = `${pending}:${Date.now()}`;
+    pendingStartTokenRef.current = token;
+    const session = onboardingSessionRef.current;
+    imageGenPollFailRef.current = 0;
+
+    (async () => {
+      setLoading(true);
+      try {
+        const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
+        let usage: {
+          monthlyUsed?: number;
+          monthlyLimit?: number;
+          creditBalance?: number;
+          available?: boolean;
+        };
+        try {
+          usage = (await usageRes.json()) as typeof usage;
+        } catch {
+          failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
+            httpStatus: usageRes.status,
+            code: 'usage_non_json',
+            message: 'Could not read AI usage response',
+          });
+          return;
+        }
+        if (!usageRes.ok) {
+          failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
+            httpStatus: usageRes.status,
+            code: 'ai_usage_http',
+            message: 'AI usage request failed',
+          });
+          return;
+        }
+        const monthlyRemaining = (usage.monthlyLimit ?? 10) - (usage.monthlyUsed ?? 0);
+        const canGenerate = monthlyRemaining > 0 || (usage.creditBalance ?? 0) > 0;
+        if (!canGenerate) {
+          failBrandImageGenerationRef.current(pending, 'image_allowance_exceeded', session, {
+            httpStatus: 200,
+            code: 'allowance_exceeded',
+            message: 'No AI edits remaining',
+          });
+          dispatchAiUsageRefresh();
+          return;
+        }
+        if (pendingStartTokenRef.current !== token) return;
+
+        const res = await fetch('/api/onboarding/generate-images', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            kind: pending,
+            state: stateForBrandImageStartRequest(onboardingStateRef.current),
+          }),
+        });
+        if (pendingStartTokenRef.current !== token) return;
+        const data = await parseGenerateImagesResponseRef.current(res);
+        if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+        if (data.status === 'failed' || data.ok === false) {
+          handleBrandImageApiResponseRef.current(pending, data, session);
+          return;
+        }
+        if (data.status !== 'done' && data.status !== 'running' && !res.ok) {
+          failFromGenerateImagesResponseRef.current(pending, data, session);
+          return;
+        }
+        handleBrandImageApiResponseRef.current(pending, data, session);
+      } catch (err) {
+        if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+        if (pendingStartTokenRef.current !== token) return;
+        if (document.visibilityState === 'hidden') return;
+        failBrandImageGenerationRef.current(pending, 'image_provider_error', session, {
+          code: 'network_error',
+          message: err instanceof Error ? err.message.slice(0, 120) : 'network_error',
+        });
+      } finally {
+        if (
+          pendingStartTokenRef.current === token &&
+          shouldApplyOnboardingSession(session, onboardingSessionRef.current)
+        ) {
+          setLoading(false);
+        }
+      }
+    })();
+  }, [state.pendingImageGeneration, state.brandImageCursorJob?.agentId, onboardingSessionRef, onboardingStateRef, setLoading]);
+
+  useEffect(() => {
+    let disposed = false;
+    let intervalId = 0;
+    const session = onboardingSessionRef.current;
+
+    const resolveJob = () =>
+      onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+
+    const clearPollingTimer = () => {
+      if (intervalId) {
+        window.clearInterval(intervalId);
+        intervalId = 0;
+      }
+      pollTickRef.current = null;
+    };
+
+    const tick = async () => {
+      const job = resolveJob();
+      if (!job || disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/onboarding/generate-images/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            state: stateForBrandImageStatusRequest(onboardingStateRef.current),
+          }),
+        });
+        if (disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+          return;
+        }
+        const data = await parseGenerateImagesResponseRef.current(res);
+        if (data.status === 'failed' && data.ok === false) {
+          imageGenPollFailRef.current = 0;
+          handleBrandImageApiResponseRef.current(job.kind, data, session);
+          return;
+        }
+        if (data.status === 'running' || (!res.ok && data.status !== 'failed')) {
+          imageGenPollFailRef.current =
+            document.visibilityState === 'visible'
+              ? imageGenPollFailRef.current + 1
+              : imageGenPollFailRef.current;
+          if (
+            document.visibilityState === 'visible' &&
+            imageGenPollFailRef.current >= BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE
+          ) {
+            failBrandImageGenerationRef.current(job.kind, 'image_provider_error', session, {
+              httpStatus: data.httpStatus,
+              code: 'poll_fail',
+              message: `attempt_${imageGenPollFailRef.current}`,
+            });
+          }
+          if (data.status === 'running' && data.state) {
+            setState((prev) => {
+              const nextJob = data.state?.brandImageCursorJob;
+              if (
+                nextJob &&
+                prev.brandImageCursorJob?.runId === nextJob.runId &&
+                prev.brandImageCursorJob?.agentId === nextJob.agentId
+              ) {
+                return prev;
+              }
+              return { ...prev, ...data.state! };
+            });
+          }
+          return;
+        }
+        imageGenPollFailRef.current = 0;
+        handleBrandImageApiResponseRef.current(job.kind, data, session);
+      } catch {
+        if (disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+          return;
+        }
+        if (document.visibilityState === 'hidden') return;
+        imageGenPollFailRef.current += 1;
+        if (imageGenPollFailRef.current >= BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE) {
+          failBrandImageGenerationRef.current(job.kind, 'image_provider_error', session, {
+            code: 'poll_network_fail',
+            message: `attempt_${imageGenPollFailRef.current}`,
+          });
+        }
+      }
+    };
+
+    const armPolling = () => {
+      if (disposed) return;
+      const job = resolveJob();
+      if (!job) {
+        imageGenPollFailRef.current = 0;
+        clearPollingTimer();
+        return;
+      }
+      if (!onboardingStateRef.current.brandImageCursorJob) {
+        setState((prev) => {
+          if (prev.brandImageCursorJob?.runId === job.runId) return prev;
+          return {
+            ...prev,
+            brandImageCursorJob: job,
+            brandImageGenerationStartedAt: job.startedAt,
+          };
+        });
+      }
+      pollTickRef.current = () => void tick();
+      void tick();
+      if (!intervalId) {
+        intervalId = window.setInterval(() => void tick(), BRAND_IMAGE_POLL_INTERVAL_MS);
+      }
+    };
+
+    armPolling();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        imageGenPollFailRef.current = 0;
+        void tick();
+      }
+    };
+    const onSessionJob = () => armPolling();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('sitebuilder-brand-image-job', onSessionJob);
+
+    return () => {
+      disposed = true;
+      clearPollingTimer();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('sitebuilder-brand-image-job', onSessionJob);
+    };
+  }, [
+    state.brandImageCursorJob?.agentId,
+    state.brandImageCursorJob?.runId,
+    state.pendingImageGeneration,
+    onboardingSessionRef,
+    onboardingStateRef,
+    setState,
+  ]);
+
+  const regenerateBrandImages = useCallback((kind: 'logo' | 'banner') => {
+    if (onboardingStateRef.current.brandImageCursorJob) return;
+    setState((prev) => {
+      const cleared = clearBrandImageTransientsForKind(prev, kind);
+      return {
+        ...cleared,
+        ...(kind === 'logo'
+          ? { generatedLogoCandidates: undefined, brandingStep: 'logo_pick' as const }
+          : { generatedBannerCandidates: undefined, brandingStep: 'banner_pick' as const }),
+        pendingImageGeneration: kind,
+        brandImageGenerationStartedAt: Date.now(),
+      };
+    });
+  }, [onboardingStateRef, setState]);
+
+  const resetBrandImageClient = useCallback(() => {
+    pendingStartTokenRef.current = null;
+    imageGenPollFailRef.current = 0;
+    clearBrandImageCursorJobStorage();
+  }, []);
+
+  return {
+    regenerateBrandImages,
+    resetBrandImageClient,
+    failBrandImageGeneration,
+  };
+}

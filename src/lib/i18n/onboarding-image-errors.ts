@@ -8,7 +8,9 @@ const EN: Record<AiImageErrorCode, string> = {
   image_model_unavailable: 'Image model not available right now. Try again in a few minutes.',
   image_allowance_exceeded: onboardingImageAllowanceExceededMessage('en'),
   image_timeout:
-    'Logo generation is taking longer than expected (over 90 seconds). Try again or skip for now.',
+    'Logo generation is taking longer than expected. Try again or skip for now.',
+  image_request_too_large:
+    'The request was too large for the server (often photos in the draft). Try again — we only send text fields now — or upload your own image.',
   image_content_filtered:
     'The image was blocked by the content filter. Try different wording or upload your own.',
   image_run_failed:
@@ -22,7 +24,9 @@ const AF: Record<AiImageErrorCode, string> = {
   image_model_unavailable: 'Beeldmodel is nie nou beskikbaar nie. Probeer oor ’n paar minute weer.',
   image_allowance_exceeded: onboardingImageAllowanceExceededMessage('af'),
   image_timeout:
-    'Logo-generering neem langer as verwag (meer as 90 sekondes). Probeer weer of slaan vir eers oor.',
+    'Logo-generering neem langer as verwag. Probeer weer of slaan vir eers oor.',
+  image_request_too_large:
+    'Die versoek was te groot vir die bediener. Probeer weer of laai jou eie beeld op.',
   image_content_filtered:
     'Die beeld is deur die inhoudfilter geblokkeer. Probeer ander woorde of laai jou eie op.',
   image_run_failed:
@@ -36,7 +40,9 @@ const ZU: Record<AiImageErrorCode, string> = {
   image_model_unavailable: 'Imodeli yezithombe ayitholakali manje. Zama futhi emizuzwini embalwa.',
   image_allowance_exceeded: onboardingImageAllowanceExceededMessage('zu'),
   image_timeout:
-    'Ukwenza ilogo kuthatha isikhathi eside kunokulindelekile (ngaphezu kwemizuzu engu-90). Zama futhi noma yeqa okwamanje.',
+    'Ukwenza ilogo kuthatha isikhathi eside kunokulindelekile. Zama futhi noma yeqa okwamanje.',
+  image_request_too_large:
+    'Isicelo sikhulu kakhulu. Zama futhi noma layisha isithombe sakho.',
   image_content_filtered:
     'Isithombe sivinjelwe isihlungi sokuqukethwe. Zama amagama ahlukile noma layisha okwakho.',
   image_run_failed:
@@ -50,7 +56,9 @@ const XH: Record<AiImageErrorCode, string> = {
   image_model_unavailable: 'Imodeli yemifanekiso ayifumaneki ngoku. Zama kwakhona emva kwexeshana.',
   image_allowance_exceeded: onboardingImageAllowanceExceededMessage('xh'),
   image_timeout:
-    'Ukwenza ilogo kuthatha ixesha elide kunokulindelekile (ngaphezu kwemizuzu engama-90). Zama kwakhona okanye yeqa okwangoku.',
+    'Ukwenza ilogo kuthatha ixesha elide kunokulindelekile. Zama kwakhona okanye yeqa okwangoku.',
+  image_request_too_large:
+    'Isicelo sikhulu kakhulu. Zama kwakhona okanye layisha eyakho.',
   image_content_filtered:
     'Umfanekiso uvalelwe ngumphanda wokuqukethwe. Zama amagama ahlukileyo okanye layisha eyakho.',
   image_run_failed:

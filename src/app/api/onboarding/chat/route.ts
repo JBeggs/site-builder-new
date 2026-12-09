@@ -8,34 +8,50 @@ import {
   sanitizeAssistantReply,
   sanitizeMessagesForServer,
 } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { applyOwnerEmailRegistrationPreflight } from '@/lib/server/onboarding-chat-registration';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
   if (configured) {
-    return NextResponse.json({ error: 'Site is already configured' }, { status: 403 });
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        { error: 'This site is already set up.' },
+        { httpStatus: 403, code: 'site_configured', message: 'Site is already configured' }
+      ),
+      { status: 403 }
+    );
   }
 
   const body = (await request.json()) as {
     messages?: ChatMessage[];
     state?: OnboardingState;
   };
-  const state = resolvePhaseFromAnswers(body.state || emptyOnboardingState());
+  let state = resolvePhaseFromAnswers(body.state || emptyOnboardingState());
   const messages = sanitizeMessagesForServer(body.messages || [], state);
+  state = await applyOwnerEmailRegistrationPreflight(request, messages, state);
 
   try {
     const result = await runOnboardingAiTurn({ messages, state });
     const { usedAi: _u, ...payload } = result;
     const assistantMessage = sanitizeAssistantReply(payload.assistantMessage, payload.state);
-    return NextResponse.json({
-      ...payload,
-      assistantMessage,
-      embedPricingPlans: payload.embedPricingPlans,
-      pricingPlans: payload.pricingPlans,
-      pricingPlansLead: payload.pricingPlansLead,
-    });
-  } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Chat failed' },
+      attachOnboardingResponseMeta({
+        ...payload,
+        assistantMessage,
+        embedPricingPlans: payload.embedPricingPlans,
+        pricingPlans: payload.pricingPlans,
+        pricingPlansLead: payload.pricingPlansLead,
+      })
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Chat failed';
+    console.error('[onboarding/chat]', message);
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        { error: 'Chat failed. Please try again.' },
+        { httpStatus: 500, code: 'chat_failed', message }
+      ),
       { status: 500 }
     );
   }

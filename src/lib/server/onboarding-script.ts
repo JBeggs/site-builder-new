@@ -63,6 +63,11 @@ import {
 } from '@/lib/onboarding/onboarding-image-upload-turn';
 import { assistantBrandingStepIntro } from '@/lib/onboarding/onboarding-branding-intro';
 import {
+  isOwnerEmailDifferentIntent,
+  isOwnerEmailMyAccountIntent,
+  ownerEmailTakenQuickReplyLabels,
+} from '@/lib/onboarding/onboarding-registration-tokens';
+import {
   parseEmailInput,
   parseHttpUrlInput,
   parseSaPhoneInput,
@@ -433,6 +438,33 @@ export function runScriptedOnboardingTurn(
     case 'account_email': {
       const langCode = scriptedLang(next);
       if (rawInput) {
+        if (isOwnerEmailMyAccountIntent(rawInput, next.chatLanguage)) {
+          const email = next.pendingOwnerEmail || next.ownerEmailRegistration?.email;
+          if (email) {
+            next.email = email;
+            next.pendingOwnerEmail = undefined;
+            next.ownerEmailUseExistingAccount = true;
+            next.ownerEmailRegistration = {
+              email,
+              available: false,
+              checkedAt: Date.now(),
+            };
+            return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+          }
+        }
+        if (isOwnerEmailDifferentIntent(rawInput, next.chatLanguage)) {
+          next.pendingOwnerEmail = undefined;
+          next.email = undefined;
+          next.ownerEmailRegistration = undefined;
+          next.ownerEmailUseExistingAccount = false;
+          const opts = onboardingOptionsForPhase('account_email', next);
+          return {
+            assistantMessage: uiString(langCode, 'ownerEmailTypePrompt'),
+            quickReplies: opts.options,
+            state: next,
+          };
+        }
+
         const intent = interpretQuickReply(rawInput, 'account_email', next);
         if (intent.kind === 'ask_typed' || intent.kind === 'example_email') {
           return {
@@ -462,7 +494,32 @@ export function runScriptedOnboardingTurn(
               state: next,
             };
           }
+          const stamp = next.ownerEmailRegistration;
+          const fresh =
+            stamp?.email === parsed.value &&
+            stamp.checkedAt &&
+            Date.now() - stamp.checkedAt < 10 * 60 * 1000;
+          if (!fresh) {
+            return {
+              assistantMessage: uiString(langCode, 'ownerEmailRecheckRequired'),
+              quickReplies: [],
+              state: next,
+            };
+          }
+          if (!stamp.available) {
+            return {
+              assistantMessage: uiString(langCode, 'ownerEmailAlreadyRegisteredChat'),
+              quickReplies: ownerEmailTakenQuickReplyLabels(next.chatLanguage),
+              state: {
+                ...next,
+                pendingOwnerEmail: parsed.value,
+                email: undefined,
+              },
+            };
+          }
           next.email = parsed.value;
+          next.pendingOwnerEmail = undefined;
+          next.ownerEmailUseExistingAccount = false;
           return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
         }
       }
@@ -754,7 +811,16 @@ export function runScriptedOnboardingTurn(
             next.contactEmail = emailParsed.value;
             if (!phoneParsed.ok) next.contactCollectField = 'phone';
           } else if (phoneParsed.ok) {
-            next.contactPhone = phoneParsed.value;
+            const phoneStamp = next.contactPhoneRegistration;
+            if (phoneStamp?.phone === phoneParsed.value) {
+              next.contactPhone = phoneParsed.value;
+            } else {
+              return {
+                assistantMessage: uiString(langCode, 'contactPhoneInvalid'),
+                quickReplies: onboardingOptionsForPhase('contact', next).options,
+                state: next,
+              };
+            }
           }
         }
       }

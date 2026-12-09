@@ -17,8 +17,12 @@ describe('onboarding field validation', () => {
 
   it('parseSaPhoneInput accepts SA local and +27 formats', () => {
     assert.equal(parseSaPhoneInput('dfdf').ok, false);
-    assert.ok(parseSaPhoneInput('0827000123').ok);
-    assert.ok(parseSaPhoneInput('+27 82 700 0123').ok);
+    const local = parseSaPhoneInput('0827000123');
+    assert.equal(local.ok, true);
+    if (local.ok) assert.equal(local.value, '+27827000123');
+    const intl = parseSaPhoneInput('+27 82 700 0123');
+    assert.equal(intl.ok, true);
+    if (intl.ok) assert.equal(intl.value, '+27827000123');
   });
 
   it('parseHttpUrlInput requires http(s) URL', () => {

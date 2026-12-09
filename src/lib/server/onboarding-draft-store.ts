@@ -1,4 +1,5 @@
-import { readFile, unlink, writeFile } from 'fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'fs/promises';
+import path from 'path';
 import type { ChatMessage, OnboardingState } from '@/lib/onboarding/types';
 import {
   sanitizeOnboardingMessagesForServer,
@@ -6,45 +7,20 @@ import {
   type OnboardingDraftPayload,
 } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
-import { isGithubRepoConfigured, publishFilesToMainRepo, mockPublishFiles } from './github-single-repo';
-import { mockApiEnabled } from './mock-backend';
 import { serverPatchCompany } from './backend-server';
-import { getFile, upsertFile } from './github';
 import {
-  onboardingDraftOnServerless,
+  resolveLegacySharedOnboardingDraftPath,
   resolveOnboardingDraftPath,
 } from './onboarding-draft-path';
-
-const GITHUB_DRAFT_PATH = 'onboarding-draft.json';
-const GITHUB_DRAFT_MIN_INTERVAL_MS = 45_000;
-let lastGithubDraftWriteAt = 0;
 
 export type SaveOnboardingDraftResult = {
   updatedAt: string;
   persisted: {
     disk: boolean;
-    github: boolean;
     company: boolean;
   };
   warnings: string[];
 };
-
-function parseRepoSlug(): { owner: string; repo: string } {
-  const slug = process.env.GITHUB_REPO || 'JBeggs/site-builder-new';
-  const [owner, repo] = slug.split('/');
-  if (!owner || !repo) {
-    throw new Error('GITHUB_REPO must be owner/repo');
-  }
-  return { owner, repo };
-}
-
-function decodeGithubContent(file: { content?: string; encoding?: string }): string {
-  if (!file.content) return '';
-  if (file.encoding === 'base64') {
-    return Buffer.from(file.content.replace(/\n/g, ''), 'base64').toString('utf8');
-  }
-  return file.content;
-}
 
 async function readDraftFile(filePath: string): Promise<OnboardingDraftPayload | null> {
   try {
@@ -57,55 +33,28 @@ async function readDraftFile(filePath: string): Promise<OnboardingDraftPayload |
   }
 }
 
-async function loadOnboardingDraftFromGithub(): Promise<OnboardingDraftPayload | null> {
-  if (!isGithubRepoConfigured()) return null;
-  try {
-    const { owner, repo } = parseRepoSlug();
-    const file = await getFile(owner, repo, GITHUB_DRAFT_PATH);
-    if (!file) return null;
-    const json = JSON.parse(decodeGithubContent(file)) as OnboardingDraftPayload;
-    if (json.version !== 1) return null;
-    return json;
-  } catch (err) {
-    console.warn('[onboarding-draft] github load failed', err instanceof Error ? err.message : err);
-    return null;
-  }
+/** Load draft for this browser session (per-session file under /tmp or ONBOARDING_DRAFT_DIR). */
+export async function loadOnboardingDraftFromDisk(
+  sessionToken: string
+): Promise<OnboardingDraftPayload | null> {
+  if (!sessionToken?.trim()) return null;
+  return readDraftFile(resolveOnboardingDraftPath(sessionToken));
 }
 
-export async function loadOnboardingDraftFromDisk(): Promise<OnboardingDraftPayload | null> {
-  const fromDisk = await readDraftFile(resolveOnboardingDraftPath());
-  if (fromDisk) return fromDisk;
-  if (onboardingDraftOnServerless() || isGithubRepoConfigured()) {
-    return loadOnboardingDraftFromGithub();
-  }
-  return null;
+/** Server-side draft only — never GitHub. */
+export async function loadOnboardingDraft(
+  sessionToken: string
+): Promise<OnboardingDraftPayload | null> {
+  return loadOnboardingDraftFromDisk(sessionToken);
 }
 
-async function writeOnboardingDraftToDisk(payload: OnboardingDraftPayload): Promise<void> {
-  await writeFile(resolveOnboardingDraftPath(), JSON.stringify(payload, null, 2) + '\n', 'utf8');
-}
-
-async function maybeWriteDraftToGithub(payload: OnboardingDraftPayload): Promise<boolean> {
-  if (!isGithubRepoConfigured()) return false;
-  const now = Date.now();
-  if (now - lastGithubDraftWriteAt < GITHUB_DRAFT_MIN_INTERVAL_MS) return false;
-  try {
-    const { owner, repo } = parseRepoSlug();
-    const content = JSON.stringify(payload, null, 2) + '\n';
-    await upsertFile(
-      owner,
-      repo,
-      GITHUB_DRAFT_PATH,
-      content,
-      'chore: save onboarding draft progress',
-      'main'
-    );
-    lastGithubDraftWriteAt = now;
-    return true;
-  } catch (err) {
-    console.warn('[onboarding-draft] github save failed', err instanceof Error ? err.message : err);
-    return false;
-  }
+async function writeOnboardingDraftToDisk(
+  sessionToken: string,
+  payload: OnboardingDraftPayload
+): Promise<void> {
+  const filePath = resolveOnboardingDraftPath(sessionToken);
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
 }
 
 export class OnboardingDraftSaveError extends Error {
@@ -118,13 +67,19 @@ export class OnboardingDraftSaveError extends Error {
 }
 
 export async function saveOnboardingDraft(params: {
+  sessionToken: string;
   state: OnboardingState;
   messages: ChatMessage[];
   screen: 'chat' | 'review' | 'progress';
   accessToken?: string;
   companyId?: string;
-  commitToGithub?: boolean;
 }): Promise<SaveOnboardingDraftResult> {
+  if (!params.sessionToken?.trim()) {
+    throw new OnboardingDraftSaveError(
+      'draft_session_missing',
+      'Onboarding session token is required to save draft progress.'
+    );
+  }
   const warnings: string[] = [];
   let resolved: OnboardingState;
   try {
@@ -147,7 +102,7 @@ export async function saveOnboardingDraft(params: {
 
   let diskOk = false;
   try {
-    await writeOnboardingDraftToDisk(payload);
+    await writeOnboardingDraftToDisk(params.sessionToken, payload);
     diskOk = true;
   } catch (err) {
     const code = err instanceof Error ? err.message : String(err);
@@ -166,48 +121,25 @@ export async function saveOnboardingDraft(params: {
     }
   }
 
-  let githubOk = false;
-  if (params.commitToGithub && isGithubRepoConfigured()) {
-    const files = [
-      {
-        path: GITHUB_DRAFT_PATH,
-        content: JSON.stringify(payload, null, 2) + '\n',
-      },
-    ];
-    try {
-      if (mockApiEnabled()) {
-        await mockPublishFiles();
-      } else {
-        await publishFilesToMainRepo({
-          files,
-          message: 'chore: save onboarding draft progress',
-        });
-      }
-      githubOk = true;
-      lastGithubDraftWriteAt = Date.now();
-    } catch (err) {
-      console.warn('[onboarding-draft] github publish failed', err instanceof Error ? err.message : err);
-      warnings.push('github_publish_failed');
-    }
-  } else if (onboardingDraftOnServerless() && isGithubRepoConfigured()) {
-    githubOk = await maybeWriteDraftToGithub(payload);
-    if (!githubOk && !diskOk) {
-      warnings.push('draft_github_throttled_or_failed');
-    }
-  }
-
   return {
     updatedAt: payload.updatedAt,
-    persisted: { disk: diskOk, github: githubOk, company: companyOk },
+    persisted: { disk: diskOk, company: companyOk },
     warnings,
   };
 }
 
-export async function clearOnboardingDraft(): Promise<void> {
+export async function clearOnboardingDraft(sessionToken: string): Promise<void> {
+  if (sessionToken?.trim()) {
+    try {
+      await unlink(resolveOnboardingDraftPath(sessionToken));
+    } catch {
+      // file may not exist
+    }
+  }
   try {
-    await unlink(resolveOnboardingDraftPath());
+    await unlink(resolveLegacySharedOnboardingDraftPath());
   } catch {
-    // file may not exist
+    // legacy shared draft (pre per-session) — safe to ignore if missing
   }
 }
 

@@ -4,10 +4,14 @@ import { Button } from '@/components/ui/button';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import type { AiImageErrorCode } from '@/lib/server/ai-image-errors';
 import { onboardingImageErrorMessage } from '@/lib/i18n/onboarding-image-errors';
+import type { OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
+import { OnboardingDebugErrorToggle } from '@/components/onboarding/onboarding-debug-error-toggle';
 
 export function OnboardingImageGenerationError({
   kind,
   code,
+  debug,
+  showDebugErrors,
   language,
   onRetry,
   onSkip,
@@ -16,6 +20,8 @@ export function OnboardingImageGenerationError({
 }: {
   kind: 'logo' | 'banner';
   code: AiImageErrorCode;
+  debug?: OnboardingClientDebugError | null;
+  showDebugErrors: boolean;
   language: string;
   onRetry: () => void;
   onSkip: () => void;
@@ -32,8 +38,12 @@ export function OnboardingImageGenerationError({
       : uiString(language, 'imageErrorUploadBanner');
 
   return (
-    <div className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+    <div
+      data-testid="onboarding-brand-image-error"
+      className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100"
+    >
       <p>{onboardingImageErrorMessage(language, code)}</p>
+      <OnboardingDebugErrorToggle showDebugErrors={showDebugErrors} debug={debug} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="primary" disabled={disabled} onClick={onRetry}>
           {uiString(language, 'imageErrorRetry')}

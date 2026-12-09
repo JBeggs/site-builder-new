@@ -288,6 +288,10 @@ export function normalizeOnboardingQuickReply(
   if (t === ONLINE_ONLY_ADDRESS_OPTION) return ONLINE_ONLY_ADDRESS_OPTION;
   if (t === ADDRESS_SKIP_OPTION) return ADDRESS_SKIP_OPTION;
   if (/^use owner email/i.test(t) && phase === 'contact') return '__use_owner_email__';
+  if (phase === 'account_email') {
+    if (t === uiString(chatLanguage, 'ownerEmailMyAccount')) return '__owner_email_use_existing__';
+    if (t === uiString(chatLanguage, 'ownerEmailUseDifferent')) return '__owner_email_use_different__';
+  }
   if ((t === 'Skip' || t === SOCIAL_SKIP_OPTION) && phase === 'contact') return '__contact_skip__';
   if (t === 'Modern layout') return 'modern';
   if (t === 'Classic layout') return 'classic';
@@ -303,6 +307,7 @@ export function normalizeOnboardingQuickReply(
   if (t === 'Generate logo with AI') return '__gen_logo__';
   if (t === 'Skip, surprise me') return LOGO_NOTES_SKIP_TOKEN;
   if (t === 'Just use my business name') return LOGO_NOTES_BUSINESS_NAME_TOKEN;
+  if (t === 'Regenerate logo options' || t === 'Regenerate options') return REGEN_LOGO_TOKEN;
   if (t === REGEN_LOGO_TOKEN) return REGEN_LOGO_TOKEN;
   if (t === 'Generate banner with AI') return '__gen_banner__';
   if (t === 'Upload my logo') return '__upload_logo__';

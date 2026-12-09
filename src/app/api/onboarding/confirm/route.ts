@@ -22,6 +22,8 @@ import { mergeOnboardingStateForConfirm } from '@/lib/onboarding/onboarding-laun
 import { ProductLimitError } from '@/lib/commerce/product-limits';
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 import { WRONG_ACCOUNT_LAUNCH_CODE } from '@/lib/server/onboarding-launch-mode';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
 
 export const maxDuration = 300;
 
@@ -32,20 +34,26 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
     err.code === 'email_already_registered' ||
     err.code === 'email_registered_wrong_password';
 
+  const status = err.status >= 400 && err.status < 600 ? err.status : 400;
   return NextResponse.json(
-    {
-      success: false,
-      error: err.userMessage,
-      code: err.code,
-      resume,
-      state: resume ? state : undefined,
-    },
-    { status: err.status >= 400 && err.status < 600 ? err.status : 400 }
+    attachOnboardingResponseMeta(
+      {
+        success: false,
+        error: err.userMessage,
+        code: err.code,
+        resume,
+        state: resume ? state : undefined,
+      },
+      { httpStatus: status, code: err.code, message: err.userMessage }
+    ),
+    { status }
   );
 }
 
 function unexpectedErrorResponse(err: unknown, step?: string) {
-  const message =
+  const friendly =
+    err instanceof BackendApiError ? err.userMessage : 'Launch failed. Please try again.';
+  const debugMessage =
     err instanceof BackendApiError
       ? err.userMessage
       : err instanceof Error
@@ -53,13 +61,18 @@ function unexpectedErrorResponse(err: unknown, step?: string) {
         : 'Launch failed';
   const status = err instanceof BackendApiError ? err.status : 502;
   console.error('[onboarding/confirm]', step || 'launch', err);
+  const code = err instanceof BackendApiError ? err.code : 'launch_failed';
+  const httpStatus = status >= 500 ? 502 : status;
   return NextResponse.json(
-    {
-      success: false,
-      error: message,
-      code: err instanceof BackendApiError ? err.code : 'launch_failed',
-    },
-    { status: status >= 500 ? 502 : status }
+    attachOnboardingResponseMeta(
+      {
+        success: false,
+        error: friendly,
+        code,
+      },
+      { httpStatus, code, message: debugMessage }
+    ),
+    { status: httpStatus }
   );
 }
 
@@ -74,7 +87,18 @@ export async function POST(request: Request) {
     };
     if (!body.state?.companyName) {
       return NextResponse.json(
-        { success: false, error: 'Incomplete onboarding state', code: 'validation_error' },
+        attachOnboardingResponseMeta(
+          {
+            success: false,
+            error: 'Incomplete onboarding state',
+            code: 'validation_error',
+          },
+          {
+            httpStatus: 400,
+            code: 'validation_error',
+            message: 'Missing company name in onboarding state',
+          }
+        ),
         { status: 400 }
       );
     }
@@ -83,16 +107,24 @@ export async function POST(request: Request) {
       !body.state.answerReview?.completed
     ) {
       return NextResponse.json(
-        {
-          success: false,
-          error: 'Complete “Check my answers” before launch.',
-          code: 'answer_review_required',
-        },
+        attachOnboardingResponseMeta(
+          {
+            success: false,
+            error: 'Complete “Check my answers” before launch.',
+            code: 'answer_review_required',
+          },
+          {
+            httpStatus: 400,
+            code: 'answer_review_required',
+            message: 'Answer review not completed',
+          }
+        ),
         { status: 400 }
       );
     }
 
-    const draft = await loadOnboardingDraftFromDisk();
+    const sessionToken = await getOrCreateOnboardingAiToken();
+    const draft = await loadOnboardingDraftFromDisk(sessionToken);
     state = mergeOnboardingStateForConfirm(
       {
         ...body.state,
@@ -118,33 +150,44 @@ export async function POST(request: Request) {
       preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
     });
 
-    await clearOnboardingDraft();
+    await clearOnboardingDraft(sessionToken);
 
-    return NextResponse.json({
-      success: true,
-      configVersion: publish.configVersion,
-      commitSha: publish.commitSha,
-      steps: publish.steps,
-      tokens: { access: provisioned.accessToken },
-      companyId: provisioned.companyId,
-      state,
-    });
+    return NextResponse.json(
+      attachOnboardingResponseMeta({
+        success: true,
+        configVersion: publish.configVersion,
+        commitSha: publish.commitSha,
+        steps: publish.steps,
+        tokens: { access: provisioned.accessToken },
+        companyId: provisioned.companyId,
+        state,
+      })
+    );
   } catch (err) {
     if (err instanceof ProductLimitError) {
       return NextResponse.json(
-        {
-          success: false,
-          error: err.message,
-          code: err.code,
-          snapshot: err.block.snapshot,
-          upgradePlanId: err.block.upgradePlanId,
-          upgradeLimit: err.block.upgradeLimit,
-        },
+        attachOnboardingResponseMeta(
+          {
+            success: false,
+            error: err.message,
+            code: err.code,
+            snapshot: err.block.snapshot,
+            upgradePlanId: err.block.upgradePlanId,
+            upgradeLimit: err.block.upgradeLimit,
+          },
+          { httpStatus: err.status, code: err.code, message: err.message }
+        ),
         { status: err.status }
       );
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ success: false, error: err.message }, { status: err.status });
+      return NextResponse.json(
+        attachOnboardingResponseMeta(
+          { success: false, error: err.message },
+          { httpStatus: err.status, code: 'publish_auth', message: err.message }
+        ),
+        { status: err.status }
+      );
     }
     if (err instanceof BackendApiError) {
       return authErrorResponse(err, state || ({} as OnboardingState));
@@ -154,13 +197,17 @@ export async function POST(request: Request) {
 }
 
 function wrongAccountLaunchResponse() {
+  const error =
+    "You're signed in as a different account. Sign out to launch this site as its owner.";
   return NextResponse.json(
-    {
-      success: false,
-      error:
-        "You're signed in as a different account. Sign out to launch this site as its owner.",
-      code: WRONG_ACCOUNT_LAUNCH_CODE,
-    },
+    attachOnboardingResponseMeta(
+      {
+        success: false,
+        error,
+        code: WRONG_ACCOUNT_LAUNCH_CODE,
+      },
+      { httpStatus: 403, code: WRONG_ACCOUNT_LAUNCH_CODE, message: error }
+    ),
     { status: 403 }
   );
 }
@@ -230,18 +277,21 @@ export async function PATCH(request: Request) {
       categoryId: category.id,
       productRefs,
     });
-    return NextResponse.json({ success: true, ...publish });
+    return NextResponse.json(attachOnboardingResponseMeta({ success: true, ...publish }));
   } catch (err) {
     if (err instanceof ProductLimitError) {
       return NextResponse.json(
-        {
-          success: false,
-          error: err.message,
-          code: err.code,
-          snapshot: err.block.snapshot,
-          upgradePlanId: err.block.upgradePlanId,
-          upgradeLimit: err.block.upgradeLimit,
-        },
+        attachOnboardingResponseMeta(
+          {
+            success: false,
+            error: err.message,
+            code: err.code,
+            snapshot: err.block.snapshot,
+            upgradePlanId: err.block.upgradePlanId,
+            upgradeLimit: err.block.upgradeLimit,
+          },
+          { httpStatus: err.status, code: err.code, message: err.message }
+        ),
         { status: err.status }
       );
     }
@@ -249,7 +299,13 @@ export async function PATCH(request: Request) {
       if (err.status === 403 || err.status === 401) {
         return wrongAccountLaunchResponse();
       }
-      return NextResponse.json({ success: false, error: err.message }, { status: err.status });
+      return NextResponse.json(
+        attachOnboardingResponseMeta(
+          { success: false, error: err.message },
+          { httpStatus: err.status, code: 'publish_auth', message: err.message }
+        ),
+        { status: err.status }
+      );
     }
     if (err instanceof BackendApiError) {
       return authErrorResponse(err, ({} as OnboardingState));

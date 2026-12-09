@@ -3,7 +3,7 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import {
   clearOnboardingDraft,
   companyToOnboardingHints,
-  loadOnboardingDraftFromDisk,
+  loadOnboardingDraft,
   OnboardingDraftSaveError,
   saveOnboardingDraft,
 } from '@/lib/server/onboarding-draft-store';
@@ -12,6 +12,8 @@ import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { serverGetCompany } from '@/lib/server/backend-server';
+import { attachOnboardingResponseMeta, onboardingClientMetaOnly } from '@/lib/server/onboarding-api-response';
+import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
 
 export const maxDuration = 60;
 
@@ -21,7 +23,14 @@ function progressError(
   message: string,
   extra?: Record<string, unknown>
 ) {
-  return NextResponse.json({ ok: false, error: message, code, ...extra }, { status });
+  return NextResponse.json(
+    attachOnboardingResponseMeta({ ok: false, error: message, code, ...extra }, {
+      httpStatus: status,
+      code,
+      message,
+    }),
+    { status }
+  );
 }
 
 export async function GET(request: Request) {
@@ -31,7 +40,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ configured: true, draft: null });
     }
 
-    const disk = await loadOnboardingDraftFromDisk();
+    const sessionToken = await getOrCreateOnboardingAiToken();
+    const disk = await loadOnboardingDraft(sessionToken);
     let state: OnboardingState = disk?.state
       ? { ...emptyOnboardingState(), ...disk.state, products: disk.state.products || [] }
       : emptyOnboardingState();
@@ -52,6 +62,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
+      ...onboardingClientMetaOnly(),
       configured: false,
       draft: {
         state,
@@ -83,7 +94,6 @@ export async function PUT(request: Request) {
       screen: 'chat' | 'review' | 'progress';
       accessToken?: string;
       companyId?: string;
-      commitToGithub?: boolean;
     };
     try {
       body = (await request.json()) as typeof body;
@@ -106,16 +116,18 @@ export async function PUT(request: Request) {
       (authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined);
     const companyId = body.companyId || headerCompanyId || undefined;
 
+    const sessionToken = await getOrCreateOnboardingAiToken();
     const result = await saveOnboardingDraft({
+      sessionToken,
       state: body.state,
       messages: body.messages || [],
       screen: body.screen || 'chat',
       accessToken,
       companyId,
-      commitToGithub: Boolean(body.commitToGithub),
     });
 
     return NextResponse.json({
+      ...onboardingClientMetaOnly(),
       ok: true,
       updatedAt: result.updatedAt,
       persisted: result.persisted,
@@ -147,7 +159,8 @@ export async function DELETE() {
         'Site already launched — setup reset is not available here.'
       );
     }
-    await clearOnboardingDraft();
+    const sessionToken = await getOrCreateOnboardingAiToken();
+    await clearOnboardingDraft(sessionToken);
     const res = NextResponse.json({ ok: true });
     res.cookies.set(ONBOARDING_AI_COOKIE, '', {
       httpOnly: true,

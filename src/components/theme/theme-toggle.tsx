@@ -11,8 +11,37 @@ const MODES: { id: ThemePreference; label: string; icon: typeof Sun }[] = [
   { id: 'dark', label: 'Dark', icon: Moon },
 ];
 
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({
+  className,
+  compact,
+}: {
+  className?: string;
+  /** Single 44px control (onboarding mobile header). */
+  compact?: boolean;
+}) {
   const { preference, setPreference } = useTheme();
+
+  if (compact) {
+    const Active = MODES.find((m) => m.id === preference)?.icon ?? Sun;
+    const cycle = () => {
+      const i = MODES.findIndex((m) => m.id === preference);
+      setPreference(MODES[(i + 1) % MODES.length]!.id);
+    };
+    return (
+      <button
+        type="button"
+        title="Colour theme"
+        aria-label="Colour theme"
+        onClick={cycle}
+        className={cn(
+          'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] shadow-sm',
+          className
+        )}
+      >
+        <Active className="h-4 w-4" aria-hidden />
+      </button>
+    );
+  }
 
   return (
     <div
