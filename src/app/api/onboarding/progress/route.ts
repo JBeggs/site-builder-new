@@ -13,6 +13,7 @@ import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/typ
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { serverGetCompany } from '@/lib/server/backend-server';
 import { attachOnboardingResponseMeta, onboardingClientMetaOnly } from '@/lib/server/onboarding-api-response';
+import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
 
 export const maxDuration = 60;
 
@@ -39,7 +40,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ configured: true, draft: null });
     }
 
-    const disk = await loadOnboardingDraftFromDisk();
+    const sessionToken = await getOrCreateOnboardingAiToken();
+    const disk = await loadOnboardingDraftFromDisk(sessionToken);
     let state: OnboardingState = disk?.state
       ? { ...emptyOnboardingState(), ...disk.state, products: disk.state.products || [] }
       : emptyOnboardingState();
@@ -115,7 +117,9 @@ export async function PUT(request: Request) {
       (authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined);
     const companyId = body.companyId || headerCompanyId || undefined;
 
+    const sessionToken = await getOrCreateOnboardingAiToken();
     const result = await saveOnboardingDraft({
+      sessionToken,
       state: body.state,
       messages: body.messages || [],
       screen: body.screen || 'chat',
@@ -157,7 +161,8 @@ export async function DELETE() {
         'Site already launched — setup reset is not available here.'
       );
     }
-    await clearOnboardingDraft();
+    const sessionToken = await getOrCreateOnboardingAiToken();
+    await clearOnboardingDraft(sessionToken);
     const res = NextResponse.json({ ok: true });
     res.cookies.set(ONBOARDING_AI_COOKIE, '', {
       httpOnly: true,

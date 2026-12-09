@@ -23,6 +23,7 @@ import { ProductLimitError } from '@/lib/commerce/product-limits';
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 import { WRONG_ACCOUNT_LAUNCH_CODE } from '@/lib/server/onboarding-launch-mode';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
 
 export const maxDuration = 300;
 
@@ -122,7 +123,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const draft = await loadOnboardingDraftFromDisk();
+    const sessionToken = await getOrCreateOnboardingAiToken();
+    const draft = await loadOnboardingDraftFromDisk(sessionToken);
     state = mergeOnboardingStateForConfirm(
       {
         ...body.state,
@@ -148,7 +150,7 @@ export async function POST(request: Request) {
       preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
     });
 
-    await clearOnboardingDraft();
+    await clearOnboardingDraft(sessionToken);
 
     return NextResponse.json(
       attachOnboardingResponseMeta({

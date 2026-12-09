@@ -529,13 +529,6 @@ export function useOnboardingBrandImageGeneration({
       if (!job || disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
         return;
       }
-      if (!onboardingStateRef.current.brandImageCursorJob) {
-        setState((prev) => ({
-          ...prev,
-          brandImageCursorJob: job,
-          brandImageGenerationStartedAt: job.startedAt,
-        }));
-      }
       try {
         const res = await fetch('/api/onboarding/generate-images/status', {
           method: 'POST',
@@ -608,6 +601,16 @@ export function useOnboardingBrandImageGeneration({
         imageGenPollFailRef.current = 0;
         clearPollingTimer();
         return;
+      }
+      if (!onboardingStateRef.current.brandImageCursorJob) {
+        setState((prev) => {
+          if (prev.brandImageCursorJob?.runId === job.runId) return prev;
+          return {
+            ...prev,
+            brandImageCursorJob: job,
+            brandImageGenerationStartedAt: job.startedAt,
+          };
+        });
       }
       pollTickRef.current = () => void tick();
       void tick();

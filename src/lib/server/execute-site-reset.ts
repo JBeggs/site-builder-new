@@ -69,7 +69,7 @@ export async function executeApprovedSiteReset(params: {
   const draftJson = '{}\n';
 
   await writeFile(CONFIG_PATH, configJson, 'utf8');
-  await clearOnboardingDraft();
+  await clearOnboardingDraft('');
 
   if (params.task.metadata.remove_products) {
     const products = await serverListProducts(params.accessToken, params.companyId);
