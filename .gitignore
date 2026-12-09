@@ -22,6 +22,7 @@
 
 # misc
 .DS_Store
+/.data/
 /data/
 /data/ai-usage.json
 /site-config.json
