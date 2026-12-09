@@ -10,6 +10,7 @@ import { loadBakedSiteConfigFromDisk, loadSiteConfigFromDisk } from '@/lib/serve
 import { tryMockOwnerContext } from '@/lib/server/publish-auth';
 import type { SiteConfigOwnerOverlay } from '@/lib/site-config-owner-overlay';
 import { ownerSeoPagesForConfig, type CatalogSeoDefaults } from '@/lib/seo/page-seo';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function GET() {
   const config = await loadSiteConfigFromDisk();
@@ -81,6 +82,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: true, version });
   } catch (err) {
     const { error, status } = ownerOverlayRouteError(err);
-    return NextResponse.json({ error }, { status });
+    return ownerRouteErrorResponse(err, {
+      status,
+      code: 'owner_seo_save_failed',
+      userMessage: error,
+    });
   }
 }

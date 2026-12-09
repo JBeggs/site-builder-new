@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "configured": true,
+  "companyId": "00000000-0000-4000-8000-000000000101",
+  "companySlug": "demo-bakery",
+  "billingPlanId": "grow",
+  "layout": "modern",
+  "siteMode": "commerce",
+  "brandColor": "#6366f1",
+  "secondaryColor": "#312e81",
+  "logoUrl": "",
+  "name": "Sunrise Bakery",
+  "tagline": "Fresh every morning",
+  "description": "Artisan bread daily.",
+  "contact": { "email": "hello@sunrise.test" },
+  "productRefs": [],
+  "featureConsent": {
+    "storefront_cookie_notice": true,
+    "ai_assisted_edits": true
+  },
+  "preferredLanguage": "en"
+}

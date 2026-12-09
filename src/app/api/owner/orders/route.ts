@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { listOwnerOrders } from '@/lib/server/store-commerce';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function GET(request: Request) {
   const auth = request.headers.get('authorization');
@@ -12,7 +13,10 @@ export async function GET(request: Request) {
     const orders = await listOwnerOrders(token, companyId);
     return NextResponse.json({ orders });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Failed to load orders';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return ownerRouteErrorResponse(e, {
+      status: 500,
+      code: 'owner_orders_failed',
+      userMessage: 'Failed to load orders',
+    });
   }
 }

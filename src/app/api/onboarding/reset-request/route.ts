@@ -9,6 +9,8 @@ import {
 } from '@/lib/server/site-reset-tasks';
 import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
 import { httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { onboardingProgressFailureMessage } from '@/lib/server/onboarding-progress-route';
 
 function ownerAuthRequiredResponse(message?: string) {
   const expired =
@@ -79,12 +81,24 @@ export async function POST(request: Request) {
       if (err.status === 401) {
         return ownerAuthRequiredResponse(err.message);
       }
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json(
+        attachOnboardingResponseMeta(
+          { error: err.message },
+          { httpStatus: err.status, code: 'reset_auth_failed' },
+          err
+        ),
+        { status: err.status }
+      );
     }
-    const message = err instanceof Error ? err.message : 'Reset request failed';
+    const message = onboardingProgressFailureMessage(err, 'Reset request failed');
+    const status = httpStatusFromBackendErrorMessage(message);
     return NextResponse.json(
-      { error: message },
-      { status: httpStatusFromBackendErrorMessage(message) }
+      attachOnboardingResponseMeta(
+        { error: message },
+        { httpStatus: status, code: 'reset_request_failed' },
+        err
+      ),
+      { status }
     );
   }
 }

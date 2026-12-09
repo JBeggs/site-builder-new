@@ -57,7 +57,8 @@
     "test:vercel-should-build": "node scripts/vercel-should-build.test.mjs",
     "test:onboarding-mobile-chat": "node scripts/check-onboarding-mobile-chat.mjs",
     "test:onboarding-brand-stale-job": "node scripts/check-onboarding-brand-image-stale-job.mjs",
-    "probe:brand-image-cursor": "npx tsx scripts/probe-brand-image-cursor.mjs"
+    "probe:brand-image-cursor": "npx tsx scripts/probe-brand-image-cursor.mjs",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

@@ -13,6 +13,7 @@ import {
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled, mockBackend } from '@/lib/server/mock-backend';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import {
   aiUsageBackendEnabled,
   backendGetAiUsageSnapshot,
@@ -55,9 +56,17 @@ export async function GET(request: Request) {
       return aiAllowanceResponse(err);
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json({ error: 'Failed to load usage' }, { status: 500 });
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'ai_usage_load_failed',
+      userMessage: 'Failed to load usage',
+    });
   }
 }
 
@@ -119,8 +128,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, usage: aiUsageStatus(usage) });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json({ error: 'Failed to update plan' }, { status: 500 });
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'ai_usage_plan_failed',
+      userMessage: 'Failed to update plan',
+    });
   }
 }

@@ -61,8 +61,8 @@ export async function POST(request: Request) {
           step: classified.step,
           httpStatus: 500,
           code: classified.code,
-          message: classified.message,
-        }
+        },
+        err
       ),
       { status: 500 }
     );

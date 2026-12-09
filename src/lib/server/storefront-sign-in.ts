@@ -66,6 +66,7 @@ function mockManagerOwnerPayload(
       first_name: data.user?.first_name,
       last_name: data.user?.last_name,
       is_owner: true,
+      is_superuser: data.user?.is_superuser,
     },
     company: {
       id: companyId,
@@ -83,6 +84,24 @@ export async function storefrontSignIn(body: {
   const config = await siteTenant();
 
   if (mockApiEnabled()) {
+    const superuserLogin =
+      body.email === 'superuser@sunrise.test' && body.password === 'SuperPass1!';
+    if (superuserLogin) {
+      const owner = mockManagerOwnerPayload(
+        {
+          access: 'mock-superuser',
+          refresh: 'mock-refresh',
+          user: {
+            email: body.email,
+            is_superuser: true,
+            is_owner: true,
+          },
+        },
+        config.companyId,
+        config.companySlug
+      );
+      return { role: 'manager', owner };
+    }
     const session = mockBackend.customerLogin({
       ...body,
       companySlug: config.companySlug,
@@ -91,8 +110,8 @@ export async function storefrontSignIn(body: {
     if (session.profile.isStoreOwner) {
       const owner = mockManagerOwnerPayload(
         {
-          access: session.access,
-          refresh: session.refresh,
+          access: 'mock-access',
+          refresh: 'mock-refresh',
           user: {
             email: session.profile.email,
             first_name: session.profile.firstName,

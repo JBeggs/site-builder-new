@@ -6,6 +6,7 @@ import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled } from '@/lib/server/mock-backend';
 import { aiUsageBackendEnabled, backendAiCreditsCheckout } from '@/lib/server/ai-usage-backend';
 import { ownerAiAuth } from '@/lib/server/ai-usage-guard';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function POST(request: Request) {
   try {
@@ -59,11 +60,16 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Checkout failed' },
-      { status: 500 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'ai_credits_checkout_failed',
+      userMessage: 'Checkout failed',
+    });
   }
 }

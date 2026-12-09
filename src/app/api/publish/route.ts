@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 /** Legacy publish endpoint forwards to owner re-publish flow. */
 export async function POST(request: Request) {
@@ -37,11 +38,16 @@ export async function POST(request: Request) {
     return PATCH(patched);
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'publish_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Publish failed' },
-      { status: 500 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'publish_failed',
+      userMessage: 'Publish failed',
+    });
   }
 }

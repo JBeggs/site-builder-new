@@ -55,7 +55,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       attachOnboardingResponseMeta(
         { ok: false, code: 'unavailable' },
-        { httpStatus: 503, code: 'unavailable', message: 'Availability check failed' }
+        { httpStatus: 503, code: 'unavailable' },
+        err
       ),
       { status: 503 }
     );

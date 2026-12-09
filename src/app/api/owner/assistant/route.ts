@@ -3,7 +3,8 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { proposeOwnerChanges } from '@/lib/server/owner-ai';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
-import { aiConfigured, nonEmptyErrorMessage } from '@/lib/server/ai-client';
+import { aiConfigured } from '@/lib/server/ai-client';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import {
   aiAllowanceResponse,
   isAiAllowanceError,
@@ -64,11 +65,16 @@ export async function POST(request: Request) {
       return aiAllowanceResponse(err);
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: nonEmptyErrorMessage(err, 'Assistant failed') },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'assistant_failed',
+      userMessage: 'Assistant failed',
+    });
   }
 }

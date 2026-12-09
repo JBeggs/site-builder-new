@@ -3,7 +3,8 @@ import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { ownerChangeSetSchema } from '@/lib/server/owner-change-schema';
 import { applyOwnerChangeSet } from '@/lib/server/owner-apply';
-import { aiConfigured, nonEmptyErrorMessage } from '@/lib/server/ai-client';
+import { aiConfigured } from '@/lib/server/ai-client';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import {
   aiAllowanceResponse,
   isAiAllowanceError,
@@ -50,26 +51,31 @@ export async function POST(request: Request) {
       );
     }
     if (err instanceof ProductLimitError) {
-      return NextResponse.json(
-        {
-          error: err.message,
-          code: err.code,
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: err.code,
+        userMessage: err.message,
+        extra: {
           snapshot: err.block.snapshot,
           upgradePlanId: err.block.upgradePlanId,
           upgradeLimit: err.block.upgradeLimit,
         },
-        { status: err.status }
-      );
+      });
     }
     if (isAiAllowanceError(err)) {
       return aiAllowanceResponse(err);
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: nonEmptyErrorMessage(err, 'Apply failed') },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'apply_failed',
+      userMessage: 'Apply failed',
+    });
   }
 }

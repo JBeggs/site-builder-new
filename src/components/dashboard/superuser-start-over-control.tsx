@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { auth } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import {
   SUPERUSER_START_OVER_CONFIRM_EN,
@@ -36,19 +35,12 @@ export function SuperuserStartOverControl() {
     };
   }, []);
 
-  const authHeaders = useCallback(() => {
-    const tokens = auth.getTokens();
-    const h: Record<string, string> = {};
-    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-    return h;
-  }, []);
-
   const onStartOver = async () => {
     setError(null);
     if (!window.confirm(SUPERUSER_START_OVER_CONFIRM_EN)) return;
     setSubmitting(true);
     try {
-      await runOnboardingStartOver({ headers: authHeaders() });
+      await runOnboardingStartOver();
       router.push('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Start over failed');

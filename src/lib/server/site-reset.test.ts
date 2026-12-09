@@ -91,7 +91,7 @@ describe('paid site reset', () => {
 
     const raw = await readFile(CONFIG_PATH, 'utf8');
     const parsed = JSON.parse(raw) as { configured: boolean };
-    assert.equal(parsed.configured, true, 'reset does not write cwd site-config; GitHub commit handles deploy');
+    assert.equal(parsed.configured, false, 'mock reset writes local site-config stub for onboarding');
 
     const after = mockSiteResetTasksForTests().find((t) => t.id === task!.id)!;
     assert.equal(after.metadata.reset_applied, true);

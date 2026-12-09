@@ -10,6 +10,7 @@ import { tryMockOwnerContext } from '@/lib/server/publish-auth';
 import type { SiteConfigOwnerOverlay } from '@/lib/site-config-owner-overlay';
 import { ownerSeoPagesForConfig } from '@/lib/seo/page-seo';
 import { parseSiteConfigOwnerOverlay } from '@/lib/site-config-owner-overlay';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function GET(request: Request) {
   const auth = request.headers.get('authorization');
@@ -47,7 +48,11 @@ export async function GET(request: Request) {
     });
   } catch (e) {
     const { error, status } = ownerOverlayRouteError(e);
-    return NextResponse.json({ error }, { status });
+    return ownerRouteErrorResponse(e, {
+      status,
+      code: 'owner_editor_load_failed',
+      userMessage: error,
+    });
   }
 }
 
@@ -108,6 +113,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: true, version, overlay: parsed });
   } catch (e) {
     const { error, status } = ownerOverlayRouteError(e);
-    return NextResponse.json({ error }, { status });
+    return ownerRouteErrorResponse(e, {
+      status,
+      code: 'owner_editor_save_failed',
+      userMessage: error,
+    });
   }
 }
