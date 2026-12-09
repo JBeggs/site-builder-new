@@ -6,6 +6,7 @@ import type { Category, Product } from '@/lib/types';
 import { AppImage } from '@/components/ui/app-image';
 import { formatCurrency, cn } from '@/lib/utils';
 import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
+import { primaryProductListImage } from '@/lib/products/product-gallery-urls';
 
 export type CategoryShelf = {
   name: string;
@@ -99,9 +100,9 @@ export function HouseCategoryShelves({
                   </div>
                   <Link href={`/shop/${product.slug}`} className="group block">
                   <div className="media-placeholder relative aspect-square overflow-hidden rounded-xl">
-                    {product.image_thumbnail || product.image ? (
+                    {primaryProductListImage(product) ? (
                       <AppImage
-                        src={product.image_thumbnail || product.image}
+                        src={primaryProductListImage(product)}
                         alt={product.name}
                         fill
                         className="object-cover transition group-hover:scale-[1.02]"

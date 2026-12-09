@@ -236,6 +236,7 @@ export async function serverCreateProduct(
     description: string;
     price: string;
     image: string;
+    images?: string[];
     category: string;
     status?: 'active' | 'draft';
     in_stock?: boolean;

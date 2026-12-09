@@ -30,6 +30,16 @@ import {
   type BulkProductRow,
 } from '@/lib/products/bulk-product-row';
 import { ProductCategorySelect } from '@/components/products/product-category-select';
+import {
+  ProductImageGalleryField,
+  productGallerySlotsFromUrls,
+  type ProductGallerySlot,
+} from '@/components/products/product-image-gallery-field';
+import {
+  MAX_PRODUCT_GALLERY_IMAGES,
+  primaryProductListImage,
+  productGalleryImageUrls,
+} from '@/lib/products/product-gallery-urls';
 import type { Category, Product, ProductCreatePayload } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,13 +92,13 @@ export function ProductsManager({
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const [quick, setQuick] = useState(emptyQuickForm);
-  const [quickImage, setQuickImage] = useState<File | null>(null);
-  const [quickPreview, setQuickPreview] = useState<string | null>(null);
+  const [quickGallery, setQuickGallery] = useState<ProductGallerySlot[]>([]);
   const [quickErrors, setQuickErrors] = useState<Record<string, string>>({});
   const [quickSaving, setQuickSaving] = useState(false);
 
   const [editing, setEditing] = useState<Product | null>(null);
   const [editForm, setEditForm] = useState(emptyQuickForm);
+  const [editGallery, setEditGallery] = useState<ProductGallerySlot[]>([]);
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [editSaving, setEditSaving] = useState(false);
 
@@ -164,6 +174,25 @@ export function ProductsManager({
     return uploaded.url;
   };
 
+  const resolveGalleryUrls = async (slots: ProductGallerySlot[]): Promise<string[]> => {
+    const urls: string[] = [];
+    for (const slot of slots) {
+      if (urls.length >= MAX_PRODUCT_GALLERY_IMAGES) break;
+      if (slot.file) {
+        urls.push(await uploadProductImage(slot.file));
+        continue;
+      }
+      const url = slot.previewUrl.trim();
+      if (url && !url.startsWith('blob:')) {
+        urls.push(url);
+      }
+    }
+    if (urls.length === 0) {
+      throw new FieldValidationError({ image: 'Add at least one product image' });
+    }
+    return urls;
+  };
+
   const buildPayload = async (
     row: {
       name: string;
@@ -174,16 +203,9 @@ export function ProductsManager({
       sku: string;
       status: 'active' | 'draft';
     },
-    imageFile: File | null,
-    existingImageUrl?: string
+    gallerySlots: ProductGallerySlot[]
   ): Promise<ProductCreatePayload> => {
-    let imageUrl = existingImageUrl || '';
-    if (imageFile) {
-      imageUrl = await uploadProductImage(imageFile);
-    }
-    if (!imageUrl) {
-      throw new FieldValidationError({ image: 'Product image is required' });
-    }
+    const galleryUrls = await resolveGalleryUrls(gallerySlots);
 
     const stockRaw = row.stockQuantity.trim();
     const stockQty = stockRaw === '' ? null : Number(stockRaw);
@@ -196,7 +218,8 @@ export function ProductsManager({
       description: row.description.trim() || row.name.trim(),
       price: row.price.trim(),
       category: row.categoryId,
-      image: imageUrl,
+      image: galleryUrls[0],
+      images: galleryUrls,
       status: row.status,
       in_stock: stockQty === null ? true : stockQty > 0,
       stock_quantity: stockQty,
@@ -215,11 +238,10 @@ export function ProductsManager({
         setQuickErrors({ category: 'Category is required' });
         return;
       }
-      const payload = await buildPayload(quick, quickImage);
+      const payload = await buildPayload(quick, quickGallery);
       await products.create(payload);
       setQuick(emptyQuickForm());
-      setQuickImage(null);
-      setQuickPreview(null);
+      setQuickGallery([]);
       await loadAll();
       setTab('list');
     } catch (err) {
@@ -250,6 +272,7 @@ export function ProductsManager({
     const categoryId =
       typeof product.category === 'string' ? product.category : product.category?.id || '';
     setEditing(product);
+    setEditGallery(productGallerySlotsFromUrls(productGalleryImageUrls(product)));
     setEditForm({
       name: product.name,
       price: product.price,
@@ -286,7 +309,7 @@ export function ProductsManager({
     setEditErrors({});
     setEditSaving(true);
     try {
-      const payload = await buildPayload(editForm, null, editing.image);
+      const payload = await buildPayload(editForm, editGallery);
       await products.update(editing.id, payload);
       setEditing(null);
       await loadAll();
@@ -550,26 +573,12 @@ export function ProductsManager({
                 error={quickErrors.sku}
               />
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">Image</label>
-                <input
-                  type="file"
-                  accept="image/*"
+                <ProductImageGalleryField
+                  slots={quickGallery}
+                  onChange={setQuickGallery}
                   disabled={readOnly}
-                  className="block w-full text-sm text-[var(--muted)]"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    setQuickImage(file || null);
-                    setQuickPreview(file ? URL.createObjectURL(file) : null);
-                  }}
+                  error={quickErrors.image}
                 />
-                {quickErrors.image && (
-                  <p className="mt-1 text-sm text-red-600">{quickErrors.image}</p>
-                )}
-                {quickPreview && (
-                  <div className="relative mt-2 h-32 w-32 overflow-hidden rounded-lg">
-                    <AppImage src={quickPreview} alt="" fill className="object-cover" />
-                  </div>
-                )}
               </div>
               <div className="sm:col-span-2">
                 <Button
@@ -605,9 +614,9 @@ export function ProductsManager({
                 <p>No products yet. Use Quick add to create your first one.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-[var(--border)]">
                 {items.map((product) => {
-                  const thumb = product.image_thumbnail || product.image;
+                  const thumb = primaryProductListImage(product);
                   const catLabel =
                     product.category_name ||
                     (typeof product.category === 'object' ? product.category?.name : '');
@@ -831,6 +840,13 @@ export function ProductsManager({
               onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
               rows={3}
               error={editErrors.description}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <ProductImageGalleryField
+              slots={editGallery}
+              onChange={setEditGallery}
+              error={editErrors.image}
             />
           </div>
         </div>

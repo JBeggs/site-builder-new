@@ -225,7 +225,7 @@ export const mockBackend = {
   },
   async patchProduct(
     productId: string,
-    patch: Partial<{ name: string; description: string; price: string }>
+    patch: Partial<{ name: string; description: string; price: string; image: string; images: string[] }>
   ) {
     const product = mockProducts.find((p) => p.id === productId);
     if (!product) throw new Error('Product not found');
@@ -237,16 +237,19 @@ export const mockBackend = {
     description: string;
     price: string;
     image: string;
+    images?: string[];
     category: string;
   }) {
     const id = randomUUID();
+    const images = data.images?.length ? data.images : [data.image];
     const product = {
       id,
       slug: data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name: data.name,
       description: data.description,
       price: data.price,
-      image: data.image || 'https://placehold.co/600x600/png?text=Product',
+      image: data.image || images[0] || 'https://placehold.co/600x600/png?text=Product',
+      images,
       category: data.category,
       status: 'active' as const,
       in_stock: true,

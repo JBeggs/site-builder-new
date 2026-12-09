@@ -22,6 +22,7 @@ import { HouseArticlesShelf, type HomeArticle } from '@/components/storefront/ho
 import { HouseCommunityBand } from '@/components/storefront/house/house-community-band';
 import { articlesPromoEnabled, communityBandEnabled } from '@/lib/storefront/storefront-site';
 import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
+import { primaryProductListImage } from '@/lib/products/product-gallery-urls';
 
 const layoutStyles = {
   modern: {
@@ -285,9 +286,9 @@ function ProductGrid({
           <Link href={`/shop/${product.slug}`}>
           <Card className={cn('overflow-hidden', styles.card)}>
             <div className={cn('media-placeholder relative aspect-square', styles.image)}>
-              {product.image_thumbnail || product.image ? (
+              {primaryProductListImage(product) ? (
                 <AppImage
-                  src={product.image_thumbnail || product.image}
+                  src={primaryProductListImage(product)}
                   alt={product.name}
                   fill
                   className="object-cover"

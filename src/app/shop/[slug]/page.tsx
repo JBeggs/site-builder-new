@@ -11,6 +11,7 @@ import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import Script from 'next/script';
 import { productJsonLd } from '@/lib/seo/metadata';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { productGalleryImageUrls } from '@/lib/products/product-gallery-urls';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ export default async function ProductDetailPage({
         </nav>
         <div className="grid gap-8 md:grid-cols-2">
           <ProductGallery
-            images={[product.image, product.image_thumbnail].filter(Boolean) as string[]}
+            images={productGalleryImageUrls(product)}
             name={product.name}
             brandColor={config.brandColor}
           />

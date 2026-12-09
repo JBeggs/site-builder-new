@@ -452,16 +452,14 @@ export const productImages = {
       body: formData,
     });
 
+    const uploadPath = '/v1/products/images/upload/';
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      const errObj =
-        data.error && typeof data.error === 'object'
-          ? (data.error as { message?: string }).message
-          : null;
       throw new ApiError(
-        errObj || (typeof data.detail === 'string' ? data.detail : 'Image upload failed'),
+        `Backend returned ${response.status} for ${uploadPath}.`,
         response.status,
-        data
+        data,
+        uploadPath
       );
     }
 
