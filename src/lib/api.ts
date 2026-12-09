@@ -393,9 +393,20 @@ export const products = {
   },
 
   async update(id: string, data: Partial<ProductCreatePayload>): Promise<Product> {
+    const gallery = data.images?.length
+      ? data.images
+      : data.image
+        ? [data.image]
+        : undefined;
+    const body = {
+      ...data,
+      ...(gallery
+        ? { image: gallery[0], images: gallery }
+        : {}),
+    };
     const response = await fetchApi<unknown>(`/v1/products/${id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(data),
+      body: JSON.stringify(body),
     });
     return unwrapData<Product>(response);
   },
