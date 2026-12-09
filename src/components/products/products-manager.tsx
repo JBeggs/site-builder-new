@@ -11,7 +11,14 @@ import {
   Rows3,
   Loader2,
 } from 'lucide-react';
-import { products, categories as categoryApi, productImages, ApiError } from '@/lib/api';
+import {
+  products,
+  categories as categoryApi,
+  productImages,
+  ApiError,
+  getOwnerApiCredentials,
+} from '@/lib/api';
+import { formatClientApiError } from '@/lib/api-client-error';
 import { parseApiFieldErrors } from '@/lib/api-errors';
 import {
   parseProductCsv,
@@ -106,24 +113,19 @@ export function ProductsManager({
 
   const loadLimitSnapshot = useCallback(async () => {
     try {
-      const tokens =
-        typeof window !== 'undefined' ? localStorage.getItem('auth_tokens') : null;
-      const companyId =
-        typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
-      if (!tokens || !companyId) return;
-      const parsed = JSON.parse(tokens) as { access?: string };
-      if (!parsed.access) return;
+      const { access, companyId } = getOwnerApiCredentials();
+      if (!access || !companyId) return;
       const res = await fetch('/api/owner/products', {
         headers: {
-          Authorization: `Bearer ${parsed.access}`,
+          Authorization: `Bearer ${access}`,
           'X-Company-Id': companyId,
         },
       });
       if (!res.ok) return;
       const data = (await res.json()) as { snapshot: ProductLimitSnapshot };
       setLimitSnapshot(data.snapshot);
-    } catch {
-      /* non-fatal */
+    } catch (err) {
+      console.warn('product limit snapshot:', formatClientApiError(err));
     }
   }, []);
 
@@ -138,8 +140,8 @@ export function ProductsManager({
       setItems(productList);
       setCats(categoryList);
       await loadLimitSnapshot();
-    } catch {
-      setGlobalError('Could not load products. Check your connection and try again.');
+    } catch (err) {
+      setGlobalError(formatClientApiError(err));
     } finally {
       setLoadingList(false);
     }
@@ -236,11 +238,11 @@ export function ProductsManager({
         }
         setQuickErrors(parseApiFieldErrors(err.data));
         if (Object.keys(parseApiFieldErrors(err.data)).length === 0) {
-          setGlobalError(err.message);
+          setGlobalError(formatClientApiError(err));
         }
         return;
       }
-      setGlobalError('Could not save product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setQuickSaving(false);
     }
@@ -296,10 +298,14 @@ export function ProductsManager({
         return;
       }
       if (err instanceof ApiError) {
-        setEditErrors(parseApiFieldErrors(err.data));
+        const fields = parseApiFieldErrors(err.data);
+        setEditErrors(fields);
+        if (Object.keys(fields).length === 0) {
+          setGlobalError(formatClientApiError(err));
+        }
         return;
       }
-      setGlobalError('Could not update product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setEditSaving(false);
     }
@@ -313,7 +319,7 @@ export function ProductsManager({
       setDeleteId(null);
       await loadAll();
     } catch (err) {
-      setGlobalError(err instanceof ApiError ? err.message : 'Could not delete product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setDeleteLoading(false);
     }
@@ -381,8 +387,9 @@ export function ProductsManager({
         failed += 1;
         const msg =
           err instanceof ApiError
-            ? Object.values(parseApiFieldErrors(err.data)).join(', ') || err.message
-            : 'Unknown error';
+            ? Object.values(parseApiFieldErrors(err.data)).join(', ') ||
+              formatClientApiError(err)
+            : formatClientApiError(err);
         errors.push(`Row ${i + 1} (${row.name}): ${msg}`);
       }
     }
