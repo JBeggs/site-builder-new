@@ -1,5 +1,6 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
 import {
+  brandImageJobLogId,
   pollOnboardingBrandImageCursorJob,
   type OnboardingBrandImageCursorJob,
 } from './onboarding-brand-image-cursor';
@@ -9,14 +10,11 @@ import {
   type BrandImageJobCacheDone,
 } from './brand-image-job-result-store';
 import { packBrandImageCandidatesForClient } from './brand-image-candidate-pack';
-import type { AiImageErrorCode } from './ai-image-errors';
-import { tryDirectBrandImageFallback } from './brand-image-direct-fallback';
 
 const POLL_SLEEP_MS = 3500;
 
 export type BrandImageJobRunnerContext = {
   kind: 'logo' | 'banner';
-  /** Minimal onboarding fields for direct API fallback. */
   state: OnboardingState;
 };
 
@@ -47,20 +45,10 @@ async function storeDone(
   return entry;
 }
 
-async function storeFailed(
-  job: OnboardingBrandImageCursorJob,
-  errorCode: AiImageErrorCode,
-  message?: string
-): Promise<void> {
-  await writeBrandImageJobCache(job, {
-    status: 'failed',
-    updatedAt: new Date().toISOString(),
-    errorCode,
-    message,
-  });
-}
-
-/** Background poller (start route `after`) — keeps working after 202 response on same instance. */
+/**
+ * Best-effort cache warmer on the start Lambda. Does not write failed entries; status
+ * polling is authoritative so a premature background miss cannot poison later polls.
+ */
 export async function runBrandImageCursorJobToCache(
   job: OnboardingBrandImageCursorJob,
   ctx: BrandImageJobRunnerContext
@@ -86,27 +74,13 @@ export async function runBrandImageCursorJobToCache(
       return;
     }
 
-    const fallback = await tryDirectBrandImageFallback({
+    console.warn('[onboarding/generate-images] background_poll_cursor_failed', {
       kind: ctx.kind,
-      state: ctx.state,
-      job,
-      logMode: 'background_cursor_poll_fallback',
-      cursorFailureCode: polled.error.code,
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      code: polled.error.code,
+      message: polled.error.message.slice(0, 300),
     });
-    if (fallback) return;
-
-    await storeFailed(job, polled.error.code, polled.error.message);
     return;
   }
-
-  const timeoutFallback = await tryDirectBrandImageFallback({
-    kind: ctx.kind,
-    state: ctx.state,
-    job,
-    logMode: 'background_cursor_timeout_fallback',
-    cursorFailureCode: 'image_timeout',
-  });
-  if (timeoutFallback) return;
-
-  await storeFailed(job, 'image_timeout', 'Logo generation timed out');
 }

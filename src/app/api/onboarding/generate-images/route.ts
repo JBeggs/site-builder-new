@@ -182,44 +182,40 @@ export async function POST(request: Request) {
           providerStatus: classified.providerStatus,
           message: classified.message.slice(0, 300),
         });
-        if (!directImageApiFallbackEnabled()) {
-          return NextResponse.json(
-            imageGenerationFailurePayload(
-              kind,
-              state,
-              classified.code,
-              false,
-              classified.message,
-              classified
-            )
-          );
-        }
+        return NextResponse.json(
+          imageGenerationFailurePayload(
+            kind,
+            state,
+            classified.code,
+            false,
+            classified.message,
+            classified
+          )
+        );
       }
     }
 
-    if (!directImageApiFallbackEnabled()) {
-      console.error('[onboarding/generate-images]', {
-        kind,
-        ...brandImageErrorLogFields('image_api_key_missing'),
-        reason: 'cursor_unavailable_and_no_direct_api',
-      });
+    if (directImageApiFallbackEnabled()) {
+      const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
+      await commitBrandImageGenerationUsage(usageKey);
+      const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
       return NextResponse.json(
-        imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
+        await onboardingBrandImageDoneJson({
+          kind,
+          state: withExtra,
+          imageDataUrls: images,
+          extra: { usage: allowance.status },
+        })
       );
     }
 
-    const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
-
-    await commitBrandImageGenerationUsage(usageKey);
-    const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
-
+    console.error('[onboarding/generate-images]', {
+      kind,
+      ...brandImageErrorLogFields('image_api_key_missing'),
+      reason: 'no_cursor_and_no_direct_api',
+    });
     return NextResponse.json(
-      await onboardingBrandImageDoneJson({
-        kind,
-        state: withExtra,
-        imageDataUrls: images,
-        extra: { usage: allowance.status },
-      })
+      imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
     );
   } catch (err) {
     const classified =

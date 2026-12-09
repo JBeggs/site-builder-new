@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   cursorRunFinishedOk,
   cursorRunStillRunning,
+  listCursorArtifactItems,
   normalizeCursorRunPayload,
 } from './cursor-cloud-agents';
 
@@ -26,6 +27,16 @@ describe('cursor cloud agents parsing', () => {
     });
     assert.equal(parsed.status, 'ERROR');
     assert.match(parsed.error || '', /worker failed/);
+  });
+
+  it('normalizes artifact list item path fields', () => {
+    const items = listCursorArtifactItems([
+      { name: 'artifacts/onboarding-brand/shop-logo-1.png' },
+      { file: 'artifacts/onboarding-brand/shop-logo-2.png' },
+      { path: 'artifacts/onboarding-brand/shop-logo-3.png' },
+    ]);
+    assert.equal(items.length, 3);
+    assert.ok(items.every((i) => i.path?.includes('shop-logo')));
   });
 
   it('classifies running and finished statuses', () => {

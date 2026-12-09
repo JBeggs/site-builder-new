@@ -172,22 +172,15 @@ export async function fetchCursorAgentRecord(agentId: string): Promise<{
   };
 }
 
-/** Cursor sometimes returns the agent before a run id exists. */
+/** Single follow-up read when agent create omits run id in the POST body. */
 export async function resolveCursorAgentRunId(
   agentId: string,
   hintRunId?: string
 ): Promise<string | undefined> {
   if (hintRunId?.trim()) return hintRunId.trim();
   if (!agentId.trim()) return undefined;
-  const delays = [0, 800, 1600, 2500, 4000, 6000, 9000, 12_000];
-  for (const waitMs of delays) {
-    if (waitMs > 0) {
-      await new Promise((r) => setTimeout(r, waitMs));
-    }
-    const record = await fetchCursorAgentRecord(agentId);
-    if (record.latestRunId?.trim()) return record.latestRunId.trim();
-  }
-  return undefined;
+  const record = await fetchCursorAgentRecord(agentId);
+  return record.latestRunId?.trim() || undefined;
 }
 
 export type CursorRunPayload = {
@@ -304,15 +297,25 @@ export async function listCursorArtifacts(agentId: string): Promise<{ path?: str
     const text = await res.text();
     throw new Error(`Cursor list artifacts failed (${res.status}): ${text.slice(0, 300)}`);
   }
-  const data = (await res.json()) as { items?: { path?: string }[]; artifacts?: { path?: string }[] };
+  const data = (await res.json()) as {
+    items?: CursorArtifactListItem[];
+    artifacts?: CursorArtifactListItem[];
+  };
   return listCursorArtifactItems(data.items ?? data.artifacts);
 }
 
+type CursorArtifactListItem = { path?: string; name?: string; file?: string };
+
 /** Exported for unit tests (artifact list shapes vary slightly). */
 export function listCursorArtifactItems(
-  items: { path?: string }[] | undefined
+  items: CursorArtifactListItem[] | undefined
 ): { path?: string }[] {
-  return [...(items || [])];
+  const out: { path?: string }[] = [];
+  for (const item of items || []) {
+    const path = (item.path || item.name || item.file || '').replace(/\\/g, '/').trim();
+    if (path) out.push({ path });
+  }
+  return out;
 }
 
 export async function downloadCursorArtifactBytes(

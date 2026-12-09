@@ -132,6 +132,16 @@ describe('brand image generation UX helpers', () => {
     assert.ok(ui.includes('showDebugErrors'));
   });
 
+  it('status handler polls Cursor authoritatively without direct API fallback', () => {
+    const handler = readFileSync('src/lib/server/brand-image-status-handler.ts', 'utf8');
+    const runner = readFileSync('src/lib/server/brand-image-job-runner.ts', 'utf8');
+    assert.ok(handler.includes('ignore_stale_failed_cache'));
+    assert.ok(!handler.includes('DirectBrandImageFallback'));
+    assert.ok(!handler.includes('generateBrandImagesViaDirectApi'));
+    assert.ok(!runner.includes('generateBrandImagesViaDirectApi'));
+    assert.ok(runner.includes('Does not write failed entries'));
+  });
+
   it('generate-images routes export maxDuration for Vercel', () => {
     const post = readFileSync('src/app/api/onboarding/generate-images/route.ts', 'utf8');
     const status = readFileSync('src/app/api/onboarding/generate-images/status/route.ts', 'utf8');

@@ -24,8 +24,6 @@ import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-
 export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
 export const BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX = `artifacts/${BRAND_IMAGE_ARTIFACT_DIR}`;
 export const BRAND_IMAGE_JOB_TIMEOUT_MS = 15 * 60 * 1000;
-/** After run success, artifacts may take a short while to appear in the Cursor API. */
-export const BRAND_IMAGE_ARTIFACT_INDEX_GRACE_MS = 3 * 60 * 1000;
 
 export const BRAND_IMAGE_AGENT_NO_GIT_LINE =
   'Do NOT commit, push, or create branches or PRs; only save the listed run artifacts.';
@@ -289,13 +287,6 @@ export async function pollOnboardingBrandImageCursorJob(
       .map((i) => i.path)
       .filter((p): p is string => Boolean(p))
       .slice(0, 12);
-    if (
-      !paths.length &&
-      Date.now() - job.startedAt < BRAND_IMAGE_ARTIFACT_INDEX_GRACE_MS
-    ) {
-      return { status: 'running', runStatus: runStatus || 'AWAITING_ARTIFACTS' };
-    }
-
     if (!paths.length) {
       console.error('[onboarding/brand-image-cursor] no_matching_artifacts', {
         jobId: brandImageJobLogId(job),
@@ -309,11 +300,12 @@ export async function pollOnboardingBrandImageCursorJob(
         expectedPrefix: `${job.fileStem}-${job.kind}-`,
         expectedDir: BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX,
       });
+      const sample = artifactPathsListed.join(', ') || '(artifact API returned no paths)';
       return {
         status: 'failed',
         error: new AiImageGenerationError(
           'image_run_failed',
-          'No brand image files found in Cursor artifacts'
+          `No brand image files found in Cursor artifacts (expected ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${job.fileStem}-${job.kind}-N.png; listed: ${sample})`
         ),
       };
     }

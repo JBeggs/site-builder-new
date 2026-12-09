@@ -11,8 +11,9 @@ import {
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { generateOnboardingBrandImages } from './ai-image-client';
 
+/** Primary image provider only when Cursor is not configured (not a runtime fallback). */
 export function directImageApiFallbackEnabled(): boolean {
-  return Boolean(process.env.AI_API_KEY?.trim());
+  return Boolean(process.env.AI_API_KEY?.trim() && process.env.AI_IMAGE_MODEL?.trim());
 }
 
 export async function generateBrandImagesViaDirectApi(params: {
