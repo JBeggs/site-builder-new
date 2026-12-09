@@ -20,6 +20,7 @@ import {
 import { loadBakedSiteConfigFromDisk, loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { tryMockOwnerContext } from '@/lib/server/publish-auth';
 import type { SiteConfigOwnerOverlay } from '@/lib/site-config-owner-overlay';
+import { isValidGa4MeasurementId } from '@/lib/analytics/ga-measurement-id';
 import {
   mergeAnalyticsSettings,
   mergeCommerceSettings,
@@ -63,6 +64,18 @@ export async function PATCH(request: Request) {
   const baked = await loadBakedSiteConfigFromDisk();
   if (!baked) {
     return NextResponse.json({ error: 'Config not found' }, { status: 404 });
+  }
+
+  if (
+    body.analytics &&
+    !isValidGa4MeasurementId(
+      (body.analytics as { googleAnalyticsMeasurementId?: string }).googleAnalyticsMeasurementId
+    )
+  ) {
+    return NextResponse.json(
+      { error: 'Google Analytics ID must look like G-XXXXXXXXXX.' },
+      { status: 400 }
+    );
   }
 
   const companyIdHeader = request.headers.get('x-company-id');

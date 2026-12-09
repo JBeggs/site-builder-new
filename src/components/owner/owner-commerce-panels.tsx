@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { auth } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -108,7 +109,10 @@ export function OwnerSettingsPanel() {
     courierGuyRates: false,
   });
   const [seo, setSeo] = useState({ siteTitle: '', metaDescription: '', noIndex: false });
-  const [analytics, setAnalytics] = useState({ vercelAnalytics: false });
+  const [analytics, setAnalytics] = useState({
+    vercelAnalytics: false,
+    googleAnalyticsMeasurementId: '',
+  });
   const [integrations, setIntegrations] = useState({
     calcomUrl: '',
     newsletterProvider: 'none',
@@ -388,7 +392,37 @@ export function OwnerSettingsPanel() {
               <option value="backend">3pillars backend (when available)</option>
             </select>
           </label>
-          <label className="flex items-center gap-2">
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Analytics</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <div>
+            <Input
+              label="Google Analytics measurement ID"
+              placeholder="G-XXXXXXXXXX"
+              value={analytics.googleAnalyticsMeasurementId || ''}
+              onChange={(e) =>
+                setAnalytics((a) => ({
+                  ...a,
+                  googleAnalyticsMeasurementId: e.target.value.toUpperCase(),
+                }))
+              }
+            />
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs text-[var(--muted)]">
+              <li>Go to analytics.google.com and sign in with a Google account.</li>
+              <li>Create an account and a property for your business.</li>
+              <li>Choose Web, enter your site&apos;s address, and create the stream.</li>
+              <li>
+                Copy the Measurement ID (starts with G-) and paste it here. Visits start showing in
+                Google Analytics within a day.
+              </li>
+            </ol>
+          </div>
+          <label className="flex items-center gap-2 text-[var(--foreground)]">
             <input
               type="checkbox"
               checked={analytics.vercelAnalytics}
@@ -407,13 +441,35 @@ export function OwnerSettingsPanel() {
 }
 
 export function OwnerStatsCard() {
-  const [stats, setStats] = useState<{ visits7d?: number | null; orders7d?: number | null; leads7d?: number | null; message?: string } | null>(null);
+  const [stats, setStats] = useState<{
+    orders7d: number;
+    leads7d: number;
+    gaMeasurementId?: string | null;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/owner/stats', { headers: authHeaders() })
-      .then((r) => r.json())
-      .then(setStats);
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Stats unavailable');
+        setStats(data);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Stats unavailable'));
   }, []);
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Stats (7 days)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!stats) return null;
 
@@ -422,20 +478,35 @@ export function OwnerStatsCard() {
       <CardHeader>
         <CardTitle>Stats (7 days)</CardTitle>
       </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div>
-          <p className="text-2xl font-semibold">{stats.visits7d ?? '—'}</p>
-          <p className="text-[var(--muted)]">Visits</p>
+      <CardContent className="grid gap-4 sm:grid-cols-3 text-sm">
+        <div className="min-w-0 text-center sm:text-left">
+          <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Visits</p>
+          {stats.gaMeasurementId ? (
+            <a
+              href="https://analytics.google.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-block text-sm font-medium text-[var(--accent)] underline"
+            >
+              View visits in Google Analytics
+            </a>
+          ) : (
+            <Link
+              href="/owner?tab=settings"
+              className="mt-1 inline-block text-sm font-medium text-[var(--accent)] underline"
+            >
+              Add your Google Analytics ID in Settings
+            </Link>
+          )}
         </div>
-        <div>
-          <p className="text-2xl font-semibold">{stats.orders7d ?? '—'}</p>
+        <div className="text-center">
+          <p className="text-2xl font-semibold text-[var(--foreground)]">{stats.orders7d}</p>
           <p className="text-[var(--muted)]">Orders</p>
         </div>
-        <div>
-          <p className="text-2xl font-semibold">{stats.leads7d ?? '—'}</p>
+        <div className="text-center">
+          <p className="text-2xl font-semibold text-[var(--foreground)]">{stats.leads7d}</p>
           <p className="text-[var(--muted)]">Leads</p>
         </div>
-        {stats.message && <p className="col-span-3 text-xs text-[var(--muted)]">{stats.message}</p>}
       </CardContent>
     </Card>
   );

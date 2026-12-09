@@ -190,12 +190,9 @@ export async function serverUpdateArticle(
 
 export async function serverListOwnerArticles(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return [...mockArticles];
+  const { normalizeApiList } = await import('./normalize-api-list');
   const payload = await apiFetch<unknown>('/news/articles/', { accessToken, companyId });
-  if (Array.isArray(payload)) return payload as NewsArticle[];
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    return (payload as { results: NewsArticle[] }).results;
-  }
-  return [];
+  return normalizeApiList<NewsArticle>(payload);
 }
 
 async function ensureMockNewsDemoCatalog() {
