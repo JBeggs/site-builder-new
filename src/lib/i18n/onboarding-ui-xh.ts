@@ -129,6 +129,8 @@ export const xh: Record<UiKey, string> = {
     'Ukuchwetheza ngezwi kufuna i-Chrome okanye i-Edge. Ungasenza ukuchwetheza impendulo yakho.',
   micRecordNoTranscribe:
     'Sirekhode ingxolo, kodwa lo bhrawuza awukwazi ukuguqula intetho. Nceda uchwetheze impendulo yakho.',
+  voiceListeningLabel: 'Iyamamela… cofa ukuze uyekile',
+  voiceListeningStop: 'Yeka ukumamela',
   checkMyAnswers: 'Jonga iimpendulo zam',
   answerReviewIntro:
     'Sibeka iindlela zokulungisa kuphela — akukho nto itshintshayo de uyamkele. I-AI yokuseta yasimahla efana nencoko (hayi i-edits zakho zonyanga zomnini).',

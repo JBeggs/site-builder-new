@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildLogoPrompt } from '@/lib/server/onboarding-brand-image-cursor';
 import {
+  clampLogoGenerationNotesInput,
   formatOwnerLogoNotesForPrompt,
   LOGO_GENERATION_NOTES_MAX_LENGTH,
+  LOGO_GENERATION_NOTES_WARN_AT,
+  logoGenerationNotesCountTone,
   sanitizeLogoGenerationNotes,
 } from './logo-generation-notes';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
@@ -20,6 +23,13 @@ describe('logo generation notes', () => {
     const long = 'a'.repeat(400);
     const out = sanitizeLogoGenerationNotes(`  ${long}\n\n`);
     assert.equal(out.length, LOGO_GENERATION_NOTES_MAX_LENGTH);
+  });
+
+  it('clamps composer input at the limit without silent overflow', () => {
+    const long = 'b'.repeat(350);
+    assert.equal(clampLogoGenerationNotesInput(long).length, LOGO_GENERATION_NOTES_MAX_LENGTH);
+    assert.equal(logoGenerationNotesCountTone(LOGO_GENERATION_NOTES_WARN_AT), 'warning');
+    assert.equal(logoGenerationNotesCountTone(LOGO_GENERATION_NOTES_MAX_LENGTH), 'limit');
   });
 
   it('includes owner notes in buildLogoPrompt', () => {

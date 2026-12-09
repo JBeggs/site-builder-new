@@ -59,6 +59,8 @@ export type UiKey =
   | 'passwordSaved'
   | 'micUnavailableTooltip'
   | 'micRecordNoTranscribe'
+  | 'voiceListeningLabel'
+  | 'voiceListeningStop'
   | 'ownerEmailTypePrompt'
   | 'ownerEmailExampleTap'
   | 'ownerEmailInvalid'
@@ -264,6 +266,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'passwordSaved',
   'micUnavailableTooltip',
   'micRecordNoTranscribe',
+  'voiceListeningLabel',
+  'voiceListeningStop',
   'ownerEmailTypePrompt',
   'ownerEmailExampleTap',
   'ownerEmailInvalid',
@@ -540,6 +544,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'Voice typing needs Chrome or Edge. You can still type your answer.',
   micRecordNoTranscribe:
     'Recorded audio, but this browser cannot transcribe speech. Please type your answer.',
+  voiceListeningLabel: 'Listening… tap to stop',
+  voiceListeningStop: 'Stop listening',
   checkMyAnswers: 'Check my answers',
   answerReviewIntro:
     'We suggest fixes only — nothing changes until you accept them. This uses the same free setup AI as onboarding chat (not your monthly owner AI edits).',
@@ -776,6 +782,8 @@ const af: Record<UiKey, string> = {
     'Stemtik benodig Chrome of Edge. Jy kan steeds jou antwoord tik.',
   micRecordNoTranscribe:
     'Klank is opgeneem, maar hierdie blaaier kan nie spraak transkribeer nie. Tik asseblief jou antwoord.',
+  voiceListeningLabel: 'Luister… tik om te stop',
+  voiceListeningStop: 'Stop luister',
   checkMyAnswers: 'Gaan jou antwoorde na',
   answerReviewIntro:
     'Ons stel slegs regstellings voor — niks verander totdat jy aanvaar nie. Dieselfde gratis opstel-KI as die klets (nie jou maandelikse eienaars-KI-redigeringe nie).',
@@ -1010,6 +1018,8 @@ const zu: Record<UiKey, string> = {
     'Ukuthayipha ngezwi kudinga i-Chrome noma i-Edge. Usengathayipha impendulo yakho.',
   micRecordNoTranscribe:
     'Sirekhode umsindo, kodwa lesesiphequluli asikwazi ukuguqula inkulumo. Sicela uthayiphe impendulo yakho.',
+  voiceListeningLabel: 'Iyalalela… thepha ukuze umise',
+  voiceListeningStop: 'Misa ukulalela',
   checkMyAnswers: 'Hlola izimpendulo zami',
   answerReviewIntro:
     'Siphakamisa ukulungisa kuphela — akukho okushintsha size uvumele. I-AI yokusetha yamahhala efana nekuxoxa (hhayi ama-edits akho anyangeni).',

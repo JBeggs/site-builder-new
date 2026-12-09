@@ -55,6 +55,11 @@ import {
 import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
 import { onboardingInputPlaceholder } from '@/lib/onboarding/onboarding-input-placeholder';
 import {
+  clampLogoGenerationNotesInput,
+  LOGO_GENERATION_NOTES_MAX_LENGTH,
+  logoGenerationNotesCountTone,
+} from '@/lib/onboarding/logo-generation-notes';
+import {
   mergeOnboardingStates,
   sanitizeOnboardingMessagesForServer,
   sanitizeOnboardingState,
@@ -318,6 +323,26 @@ export function OnboardingApp() {
   const composerPlaceholder = useMemo(
     () => onboardingInputPlaceholder(state),
     [state]
+  );
+
+  const isLogoDescribeStep =
+    state.phase === 'logo' && state.brandingStep === 'logo_describe';
+  const composerMaxLength = isLogoDescribeStep
+    ? LOGO_GENERATION_NOTES_MAX_LENGTH
+    : undefined;
+  const composerCharTone = isLogoDescribeStep
+    ? logoGenerationNotesCountTone(input.length)
+    : 'default';
+
+  const onComposerInputChange = useCallback(
+    (value: string) => {
+      if (composerMaxLength) {
+        setInput(clampLogoGenerationNotesInput(value));
+        return;
+      }
+      setInput(value);
+    },
+    [composerMaxLength]
   );
 
   const brandImageBusy = useMemo(() => brandImageGenerationInFlight(state), [state]);
@@ -1370,7 +1395,9 @@ export function OnboardingApp() {
             <div className="shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
               <BuilderChatComposer
                 value={input}
-                onChange={setInput}
+                onChange={onComposerInputChange}
+                maxLength={composerMaxLength}
+                charCountTone={composerCharTone}
                 onSend={(msg) => {
                   setInput('');
                   void sendChat(msg);
@@ -1389,7 +1416,9 @@ export function OnboardingApp() {
                         state.chatLanguage || 'en',
                         'micUnavailableTooltip'
                       )}
-                      onTranscript={(t) => setInput((prev) => (prev ? `${prev} ${t}` : t))}
+                      composerValue={input}
+                      onComposerChange={onComposerInputChange}
+                      maxLength={composerMaxLength}
                       speakEnabled={speakEnabled}
                       onSpeakEnabledChange={setSpeakEnabled}
                       lastAssistantText={lastAssistantText}

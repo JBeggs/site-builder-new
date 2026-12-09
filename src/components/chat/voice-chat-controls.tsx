@@ -6,17 +6,25 @@ import { resolveSpeechLocale } from '@/lib/i18n/onboarding-languages';
 import { Button } from '@/components/ui/button';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { cn } from '@/lib/utils';
+import {
+  mergeVoiceIntoComposer,
+  processSpeechRecognitionResultEvent,
+  shouldAutoRestartRecognition,
+  VOICE_SILENCE_TIMEOUT_MS,
+} from '@/lib/chat/speech-recognition-session';
 
-type SpeechRecognitionCtor = new () => {
+type SpeechRecognitionInstance = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
   start: () => void;
   stop: () => void;
-  onresult: ((ev: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void) | null;
+  onresult: ((ev: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0?: { transcript: string } }> }) => void) | null;
   onerror: ((ev: { error: string }) => void) | null;
   onend: (() => void) | null;
 };
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
 function getRecognition(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
@@ -33,14 +41,14 @@ function canUseMediaRecorder(): boolean {
 
 /**
  * Voice controls for onboarding/owner chat.
- * Always renders a visible mic button (never hidden behind SSR or feature checks).
- * Web Speech is re-detected after mount because Next.js SSR leaves `window` undefined
- * on the initial useState pass — without re-check, Chrome would stay "unsupported".
+ * Continuous Web Speech: finals accumulate through pauses; interim updates live in the composer.
  */
 export function VoiceChatControls({
   languageCode,
   customLocale,
-  onTranscript,
+  composerValue,
+  onComposerChange,
+  maxLength,
   speakEnabled,
   onSpeakEnabledChange,
   lastAssistantText,
@@ -48,7 +56,10 @@ export function VoiceChatControls({
 }: {
   languageCode: string;
   customLocale?: string;
-  onTranscript: (text: string) => void;
+  composerValue: string;
+  onComposerChange: (value: string) => void;
+  /** Hard cap while dictating (e.g. logo notes). */
+  maxLength?: number;
   speakEnabled: boolean;
   onSpeakEnabledChange: (v: boolean) => void;
   lastAssistantText?: string;
@@ -59,8 +70,19 @@ export function VoiceChatControls({
   const [listening, setListening] = useState(false);
   const [recording, setRecording] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const recRef = useRef<InstanceType<SpeechRecognitionCtor> | null>(null);
+  const recRef = useRef<SpeechRecognitionInstance | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+
+  const userWantsListeningRef = useRef(false);
+  const basePrefixRef = useRef('');
+  const spokenFinalRef = useRef('');
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const composerValueRef = useRef(composerValue);
+  composerValueRef.current = composerValue;
+  const onComposerChangeRef = useRef(onComposerChange);
+  onComposerChangeRef.current = onComposerChange;
+  const maxLengthRef = useRef(maxLength);
+  maxLengthRef.current = maxLength;
 
   const redetect = useCallback(() => {
     setSpeechReady(Boolean(getRecognition()));
@@ -75,10 +97,115 @@ export function VoiceChatControls({
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [redetect]);
 
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }, []);
+
+  const pushComposerFromVoice = useCallback((spokenFinal: string, interim: string) => {
+    const next = mergeVoiceIntoComposer(
+      basePrefixRef.current,
+      spokenFinal,
+      interim,
+      maxLengthRef.current
+    );
+    onComposerChangeRef.current(next);
+  }, []);
+
+  const armSilenceTimeout = useCallback(
+    (stopFn: () => void) => {
+      clearSilenceTimer();
+      silenceTimerRef.current = setTimeout(() => {
+        if (userWantsListeningRef.current) stopFn();
+      }, VOICE_SILENCE_TIMEOUT_MS);
+    },
+    [clearSilenceTimer]
+  );
+
+  const stopListening = useCallback(() => {
+    userWantsListeningRef.current = false;
+    clearSilenceTimer();
+    try {
+      recRef.current?.stop();
+    } catch {
+      // already stopped
+    }
+    recRef.current = null;
+    setListening(false);
+  }, [clearSilenceTimer]);
+
+  const startRecognitionInstance = useCallback(
+    (Ctor: SpeechRecognitionCtor) => {
+      const rec = new Ctor();
+      recRef.current = rec;
+      rec.lang = resolveSpeechLocale(languageCode, customLocale);
+      rec.interimResults = true;
+      rec.continuous = true;
+
+      rec.onresult = (event) => {
+        if (!userWantsListeningRef.current) return;
+        const { spokenFinal, interim } = processSpeechRecognitionResultEvent(
+          spokenFinalRef.current,
+          event
+        );
+        spokenFinalRef.current = spokenFinal;
+        pushComposerFromVoice(spokenFinal, interim);
+        armSilenceTimeout(stopListening);
+      };
+
+      rec.onerror = (ev) => {
+        if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+        userWantsListeningRef.current = false;
+        clearSilenceTimer();
+        setListening(false);
+      };
+
+      rec.onend = () => {
+        if (!userWantsListeningRef.current) {
+          setListening(false);
+          return;
+        }
+        if (!shouldAutoRestartRecognition(false)) return;
+        try {
+          const NextCtor = getRecognition();
+          if (!NextCtor || !userWantsListeningRef.current) {
+            setListening(false);
+            return;
+          }
+          startRecognitionInstance(NextCtor);
+          armSilenceTimeout(stopListening);
+        } catch {
+          setListening(false);
+          userWantsListeningRef.current = false;
+        }
+      };
+
+      try {
+        rec.start();
+        setListening(true);
+        armSilenceTimeout(stopListening);
+      } catch {
+        userWantsListeningRef.current = false;
+        setListening(false);
+        setNotice(uiString(languageCode, 'micUnavailableTooltip'));
+      }
+    },
+    [
+      armSilenceTimeout,
+      clearSilenceTimer,
+      customLocale,
+      languageCode,
+      pushComposerFromVoice,
+      stopListening,
+    ]
+  );
+
   const tooltip =
     speechReady
       ? listening
-        ? 'Stop listening'
+        ? uiString(languageCode, 'voiceListeningStop')
         : 'Speak your answer'
       : mediaReady
         ? recording
@@ -97,30 +224,15 @@ export function VoiceChatControls({
     redetect();
     const Ctor = getRecognition();
     if (Ctor) {
-      if (listening) {
-        recRef.current?.stop();
-        setListening(false);
+      if (listening || userWantsListeningRef.current) {
+        stopListening();
         return;
       }
-      const rec = new Ctor();
-      recRef.current = rec;
-      rec.lang = resolveSpeechLocale(languageCode, customLocale);
-      rec.interimResults = false;
-      rec.continuous = false;
-      rec.onresult = (event) => {
-        const text = event.results[0]?.[0]?.transcript || '';
-        if (text) onTranscript(text);
-      };
-      rec.onerror = () => setListening(false);
-      rec.onend = () => setListening(false);
+      basePrefixRef.current = composerValueRef.current;
+      spokenFinalRef.current = '';
+      userWantsListeningRef.current = true;
       setNotice(null);
-      setListening(true);
-      try {
-        rec.start();
-      } catch {
-        setListening(false);
-        setNotice(uiString(languageCode, 'micUnavailableTooltip'));
-      }
+      startRecognitionInstance(Ctor);
       return;
     }
 
@@ -150,15 +262,27 @@ export function VoiceChatControls({
 
     setNotice(unavailableHint || uiString(languageCode, 'micUnavailableTooltip'));
   }, [
-    customLocale,
     languageCode,
     listening,
-    onTranscript,
     recording,
     redetect,
+    startRecognitionInstance,
+    stopListening,
     stopMedia,
     unavailableHint,
   ]);
+
+  useEffect(() => {
+    return () => {
+      userWantsListeningRef.current = false;
+      clearSilenceTimer();
+      try {
+        recRef.current?.stop();
+      } catch {
+        /* noop */
+      }
+    };
+  }, [clearSilenceTimer]);
 
   useEffect(() => {
     if (!speakEnabled || !lastAssistantText || typeof window === 'undefined') return;
@@ -172,40 +296,56 @@ export function VoiceChatControls({
   const micActionable = speechReady || mediaReady;
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5 sm:gap-1" data-voice-chat-controls="">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        title={tooltip}
-        aria-label={speechReady ? 'Speak your answer' : 'Microphone'}
-        data-testid="onboarding-voice-mic"
-        onClick={() => void toggleListen()}
-        className={cn(
-          'h-11 w-11 shrink-0 p-0',
-          active && 'border-red-300 text-red-600',
-          !micActionable && 'opacity-80'
-        )}
-      >
-        {active ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-11 w-11 shrink-0 p-0"
-        title="Read replies aloud"
-        aria-label="Read replies aloud"
-        onClick={() => onSpeakEnabledChange(!speakEnabled)}
-      >
-        {speakEnabled ? (
-          <Volume2 className="h-4 w-4" aria-hidden />
-        ) : (
-          <VolumeX className="h-4 w-4" aria-hidden />
-        )}
-      </Button>
-      {notice && (
-        <span className="absolute -top-8 right-0 max-w-[12rem] truncate text-[10px] text-gray-500 sm:static sm:max-w-none sm:text-xs">
+    <div
+      className="relative flex shrink-0 flex-col items-end gap-1"
+      data-voice-chat-controls=""
+    >
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          title={tooltip}
+          aria-label={speechReady ? uiString(languageCode, 'voiceListeningStop') : 'Microphone'}
+          aria-pressed={listening}
+          data-testid="onboarding-voice-mic"
+          onClick={() => void toggleListen()}
+          className={cn(
+            'h-11 w-11 shrink-0 p-0',
+            active && 'border-amber-700 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-50',
+            !micActionable && 'opacity-80'
+          )}
+        >
+          {active ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-11 w-11 shrink-0 p-0"
+          title="Read replies aloud"
+          aria-label="Read replies aloud"
+          onClick={() => onSpeakEnabledChange(!speakEnabled)}
+        >
+          {speakEnabled ? (
+            <Volume2 className="h-4 w-4" aria-hidden />
+          ) : (
+            <VolumeX className="h-4 w-4" aria-hidden />
+          )}
+        </Button>
+      </div>
+      {listening && (
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="voice-listening-status"
+          className="max-w-[11rem] rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-950 sm:max-w-none dark:bg-amber-950 dark:text-amber-50"
+        >
+          {uiString(languageCode, 'voiceListeningLabel')}
+        </p>
+      )}
+      {notice && !listening && (
+        <span className="max-w-[12rem] truncate text-[10px] text-[var(--muted)] sm:max-w-none sm:text-xs">
           {notice}
         </span>
       )}

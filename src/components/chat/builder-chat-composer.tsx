@@ -31,6 +31,8 @@ type BuilderChatComposerProps = {
   ariaLabel?: string;
   /** Input + trailing controls on one row (mobile onboarding). */
   compactRow?: boolean;
+  maxLength?: number;
+  charCountTone?: 'default' | 'warning' | 'limit';
 };
 
 const LINE_HEIGHT_PX = 22;
@@ -48,6 +50,8 @@ export function BuilderChatComposer({
   trailing,
   ariaLabel,
   compactRow,
+  maxLength,
+  charCountTone = 'default',
 }: BuilderChatComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composingRef = useRef(false);
@@ -101,7 +105,14 @@ export function BuilderChatComposer({
           ref={textareaRef}
           rows={1}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            let next = e.target.value;
+            if (maxLength !== undefined && next.length > maxLength) {
+              next = next.slice(0, maxLength);
+            }
+            onChange(next);
+          }}
+          maxLength={maxLength}
           onKeyDown={onKeyDown}
           onCompositionStart={() => {
             composingRef.current = true;
@@ -122,9 +133,27 @@ export function BuilderChatComposer({
         />
         {trailing}
       </form>
-      <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">
-        {uiString(language, 'shiftEnterNewLine')}
-      </p>
+      <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+        {maxLength !== undefined ? (
+          <span
+            data-testid="composer-char-counter"
+            className={cn(
+              'font-medium tabular-nums',
+              charCountTone === 'limit' && 'text-red-700 dark:text-red-300',
+              charCountTone === 'warning' && 'text-amber-800 dark:text-amber-200',
+              charCountTone === 'default' && 'text-[var(--muted)]'
+            )}
+            aria-live="polite"
+          >
+            {value.length}/{maxLength}
+          </span>
+        ) : (
+          <span />
+        )}
+        <p className="hidden text-[var(--muted)] sm:block">
+          {uiString(language, 'shiftEnterNewLine')}
+        </p>
+      </div>
     </div>
   );
 }
