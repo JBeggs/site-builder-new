@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T08:19:14.904Z",
+  "updatedAt": "2026-12-09T08:20:05.787Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -15,7 +15,13 @@
     "chatLanguage": "en",
     "awaitingLanguageName": false,
     "pricingIntroShown": true,
-    "email": "test.testing@gmail.com"
+    "email": "test.testing@gmail.com",
+    "companyName": "Free range farming",
+    "whatYouSell": "Home & garden",
+    "description": "Home & garden",
+    "contextCollectField": "usp",
+    "contextSkipped": {},
+    "targetCustomers": "Everyone"
   },
   "messages": [
     {
@@ -103,6 +109,54 @@
       "role": "assistant",
       "content": "Choose a password below — it never appears in the chat history.",
       "createdAt": 1796804354277
+    },
+    {
+      "id": "1796804357885-j5uxso",
+      "role": "user",
+      "content": "Password saved securely",
+      "createdAt": 1796804357885
+    },
+    {
+      "id": "1796804358217-nvylm2",
+      "role": "assistant",
+      "content": "Password saved. What is your company or shop name?",
+      "createdAt": 1796804358217
+    },
+    {
+      "id": "1796804390872-53k2co",
+      "role": "user",
+      "content": "Free range farming",
+      "createdAt": 1796804390872
+    },
+    {
+      "id": "1796804391192-w6fd68",
+      "role": "assistant",
+      "content": "Love it — Free range farming. What type of business is this?",
+      "createdAt": 1796804391192
+    },
+    {
+      "id": "1796804394903-tskq97",
+      "role": "user",
+      "content": "Home & garden",
+      "createdAt": 1796804394903
+    },
+    {
+      "id": "1796804395633-a7e3ai",
+      "role": "assistant",
+      "content": "Great — a few quick questions so we can write better copy.\n\nWho are your ideal customers? (describe them in your own words)",
+      "createdAt": 1796804395634
+    },
+    {
+      "id": "1796804404623-sxn7sy",
+      "role": "user",
+      "content": "Everyone",
+      "createdAt": 1796804404623
+    },
+    {
+      "id": "1796804404944-qd3m65",
+      "role": "assistant",
+      "content": "What makes you different from competitors? (your unique selling points)",
+      "createdAt": 1796804404944
     }
   ],
   "screen": "chat"
