@@ -20,11 +20,11 @@ export function onboardingFailureDebug(
 ): OnboardingClientDebugError | null {
   const enabled = Boolean(data.showDebugErrors) || showDebug;
   if (!enabled) return null;
+  if (data.debugError) return data.debugError;
   return (
     debugErrorFromApi(true, {
       ...data,
       httpStatus: data.httpStatus ?? res?.status,
-      error: data.debugError?.message || data.error,
     }) ?? null
   );
 }

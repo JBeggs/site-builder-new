@@ -1,3 +1,6 @@
+import type { OnboardingDebugInput } from './onboarding-api-response';
+import { sanitizeOnboardingDebugMessage } from './sanitize-onboarding-debug-message';
+
 export type BackendErrorCode =
   | 'email_not_verified'
   | 'email_already_registered'
@@ -7,17 +10,28 @@ export type BackendErrorCode =
   | 'registration_failed'
   | 'authentication_required';
 
+export type BackendUpstreamCall = {
+  method: string;
+  path: string;
+  httpStatus: number;
+  responseBody: unknown;
+};
+
 export class BackendApiError extends Error {
   status: number;
   code: BackendErrorCode | string;
   data: unknown;
   userMessage: string;
+  upstream?: BackendUpstreamCall;
+  launchStep?: string;
 
   constructor(params: {
     userMessage: string;
     status: number;
     code?: string;
     data?: unknown;
+    upstream?: BackendUpstreamCall;
+    launchStep?: string;
   }) {
     super(params.userMessage);
     this.name = 'BackendApiError';
@@ -25,6 +39,8 @@ export class BackendApiError extends Error {
     this.status = params.status;
     this.code = params.code || 'registration_failed';
     this.data = params.data;
+    this.upstream = params.upstream;
+    this.launchStep = params.launchStep;
   }
 }
 
@@ -120,7 +136,25 @@ export function backendErrorDataForDebug(data: unknown): string | undefined {
   }
 }
 
-export function backendApiErrorDebugMessage(err: BackendApiError): string {
-  const backend = backendErrorDataForDebug(err.data);
-  return backend ? `${err.userMessage} | backend: ${backend}` : err.userMessage;
+/** Technical debug for onboarding APIs — excludes friendly userMessage. */
+export function backendApiErrorToOnboardingDebug(
+  err: BackendApiError,
+  step?: string
+): OnboardingDebugInput {
+  const u = err.upstream;
+  const rawBody = u
+    ? backendErrorDataForDebug(u.responseBody)
+    : backendErrorDataForDebug(err.data);
+  return {
+    step: step || err.launchStep,
+    httpStatus: err.status,
+    code: String(err.code),
+    upstreamMethod: u?.method,
+    upstreamPath: u?.path,
+    upstreamHttpStatus: u?.httpStatus,
+    upstreamBody: rawBody
+      ? sanitizeOnboardingDebugMessage(rawBody, 720)
+      : undefined,
+    message: u ? `${u.method} ${u.path}` : undefined,
+  };
 }

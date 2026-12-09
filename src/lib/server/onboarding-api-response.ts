@@ -7,6 +7,10 @@ export type OnboardingDebugInput = {
   code: string;
   message?: string;
   step?: string;
+  upstreamMethod?: string;
+  upstreamPath?: string;
+  upstreamHttpStatus?: number;
+  upstreamBody?: string;
 };
 
 export function buildOnboardingClientDebugError(
@@ -18,6 +22,10 @@ export function buildOnboardingClientDebugError(
     code: input.code,
     step: input.step,
     message: sanitizeOnboardingDebugMessage(input.message),
+    upstreamMethod: input.upstreamMethod,
+    upstreamPath: input.upstreamPath,
+    upstreamHttpStatus: input.upstreamHttpStatus,
+    upstreamBody: input.upstreamBody,
   };
 }
 

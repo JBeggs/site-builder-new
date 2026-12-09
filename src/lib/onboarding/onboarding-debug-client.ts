@@ -16,12 +16,22 @@ export function debugErrorFromApi(
 
 export function formatOnboardingDebugErrorLine(debug: OnboardingClientDebugError): string {
   const parts: string[] = [];
-  if (debug.step?.trim()) parts.push(debug.step.trim());
+  if (debug.step?.trim()) parts.push(`step=${debug.step.trim()}`);
+  if (debug.upstreamMethod && debug.upstreamPath) {
+    parts.push(`upstream=${debug.upstreamMethod} ${debug.upstreamPath}`);
+  }
+  if (debug.upstreamHttpStatus !== undefined && debug.upstreamHttpStatus > 0) {
+    parts.push(`upstream HTTP ${debug.upstreamHttpStatus}`);
+  }
   if (debug.httpStatus !== undefined && debug.httpStatus > 0) {
-    parts.push(`HTTP ${debug.httpStatus}`);
+    parts.push(`confirm HTTP ${debug.httpStatus}`);
   }
   if (debug.code) parts.push(debug.code);
-  if (debug.message?.trim()) parts.push(debug.message.trim());
+  if (debug.upstreamBody?.trim()) {
+    parts.push(`body=${debug.upstreamBody.trim()}`);
+  } else if (debug.message?.trim()) {
+    parts.push(debug.message.trim());
+  }
   return parts.join(' · ');
 }
 

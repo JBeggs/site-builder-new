@@ -8,7 +8,7 @@ import {
   provisionBackendAfterAuth,
 } from '@/lib/server/site-publish';
 import { authenticateOnboardingOwner } from '@/lib/server/onboarding-auth';
-import { backendApiErrorDebugMessage } from '@/lib/server/backend-api-error';
+import { backendApiErrorToOnboardingDebug } from '@/lib/server/backend-api-error';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import { buildSiteConfig } from '@/lib/site-config';
 import {
@@ -42,7 +42,6 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
     err.code === 'email_registered_wrong_password';
 
   const status = err.status >= 400 && err.status < 600 ? err.status : 400;
-  const debugMessage = backendApiErrorDebugMessage(err);
   return NextResponse.json(
     attachOnboardingResponseMeta(
       {
@@ -52,7 +51,7 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
         resume,
         state: resume ? state : undefined,
       },
-      { httpStatus: status, code: String(err.code), message: debugMessage }
+      backendApiErrorToOnboardingDebug(err, 'account_setup')
     ),
     { status }
   );

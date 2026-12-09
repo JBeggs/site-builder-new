@@ -30,10 +30,13 @@ async function apiFetch<T>(
   if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
   if (init.companyId) headers['X-Company-Id'] = init.companyId;
 
+  const method = (init.method || 'GET').toUpperCase();
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw parseBackendErrorResponse(res.status, data);
+    const err = parseBackendErrorResponse(res.status, data);
+    err.upstream = { method, path, httpStatus: res.status, responseBody: data };
+    throw err;
   }
   return unwrap<T>(data);
 }
