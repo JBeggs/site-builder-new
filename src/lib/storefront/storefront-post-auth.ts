@@ -1,4 +1,7 @@
-import { pathnameBlockedByLegacyBuilderProxy } from '@/lib/storefront/legacy-builder-proxy';
+import {
+  legacyBuilderProxyRedirectUrl,
+  pathnameBlockedByLegacyBuilderProxy,
+} from '@/lib/storefront/legacy-builder-proxy';
 import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
 
 export function isStorefrontAuthPagePath(pathOrUrl: string): boolean {
@@ -32,6 +35,9 @@ export function storefrontManagerReturnPath(next: string | null | undefined): st
   if (!next || !next.startsWith('/')) return fallback;
   const path = next.split('?')[0];
   if (isStorefrontAuthPagePath(path)) return fallback;
-  if (pathnameBlockedByLegacyBuilderProxy(path)) return fallback;
+  const legacyTarget = legacyBuilderProxyRedirectUrl(path);
+  if (legacyTarget) {
+    return legacyTarget === '/' ? fallback : legacyTarget;
+  }
   return next;
 }

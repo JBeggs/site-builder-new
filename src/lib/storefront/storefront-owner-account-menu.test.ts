@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pathnameBlockedByLegacyBuilderProxy } from './legacy-builder-proxy';
+import { legacyBuilderProxyRedirectUrl } from './legacy-builder-proxy';
 import { STOREFRONT_OWNER_ACCOUNT_MENU_HREFS } from './storefront-owner-account-menu';
 
 describe('storefront owner account menu routes', () => {
@@ -8,8 +8,8 @@ describe('storefront owner account menu routes', () => {
     for (const href of STOREFRONT_OWNER_ACCOUNT_MENU_HREFS) {
       const path = href.split('?')[0] || href;
       assert.equal(
-        pathnameBlockedByLegacyBuilderProxy(path),
-        false,
+        legacyBuilderProxyRedirectUrl(path),
+        null,
         `expected ${href} to be reachable on tenant deploy (path ${path})`
       );
     }
