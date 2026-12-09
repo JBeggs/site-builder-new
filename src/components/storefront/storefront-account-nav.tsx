@@ -97,7 +97,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
         {!showAccountNav ? (
           <>
             <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={linkClass}>
-              Login
+              Sign in
             </Link>
             <Link
               href={BUILTIN_STOREFRONT_AUTH.customerSignup}
@@ -152,7 +152,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
                   className="rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--foreground)]"
                   onClick={() => setMobileOpen(false)}
                 >
-                  Login
+                  Sign in
                 </Link>
                 <Link
                   href="/account/signup"

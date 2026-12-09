@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { pathnameBlockedByLegacyBuilderProxy } from '@/lib/storefront/legacy-builder-proxy';
+import { legacyBuilderProxyRedirectUrl } from '@/lib/storefront/legacy-builder-proxy';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const target = legacyBuilderProxyRedirectUrl(pathname);
 
-  if (pathnameBlockedByLegacyBuilderProxy(pathname)) {
-    return NextResponse.redirect(new URL('/', request.url));
+  if (target) {
+    return NextResponse.redirect(new URL(target, request.url));
   }
 
   return NextResponse.next();

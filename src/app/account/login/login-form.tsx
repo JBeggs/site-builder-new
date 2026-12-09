@@ -2,11 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
-import { storefrontManagerReturnPath } from '@/lib/storefront/legacy-builder-proxy';
+import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
+import { getStorefrontBearerToken } from '@/lib/storefront/storefront-session-sync';
+import { storefrontPostAuthDestination } from '@/lib/storefront/storefront-post-auth';
+
+type LoginView = 'checking' | 'form' | 'redirecting';
 
 export function CustomerLoginForm() {
   const { login } = useCustomerAuth();
@@ -17,6 +21,34 @@ export function CustomerLoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [view, setView] = useState<LoginView>('checking');
+
+  useEffect(() => {
+    const token = getStorefrontBearerToken();
+    if (!token) {
+      setView('form');
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const role = await refreshStorefrontRoleFromApi();
+        if (cancelled) return;
+        const destination = storefrontPostAuthDestination({ role, next });
+        setView('redirecting');
+        router.replace(destination);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : 'Could not verify your session');
+        setView('form');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [next, router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,18 +56,23 @@ export function CustomerLoginForm() {
     setError(null);
     try {
       const { role } = await login(email, password);
-      const destination =
-        role === 'manager'
-          ? storefrontManagerReturnPath(next)
-          : next && next.startsWith('/')
-            ? next
-            : '/account';
-      router.push(destination);
+      const destination = storefrontPostAuthDestination({ role, next });
+      setView('redirecting');
+      router.replace(destination);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+      setView('form');
     } finally {
       setLoading(false);
     }
+  }
+
+  if (view === 'checking' || view === 'redirecting') {
+    return (
+      <div className="mx-auto max-w-md py-12 text-center text-sm text-[var(--muted)]">
+        {view === 'checking' ? 'Checking your account…' : 'Redirecting…'}
+      </div>
+    );
   }
 
   return (

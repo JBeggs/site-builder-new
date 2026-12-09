@@ -1,22 +1,34 @@
-/** Paths redirected to `/` by `src/proxy.ts` on configured storefront tenants. */
-export const LEGACY_BUILDER_PREFIXES = [
-  '/dashboard',
+/** Legacy builder paths remapped by `src/proxy.ts` on configured storefront tenants. */
+export const LEGACY_BUILDER_HOME_REDIRECT_PREFIXES = [
   '/wizard',
   '/composer',
   '/calendar',
-  '/settings',
   '/preview',
 ] as const;
 
-export function pathnameBlockedByLegacyBuilderProxy(pathname: string): boolean {
+const DASHBOARD_PREFIX = '/dashboard';
+const SETTINGS_PATH = '/settings';
+
+/** Destination for legacy paths, or `null` when the proxy should pass through. */
+export function legacyBuilderProxyRedirectUrl(pathname: string): string | null {
   const path = pathname.split('?')[0] || pathname;
-  return LEGACY_BUILDER_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+
+  if (path === DASHBOARD_PREFIX || path.startsWith(`${DASHBOARD_PREFIX}/`)) {
+    return '/owner';
+  }
+  if (path === SETTINGS_PATH || path.startsWith(`${SETTINGS_PATH}/`)) {
+    return '/owner?tab=settings';
+  }
+  if (
+    LEGACY_BUILDER_HOME_REDIRECT_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
+  ) {
+    return '/';
+  }
+  return null;
 }
 
-/** Post-login path for store managers when `next` targets a proxied legacy builder route. */
-export function storefrontManagerReturnPath(next: string | null | undefined): string {
-  const fallback = '/owner';
-  if (!next || !next.startsWith('/')) return fallback;
-  if (pathnameBlockedByLegacyBuilderProxy(next)) return fallback;
-  return next;
+export function pathnameBlockedByLegacyBuilderProxy(pathname: string): boolean {
+  return legacyBuilderProxyRedirectUrl(pathname) !== null;
 }
+
+export { storefrontManagerReturnPath } from '@/lib/storefront/storefront-post-auth';

@@ -5,6 +5,7 @@ import { Package } from 'lucide-react';
 import type { Category, Product } from '@/lib/types';
 import { AppImage } from '@/components/ui/app-image';
 import { formatCurrency, cn } from '@/lib/utils';
+import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
 
 export type CategoryShelf = {
   name: string;
@@ -92,7 +93,11 @@ export function HouseCategoryShelves({
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {shelf.products.map((product) => (
-                <Link key={product.id} href={`/shop/${product.slug}`} className="group">
+                <div key={product.id} className="relative">
+                  <div className="absolute right-0 top-0 z-10">
+                    <ManagerProductEditLink productId={product.id} />
+                  </div>
+                  <Link href={`/shop/${product.slug}`} className="group block">
                   <div className="media-placeholder relative aspect-square overflow-hidden rounded-xl">
                     {product.image_thumbnail || product.image ? (
                       <AppImage
@@ -111,7 +116,8 @@ export function HouseCategoryShelves({
                   <p className="text-sm font-semibold" style={{ color: brandColor }}>
                     {formatCurrency(product.price)}
                   </p>
-                </Link>
+                  </Link>
+                </div>
               ))}
             </div>
           </div>
