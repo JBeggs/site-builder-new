@@ -26,10 +26,49 @@ describe('page seo', () => {
   it('lists enabled owner tabs from feature consent', () => {
     const pages = ownerSeoPagesForConfig(base);
     assert.ok(pages.includes('home'));
+    assert.ok(pages.includes('shop'));
     assert.ok(pages.includes('contact'));
     assert.ok(pages.includes('faq'));
     assert.ok(pages.includes('defaults'));
     assert.ok(!pages.includes('shipping'));
+  });
+
+  it('always includes contact and shop in owner SEO when the routes exist in nav', () => {
+    const withoutContactForm = buildSiteConfig({
+      company: { id: 'c', slug: 's', name: 'Bakery Co', email: 'a@b.c' },
+      layout: 'modern',
+      brandColor: '#2563EB',
+      productRefs: [],
+      featureConsent: {
+        storefront_contact_form: false,
+        storefront_faq_page: false,
+        storefront_about_page: false,
+      },
+    });
+    const pages = ownerSeoPagesForConfig(withoutContactForm);
+    assert.ok(pages.includes('contact'));
+    assert.ok(pages.includes('shop'));
+    assert.ok(!pages.includes('about'));
+    assert.ok(!pages.includes('faq'));
+    const paths = sitemapPathsForConfig(withoutContactForm);
+    assert.ok(paths.includes('/contact'));
+    assert.ok(paths.includes('/shop'));
+    assert.ok(!paths.includes('/faq'));
+  });
+
+  it('includes contact on news sites', () => {
+    const news = buildSiteConfig({
+      company: { id: 'c', slug: 'news', name: 'Local News', email: 'a@b.c' },
+      layout: 'modern',
+      brandColor: '#2563EB',
+      productRefs: [],
+      siteMode: 'news',
+    });
+    const pages = ownerSeoPagesForConfig(news);
+    assert.ok(pages.includes('contact'));
+    assert.ok(pages.includes('blog'));
+    assert.ok(!pages.includes('shop'));
+    assert.ok(sitemapPathsForConfig(news).includes('/contact'));
   });
 
   it('resolves per-page overlay with legacy home fallback', () => {

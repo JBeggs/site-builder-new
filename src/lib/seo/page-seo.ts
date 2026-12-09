@@ -1,5 +1,4 @@
 import type { SiteConfig } from '@/lib/site-config';
-import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { mergeSeoSettings } from '@/lib/site-config-commerce';
 import {
   aboutPageEnabled,
@@ -46,12 +45,11 @@ export const DEFAULT_ARTICLE_DESC_TEMPLATE = '{excerpt}';
 export function ownerSeoPagesForConfig(config: SiteConfig): OwnerSeoPageId[] {
   const pages: OwnerSeoPageId[] = ['home', 'defaults'];
   if (config.siteMode === 'news') {
-    pages.splice(1, 0, 'blog');
+    pages.splice(1, 0, 'contact', 'blog');
     return pages;
   }
-  pages.push('shop');
+  pages.push('shop', 'contact');
   if (aboutPageEnabled(config)) pages.push('about');
-  if (featureConsentAccepted(config, 'storefront_contact_form')) pages.push('contact');
   if (policyPageEnabled(config, 'faq')) pages.push('faq');
   if (policyPageEnabled(config, 'shipping')) pages.push('shipping');
   if (policyPageEnabled(config, 'returns')) pages.push('returns');
@@ -251,7 +249,11 @@ export function organizationJsonLd(config: SiteConfig) {
 export function sitemapPathsForConfig(config: SiteConfig): string[] {
   const paths = new Set<string>(['/']);
   if (config.siteMode === 'news') {
-    if (!pageSeoEntry(config, 'blog')?.noIndex) {
+    const enabled = ownerSeoPagesForConfig(config);
+    if (enabled.includes('contact') && !pageSeoEntry(config, 'contact')?.noIndex) {
+      paths.add('/contact');
+    }
+    if (enabled.includes('blog') && !pageSeoEntry(config, 'blog')?.noIndex) {
       paths.add('/blog');
       paths.add('/articles');
     }
