@@ -4,6 +4,10 @@ import {
   defaultTitleForPage,
   type OwnerSeoPageId,
 } from '@/lib/seo/page-seo';
+import {
+  homeHeroDefaultHeading,
+  homeHeroDefaultSubline,
+} from '@/lib/storefront/storefront-copy';
 
 export type StorefrontPageHeroId = Exclude<OwnerSeoPageId, 'defaults'>;
 
@@ -39,11 +43,11 @@ export function defaultStorefrontPageHero(
   const title = defaultTitleForPage(config, pageId);
   const heading =
     pageId === 'home'
-      ? config.name
+      ? homeHeroDefaultHeading(config)
       : title.replace(/\s*\|\s*[^|]+$/, '').trim() || title;
   const subline =
     pageId === 'home'
-      ? config.tagline || config.description?.slice(0, 200)
+      ? homeHeroDefaultSubline(config)
       : defaultDescriptionForPage(config, pageId);
   return { heading, subline };
 }

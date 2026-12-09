@@ -3,6 +3,7 @@ import type { SiteConfig } from '@/lib/site-config';
 import {
   ownerBrandOverlaySchema,
   storefrontPageHeroSchema,
+  storefrontSiteSettingsSchema,
 } from '@/lib/site-config-schema';
 import {
   analyticsSettingsSchema,
@@ -51,6 +52,7 @@ export const siteConfigOwnerOverlaySchema = z.object({
   productSeo: z.record(z.string(), productSeoEntrySchema).optional(),
   pageHeroes: z.record(z.string(), storefrontPageHeroSchema).optional(),
   brand: ownerBrandOverlaySchema.optional(),
+  storefront: storefrontSiteSettingsSchema.optional(),
 });
 
 export type SiteConfigOwnerOverlay = z.infer<typeof siteConfigOwnerOverlaySchema>;
@@ -81,12 +83,16 @@ export function mergeOwnerOverlayIntoSiteConfig(
     ? { ...(base.productSeo || {}), ...overlay.productSeo }
     : base.productSeo;
   const brand = overlay.brand;
+  const storefront = overlay.storefront
+    ? { ...(base.storefront || {}), ...overlay.storefront }
+    : base.storefront;
   return {
     ...base,
     pageSeo,
     catalogSeo,
     pageHeroes,
     productSeo,
+    storefront,
     ...(brand?.logoUrl ? { logoUrl: brand.logoUrl } : {}),
     ...(brand?.brandColor ? { brandColor: brand.brandColor } : {}),
     ...(brand?.layout ? { layout: brand.layout } : {}),

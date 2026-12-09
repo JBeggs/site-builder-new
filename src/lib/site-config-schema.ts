@@ -47,6 +47,13 @@ export const ownerBrandOverlaySchema = z.object({
   layout: storeLayoutSchema.optional(),
 });
 
+export const storefrontSiteSettingsSchema = z.object({
+  announcementText: z.string().max(500).optional(),
+  contactHours: z.string().max(500).optional(),
+  contactResponseNote: z.string().max(500).optional(),
+  trustNotes: z.string().max(2000).optional(),
+});
+
 export const pageContentSchema = z.object({
   about: pageHeroSchema.optional(),
   contact: pageHeroSchema.optional(),
@@ -149,6 +156,7 @@ export const siteConfigSchema = z.object({
   about: z.string().max(10000).optional(),
   pageContent: pageContentSchema.optional(),
   pageHeroes: z.record(z.string(), storefrontPageHeroSchema).optional(),
+  storefront: storefrontSiteSettingsSchema.optional(),
   contact: z.object({
     email: z.string().email().optional(),
     phone: z.string().max(40).optional(),

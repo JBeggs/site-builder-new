@@ -9,35 +9,33 @@ import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
 import { StorefrontHeaderAuthLinks } from '@/components/storefront/storefront-header-auth-links';
-import {
-  aboutPageEnabled,
-  articlesPromoEnabled,
-  utilityBarLinks,
-} from '@/lib/storefront/storefront-site';
-import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
-import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
+import { AnnouncementBar } from '@/components/storefront/house/announcement-bar';
+import { StorefrontProductSearch } from '@/components/storefront/storefront-product-search';
+import { aboutPageEnabled, articlesPromoEnabled } from '@/lib/storefront/storefront-site';
 import { cn } from '@/lib/utils';
 import type { StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { useTheme } from '@/components/theme/theme-provider';
 import { brandLinkColor } from '@/lib/theme/brand-ui';
+import { useCart } from '@/components/cart/cart-provider';
 
 export function HouseHeader({
   config,
   activeNav,
   hasArticles,
+  cartEnabled: cartOnProp,
 }: {
   config: SiteConfig;
   activeNav?: StorefrontNavId;
   hasArticles?: boolean;
+  cartEnabled?: boolean;
 }) {
   const brandColor = config.brandColor || '#3B82F6';
   const { resolvedDark } = useTheme();
   const navAccent = brandLinkColor(brandColor, resolvedDark);
-  const commerce = resolveCommerceForSite(config);
-  const cartOn = storefrontCartEnabled(commerce);
+  const cartOn = cartOnProp === true;
+  const { itemCount } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const utility = utilityBarLinks(config);
   const showArticles = articlesPromoEnabled(config) && hasArticles;
   const showAbout = aboutPageEnabled(config);
 
@@ -50,27 +48,13 @@ export function HouseHeader({
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)] shadow-sm">
-      <div className="text-white" style={{ backgroundColor: brandColor }}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-1.5 text-[10px] sm:text-xs">
-          <span className="truncate opacity-90">
-            {new Date().toLocaleDateString(undefined, {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </span>
-          <nav className="flex shrink-0 items-center gap-4">
-            {utility.map((link) => (
-              <Link key={link.href} href={link.href} className="hover:opacity-100 opacity-90">
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </div>
+      <AnnouncementBar config={config} />
 
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
-        <Link href="/" className="flex min-w-0 items-center gap-3">
+        <Link
+          href="/"
+          className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-lg"
+        >
           <StoreBrandLogo
             src={config.logoUrl}
             name={config.name}
@@ -98,7 +82,7 @@ export function HouseHeader({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'text-sm font-medium transition-colors',
+                  'text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded',
                   activeNav === item.id
                     ? 'text-[var(--foreground)]'
                     : 'text-[var(--muted)] hover:text-[var(--foreground)]'
@@ -109,17 +93,19 @@ export function HouseHeader({
               </Link>
             ))}
           </nav>
-          <div className="flex min-w-0 max-w-[min(100%,36rem)] items-center gap-2">
-            <StorefrontHeaderAuthLinks className="min-w-0 flex-1" />
+          <StorefrontProductSearch className="hidden max-w-xs lg:flex xl:max-w-sm" />
+          <div className="flex min-w-0 items-center gap-2">
+            <StorefrontHeaderAuthLinks className="min-w-0" />
             <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
           </div>
           <ThemeToggle className="shrink-0" />
-          {cartOn && <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />}
+          {cartOn && <CartButton brandColor={brandColor} itemCount={itemCount} onOpen={() => setCartOpen(true)} />}
         </div>
 
         <HouseMobileActions
           cartOn={cartOn}
           brandColor={brandColor}
+          itemCount={itemCount}
           menuOpen={menuOpen}
           setMenuOpen={setMenuOpen}
           setCartOpen={setCartOpen}
@@ -128,6 +114,7 @@ export function HouseHeader({
 
       {menuOpen && (
         <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 md:hidden">
+          <StorefrontProductSearch className="mb-4" inputId="storefront-mobile-search" />
           <nav className="flex flex-col gap-2">
             {navItems.map((item) => (
               <Link
@@ -135,7 +122,7 @@ export function HouseHeader({
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
                 className={cn(
-                  'rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]',
+                  'rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
                   activeNav === item.id && 'bg-[var(--accent-soft)] font-semibold'
                 )}
                 style={activeNav === item.id ? { color: navAccent } : undefined}
@@ -145,7 +132,7 @@ export function HouseHeader({
             ))}
             <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-3">
               <StorefrontHeaderAuthLinks
-                linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+                linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                 onNavigate={() => setMenuOpen(false)}
               />
               <StorefrontAccountNav
@@ -154,20 +141,21 @@ export function HouseHeader({
                 onNavigate={() => setMenuOpen(false)}
               />
               <div className="flex items-center gap-3">
-              <ThemeToggle />
-              {cartOn && (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCartOpen(true);
-                  }}
-                >
-                  <ShoppingBag className="h-4 w-4" />
-                  Cart
-                </button>
-              )}
+                <ThemeToggle />
+                {cartOn && (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setCartOpen(true);
+                    }}
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    Cart
+                    {itemCount > 0 ? ` (${itemCount})` : ''}
+                  </button>
+                )}
               </div>
             </div>
           </nav>
@@ -184,12 +172,14 @@ export function HouseHeader({
 function HouseMobileActions({
   cartOn,
   brandColor,
+  itemCount,
   menuOpen,
   setMenuOpen,
   setCartOpen,
 }: {
   cartOn: boolean;
   brandColor: string;
+  itemCount: number;
   menuOpen: boolean;
   setMenuOpen: (v: boolean) => void;
   setCartOpen: (v: boolean) => void;
@@ -200,16 +190,24 @@ function HouseMobileActions({
         <button
           type="button"
           aria-label="Open cart"
-          className="rounded-lg p-2"
+          className="relative rounded-lg p-2 text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           onClick={() => setCartOpen(true)}
         >
           <ShoppingBag className="h-5 w-5" style={{ color: brandColor }} />
+          {itemCount > 0 ? (
+            <span
+              className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[var(--surface)]"
+              style={{ backgroundColor: brandColor }}
+            >
+              {itemCount}
+            </span>
+          ) : null}
         </button>
       )}
       <button
         type="button"
         aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-        className="rounded-lg p-2"
+        className="rounded-lg p-2 text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         onClick={() => setMenuOpen(!menuOpen)}
       >
         {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}

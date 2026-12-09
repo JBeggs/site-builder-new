@@ -7,6 +7,7 @@ import {
   articlesPromoEnabled,
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
+import { defaultDescriptionForStorefrontPage } from '@/lib/storefront/storefront-copy';
 import type { Metadata } from 'next';
 
 export const OWNER_SEO_PAGE_IDS = [
@@ -125,19 +126,19 @@ export function defaultDescriptionForPage(
   config: SiteConfig,
   pageId: Exclude<OwnerSeoPageId, 'defaults'>
 ): string {
-  if (pageId === 'home') {
-    return config.tagline || config.description?.slice(0, 160) || config.name;
+  if (
+    pageId === 'home' ||
+    pageId === 'shop' ||
+    pageId === 'contact' ||
+    pageId === 'about'
+  ) {
+    return defaultDescriptionForStorefrontPage(config, pageId);
   }
   const pageContent = config.pageContent;
-  const hero =
-    pageId === 'about'
-      ? pageContent?.about
-      : pageId === 'contact'
-        ? pageContent?.contact
-        : pageId === 'shop'
-          ? pageContent?.shop
-          : undefined;
-  const intro = hero?.intro || config.about?.slice(0, 160);
+  const intro =
+    pageId === 'faq' || pageId === 'shipping' || pageId === 'returns'
+      ? undefined
+      : pageContent?.[pageId as keyof typeof pageContent]?.intro;
   return intro || `${config.name} — ${pageId}`;
 }
 

@@ -43,6 +43,7 @@ export async function GET(request: Request) {
         paymentProviders: config.commerce?.paymentProviders ?? [],
       },
       siteIconsConfigured: Boolean(config.siteIcons?.faviconUrl),
+      storefront: config.storefront ?? {},
     });
   } catch (e) {
     const { error, status } = ownerOverlayRouteError(e);
@@ -59,6 +60,7 @@ export async function PATCH(request: Request) {
     brand?: SiteConfigOwnerOverlay['brand'];
     integrations?: SiteConfigOwnerOverlay['integrations'];
     commerce?: SiteConfigOwnerOverlay['commerce'];
+    storefront?: SiteConfigOwnerOverlay['storefront'];
   };
   try {
     body = (await request.json()) as typeof body;
@@ -91,6 +93,9 @@ export async function PATCH(request: Request) {
         ? { integrations: { ...previousOverlay.integrations, ...body.integrations } }
         : {}),
       ...(body.commerce ? { commerce: { ...previousOverlay.commerce, ...body.commerce } } : {}),
+      ...(body.storefront
+        ? { storefront: { ...previousOverlay.storefront, ...body.storefront } }
+        : {}),
     };
 
     const { version } = await saveOwnerOverlayToBackend({

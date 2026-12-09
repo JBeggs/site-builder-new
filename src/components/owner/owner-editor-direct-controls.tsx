@@ -37,6 +37,12 @@ type EditorState = {
     collectionEnabled: boolean;
     paymentProviders: string[];
   };
+  storefront: {
+    announcementText?: string;
+    contactHours?: string;
+    contactResponseNote?: string;
+    trustNotes?: string;
+  };
 };
 
 export function OwnerEditorDirectControls({
@@ -73,7 +79,7 @@ export function OwnerEditorDirectControls({
         return;
       }
       const data = (await res.json()) as EditorState;
-      setState(data);
+      setState({ ...data, storefront: data.storefront ?? {} });
       if (data.enabledHeroPages?.length) {
         setHeroPage(data.enabledHeroPages[0]);
       }
@@ -448,6 +454,63 @@ export function OwnerEditorDirectControls({
       {activeTab === 'extras' && (
         <div className="mt-4 space-y-3">
           <Input
+            label="Announcement bar"
+            value={state.storefront.announcementText || ''}
+            onChange={(e) =>
+              setState((s) =>
+                s
+                  ? {
+                      ...s,
+                      storefront: { ...s.storefront, announcementText: e.target.value },
+                    }
+                  : s
+              )
+            }
+          />
+          <Input
+            label="Contact hours"
+            value={state.storefront.contactHours || ''}
+            onChange={(e) =>
+              setState((s) =>
+                s
+                  ? {
+                      ...s,
+                      storefront: { ...s.storefront, contactHours: e.target.value },
+                    }
+                  : s
+              )
+            }
+          />
+          <Input
+            label="Contact response time note"
+            value={state.storefront.contactResponseNote || ''}
+            onChange={(e) =>
+              setState((s) =>
+                s
+                  ? {
+                      ...s,
+                      storefront: { ...s.storefront, contactResponseNote: e.target.value },
+                    }
+                  : s
+              )
+            }
+          />
+          <Textarea
+            label="Product trust notes (one per line)"
+            rows={3}
+            value={state.storefront.trustNotes || ''}
+            onChange={(e) =>
+              setState((s) =>
+                s
+                  ? {
+                      ...s,
+                      storefront: { ...s.storefront, trustNotes: e.target.value },
+                    }
+                  : s
+              )
+            }
+          />
+          <Input
             label="Cal.com booking link"
             value={state.integrations.calcomUrl || ''}
             onChange={(e) =>
@@ -490,7 +553,12 @@ export function OwnerEditorDirectControls({
             type="button"
             disabled={saving}
             isLoading={saving}
-            onClick={() => void patchOverlay({ integrations: state.integrations })}
+            onClick={() =>
+              void patchOverlay({
+                integrations: state.integrations,
+                storefront: state.storefront,
+              })
+            }
           >
             Save extras
           </Button>

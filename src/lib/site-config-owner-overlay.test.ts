@@ -33,4 +33,18 @@ describe('site config owner overlay', () => {
     assert.equal(merged.featureConsent?.newsletter_signup, true);
     assert.equal(merged.featureConsent?.storefront_contact_form, true);
   });
+
+  it('merges storefront overlay fields', () => {
+    const base = buildSiteConfig({
+      company: { id: 'cid', slug: 'shop', name: 'Shop', email: 'a@b.c' },
+      layout: 'modern',
+      brandColor: '#112233',
+      productRefs: [],
+    });
+    const merged = mergeOwnerOverlayIntoSiteConfig(base, {
+      storefront: { announcementText: 'Free delivery today', contactHours: '9–5 weekdays' },
+    });
+    assert.equal(merged.storefront?.announcementText, 'Free delivery today');
+    assert.equal(merged.storefront?.contactHours, '9–5 weekdays');
+  });
 });
