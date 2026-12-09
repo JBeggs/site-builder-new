@@ -82,8 +82,8 @@ export function HouseNewsHeader({
           </div>
         </Link>
 
-        <div className="hidden items-center gap-4 lg:flex">
-          <nav className="flex max-w-xl flex-wrap items-center justify-end gap-x-3 gap-y-1">
+        <div className="hidden min-w-0 flex-1 items-center justify-end gap-2 lg:flex">
+          <nav className="flex max-w-md shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 xl:max-w-xl">
             {navItems.map((item) => (
               <Link
                 key={`${item.href}-${item.label}`}

@@ -1,4 +1,5 @@
 import { auth, persistOwnerLoginSession } from '@/lib/api';
+import { getAuthSessionMeta } from '@/lib/auth-session';
 import {
   getCustomerSession,
   getCustomerTokens,
@@ -55,6 +56,7 @@ export function mirrorCustomerSessionToOwnerStorage(session: CustomerSession): v
     created_at: '',
     updated_at: '',
   } as Company;
+  const meta = typeof window !== 'undefined' ? getAuthSessionMeta() : null;
   persistOwnerLoginSession({
     access: session.access,
     refresh: session.refresh,
@@ -64,6 +66,8 @@ export function mirrorCustomerSessionToOwnerStorage(session: CustomerSession): v
       first_name: session.profile.firstName,
       last_name: session.profile.lastName,
       is_owner: session.profile.canManageSite,
+      is_staff: meta?.isStaff,
+      is_superuser: meta?.isSuperuser,
     },
     company,
   });
