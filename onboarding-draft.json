@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:18:22.060Z",
+  "updatedAt": "2026-12-09T07:19:11.502Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -35,9 +35,35 @@
         "label": "News",
         "priceZarMonthly": 1298,
         "planId": "news"
+      },
+      {
+        "featureId": "ai_image_generation",
+        "label": "AI logo & banner images",
+        "priceZarMonthly": 0,
+        "planId": "free"
       }
     ],
-    "newsCoverageAreas": "Schooling"
+    "newsCoverageAreas": "Schooling",
+    "newsSectionsSkipped": true,
+    "newsEditorsSkipped": true,
+    "addressParts": {
+      "onlineOnly": true
+    },
+    "addressLine": "Online only — no street address",
+    "contactEmail": "jody@kastelo.com",
+    "contactPhone": "0723345543",
+    "brandColorUndo": {
+      "primary": "#4F46E5",
+      "accent": "#818CF8",
+      "paletteId": "indigo"
+    },
+    "brandColor": "#E11D48",
+    "secondaryColor": "#FB7185",
+    "selectedPaletteId": "rose",
+    "brandColorsConfirmed": true,
+    "brandingStep": "logo_intro",
+    "pendingImageGeneration": "logo",
+    "brandImageGenerationStartedAt": 1796800749980
   },
   "messages": [
     {
@@ -257,6 +283,114 @@
       "role": "assistant",
       "content": "Which sections or categories do you want on the homepage? List them comma-separated.",
       "createdAt": 1796800700653
+    },
+    {
+      "id": "1796800710398-lby35l",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796800710398
+    },
+    {
+      "id": "1796800710757-7m1hoq",
+      "role": "assistant",
+      "content": "Who are your editors or regular authors? List names comma-separated.",
+      "createdAt": 1796800710757
+    },
+    {
+      "id": "1796800720011-howdv5",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796800720011
+    },
+    {
+      "id": "1796800720635-pl98gp",
+      "role": "assistant",
+      "content": "Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.",
+      "createdAt": 1796800720635
+    },
+    {
+      "id": "1796800725297-ox4qoq",
+      "role": "user",
+      "content": "Online only, no street address",
+      "createdAt": 1796800725297
+    },
+    {
+      "id": "1796800725608-5u0mg7",
+      "role": "assistant",
+      "content": "What contact email and phone should customers see? Type them below (one or both).",
+      "createdAt": 1796800725608
+    },
+    {
+      "id": "1796800728460-3buvgu",
+      "role": "user",
+      "content": "Use owner email",
+      "createdAt": 1796800728460
+    },
+    {
+      "id": "1796800728783-d6oh03",
+      "role": "assistant",
+      "content": "What phone number should customers see?",
+      "createdAt": 1796800728783
+    },
+    {
+      "id": "1796800736406-o5zil3",
+      "role": "user",
+      "content": "0723345543",
+      "createdAt": 1796800736406
+    },
+    {
+      "id": "1796800736742-2243g3",
+      "role": "assistant",
+      "content": "Pick brand colours using the palette picker below.",
+      "createdAt": 1796800736742
+    },
+    {
+      "id": "1796800739962-v8ew6g",
+      "role": "user",
+      "content": "Brand colours: Rose (#E11D48, #FB7185)",
+      "createdAt": 1796800739962
+    },
+    {
+      "id": "1796800740522-hyl83y",
+      "role": "assistant",
+      "content": "Colours saved. Tap Continue when you are ready, or Change / Undo below.",
+      "createdAt": 1796800740522
+    },
+    {
+      "id": "1796800742276-o3lawf",
+      "role": "user",
+      "content": "Continue to logo",
+      "createdAt": 1796800742276
+    },
+    {
+      "id": "1796800742580-1231i2",
+      "role": "assistant",
+      "content": "Logo time — upload your own, generate a few AI options (uses one AI edit), or skip for now. After that we can add a homepage banner the same way.",
+      "createdAt": 1796800742580
+    },
+    {
+      "id": "1796800744627-tsqhoa",
+      "role": "user",
+      "content": "Generate logo with AI",
+      "createdAt": 1796800744627
+    },
+    {
+      "id": "1796800744939-pk2cr9",
+      "role": "assistant",
+      "content": "Any ideas for your logo? Like a style, an icon, or letters to include. Type it in the chat, or tap Skip.",
+      "createdAt": 1796800744939
+    },
+    {
+      "id": "1796800749779-zpjqbd",
+      "role": "user",
+      "content": "Skip, surprise me",
+      "createdAt": 1796800749779
+    },
+    {
+      "id": "1796800750121-x6n2gi",
+      "role": "assistant",
+      "content": "Generating your logo — this can take up to a minute, please wait…\n\nEach AI image generation uses one of your monthly AI edits (10 free on Free). Need more? Start plan — R99/month (50 AI edits/month) or buy credit packs from R49.",
+      "createdAt": 1796800750122
     }
   ],
   "screen": "chat"
