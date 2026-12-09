@@ -3,7 +3,7 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import {
   clearOnboardingDraft,
   companyToOnboardingHints,
-  loadOnboardingDraftFromDisk,
+  loadOnboardingDraft,
   OnboardingDraftSaveError,
   saveOnboardingDraft,
 } from '@/lib/server/onboarding-draft-store';
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
     }
 
     const sessionToken = await getOrCreateOnboardingAiToken();
-    const disk = await loadOnboardingDraftFromDisk(sessionToken);
+    const disk = await loadOnboardingDraft(sessionToken);
     let state: OnboardingState = disk?.state
       ? { ...emptyOnboardingState(), ...disk.state, products: disk.state.products || [] }
       : emptyOnboardingState();
