@@ -40,7 +40,7 @@ export default function CustomerSignupPage() {
         <h1 className="text-2xl font-bold">Create your account</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
           Shop faster and view order history. Already have an account?{' '}
-          <Link href="/account/login" className="text-[var(--accent)] underline">
+          <Link href="/login" className="text-[var(--accent)] underline">
             Log in
           </Link>
         </p>

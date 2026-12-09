@@ -202,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsSuperuser(false);
       setCanManageCompany(false);
       clearCustomerSession();
-      router.push('/account/login');
+      router.push('/login');
     };
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
@@ -249,7 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCanManageCompany(false);
     clearCustomerSession();
     auth.logout();
-    router.push('/account/login');
+    router.push('/login');
   };
 
   const isSuperuserEffective = Boolean(user?.is_superuser ?? isSuperuser);

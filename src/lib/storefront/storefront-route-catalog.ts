@@ -23,7 +23,7 @@ export const STOREFRONT_USER_ROUTES: ReadonlyArray<{
   { path: '/category/:slug', roles: ['guest', 'shopper', 'manager'], linkedFrom: ['news-nav-sections'] },
   { path: '/account', roles: ['shopper', 'manager'], linkedFrom: ['header-shopper-links', 'account-menu', 'footer'] },
   { path: '/account#orders', roles: ['shopper', 'manager'], linkedFrom: ['header-shopper-links', 'account-menu'] },
-  { path: '/account/login', roles: ['guest'], linkedFrom: ['header-sign-in', 'account-guard-redirect'] },
+  { path: '/login', roles: ['guest'], linkedFrom: ['header-sign-in', 'account-guard-redirect', 'legacy-account-login-redirect'] },
   { path: '/account/signup', roles: ['guest'], linkedFrom: ['header-sign-up', 'login-page'] },
   { path: '/checkout', roles: ['guest', 'shopper', 'manager'], linkedFrom: ['cart-drawer'] },
   { path: '/checkout/success', roles: ['shopper', 'manager'], linkedFrom: ['checkout-flow'] },
