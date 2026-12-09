@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T08:21:40.239Z",
+  "updatedAt": "2026-12-09T08:22:32.690Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -19,13 +19,21 @@
     "companyName": "Free range farming",
     "whatYouSell": "Home & garden",
     "description": "Home & garden",
-    "contextCollectField": "tone",
     "contextSkipped": {
-      "usp": true
+      "usp": true,
+      "social": true
     },
     "targetCustomers": "Everyone",
     "openingHours": "7 days a week 5am - 9pm",
-    "primaryCta": "Chickens have feeling too"
+    "primaryCta": "Chickens have feeling too",
+    "toneOfVoice": "Playful",
+    "serviceArea": "Farms",
+    "addressParts": {
+      "onlineOnly": true
+    },
+    "addressLine": "Online only — no street address",
+    "contactEmail": "test.testing@gmail.com",
+    "contactPhone": "0724567788"
   },
   "messages": [
     {
@@ -197,6 +205,90 @@
       "role": "assistant",
       "content": "How should your brand sound? (friendly, premium, playful, professional — or describe)",
       "createdAt": 1796804499388
+    },
+    {
+      "id": "1796804507788-uolymm",
+      "role": "user",
+      "content": "Playful",
+      "createdAt": 1796804507788
+    },
+    {
+      "id": "1796804508109-4osbdg",
+      "role": "assistant",
+      "content": "Social links (optional): paste a Facebook, Instagram, or website URL — or Skip",
+      "createdAt": 1796804508109
+    },
+    {
+      "id": "1796804510423-85corc",
+      "role": "user",
+      "content": "Skip",
+      "createdAt": 1796804510423
+    },
+    {
+      "id": "1796804510976-ax14o3",
+      "role": "assistant",
+      "content": "Where do you serve customers? (suburbs, cities, online nationwide, etc.)",
+      "createdAt": 1796804510976
+    },
+    {
+      "id": "1796804520788-wbt7gu",
+      "role": "user",
+      "content": "Farms",
+      "createdAt": 1796804520788
+    },
+    {
+      "id": "1796804521108-99ouqr",
+      "role": "assistant",
+      "content": "Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.",
+      "createdAt": 1796804521108
+    },
+    {
+      "id": "1796804524706-y44pxb",
+      "role": "user",
+      "content": "Online only, no street address",
+      "createdAt": 1796804524706
+    },
+    {
+      "id": "1796804525098-u8xqzd",
+      "role": "assistant",
+      "content": "What contact email and phone should customers see? Type them below (one or both).",
+      "createdAt": 1796804525098
+    },
+    {
+      "id": "1796804528605-jsahha",
+      "role": "user",
+      "content": "Use owner email",
+      "createdAt": 1796804528605
+    },
+    {
+      "id": "1796804529193-g8yw15",
+      "role": "assistant",
+      "content": "What phone number should customers see?",
+      "createdAt": 1796804529193
+    },
+    {
+      "id": "1796804541988-et5fw2",
+      "role": "user",
+      "content": "072334551233",
+      "createdAt": 1796804541988
+    },
+    {
+      "id": "1796804542409-arqmsl",
+      "role": "assistant",
+      "content": "That doesn't look like a South African phone number. Use a 10-digit number starting with 0, or start with +27.",
+      "createdAt": 1796804542409
+    },
+    {
+      "id": "1796804551655-h7doum",
+      "role": "user",
+      "content": "0724567788",
+      "createdAt": 1796804551655
+    },
+    {
+      "id": "1796804552046-1rwatc",
+      "role": "assistant",
+      "content": "Pick brand colours using the palette picker below.",
+      "createdAt": 1796804552046
     }
   ],
   "screen": "chat"
