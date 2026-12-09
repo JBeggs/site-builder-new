@@ -33,6 +33,7 @@ export const STOREFRONT_USER_ROUTES: ReadonlyArray<{
   { path: '/owner?tab=orders', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
   { path: '/owner?tab=leads', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
   { path: '/owner?tab=settings', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
+  { path: '/owner?tab=seo', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
   { path: '/products', roles: ['manager'], linkedFrom: ['owner-primary-nav', 'account-menu'] },
   { path: '/products?tab=quick', roles: ['manager'], linkedFrom: ['products-quick-tab'] },
   { path: '/products/new', roles: ['manager'], linkedFrom: ['legacy-add-product-redirect'] },

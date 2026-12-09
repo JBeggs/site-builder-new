@@ -14,6 +14,14 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { generateStorefrontProductMetadata } = await import(
+    '@/lib/seo/generate-storefront-page-metadata'
+  );
+  return generateStorefrontProductMetadata(slug);
+}
+
 export default async function ProductDetailPage({
   params,
 }: {

@@ -1,4 +1,10 @@
 import { notFound } from 'next/navigation';
+import { generateStorefrontArticleMetadata } from '@/lib/seo/generate-storefront-page-metadata';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return generateStorefrontArticleMetadata(slug, '/blog');
+}
 import Link from 'next/link';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';

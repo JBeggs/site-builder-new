@@ -1,0 +1,65 @@
+import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import {
+  buildStorefrontMetadata,
+  resolveArticleSeo,
+  resolveProductSeo,
+  resolveStaticPageSeo,
+  type OwnerSeoPageId,
+} from './page-seo';
+import { mergeSiteMetadataWithIcons } from './metadata';
+
+export async function generateStorefrontStaticPageMetadata(
+  pageId: Exclude<OwnerSeoPageId, 'defaults'>,
+  pathname: string
+) {
+  const config = await loadSiteConfigFromDisk();
+  if (!config) {
+    return { title: 'Site' };
+  }
+  const resolved = resolveStaticPageSeo(config, pageId, pathname);
+  const base = buildStorefrontMetadata({
+    config,
+    pathname,
+    title: resolved.title,
+    description: resolved.description,
+    ogImage: resolved.ogImage,
+    noIndex: resolved.noIndex,
+  });
+  return mergeSiteMetadataWithIcons(base, config);
+}
+
+export async function generateStorefrontProductMetadata(slug: string) {
+  const config = await loadSiteConfigFromDisk();
+  if (!config) return { title: 'Product' };
+  const { fetchPublicProducts } = await import('@/lib/server/public-api');
+  const products = await fetchPublicProducts(config.companySlug);
+  const product = products.find((p) => p.slug === slug);
+  if (!product) return { title: 'Product' };
+  const seo = resolveProductSeo(config, product);
+  const base = buildStorefrontMetadata({
+    config,
+    pathname: `/shop/${slug}`,
+    title: seo.title,
+    description: seo.description,
+    ogImage: seo.ogImage,
+  });
+  return mergeSiteMetadataWithIcons(base, config);
+}
+
+export async function generateStorefrontArticleMetadata(slug: string, prefix: '/blog' | '/articles') {
+  const config = await loadSiteConfigFromDisk();
+  if (!config) return { title: 'Article' };
+  const { serverListPublishedArticles } = await import('@/lib/server/backend-server');
+  const posts = await serverListPublishedArticles(config.companyId);
+  const post = posts.find((p) => p.slug === slug);
+  if (!post) return { title: 'Article' };
+  const seo = resolveArticleSeo(config, post);
+  const base = buildStorefrontMetadata({
+    config,
+    pathname: `${prefix}/${slug}`,
+    title: seo.title,
+    description: seo.description,
+    ogImage: seo.ogImage,
+  });
+  return mergeSiteMetadataWithIcons(base, config);
+}

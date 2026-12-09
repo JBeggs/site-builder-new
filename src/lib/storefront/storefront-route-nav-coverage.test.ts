@@ -44,6 +44,7 @@ describe('storefront route nav coverage', () => {
       '/owner?tab=orders',
       '/owner?tab=leads',
       '/owner?tab=settings',
+      '/owner?tab=seo',
       '/products',
     ];
     for (const href of required) {

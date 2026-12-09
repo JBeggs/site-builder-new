@@ -478,7 +478,12 @@ export function ProductsManager({
 
       {readOnly && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          View only — you need business owner access to add or edit products.
+              View only — you need business owner access to add or edit products. Product page
+              SEO titles use templates under{' '}
+              <a href="/owner?tab=seo" className="font-medium text-[var(--accent)] underline">
+                SEO → Defaults
+              </a>{' '}
+              (per-product fields are not on the product API yet).
         </div>
       )}
 

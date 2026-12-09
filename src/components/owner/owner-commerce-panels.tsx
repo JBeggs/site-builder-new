@@ -400,31 +400,13 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>SEO</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Input
-            placeholder="Site title (≤70 chars)"
-            value={seo.siteTitle}
-            onChange={(e) => setSeo((s) => ({ ...s, siteTitle: e.target.value }))}
-          />
-          <Textarea
-            placeholder="Meta description"
-            value={seo.metaDescription}
-            onChange={(e) => setSeo((s) => ({ ...s, metaDescription: e.target.value }))}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={seo.noIndex}
-              onChange={(e) => setSeo((s) => ({ ...s, noIndex: e.target.checked }))}
-            />
-            Hide from search engines (noindex)
-          </label>
-        </CardContent>
-      </Card>
+      <p className="text-sm text-[var(--muted)]">
+        Per-page titles, descriptions, and previews are under{' '}
+        <Link href="/owner?tab=seo" className="font-medium text-[var(--accent)] underline">
+          SEO
+        </Link>{' '}
+        in the menu.
+      </p>
 
       <Card id="owner-settings-integrations">
         <CardHeader>

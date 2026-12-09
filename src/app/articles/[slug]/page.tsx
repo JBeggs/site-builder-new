@@ -10,6 +10,14 @@ import { NewsCategoryLabel } from '@/components/news/news-category-label';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { generateStorefrontArticleMetadata } = await import(
+    '@/lib/seo/generate-storefront-page-metadata'
+  );
+  return generateStorefrontArticleMetadata(slug, '/articles');
+}
+
 export default async function NewsArticlePage({
   params,
 }: {
