@@ -35,6 +35,10 @@ import {
   type OnboardingSessionToken,
 } from './onboarding-transient';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
+import {
+  rememberBrandImageCandidateUrlPairs,
+  stripBrandCandidatesForLocalStorage,
+} from './onboarding-brand-image-candidate-client';
 
 function uid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -108,7 +112,7 @@ export function useOnboardingBrandImageGeneration({
       setState(next);
       setQuickReplies(onboardingOptionsForPhase(next.phase, next).options);
       saveOnboardingProgress({
-        state: next,
+        state: stripBrandCandidatesForLocalStorage(next),
         messages: messagesRef.current,
         screen: screenRef.current,
       });
@@ -123,14 +127,28 @@ export function useOnboardingBrandImageGeneration({
       priorMessages: ChatMessage[],
       session = onboardingSessionRef.current
     ) => {
-      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
-      const nextState =
-        data.state ||
-        ({
-          ...onboardingStateRef.current,
-          pendingImageGeneration: undefined,
-          brandImageCursorJob: undefined,
-        } satisfies OnboardingState);
+      if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+        return;
+      }
+      const nextState: OnboardingState = data.state
+        ? { ...onboardingStateRef.current, ...data.state }
+        : {
+            ...onboardingStateRef.current,
+            pendingImageGeneration: undefined,
+            brandImageCursorJob: undefined,
+          };
+      if (!nextState.generatedLogoCandidates?.length) {
+        const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
+        if (kind === 'logo' && fromApi?.length) {
+          nextState.generatedLogoCandidates = fromApi;
+        }
+      }
+      if (!nextState.generatedBannerCandidates?.length) {
+        const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
+        if (kind === 'banner' && fromApi?.length) {
+          nextState.generatedBannerCandidates = fromApi;
+        }
+      }
       if (!nextState.brandImageCursorJob) {
         clearBrandImageCursorJobStorage();
       } else {
@@ -153,6 +171,10 @@ export function useOnboardingBrandImageGeneration({
           ]
         : priorMessages;
       ingestOnboardingApiMeta(data);
+      rememberBrandImageCandidateUrlPairs(
+        data.imageUrls || data.images,
+        data.candidateFullUrls
+      );
       let mergedState = nextState;
       if (mergedState.imageGenerationError && showDebugErrorsRef.current) {
         const debug =
@@ -178,6 +200,7 @@ export function useOnboardingBrandImageGeneration({
           imageGenerationError: err,
         };
       }
+      onboardingStateRef.current = mergedState;
       setState(mergedState);
       setMessages(withAssistant);
       setQuickReplies(
@@ -186,7 +209,7 @@ export function useOnboardingBrandImageGeneration({
           : onboardingOptionsForPhase(mergedState.phase, mergedState).options
       );
       saveOnboardingProgress({
-        state: mergedState,
+        state: stripBrandCandidatesForLocalStorage(mergedState),
         messages: withAssistant,
         screen: screenRef.current,
       });
@@ -260,7 +283,10 @@ export function useOnboardingBrandImageGeneration({
           (parsed.ok === false
             ? 'failed'
             : res.ok
-              ? parsed.images?.length
+              ? parsed.images?.length ||
+                  parsed.imageUrls?.length ||
+                  parsed.state?.generatedLogoCandidates?.length ||
+                  parsed.state?.generatedBannerCandidates?.length
                 ? 'done'
                 : undefined
               : 'failed'),
@@ -306,16 +332,21 @@ export function useOnboardingBrandImageGeneration({
         imageGenPollFailRef.current = 0;
         if (data.state) {
           persistBrandImageCursorJob(data.state.brandImageCursorJob);
-          setState(data.state);
-          saveOnboardingProgress({
-            state: data.state,
-            messages: priorMessages,
-            screen: screenRef.current,
+          setState((prev) => {
+            const nextJob = data.state?.brandImageCursorJob;
+            if (
+              nextJob &&
+              prev.brandImageCursorJob?.runId === nextJob.runId &&
+              prev.brandImageCursorJob?.agentId === nextJob.agentId
+            ) {
+              return prev;
+            }
+            return { ...prev, ...data.state! };
           });
         }
         return;
       }
-      if (!data.ok || data.status === 'failed') {
+      if (data.ok === false || data.status === 'failed') {
         finalizeBrandImageGeneration(kind, data, priorMessages, session);
         if (data.allowanceExceeded || data.errorCode === 'image_allowance_exceeded') {
           dispatchAiUsageRefresh();
@@ -478,18 +509,24 @@ export function useOnboardingBrandImageGeneration({
   }, [state.pendingImageGeneration, state.brandImageCursorJob?.agentId, onboardingSessionRef, onboardingStateRef, setLoading]);
 
   useEffect(() => {
-    const job = state.brandImageCursorJob;
-    if (!job) {
-      imageGenPollFailRef.current = 0;
-      pollTickRef.current = null;
-      return;
-    }
-    persistBrandImageCursorJob(job);
+    let disposed = false;
+    let intervalId = 0;
     const session = onboardingSessionRef.current;
-    let stopped = false;
+
+    const resolveJob = () =>
+      onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+
+    const clearPollingTimer = () => {
+      if (intervalId) {
+        window.clearInterval(intervalId);
+        intervalId = 0;
+      }
+      pollTickRef.current = null;
+    };
 
     const tick = async () => {
-      if (stopped || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+      const job = resolveJob();
+      if (!job || disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
         return;
       }
       try {
@@ -501,7 +538,7 @@ export function useOnboardingBrandImageGeneration({
             state: stateForBrandImageStatusRequest(onboardingStateRef.current),
           }),
         });
-        if (stopped || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+        if (disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
           return;
         }
         const data = await parseGenerateImagesResponseRef.current(res);
@@ -526,14 +563,24 @@ export function useOnboardingBrandImageGeneration({
             });
           }
           if (data.status === 'running' && data.state) {
-            setState(data.state);
+            setState((prev) => {
+              const nextJob = data.state?.brandImageCursorJob;
+              if (
+                nextJob &&
+                prev.brandImageCursorJob?.runId === nextJob.runId &&
+                prev.brandImageCursorJob?.agentId === nextJob.agentId
+              ) {
+                return prev;
+              }
+              return { ...prev, ...data.state! };
+            });
           }
           return;
         }
         imageGenPollFailRef.current = 0;
         handleBrandImageApiResponseRef.current(job.kind, data, session);
       } catch {
-        if (stopped || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
+        if (disposed || !shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
           return;
         }
         if (document.visibilityState === 'hidden') return;
@@ -547,9 +594,32 @@ export function useOnboardingBrandImageGeneration({
       }
     };
 
-    pollTickRef.current = () => void tick();
-    void tick();
-    const id = window.setInterval(() => void tick(), BRAND_IMAGE_POLL_INTERVAL_MS);
+    const armPolling = () => {
+      if (disposed) return;
+      const job = resolveJob();
+      if (!job) {
+        imageGenPollFailRef.current = 0;
+        clearPollingTimer();
+        return;
+      }
+      if (!onboardingStateRef.current.brandImageCursorJob) {
+        setState((prev) => {
+          if (prev.brandImageCursorJob?.runId === job.runId) return prev;
+          return {
+            ...prev,
+            brandImageCursorJob: job,
+            brandImageGenerationStartedAt: job.startedAt,
+          };
+        });
+      }
+      pollTickRef.current = () => void tick();
+      void tick();
+      if (!intervalId) {
+        intervalId = window.setInterval(() => void tick(), BRAND_IMAGE_POLL_INTERVAL_MS);
+      }
+    };
+
+    armPolling();
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -557,17 +627,20 @@ export function useOnboardingBrandImageGeneration({
         void tick();
       }
     };
+    const onSessionJob = () => armPolling();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('sitebuilder-brand-image-job', onSessionJob);
 
     return () => {
-      stopped = true;
-      window.clearInterval(id);
+      disposed = true;
+      clearPollingTimer();
       document.removeEventListener('visibilitychange', onVisibility);
-      pollTickRef.current = null;
+      window.removeEventListener('sitebuilder-brand-image-job', onSessionJob);
     };
   }, [
     state.brandImageCursorJob?.agentId,
     state.brandImageCursorJob?.runId,
+    state.pendingImageGeneration,
     onboardingSessionRef,
     onboardingStateRef,
     setState,

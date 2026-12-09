@@ -51,6 +51,8 @@
     "test:onboarding-brand-cursor": "npx tsx --test src/lib/server/onboarding-brand-image-cursor.test.ts",
     "test:onboarding-brand-health": "npx tsx --test src/lib/onboarding/brand-image-public-error.test.ts src/lib/server/onboarding-brand-image-health.test.ts src/lib/server/onboarding-generate-images-failure.test.ts",
     "test:onboarding-brand-mobile": "node scripts/check-onboarding-brand-image-mobile-resilience.mjs",
+    "test:onboarding-brand-mobile-memory": "node scripts/check-onboarding-brand-image-mobile-memory.mjs",
+    "test:onboarding-desktop-restore": "node scripts/check-onboarding-desktop-restore.mjs",
     "test:onboarding-mobile-chat": "node scripts/check-onboarding-mobile-chat.mjs"
   },
   "dependencies": {
@@ -62,6 +64,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.61.1",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.3.1",
     "zod": "^4.0.0"
   },

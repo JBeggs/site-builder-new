@@ -307,6 +307,7 @@ export function normalizeOnboardingQuickReply(
   if (t === 'Generate logo with AI') return '__gen_logo__';
   if (t === 'Skip, surprise me') return LOGO_NOTES_SKIP_TOKEN;
   if (t === 'Just use my business name') return LOGO_NOTES_BUSINESS_NAME_TOKEN;
+  if (t === 'Regenerate logo options' || t === 'Regenerate options') return REGEN_LOGO_TOKEN;
   if (t === REGEN_LOGO_TOKEN) return REGEN_LOGO_TOKEN;
   if (t === 'Generate banner with AI') return '__gen_banner__';
   if (t === 'Upload my logo') return '__upload_logo__';

@@ -327,7 +327,8 @@ export function mergeJobIntoState(
 export function stateAfterBrandImages(
   state: OnboardingState,
   kind: 'logo' | 'banner',
-  images: string[]
+  previewUrls: string[],
+  candidateSetId?: string
 ): OnboardingState {
   const base = {
     ...state,
@@ -336,17 +337,18 @@ export function stateAfterBrandImages(
     brandImageGenerationStartedAt: undefined,
     imageGenerationFallback: false,
     imageGenerationError: undefined,
+    brandImageCandidateSetId: candidateSetId,
   };
   if (kind === 'logo') {
     return {
       ...base,
-      generatedLogoCandidates: images,
+      generatedLogoCandidates: previewUrls,
       brandingStep: 'logo_pick',
     };
   }
   return {
     ...base,
-    generatedBannerCandidates: images,
+    generatedBannerCandidates: previewUrls,
     brandingStep: 'banner_pick',
   };
 }

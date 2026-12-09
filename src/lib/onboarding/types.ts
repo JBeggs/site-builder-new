@@ -171,8 +171,10 @@ export interface OnboardingState {
   logoGenerationNotes?: string;
   /** While on logo_describe after Regenerate — Skip keeps existing notes. */
   logoDescribeRegenerate?: boolean;
+  /** Signed API thumbnail URLs — not inline base64. */
   generatedLogoCandidates?: string[];
   generatedBannerCandidates?: string[];
+  brandImageCandidateSetId?: string;
   /** Set on server-sanitized drafts; full images stay in browser localStorage. */
   generatedLogoCandidatesCount?: number;
   generatedBannerCandidatesCount?: number;

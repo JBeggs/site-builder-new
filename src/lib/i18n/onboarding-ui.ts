@@ -64,6 +64,7 @@ export type UiKey =
   | 'ownerEmailTypePrompt'
   | 'ownerEmailExampleTap'
   | 'ownerEmailInvalid'
+  | 'onboardingStaleQuickReply'
   | 'ownerEmailAlreadyRegisteredChat'
   | 'ownerEmailMyAccount'
   | 'ownerEmailUseDifferent'
@@ -271,6 +272,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'ownerEmailTypePrompt',
   'ownerEmailExampleTap',
   'ownerEmailInvalid',
+  'onboardingStaleQuickReply',
   'ownerEmailAlreadyRegisteredChat',
   'ownerEmailMyAccount',
   'ownerEmailUseDifferent',
@@ -476,6 +478,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
     'That button is just an example. Type the real email address you want to use.',
   ownerEmailInvalid:
     "That doesn't look like an email address. Use your address with @ and a domain (e.g. you@yourbusiness.co.za).",
+  onboardingStaleQuickReply:
+    'That button was from an earlier step. Use the options for this step below, or type your answer.',
   ownerEmailAlreadyRegisteredChat:
     'That email is already on 3Pillars. If it is yours, continue to enter your password. Otherwise choose a different email.',
   ownerEmailMyAccount: 'This is my account, enter password',
@@ -719,6 +723,8 @@ const af: Record<UiKey, string> = {
     'Daardie knoppie is net \'n voorbeeld. Tik die regte e-posadres wat jy wil gebruik.',
   ownerEmailInvalid:
     'Dit lyk nie soos \'n e-posadres nie. Gebruik jou adres met @ en \'n domein (bv. jy@joubesigheid.co.za).',
+  onboardingStaleQuickReply:
+    'Daardie knoppie was van \'n vroeëre stap. Gebruik die opsies vir hierdie stap hieronder, of tik jou antwoord.',
   ownerEmailAlreadyRegisteredChat:
     'Daardie e-pos is reeds op 3Pillars. As dit joune is, gaan voort om jou wagwoord in te voer. Anders kies \'n ander e-pos.',
   ownerEmailMyAccount: 'Dit is my rekening, voer wagwoord in',
@@ -955,6 +961,8 @@ const zu: Record<UiKey, string> = {
     'Lelo qhuba ayisibonelo kuphela. Thayipha ikheli le-imeyili elinyani oyifunayo.',
   ownerEmailInvalid:
     'Akubonakali njenge-imeyili. Sebenzisa ikheli lakho eline-@ nedomeyni (isb. wena@ibhizinisi.co.za).',
+  onboardingStaleQuickReply:
+    'Lelo qhosha lalinye inqanaba elidlulileyo. Sebenzisa izinketho zolu nyango engezansi, okanye thayipha impendulo yakho.',
   ownerEmailAlreadyRegisteredChat:
     'Le imeyili isivele iku-3Pillars. Uma ingeyakho, qhubeka ufake iphasiwedi yakho. Ngaphandle kwalokho khetha enye imeyili.',
   ownerEmailMyAccount: 'Lena i-akhawunti yami, faka iphasiwedi',

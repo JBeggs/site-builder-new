@@ -33,7 +33,11 @@ function seedWithHugeDraft() {
       brandColor: '#4F46E5',
       logoGenerationNotes: 'clean modern',
       products: [{ id: 'p1', name: 'Photo product', slug: 'photo', imageDataUrl: HUGE }],
-      generatedLogoCandidates: [TINY_PNG, TINY_PNG, TINY_PNG],
+      generatedLogoCandidates: [
+        '/api/onboarding/brand-image/candidate?set=seed&i=0&v=thumb&sig=s0',
+        '/api/onboarding/brand-image/candidate?set=seed&i=1&v=thumb&sig=s1',
+        '/api/onboarding/brand-image/candidate?set=seed&i=2&v=thumb&sig=s2',
+      ],
       layoutOptionsOffered: ['modern', 'classic', 'minimal', 'bold', 'grid', 'story'],
     },
     messages: [
@@ -101,17 +105,23 @@ async function installRoutes(page) {
       });
       return;
     }
+    const previews = [
+      '/api/onboarding/brand-image/candidate?set=mob&i=0&v=thumb&sig=aa',
+      '/api/onboarding/brand-image/candidate?set=mob&i=1&v=thumb&sig=bb',
+      '/api/onboarding/brand-image/candidate?set=mob&i=2&v=thumb&sig=cc',
+    ];
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
         ok: true,
         status: 'done',
-        images: [TINY_PNG, TINY_PNG, TINY_PNG],
+        imageUrls: previews,
+        candidateFullUrls: previews.map((u) => u.replace('v=thumb', 'v=full')),
         state: {
           ...seedWithHugeDraft().state,
           brandImageCursorJob: undefined,
-          generatedLogoCandidates: [TINY_PNG, TINY_PNG, TINY_PNG],
+          generatedLogoCandidates: previews,
         },
       }),
     });

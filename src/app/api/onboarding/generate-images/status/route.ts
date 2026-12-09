@@ -11,7 +11,6 @@ import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing'
 import {
   brandImageJobLogId,
   pollOnboardingBrandImageCursorJob,
-  stateAfterBrandImages,
 } from '@/lib/server/onboarding-brand-image-cursor';
 import {
   directImageApiFallbackEnabled,
@@ -20,6 +19,7 @@ import {
 } from '@/lib/server/onboarding-generate-images-shared';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
 
 export const maxDuration = 60;
 
@@ -69,12 +69,11 @@ export async function POST(request: Request) {
               images: images.length,
             });
             return NextResponse.json(
-              attachOnboardingResponseMeta({
-                ok: true,
-                status: 'done',
-                images,
-                pricingNote: imageGenerationPricingNote(),
-                state: stateAfterBrandImages(stateWithUsage, kind, images),
+              await onboardingBrandImageDoneJson({
+                kind,
+                state: stateWithUsage,
+                imageDataUrls: images,
+                job,
               })
             );
           }
@@ -116,12 +115,11 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      attachOnboardingResponseMeta({
-        ok: true,
-        status: 'done',
-        images: polled.images,
-        pricingNote: imageGenerationPricingNote(),
-        state: stateAfterBrandImages(stateWithUsage, kind, polled.images),
+      await onboardingBrandImageDoneJson({
+        kind,
+        state: stateWithUsage,
+        imageDataUrls: polled.images,
+        job,
       })
     );
   } catch (err) {
