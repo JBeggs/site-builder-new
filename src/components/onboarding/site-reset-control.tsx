@@ -12,8 +12,26 @@ import {
   ownerFetch,
   ownerLoginUrlWithNext,
 } from '@/lib/owner/owner-fetch';
+import { readOwnerApiCredentials } from '@/lib/owner/owner-auth-tokens';
 
 type Phase = 'none' | 'pending' | 'complete' | 'loading' | 'not_launched';
+
+const SESSION_EXPIRED_MESSAGE = 'Your session expired — sign in again.';
+
+function isOwnerUnauthorized(status: number, error?: string): boolean {
+  if (status !== 401) return false;
+  return (
+    !error ||
+    error === 'Authentication required' ||
+    error === 'Owner authentication required' ||
+    error.includes('session expired')
+  );
+}
+
+function ownerUnauthorizedMessage(error?: string): string {
+  if (error && !isOwnerUnauthorized(401, error)) return error;
+  return SESSION_EXPIRED_MESSAGE;
+}
 
 export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: string }) {
   const router = useRouter();
@@ -33,9 +51,9 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         error?: string;
       };
       if (!res.ok) {
-        if (res.status === 401) {
+        if (isOwnerUnauthorized(res.status, data.error)) {
           setSessionExpired(true);
-          setMessage(data.error || 'Your session expired — sign in again.');
+          setMessage(ownerUnauthorizedMessage(data.error));
           return;
         }
         throw new Error(
@@ -64,7 +82,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
     } catch (e) {
       if (isOwnerSessionExpiredError(e)) {
         setSessionExpired(true);
-        setMessage('Your session expired — sign in again.');
+        setMessage(SESSION_EXPIRED_MESSAGE);
         return;
       }
       setMessage(e instanceof Error ? e.message : 'Reset status unavailable');
@@ -81,6 +99,12 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       String(SITE_RESET_FEE_ZAR)
     );
     if (!window.confirm(confirmText)) return;
+    const creds = readOwnerApiCredentials();
+    if (!creds.access || !creds.companyId) {
+      setSessionExpired(true);
+      setMessage(SESSION_EXPIRED_MESSAGE);
+      return;
+    }
     setSubmitting(true);
     setSessionExpired(false);
     try {
@@ -91,9 +115,9 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       });
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
-        if (res.status === 401) {
+        if (isOwnerUnauthorized(res.status, data.error)) {
           setSessionExpired(true);
-          throw new Error(data.error || 'Your session expired — sign in again.');
+          throw new Error(ownerUnauthorizedMessage(data.error));
         }
         throw new Error(
           data.error || `Backend returned ${res.status} for /api/onboarding/reset-request.`
@@ -104,7 +128,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
     } catch (e) {
       if (isOwnerSessionExpiredError(e)) {
         setSessionExpired(true);
-        setMessage('Your session expired — sign in again.');
+        setMessage(SESSION_EXPIRED_MESSAGE);
       } else {
         setMessage(e instanceof Error ? e.message : 'Request failed');
       }

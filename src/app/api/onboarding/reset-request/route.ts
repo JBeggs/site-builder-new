@@ -10,9 +10,16 @@ import {
 import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
 import { httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
 
-function sessionExpiredResponse() {
+function ownerAuthRequiredResponse(message?: string) {
+  const expired =
+    !message ||
+    message === 'Authentication required' ||
+    message === 'Owner authentication required' ||
+    message === 'Session expired';
   return NextResponse.json(
-    { error: 'Your session expired — sign in again.' },
+    {
+      error: expired ? 'Your session expired — sign in again.' : message,
+    },
     { status: 401 }
   );
 }
@@ -26,7 +33,7 @@ export async function POST(request: Request) {
 
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
-      return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
+      return ownerAuthRequiredResponse('Owner authentication required');
     }
 
     const existingLookup = await getSiteResetTask(owner.accessToken, owner.companyId);
@@ -70,7 +77,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (err instanceof PublishAuthError) {
       if (err.status === 401) {
-        return sessionExpiredResponse();
+        return ownerAuthRequiredResponse(err.message);
       }
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
