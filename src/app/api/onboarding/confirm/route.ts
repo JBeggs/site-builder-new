@@ -14,7 +14,11 @@ import {
 } from '@/lib/server/backend-server';
 import { BackendApiError } from '@/lib/server/backend-api-error';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
-import { clearOnboardingDraft } from '@/lib/server/onboarding-draft-store';
+import {
+  clearOnboardingDraft,
+  loadOnboardingDraftFromDisk,
+} from '@/lib/server/onboarding-draft-store';
+import { mergeOnboardingStateForConfirm } from '@/lib/onboarding/onboarding-launch-confirm-state';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 import { WRONG_ACCOUNT_LAUNCH_CODE } from '@/lib/server/onboarding-launch-mode';
@@ -88,11 +92,15 @@ export async function POST(request: Request) {
       );
     }
 
-    state = {
-      ...body.state,
-      accessToken: body.accessToken || body.state.accessToken,
-      backendCompanyId: body.companyId || body.state.backendCompanyId,
-    };
+    const draft = await loadOnboardingDraftFromDisk();
+    state = mergeOnboardingStateForConfirm(
+      {
+        ...body.state,
+        accessToken: body.accessToken || body.state.accessToken,
+        backendCompanyId: body.companyId || body.state.backendCompanyId,
+      },
+      draft?.state
+    );
 
     const provisioned = await provisionBackendFromOnboarding(state);
     state = {

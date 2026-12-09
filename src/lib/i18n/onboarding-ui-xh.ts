@@ -171,6 +171,10 @@ export const xh: Record<UiKey, string> = {
   reviewTabBusiness: 'Ishishini',
   reviewTabBrand: 'Uphawu',
   reviewTabContact: 'Unxibelelwano',
+  reviewTabAccount: 'Iakhawunti',
+  reviewAccountSectionLead:
+    'Ukungena kwakho njengomnini we-3Pillars — lusetyenziselwa ukubhalisa nokulawula le sayithi kuphela. Abathengi abayiboni le phasiwedi.',
+  reviewContactEmailHint: 'Eyibonwa abathengi kwisayithi yakho. Ayiyiyo i-imeyile yomnini.',
   reviewTabPages: 'Amaphepha',
   reviewTabProducts: 'Imveliso',
   reviewTabFeatures: 'Iimpawu',

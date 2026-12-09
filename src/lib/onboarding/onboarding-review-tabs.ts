@@ -11,6 +11,7 @@ export type ReviewTabId =
   | 'business'
   | 'brand'
   | 'contact'
+  | 'account'
   | 'pages'
   | 'products'
   | 'features'
@@ -20,6 +21,7 @@ export const REVIEW_TAB_ORDER: ReviewTabId[] = [
   'business',
   'brand',
   'contact',
+  'account',
   'pages',
   'products',
   'features',
@@ -30,7 +32,7 @@ export function reviewFieldTab(field: string): ReviewTabId {
   if (field.startsWith('pageContent.')) return 'pages';
   if (field.startsWith('social.')) return 'contact';
   if (field.startsWith('featureConsent')) return 'features';
-  if (field === 'email' || field === 'password') return 'plan';
+  if (field === 'email' || field === 'password') return 'account';
   if (
     field === 'addressLine' ||
     field === 'contactEmail' ||
@@ -111,7 +113,7 @@ function reviewTabIssueCount(state: OnboardingState, tab: ReviewTabId): number {
       if (consent[id] === undefined) n++;
     }
   }
-  if (tab === 'plan') {
+  if (tab === 'account') {
     if (!state.email?.trim() || !parseEmailInput(state.email).ok) n++;
     if (!state.password || state.password.length < 8) n++;
   }

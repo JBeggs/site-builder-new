@@ -147,6 +147,9 @@ export type UiKey =
   | 'reviewTabBusiness'
   | 'reviewTabBrand'
   | 'reviewTabContact'
+  | 'reviewTabAccount'
+  | 'reviewAccountSectionLead'
+  | 'reviewContactEmailHint'
   | 'reviewTabPages'
   | 'reviewTabProducts'
   | 'reviewTabFeatures'
@@ -345,6 +348,9 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewTabBusiness',
   'reviewTabBrand',
   'reviewTabContact',
+  'reviewTabAccount',
+  'reviewAccountSectionLead',
+  'reviewContactEmailHint',
   'reviewTabPages',
   'reviewTabProducts',
   'reviewTabFeatures',
@@ -568,6 +574,10 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewTabBusiness: 'Business',
   reviewTabBrand: 'Brand',
   reviewTabContact: 'Contact',
+  reviewTabAccount: 'Account',
+  reviewAccountSectionLead:
+    'Your 3Pillars owner login — used only to register and manage this site. Customers never see this password.',
+  reviewContactEmailHint: 'Shown to customers on your site. This is not your owner login email.',
   reviewTabPages: 'Pages',
   reviewTabProducts: 'Products',
   reviewTabFeatures: 'Features',
@@ -794,6 +804,10 @@ const af: Record<UiKey, string> = {
   reviewTabBusiness: 'Besigheid',
   reviewTabBrand: 'Handelsmerk',
   reviewTabContact: 'Kontak',
+  reviewTabAccount: 'Rekening',
+  reviewAccountSectionLead:
+    'Jou 3Pillars-eienaarsaanmelding — net om hierdie webwerf te registreer en te bestuur. Kliënte sien nie hierdie wagwoord nie.',
+  reviewContactEmailHint: 'Wat kliënte op jou werf sien. Dit is nie jou eienaars-e-pos nie.',
   reviewTabPages: 'Bladsye',
   reviewTabProducts: 'Produkte',
   reviewTabFeatures: 'Kenmerke',
@@ -1018,6 +1032,10 @@ const zu: Record<UiKey, string> = {
   reviewTabBusiness: 'Ibhizinisi',
   reviewTabBrand: 'Uphawu',
   reviewTabContact: 'Oxhumana nabo',
+  reviewTabAccount: 'I-akhawunti',
+  reviewAccountSectionLead:
+    'Ukungena kwakho njengomninimboni we-3Pillars — kusetshenziswa ukubhalisa nokuphatha le sayithi kuphela. Amakhasimende awaboni le phasiwedi.',
+  reviewContactEmailHint: 'Okubonwa amakhasimende esayithini lakho. Akuyona i-imeyili yomninimboni.',
   reviewTabPages: 'Amakhasi',
   reviewTabProducts: 'Imikhiqizo',
   reviewTabFeatures: 'Izici',
