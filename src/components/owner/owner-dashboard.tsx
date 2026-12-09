@@ -30,6 +30,7 @@ import { auth } from '@/lib/api';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
+import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
 
 type Overview = {
   productCount: number;
@@ -94,6 +95,9 @@ export function OwnerDashboard({
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
+      <div className="mx-auto max-w-7xl px-4 pt-4">
+        <SuperuserStartOverControl />
+      </div>
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-3">

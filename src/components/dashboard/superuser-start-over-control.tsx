@@ -62,7 +62,7 @@ export function SuperuserStartOverControl() {
   }
 
   return (
-    <Card className="mb-8 border-violet-200 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/40">
+    <Card className="mb-4 border-violet-200 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/40">
       <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-medium text-violet-950 dark:text-violet-100">Start over / new site</p>

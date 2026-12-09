@@ -7,6 +7,6 @@ export const BUILTIN_STOREFRONT_AUTH = {
   customerSignup: '/account/signup',
   customerAccount: '/account',
   /** @deprecated Use customerLogin; retained for older links/tests. */
-  ownerLogin: '/account/login?next=%2Fdashboard',
+  ownerLogin: '/account/login?next=%2Fowner',
   checkoutLogin: '/account/login?next=/checkout',
 } as const;

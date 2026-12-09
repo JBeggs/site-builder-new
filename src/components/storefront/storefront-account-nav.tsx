@@ -7,6 +7,7 @@ import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
+import { STOREFRONT_OWNER_ACCOUNT_MENU } from '@/lib/storefront/storefront-owner-account-menu';
 
 export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
   const { isAuthenticated, profile, canManageSite, logout: customerLogout } = useCustomerAuth();
@@ -30,41 +31,16 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
       <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
         Store management
       </p>
-      <Link
-        href="/dashboard"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
-      >
-        Dashboard
-      </Link>
-      <Link
-        href="/owner?tab=editor"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
-      >
-        Edit site
-      </Link>
-      <Link
-        href="/products"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
-      >
-        Products
-      </Link>
-      <Link
-        href="/owner?tab=orders"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
-      >
-        Orders
-      </Link>
-      <Link
-        href="/settings"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
-      >
-        Settings
-      </Link>
+      {STOREFRONT_OWNER_ACCOUNT_MENU.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+          onClick={() => setAccountOpen(false)}
+        >
+          {item.label}
+        </Link>
+      ))}
       <button
         type="button"
         className="block w-full px-3 py-2 text-left text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
