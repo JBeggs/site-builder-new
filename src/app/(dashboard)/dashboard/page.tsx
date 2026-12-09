@@ -15,6 +15,7 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
 
 const quickActions = [
   {
@@ -88,6 +89,8 @@ export default function DashboardPage() {
           </Button>
         </Link>
       </div>
+
+      <SuperuserStartOverControl />
 
       {!company?.logo_url && !company?.brand_color && (
         <Card className="mb-8 border-blue-200 bg-blue-50">
