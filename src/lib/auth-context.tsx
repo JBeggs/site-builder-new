@@ -14,6 +14,7 @@ import {
   mirrorCustomerSessionToOwnerStorage,
 } from '@/lib/storefront/storefront-session-sync';
 import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
+import { customerSessionRoleIsKnown } from '@/lib/storefront/storefront-session-sync';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
 import { setCustomerSession } from '@/lib/customer-auth/storage';
 
@@ -112,17 +113,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       last_name: session.profile.lastName,
     });
 
-    let canManage = false;
-    try {
-      const role = await refreshStorefrontRoleFromApi();
-      canManage = role === 'manager';
-    } catch (e) {
-      if (e instanceof Error && e.message === 'Sign in required') {
-        clearCustomerSession();
-        auth.logout();
-        return false;
+    let canManage = session.profile.canManageSite;
+    if (!customerSessionRoleIsKnown(session)) {
+      try {
+        const role = await refreshStorefrontRoleFromApi();
+        canManage = role === 'manager';
+      } catch (e) {
+        if (e instanceof Error && e.message === 'Sign in required') {
+          clearCustomerSession();
+          auth.logout();
+          return false;
+        }
+        throw e;
       }
-      throw e;
     }
 
     setIsCompanyOwner(canManage);
@@ -199,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsSuperuser(false);
       setCanManageCompany(false);
       clearCustomerSession();
-      router.push('/account/login');
+      router.push('/login');
     };
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
     return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
@@ -246,7 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCanManageCompany(false);
     clearCustomerSession();
     auth.logout();
-    router.push('/account/login');
+    router.push('/login');
   };
 
   const isSuperuserEffective = Boolean(user?.is_superuser ?? isSuperuser);

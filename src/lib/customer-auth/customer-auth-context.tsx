@@ -23,7 +23,7 @@ import {
 import type { LoginResponse } from '@/lib/types';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
 import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
-import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
+import { resolveStorefrontRoleFromStoredSession } from '@/lib/storefront/refresh-storefront-role';
 
 type SignInResult = { role: StorefrontSignInRole };
 
@@ -73,7 +73,12 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as {
+      role?: StorefrontSignInRole;
+      error?: string;
+      owner?: LoginResponse;
+      session?: CustomerSession;
+    };
     if (!res.ok) throw new Error(data.error || 'Login failed');
 
     if (data.role === 'manager') {
@@ -95,7 +100,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Sign-in returned an invalid response');
     }
 
-    const role = await refreshStorefrontRoleFromApi();
+    const role = data.role ?? resolveStorefrontRoleFromStoredSession();
+    if (!role) {
+      throw new Error('Sign-in did not return a role');
+    }
     setSession(getCustomerSession());
     return { role };
   }, []);

@@ -1,6 +1,6 @@
 import { mockApiEnabled } from './mock-backend';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+import { loadSiteConfigFromDisk } from './load-site-config';
+import { fetchBackendCompanyCurrent } from './backend-tenant-profile';
 
 export type PlatformSession = {
   email: string;
@@ -8,14 +8,6 @@ export type PlatformSession = {
   isStaff: boolean;
 };
 
-function unwrap<T>(payload: unknown): T {
-  if (payload && typeof payload === 'object' && 'data' in payload) {
-    return (payload as { data: T }).data;
-  }
-  return payload as T;
-}
-
-/** Platform staff / admin profile — not storefront `business_owner` sessions. */
 export function isPlatformStaffSession(session: PlatformSession): boolean {
   if (session.isStaff) return true;
   return session.profileRole === 'admin';
@@ -58,21 +50,15 @@ export async function resolvePlatformSession(request: Request): Promise<Platform
     return null;
   }
 
-  const res = await fetch(`${API_BASE_URL}/auth/user/`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok) return null;
-  const body = unwrap<{
-    email?: string;
-    user?: { email?: string; is_staff?: boolean };
-    profile?: { role?: string };
-  }>(await res.json().catch(() => ({})));
+  const config = await loadSiteConfigFromDisk();
+  const body = await fetchBackendCompanyCurrent(accessToken, config?.companyId);
+  if (!body) return null;
 
-  const email = (body.email || body.user?.email || '').trim();
+  const email = (body.user?.email || body.email || '').trim();
   if (!email) return null;
   return {
     email,
-    profileRole: body.profile?.role ?? null,
+    profileRole: body.profile?.role ?? body.membership?.role ?? null,
     isStaff: Boolean(body.user?.is_staff),
   };
 }

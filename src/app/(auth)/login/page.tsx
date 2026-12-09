@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import { Suspense } from 'react';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { StorefrontProviders } from '@/components/storefront/storefront-providers';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { CustomerLoginForm } from '@/components/storefront/customer-login-form';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await loadSiteConfigFromDisk();
@@ -11,17 +15,24 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = await searchParams;
-  const q = new URLSearchParams();
-  for (const [key, value] of Object.entries(sp)) {
-    if (typeof value === 'string') q.set(key, value);
-    else if (Array.isArray(value) && value[0]) q.set(key, value[0]);
-  }
-  const query = q.toString();
-  redirect(query ? `/account/login?${query}` : '/account/login');
+export default function LoginPage() {
+  return (
+    <StorefrontProviders>
+      <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+        <header className="border-b border-[var(--border)] px-4 py-4">
+          <div className="mx-auto flex max-w-3xl items-center justify-between">
+            <Link href="/" className="text-sm font-medium text-[var(--accent)]">
+              ← Back to store
+            </Link>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="mx-auto max-w-3xl px-4 py-10">
+          <Suspense fallback={<p className="text-sm text-[var(--muted)]">Loading…</p>}>
+            <CustomerLoginForm />
+          </Suspense>
+        </main>
+      </div>
+    </StorefrontProviders>
+  );
 }

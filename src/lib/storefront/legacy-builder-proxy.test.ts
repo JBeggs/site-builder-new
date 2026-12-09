@@ -26,9 +26,10 @@ describe('legacyBuilderProxyRedirectUrl', () => {
     assert.equal(legacyBuilderProxyRedirectUrl('/preview'), '/');
   });
 
-  it('does not remap owner or products', () => {
+  it('does not remap owner, products, or login', () => {
     assert.equal(legacyBuilderProxyRedirectUrl('/owner'), null);
     assert.equal(legacyBuilderProxyRedirectUrl('/products'), null);
+    assert.equal(legacyBuilderProxyRedirectUrl('/login'), null);
   });
 });
 
@@ -38,7 +39,7 @@ describe('storefrontManagerReturnPath', () => {
     assert.equal(storefrontManagerReturnPath('/settings'), '/owner?tab=settings');
     assert.equal(storefrontManagerReturnPath('/wizard'), '/owner');
     assert.equal(storefrontManagerReturnPath(null), '/owner');
-    assert.equal(storefrontManagerReturnPath('/account/login'), '/owner');
+    assert.equal(storefrontManagerReturnPath('/login'), '/owner');
   });
 
   it('keeps safe next paths', () => {
@@ -60,7 +61,7 @@ describe('pathnameBlockedByLegacyBuilderProxy', () => {
 describe('storefrontPostAuthDestination', () => {
   it('never sends managers back to the login page', () => {
     assert.equal(
-      storefrontPostAuthDestination({ role: 'manager', next: '/account/login' }),
+      storefrontPostAuthDestination({ role: 'manager', next: '/login' }),
       '/owner'
     );
   });
