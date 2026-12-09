@@ -1,14 +1,7 @@
 import { mockApiEnabled } from './mock-backend';
 import { bearerTokenFromRequest } from './platform-session';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
-
-function unwrap<T>(payload: unknown): T {
-  if (payload && typeof payload === 'object' && 'data' in payload) {
-    return (payload as { data: T }).data;
-  }
-  return payload as T;
-}
+import { loadSiteConfigFromDisk } from './load-site-config';
+import { fetchBackendCompanyCurrent } from './backend-tenant-profile';
 
 /** True when the request bearer token belongs to a Django superuser (`user.is_superuser`). */
 export async function requestHasBackendSuperuser(request: Request): Promise<boolean> {
@@ -21,15 +14,8 @@ export async function requestHasBackendSuperuser(request: Request): Promise<bool
     return false;
   }
 
-  const res = await fetch(`${API_BASE_URL}/auth/user/`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!res.ok) return false;
-
-  const body = unwrap<{
-    is_superuser?: boolean;
-    user?: { is_superuser?: boolean };
-  }>(await res.json().catch(() => ({})));
-
-  return Boolean(body.user?.is_superuser ?? body.is_superuser);
+  const config = await loadSiteConfigFromDisk();
+  const body = await fetchBackendCompanyCurrent(accessToken, config?.companyId);
+  if (!body) return false;
+  return Boolean(body.user?.is_superuser);
 }

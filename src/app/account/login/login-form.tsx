@@ -6,7 +6,11 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
-import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
+import {
+  refreshStorefrontRoleFromApi,
+  resolveStorefrontRoleFromStoredSession,
+} from '@/lib/storefront/refresh-storefront-role';
+import { clearCustomerSession } from '@/lib/customer-auth/storage';
 import { getStorefrontBearerToken } from '@/lib/storefront/storefront-session-sync';
 import { storefrontPostAuthDestination } from '@/lib/storefront/storefront-post-auth';
 
@@ -33,13 +37,15 @@ export function CustomerLoginForm() {
     let cancelled = false;
     (async () => {
       try {
-        const role = await refreshStorefrontRoleFromApi();
+        const storedRole = resolveStorefrontRoleFromStoredSession();
+        const role = storedRole ?? (await refreshStorefrontRoleFromApi());
         if (cancelled) return;
         const destination = storefrontPostAuthDestination({ role, next });
         setView('redirecting');
         router.replace(destination);
       } catch (err) {
         if (cancelled) return;
+        clearCustomerSession();
         setError(err instanceof Error ? err.message : 'Could not verify your session');
         setView('form');
       }
