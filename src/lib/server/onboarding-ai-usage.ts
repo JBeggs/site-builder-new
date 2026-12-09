@@ -1,14 +1,7 @@
 import type { AiUsageStatus } from './ai-usage-types';
-import {
-  aiUsageStatus,
-  getCompanyAiUsage,
-  reserveAiEdit,
-} from './ai-usage-store';
-import {
-  getOrCreateOnboardingAiToken,
-  onboardingAiUsageKey,
-  refundReservedAiEdit,
-} from './ai-usage-guard';
+import { reserveAiEdit } from './ai-usage-store';
+import { getOrCreateOnboardingAiToken, refundReservedAiEdit } from './ai-usage-guard';
+import { onboardingBrandImageAllowanceStatus } from './onboarding-ai-usage-status';
 
 export type OnboardingImageEditReservation =
   | { allowed: true; status: AiUsageStatus; usageKey: string }
@@ -16,9 +9,7 @@ export type OnboardingImageEditReservation =
 
 /** Check allowance only — logo/banner consume on successful generation. */
 export async function assertOnboardingBrandImageEditAllowed(): Promise<OnboardingImageEditReservation> {
-  const usageKey = await onboardingAiUsageKey();
-  const usage = await getCompanyAiUsage(usageKey);
-  const status = aiUsageStatus(usage);
+  const { usageKey, status } = await onboardingBrandImageAllowanceStatus();
   if (!status.canConsume) {
     return { allowed: false, status, usageKey };
   }

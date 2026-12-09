@@ -1,4 +1,5 @@
 import type { OnboardingState } from './types';
+import { resolveBrandPreviewMemoryUrl } from './brand-image-preview-memory';
 
 const previewToFull = new Map<string, string>();
 
@@ -22,6 +23,8 @@ export function brandImageCandidateFullUrl(previewUrl: string): string {
 }
 
 export async function fetchBrandImageCandidateDataUrl(previewUrl: string): Promise<string> {
+  const mem = resolveBrandPreviewMemoryUrl(previewUrl);
+  if (mem.startsWith('data:')) return mem;
   if (!isBrandImageCandidatePreviewUrl(previewUrl)) {
     return previewUrl;
   }

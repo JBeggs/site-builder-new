@@ -8,6 +8,13 @@ import type { OnboardingState } from '@/lib/onboarding/types';
 import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-review-types';
 import { applyAcceptedAnswerFixes } from '@/lib/onboarding/apply-answer-fix';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import type { OnboardingApiMeta, OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
+import { useOnboardingShowDebugErrors } from '@/lib/onboarding/use-onboarding-show-debug-errors';
+import {
+  logOnboardingGenerationFailure,
+  onboardingFailureDebug,
+} from '@/lib/onboarding/onboarding-generation-client';
+import { formatOnboardingDebugErrorLine } from '@/lib/onboarding/onboarding-debug-client';
 
 type ReviewAiStatus = 'none' | 'ok' | 'failed';
 
@@ -26,13 +33,16 @@ export function OnboardingAnswerReviewPanel({
 }) {
   const [loading, setLoading] = useState(true);
   const [fatal, setFatal] = useState(false);
+  const [fatalDebug, setFatalDebug] = useState<OnboardingClientDebugError | null>(null);
   const [aiStatus, setAiStatus] = useState<ReviewAiStatus>('none');
+  const { showDebugErrors, ingestOnboardingApiMeta } = useOnboardingShowDebugErrors();
   const [proposals, setProposals] = useState<AnswerFixProposal[]>([]);
   const [decisions, setDecisions] = useState<Record<string, 'accepted' | 'rejected'>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
     setFatal(false);
+    setFatalDebug(null);
     setAiStatus('none');
     try {
       const res = await fetch('/api/onboarding/answer-review', {
@@ -40,26 +50,54 @@ export function OnboardingAnswerReviewPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json()) as OnboardingApiMeta & {
         proposals?: AnswerFixProposal[];
         aiStatus?: ReviewAiStatus;
         errorCode?: string;
+        error?: string;
       };
-      if (data.proposals) {
+      ingestOnboardingApiMeta(data);
+      if (res.ok && data.proposals) {
         setProposals(data.proposals);
         setAiStatus(data.aiStatus ?? 'none');
         setFatal(false);
         return;
       }
+      const friendly = data.error || 'Answer review failed. Please try again.';
+      logOnboardingGenerationFailure('answer_review', {
+        httpStatus: res.status,
+        code: data.errorCode,
+        message: data.debugError?.message || friendly,
+      });
       setProposals([]);
       setFatal(true);
-    } catch {
+      setFatalDebug(
+        onboardingFailureDebug(showDebugErrors || Boolean(data.showDebugErrors), {
+          ...data,
+          httpStatus: res.status,
+          error: friendly,
+        }) ?? null
+      );
+    } catch (err) {
+      logOnboardingGenerationFailure('answer_review', {
+        code: 'network_error',
+        message: err instanceof Error ? err.message : String(err),
+      });
       setProposals([]);
       setFatal(true);
+      setFatalDebug(
+        showDebugErrors
+          ? {
+              step: 'answer_review',
+              code: 'network_error',
+              message: err instanceof Error ? err.message.slice(0, 200) : 'network_error',
+            }
+          : null
+      );
     } finally {
       setLoading(false);
     }
-  }, [state]);
+  }, [ingestOnboardingApiMeta, showDebugErrors, state]);
 
   useEffect(() => {
     void load();
@@ -110,12 +148,14 @@ export function OnboardingAnswerReviewPanel({
             </p>
           )}
           {!loading && fatal && (
-            <p className="text-sm text-amber-800 dark:text-amber-200">
-              {uiString(lang, 'answerReviewUnavailable')}
-            </p>
-          )}
-          {!loading && !fatal && aiStatus === 'failed' && (
-            <p className="text-sm text-[var(--muted)]">{uiString(lang, 'answerReviewAiPartialNote')}</p>
+            <div className="space-y-2 text-sm text-amber-800 dark:text-amber-200">
+              <p>{uiString(lang, 'answerReviewUnavailable')}</p>
+              {showDebugErrors && fatalDebug ? (
+                <p className="font-mono text-xs text-[var(--muted)]">
+                  {formatOnboardingDebugErrorLine(fatalDebug)}
+                </p>
+              ) : null}
+            </div>
           )}
           {!loading && !fatal && proposals.length === 0 && (
             <p className="text-sm text-emerald-700">{uiString(lang, 'answerReviewNoIssues')}</p>

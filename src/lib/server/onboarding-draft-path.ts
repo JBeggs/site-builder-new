@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import path from 'path';
+import { serverWritablePath, serverRunsOnVercel } from './server-writable-path';
 
 export const ONBOARDING_DRAFT_FILE_LEGACY = 'onboarding-draft.json';
 
@@ -7,10 +8,7 @@ export const ONBOARDING_DRAFT_FILE_LEGACY = 'onboarding-draft.json';
 export function onboardingDraftStorageDir(): string {
   const overrideDir = process.env.ONBOARDING_DRAFT_DIR?.trim();
   if (overrideDir) return overrideDir;
-  if (process.env.VERCEL) {
-    return path.join('/tmp', 'onboarding-drafts');
-  }
-  return path.join(process.cwd(), '.data', 'onboarding-drafts');
+  return serverWritablePath('.data', 'onboarding-drafts');
 }
 
 /** Stable filesystem name for an onboarding AI session token (cookie sb_ai_session_token). */
@@ -28,15 +26,15 @@ export function resolveOnboardingDraftPath(sessionToken: string): string {
 }
 
 export function onboardingDraftOnServerless(): boolean {
-  return Boolean(process.env.VERCEL);
+  return serverRunsOnVercel();
 }
 
 /** @deprecated single-file path — used only to delete legacy shared drafts on Vercel. */
 export function resolveLegacySharedOnboardingDraftPath(): string {
   const override = process.env.ONBOARDING_DRAFT_PATH?.trim();
   if (override) return override;
-  if (process.env.VERCEL) {
-    return path.join('/tmp', ONBOARDING_DRAFT_FILE_LEGACY);
+  if (serverRunsOnVercel()) {
+    return serverWritablePath(ONBOARDING_DRAFT_FILE_LEGACY);
   }
   return path.join(process.cwd(), ONBOARDING_DRAFT_FILE_LEGACY);
 }

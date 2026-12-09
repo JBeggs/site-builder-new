@@ -29,7 +29,7 @@ describe('getBrandImageHealthReport', () => {
   it('reports missing providers when env empty', () => {
     const report = getBrandImageHealthReport();
     assert.equal(report.ok, false);
-    assert.equal(report.capabilities.anyProvider, false);
+    assert.equal(report.capabilities.brandImageGeneration, false);
     assert.equal(report.env.CURSOR_API_KEY, false);
   });
 

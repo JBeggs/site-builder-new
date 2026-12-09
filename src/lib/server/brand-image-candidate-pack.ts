@@ -6,7 +6,7 @@ import {
   writeBrandImageCandidateSet,
 } from './brand-image-candidate-store';
 
-const THUMB_MAX_PX = 512;
+const THUMB_MAX_PX = 320;
 
 export function parseImageDataUrl(dataUrl: string): { mime: string; buffer: Buffer } {
   const comma = dataUrl.indexOf(',');

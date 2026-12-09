@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile, rm } from 'fs/promises';
 import path from 'path';
+import { serverWritablePath } from './server-writable-path';
 import { randomUUID } from 'crypto';
 import type { OnboardingBrandImageCursorJob } from './onboarding-brand-image-cursor';
 
@@ -16,10 +17,7 @@ export type BrandImageCandidateSetMeta = {
 export function resolveBrandImageCandidatesRoot(): string {
   const override = process.env.BRAND_IMAGE_CANDIDATES_PATH?.trim();
   if (override) return override;
-  if (process.env.VERCEL) {
-    return path.join('/tmp', 'brand-image-candidates');
-  }
-  return path.join(process.cwd(), '.data', 'brand-image-candidates');
+  return serverWritablePath('.data', 'brand-image-candidates');
 }
 
 function setDir(setId: string): string {

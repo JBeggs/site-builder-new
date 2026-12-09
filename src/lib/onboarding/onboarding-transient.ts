@@ -8,7 +8,6 @@ export function clearTransientOnboardingState<S extends OnboardingState>(state: 
     brandImageCursorJob: undefined,
     brandImageGenerationStartedAt: undefined,
     imageGenerationError: undefined,
-    imageGenerationFallback: undefined,
     brandingStep:
       state.brandingStep === 'logo_describe' ? undefined : state.brandingStep,
     logoDescribeRegenerate: undefined,

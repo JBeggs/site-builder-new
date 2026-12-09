@@ -12,12 +12,13 @@ export function useOnboardingVisualViewport(active = true) {
     const root = document.documentElement;
     const apply = () => {
       const vv = window.visualViewport;
-      if (vv) {
+      const inner = window.innerHeight;
+      if (vv && vv.height > 0) {
         root.style.setProperty('--onboarding-vv-offset', `${Math.max(0, vv.offsetTop)}px`);
         root.style.setProperty('--onboarding-vh', `${vv.height}px`);
       } else {
         root.style.setProperty('--onboarding-vv-offset', '0px');
-        root.style.setProperty('--onboarding-vh', `${window.innerHeight}px`);
+        root.style.setProperty('--onboarding-vh', `${inner}px`);
       }
       setReady(true);
     };

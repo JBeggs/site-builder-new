@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { resolveBrandPreviewMemoryUrl } from '@/lib/onboarding/brand-image-preview-memory';
 
 type Props = {
   title: string;
@@ -22,18 +23,21 @@ export function OnboardingBrandImagePicker({
     <div className="space-y-3 border-t border-[var(--border)] px-4 py-3">
       <p className="text-sm font-medium">{title}</p>
       <div className="grid grid-cols-3 gap-2">
-        {images.map((src, i) => (
+        {images.map((src, i) => {
+          const resolved = resolveBrandPreviewMemoryUrl(src);
+          return (
           <button
             key={`${i}-${src.slice(0, 24)}`}
             type="button"
             disabled={disabled}
             className="relative aspect-square overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:ring-2 hover:ring-[var(--brand)]"
-            onClick={() => onPick(src)}
+            onClick={() => onPick(resolved)}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- data URLs */}
-            <img src={src} alt={`Option ${i + 1}`} className="h-full w-full object-cover" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- data URLs / memory refs */}
+            <img src={resolved} alt={`Option ${i + 1}`} className="h-full w-full object-cover" />
           </button>
-        ))}
+          );
+        })}
       </div>
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onRegenerate}>
         Regenerate options

@@ -1,3 +1,5 @@
+import { classifyImageProviderFailure } from './ai-image-errors';
+
 const CURSOR_API_BASE = 'https://api.cursor.com/v1';
 
 export type CursorAgentCreateResult = {
@@ -78,13 +80,22 @@ export async function createCursorCloudAgent(params: {
     if (res.ok) {
       const data = (await res.json()) as {
         id?: string;
-        agent?: { id?: string; url?: string; status?: string; latestRunId?: string };
+        latestRunId?: string;
+        latest_run_id?: string;
+        agent?: { id?: string; url?: string; status?: string; latestRunId?: string; latest_run_id?: string };
         run?: { id?: string };
+        runs?: { id?: string }[];
         pullRequestUrl?: string;
         prUrl?: string;
       };
       const agentId = data.agent?.id || data.id || '';
-      const runId = data.run?.id || data.agent?.latestRunId;
+      const runId =
+        data.run?.id ||
+        data.agent?.latestRunId ||
+        data.agent?.latest_run_id ||
+        data.latestRunId ||
+        data.latest_run_id ||
+        data.runs?.[0]?.id;
       return {
         agentId,
         runId,
@@ -98,15 +109,33 @@ export async function createCursorCloudAgent(params: {
 
     const text = await res.text();
     lastError = text.slice(0, 500);
+    if (res.status === 429 || res.status === 402 || res.status === 403) {
+      throw classifyImageProviderFailure(res.status, text);
+    }
     if (res.status !== 400 && res.status !== 422) break;
   }
 
-  throw new Error(`Cursor agent create failed: ${lastError || 'unknown error'}`);
+  throw classifyImageProviderFailure(502, lastError || 'Cursor agent create failed');
 }
 
 export async function fetchCursorAgentStatus(agentId: string): Promise<{
   status?: string;
   prUrl?: string;
+  latestRunId?: string;
+}> {
+  const record = await fetchCursorAgentRecord(agentId);
+  return {
+    status: record.status,
+    prUrl: record.prUrl,
+    latestRunId: record.latestRunId,
+  };
+}
+
+/** GET /agents/:id — normalizes run id fields from Cursor API variants. */
+export async function fetchCursorAgentRecord(agentId: string): Promise<{
+  status?: string;
+  prUrl?: string;
+  latestRunId?: string;
 }> {
   const apiKey = process.env.CURSOR_API_KEY?.trim();
   if (!apiKey) return {};
@@ -116,14 +145,42 @@ export async function fetchCursorAgentStatus(agentId: string): Promise<{
   });
   if (!res.ok) return {};
   const data = (await res.json()) as {
-    agent?: { status?: string };
+    agent?: {
+      status?: string;
+      latestRunId?: string;
+      latest_run_id?: string;
+    };
+    run?: { id?: string };
+    runs?: { id?: string }[];
+    latestRunId?: string;
+    latest_run_id?: string;
     pullRequestUrl?: string;
     prUrl?: string;
   };
+  const agent = data.agent;
+  const latestRunId =
+    data.run?.id ||
+    agent?.latestRunId ||
+    agent?.latest_run_id ||
+    data.latestRunId ||
+    data.latest_run_id ||
+    data.runs?.[0]?.id;
   return {
-    status: data.agent?.status,
+    status: agent?.status,
     prUrl: data.pullRequestUrl || data.prUrl,
+    latestRunId,
   };
+}
+
+/** Single follow-up read when agent create omits run id in the POST body. */
+export async function resolveCursorAgentRunId(
+  agentId: string,
+  hintRunId?: string
+): Promise<string | undefined> {
+  if (hintRunId?.trim()) return hintRunId.trim();
+  if (!agentId.trim()) return undefined;
+  const record = await fetchCursorAgentRecord(agentId);
+  return record.latestRunId?.trim() || undefined;
 }
 
 export type CursorRunPayload = {
@@ -240,15 +297,25 @@ export async function listCursorArtifacts(agentId: string): Promise<{ path?: str
     const text = await res.text();
     throw new Error(`Cursor list artifacts failed (${res.status}): ${text.slice(0, 300)}`);
   }
-  const data = (await res.json()) as { items?: { path?: string }[]; artifacts?: { path?: string }[] };
+  const data = (await res.json()) as {
+    items?: CursorArtifactListItem[];
+    artifacts?: CursorArtifactListItem[];
+  };
   return listCursorArtifactItems(data.items ?? data.artifacts);
 }
 
+type CursorArtifactListItem = { path?: string; name?: string; file?: string };
+
 /** Exported for unit tests (artifact list shapes vary slightly). */
 export function listCursorArtifactItems(
-  items: { path?: string }[] | undefined
+  items: CursorArtifactListItem[] | undefined
 ): { path?: string }[] {
-  return [...(items || [])];
+  const out: { path?: string }[] = [];
+  for (const item of items || []) {
+    const path = (item.path || item.name || item.file || '').replace(/\\/g, '/').trim();
+    if (path) out.push({ path });
+  }
+  return out;
 }
 
 export async function downloadCursorArtifactBytes(

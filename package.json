@@ -49,12 +49,14 @@
     "test:onboarding-screen": "npx tsx --test src/lib/onboarding/onboarding-screen-after-turn.test.ts",
     "test:ai-image-errors": "npx tsx --test src/lib/server/ai-image-errors.test.ts",
     "test:onboarding-brand-cursor": "npx tsx --test src/lib/server/onboarding-brand-image-cursor.test.ts",
-    "test:onboarding-brand-health": "npx tsx --test src/lib/onboarding/brand-image-public-error.test.ts src/lib/server/onboarding-brand-image-health.test.ts src/lib/server/onboarding-generate-images-failure.test.ts",
+    "test:onboarding-brand-health": "npx tsx --test src/lib/onboarding/brand-image-public-error.test.ts src/lib/server/onboarding-brand-image-health.test.ts src/lib/server/onboarding-generate-images-failure.test.ts src/lib/server/server-writable-path.test.ts src/lib/onboarding/brand-image-job-client.test.ts src/lib/server/onboarding-chat-ai-path.test.ts",
     "test:onboarding-brand-mobile": "node scripts/check-onboarding-brand-image-mobile-resilience.mjs",
     "test:onboarding-brand-mobile-memory": "node scripts/check-onboarding-brand-image-mobile-memory.mjs",
     "test:onboarding-desktop-restore": "node scripts/check-onboarding-desktop-restore.mjs",
     "test:vercel-should-build": "node scripts/vercel-should-build.test.mjs",
-    "test:onboarding-mobile-chat": "node scripts/check-onboarding-mobile-chat.mjs"
+    "test:onboarding-mobile-chat": "node scripts/check-onboarding-mobile-chat.mjs",
+    "test:onboarding-brand-stale-job": "node scripts/check-onboarding-brand-image-stale-job.mjs",
+    "probe:brand-image-cursor": "npx tsx scripts/probe-brand-image-cursor.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

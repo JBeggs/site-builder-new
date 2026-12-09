@@ -21,6 +21,7 @@ import {
 } from './onboarding-registration-tokens';
 import { resolvePhaseFromAnswers } from './phase-resume';
 import type { OnboardingPersisted, OnboardingScreen } from './onboarding-persist';
+import { brandImageCursorJobIsStale } from './brand-image-job-client';
 
 const PHASE_PIPELINE: OnboardingPhase[] = [
   'language',
@@ -197,6 +198,13 @@ export function repairOnboardingRestore(input: {
   repaired: boolean;
 } {
   let state = resolvePhaseFromAnswers(input.state);
+  if (state.brandImageCursorJob && brandImageCursorJobIsStale(state.brandImageCursorJob)) {
+    state = {
+      ...state,
+      brandImageCursorJob: undefined,
+      brandImageGenerationStartedAt: undefined,
+    };
+  }
   let messages = [...input.messages];
   let repaired = false;
 

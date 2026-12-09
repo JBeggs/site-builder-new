@@ -30,10 +30,13 @@ async function apiFetch<T>(
   if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
   if (init.companyId) headers['X-Company-Id'] = init.companyId;
 
+  const method = (init.method || 'GET').toUpperCase();
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw parseBackendErrorResponse(res.status, data);
+    const err = parseBackendErrorResponse(res.status, data);
+    err.upstream = { method, path, httpStatus: res.status, responseBody: data };
+    throw err;
   }
   return unwrap<T>(data);
 }
@@ -78,6 +81,25 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
   });
 }
 
+const REGISTERED_EMAIL_STATUSES = new Set([
+  'existing',
+  'existing_can_link',
+  'registered',
+  'taken',
+]);
+
+/** Interpret 3Pillars check-registration-email without treating unknown statuses as taken. */
+export function normalizeRegistrationEmailCheck(data: {
+  status?: string;
+  exists?: boolean;
+}): { registered: boolean; status: string } {
+  const rawStatus = typeof data.status === 'string' ? data.status.trim().toLowerCase() : '';
+  const status =
+    rawStatus || (data.exists === true ? 'existing' : data.exists === false ? 'available' : 'unknown');
+  const registered = data.exists === true || REGISTERED_EMAIL_STATUSES.has(status);
+  return { registered, status };
+}
+
 export async function serverCheckRegistrationEmail(email: string): Promise<{
   registered: boolean;
   status: string;
@@ -90,9 +112,7 @@ export async function serverCheckRegistrationEmail(email: string): Promise<{
       body: JSON.stringify({ email }),
     }
   );
-  const status = data.status || (data.exists ? 'existing' : 'available');
-  const registered = data.exists === true || status !== 'available';
-  return { registered, status };
+  return normalizeRegistrationEmailCheck(data);
 }
 
 export async function serverLogin(email: string, password: string) {

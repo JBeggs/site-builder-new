@@ -10,6 +10,7 @@ import {
   downloadCursorArtifactBytes,
   fetchCursorRun,
   listCursorArtifacts,
+  resolveCursorAgentRunId,
 } from './cursor-cloud-agents';
 import { brandRepoUrl } from './onboarding-brand-repo';
 import {
@@ -18,6 +19,7 @@ import {
   classifyImageThrownError,
 } from './ai-image-errors';
 import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-notes';
+import { logBrandImageFailure, type BrandImageFailureStep } from './brand-image-debug';
 
 /** Repo folder name; Cursor artifact API also expects an `artifacts/` prefix for indexing. */
 export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
@@ -202,7 +204,8 @@ export async function startOnboardingBrandImageCursorJob(params: {
       modelUsed: launched.modelUsed,
       ...repoMeta,
     });
-    if (!launched.agentId || !launched.runId) {
+    const runId = await resolveCursorAgentRunId(launched.agentId, launched.runId);
+    if (!launched.agentId || !runId) {
       throw new AiImageGenerationError(
         'image_run_failed',
         'Cursor agent started without run id'
@@ -211,7 +214,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
     return {
       kind: params.kind,
       agentId: launched.agentId,
-      runId: launched.runId,
+      runId,
       fileStem,
       modelUsed: launched.modelUsed,
       startedAt: Date.now(),
@@ -224,15 +227,27 @@ export async function startOnboardingBrandImageCursorJob(params: {
 
 export type BrandImageCursorPollResult =
   | { status: 'running'; runStatus?: string }
-  | { status: 'failed'; error: AiImageGenerationError }
+  | {
+      status: 'failed';
+      error: AiImageGenerationError;
+      failureStep?: BrandImageFailureStep;
+    }
   | { status: 'done'; images: string[] };
 
 export async function pollOnboardingBrandImageCursorJob(
   job: OnboardingBrandImageCursorJob
 ): Promise<BrandImageCursorPollResult> {
   if (Date.now() - job.startedAt > BRAND_IMAGE_JOB_TIMEOUT_MS) {
+    logBrandImageFailure('cursor_poll', {
+      kind: job.kind,
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      code: 'image_timeout',
+      message: 'Cursor run timed out',
+    });
     return {
       status: 'failed',
+      failureStep: 'cursor_poll',
       error: new AiImageGenerationError('image_timeout', 'Cursor run timed out'),
     };
   }
@@ -248,58 +263,59 @@ export async function pollOnboardingBrandImageCursorJob(
         run.error?.trim() ||
         run.result?.trim() ||
         `status ${runStatus || 'unknown'}`;
-      return {
-        status: 'failed',
-        error: new AiImageGenerationError('image_run_failed', `Cursor run failed (${detail})`),
-      };
-    }
-    if (!cursorRunFinishedOk(run.status)) {
-      const detail =
-        run.error?.trim() ||
-        run.result?.trim() ||
-        `status ${runStatus || 'unknown'}`;
-      console.error('[onboarding/brand-image-cursor] run_terminal_failure', {
+      const message = `Cursor run failed (${detail})`;
+      logBrandImageFailure('cursor_poll', {
+        kind: job.kind,
         jobId: brandImageJobLogId(job),
         runId: job.runId,
-        runStatus,
-        runError: run.error?.slice(0, 400),
-        runResult: run.result?.slice(0, 400),
-        fileStem: job.fileStem,
+        code: 'image_run_failed',
+        message: message.slice(0, 300),
       });
       return {
         status: 'failed',
-        error: new AiImageGenerationError(
-          'image_run_failed',
-          `Cursor run ended (${detail})`
-        ),
+        failureStep: 'cursor_poll',
+        error: new AiImageGenerationError('image_run_failed', message),
       };
     }
+    if (!cursorRunFinishedOk(run.status)) {
+      return { status: 'running', runStatus: runStatus || 'PENDING' };
+    }
 
-    const items = await listCursorArtifacts(job.agentId);
+    let items: Awaited<ReturnType<typeof listCursorArtifacts>>;
+    try {
+      items = await listCursorArtifacts(job.agentId);
+    } catch (err) {
+      const error = classifyImageThrownError(err);
+      logBrandImageFailure('cursor_artifact_list', {
+        kind: job.kind,
+        jobId: brandImageJobLogId(job),
+        runId: job.runId,
+        code: error.code,
+        httpStatus: error.providerStatus,
+        message: error.message.slice(0, 300),
+      });
+      return { status: 'failed', failureStep: 'cursor_artifact_list', error };
+    }
     const paths = pickBrandImageArtifactPaths(items, job.fileStem, job.kind);
     const artifactPathsListed = items
       .map((i) => i.path)
       .filter((p): p is string => Boolean(p))
       .slice(0, 12);
     if (!paths.length) {
-      console.error('[onboarding/brand-image-cursor] no_matching_artifacts', {
+      const sample = artifactPathsListed.join(', ') || '(artifact API returned no paths)';
+      const message = `No brand image files found in Cursor artifacts (expected ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${job.fileStem}-${job.kind}-N.png; listed: ${sample})`;
+      logBrandImageFailure('cursor_artifact_list', {
+        kind: job.kind,
         jobId: brandImageJobLogId(job),
         runId: job.runId,
         runStatus,
-        runResult: run.result?.slice(0, 400),
-        fileStem: job.fileStem,
-        kind: job.kind,
         artifactCount: items.length,
-        artifactPathsSample: artifactPathsListed,
-        expectedPrefix: `${job.fileStem}-${job.kind}-`,
-        expectedDir: BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX,
+        message: message.slice(0, 400),
       });
       return {
         status: 'failed',
-        error: new AiImageGenerationError(
-          'image_run_failed',
-          'No brand image files found in Cursor artifacts'
-        ),
+        failureStep: 'cursor_artifact_list',
+        error: new AiImageGenerationError('image_run_failed', message),
       };
     }
 
@@ -313,14 +329,38 @@ export async function pollOnboardingBrandImageCursorJob(
 
     const images: string[] = [];
     for (const path of paths.slice(0, 3)) {
-      const bytes = await downloadCursorArtifactBytes(job.agentId, path);
-      images.push(bytesToDataUrl(bytes, mimeForPath(path)));
+      try {
+        const bytes = await downloadCursorArtifactBytes(job.agentId, path);
+        images.push(bytesToDataUrl(bytes, mimeForPath(path)));
+      } catch (err) {
+        const error = classifyImageThrownError(err);
+        logBrandImageFailure('cursor_artifact_download', {
+          kind: job.kind,
+          jobId: brandImageJobLogId(job),
+          runId: job.runId,
+          path,
+          code: error.code,
+          httpStatus: error.providerStatus,
+          message: error.message.slice(0, 300),
+        });
+        return { status: 'failed', failureStep: 'cursor_artifact_download', error };
+      }
     }
     return { status: 'done', images };
   } catch (err) {
+    const error = classifyImageThrownError(err);
+    logBrandImageFailure('cursor_poll', {
+      kind: job.kind,
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      code: error.code,
+      httpStatus: error.providerStatus,
+      message: error.message.slice(0, 300),
+    });
     return {
       status: 'failed',
-      error: classifyImageThrownError(err),
+      failureStep: 'cursor_poll',
+      error,
     };
   }
 }
@@ -335,7 +375,6 @@ export function mergeJobIntoState(
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: job.startedAt,
     imageGenerationError: undefined,
-    imageGenerationFallback: false,
   };
 }
 
@@ -350,7 +389,6 @@ export function stateAfterBrandImages(
     brandImageCursorJob: undefined,
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: undefined,
-    imageGenerationFallback: false,
     imageGenerationError: undefined,
     brandImageCandidateSetId: candidateSetId,
   };

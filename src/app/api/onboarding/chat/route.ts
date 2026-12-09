@@ -10,6 +10,7 @@ import {
 } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { applyOwnerEmailRegistrationPreflight } from '@/lib/server/onboarding-chat-registration';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { onboardingGenerationErrorFromUnknown } from '@/lib/server/onboarding-generation-error';
 
 export async function POST(request: Request) {
   const configured = await loadSiteConfigFromDisk();
@@ -33,24 +34,35 @@ export async function POST(request: Request) {
 
   try {
     const result = await runOnboardingAiTurn({ messages, state });
-    const { usedAi: _u, ...payload } = result;
-    const assistantMessage = sanitizeAssistantReply(payload.assistantMessage, payload.state);
+    const assistantMessage = sanitizeAssistantReply(result.assistantMessage, result.state);
     return NextResponse.json(
       attachOnboardingResponseMeta({
-        ...payload,
+        ...result,
         assistantMessage,
-        embedPricingPlans: payload.embedPricingPlans,
-        pricingPlans: payload.pricingPlans,
-        pricingPlansLead: payload.pricingPlansLead,
+        embedPricingPlans: result.embedPricingPlans,
+        pricingPlans: result.pricingPlans,
+        pricingPlansLead: result.pricingPlansLead,
       })
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Chat failed';
-    console.error('[onboarding/chat]', message);
+    const classified = onboardingGenerationErrorFromUnknown(err, 'chat', 'chat_failed');
+    console.error('[onboarding/chat]', {
+      step: classified.step,
+      code: classified.code,
+      message: classified.message.slice(0, 300),
+    });
     return NextResponse.json(
       attachOnboardingResponseMeta(
-        { error: 'Chat failed. Please try again.' },
-        { httpStatus: 500, code: 'chat_failed', message }
+        {
+          error: 'Chat failed. Please try again.',
+          code: classified.code,
+        },
+        {
+          step: classified.step,
+          httpStatus: 500,
+          code: classified.code,
+          message: classified.message,
+        }
       ),
       { status: 500 }
     );

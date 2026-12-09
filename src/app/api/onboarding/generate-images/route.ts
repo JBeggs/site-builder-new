@@ -1,5 +1,6 @@
-import { NextResponse, after } from 'next/server';
+import { NextResponse } from 'next/server';
 import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
+import { stateForBrandImageStartRequest } from '@/lib/onboarding/onboarding-brand-image-api-state';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { assertOnboardingBrandImageEditAllowed } from '@/lib/server/onboarding-ai-usage';
 import { commitBrandImageGenerationUsage } from '@/lib/server/onboarding-brand-image-usage';
@@ -16,17 +17,17 @@ import {
 } from '@/lib/server/onboarding-brand-image-cursor';
 import {
   brandImageConfigured,
-  directImageApiFallbackEnabled,
-  generateBrandImagesViaDirectApi,
+  httpStatusForImageGenerationFailurePayload,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
+import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
 import { writeBrandImageJobCache } from '@/lib/server/brand-image-job-result-store';
-import { runBrandImageCursorJobToCache } from '@/lib/server/brand-image-job-runner';
+import { logBrandImageFailure } from '@/lib/server/brand-image-debug';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
@@ -58,21 +59,40 @@ export async function POST(request: Request) {
     );
   }
 
-  const state = body.state || ({} as OnboardingState);
-  if (state.brandImageCursorJob) {
-    return NextResponse.json(
-      attachOnboardingResponseMeta(
-        { error: 'Image generation is already running. Please wait a moment.' },
-        {
-          httpStatus: 409,
-          code: 'brand_image_job_in_progress',
-          message: 'brandImageCursorJob already set',
-        }
-      ),
-      { status: 409 }
-    );
-  }
+  const state: OnboardingState = {
+    ...emptyOnboardingState(),
+    ...stateForBrandImageStartRequest(body.state || emptyOnboardingState()),
+  };
 
+  const inFlightJob = (body.state as OnboardingState | undefined)?.brandImageCursorJob;
+  if (
+    inFlightJob &&
+    !brandImageCursorJobIsStale(inFlightJob) &&
+    inFlightJob.kind === kind
+  ) {
+    logBrandImageFailure('start', {
+      kind,
+      jobId: brandImageJobLogId(inFlightJob),
+      runId: inFlightJob.runId,
+      code: 'brand_image_job_in_progress',
+      message: 'Active brandImageCursorJob on start request',
+    });
+    const blocked = attachOnboardingResponseMeta(
+      {
+        ok: false as const,
+        status: 'running' as const,
+        error: 'brand_image_job_in_progress',
+        state: mergeJobIntoState(state, inFlightJob),
+      },
+      {
+        step: 'start',
+        httpStatus: 409,
+        code: 'brand_image_job_in_progress',
+        message: 'Brand image job already in progress for this kind',
+      }
+    );
+    return NextResponse.json(blocked, { status: 409 });
+  }
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';
   const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;
@@ -88,9 +108,13 @@ export async function POST(request: Request) {
         envPresent: health.env,
         capabilities: health.capabilities,
       });
-      return NextResponse.json(
-        imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
-      );
+      const body = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+        step: 'start',
+        debugMessage: 'CURSOR_API_KEY not configured',
+      });
+      return NextResponse.json(body, {
+        status: httpStatusForImageGenerationFailurePayload(body),
+      });
     }
 
     const allowance = await assertOnboardingBrandImageEditAllowed();
@@ -102,9 +126,16 @@ export async function POST(request: Request) {
         monthlyUsed: allowance.status.monthlyUsed,
         monthlyLimit: allowance.status.monthlyLimit,
       });
-      return NextResponse.json({
-        ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', true),
+      const body = {
+        ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', {
+          step: 'start',
+          allowanceExceeded: true,
+          debugMessage: `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`,
+        }),
         usage: allowance.status,
+      };
+      return NextResponse.json(body, {
+        status: httpStatusForImageGenerationFailurePayload(body),
       });
     }
 
@@ -145,18 +176,6 @@ export async function POST(request: Request) {
           status: 'running',
           updatedAt: new Date().toISOString(),
         });
-        after(() => {
-          runBrandImageCursorJobToCache(job, {
-            kind,
-            state: { ...emptyOnboardingState(), ...state, ...merged },
-          }).catch((bgErr) => {
-            console.error('[onboarding/generate-images] background_job_failed', {
-              kind,
-              jobId: brandImageJobLogId(job),
-              message: bgErr instanceof Error ? bgErr.message.slice(0, 300) : String(bgErr),
-            });
-          });
-        });
         console.info('[onboarding/generate-images]', {
           kind,
           mode: 'cursor_agent',
@@ -176,40 +195,28 @@ export async function POST(request: Request) {
         );
       } catch (cursorErr) {
         const message = cursorErr instanceof Error ? cursorErr.message : String(cursorErr);
-        console.error('[onboarding/generate-images] cursor_agent_start_failed', {
-          kind,
-          message: message.slice(0, 300),
+        const classified =
+          cursorErr instanceof AiImageGenerationError
+            ? cursorErr
+            : new AiImageGenerationError('image_run_failed', message.slice(0, 300));
+        const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
+          step: 'start_cursor_create',
+          classified,
+          debugMessage: classified.message,
         });
-        if (!directImageApiFallbackEnabled()) {
-          throw cursorErr;
-        }
+        return NextResponse.json(failBody, {
+          status: httpStatusForImageGenerationFailurePayload(failBody),
+        });
       }
     }
 
-    if (!directImageApiFallbackEnabled()) {
-      console.error('[onboarding/generate-images]', {
-        kind,
-        ...brandImageErrorLogFields('image_api_key_missing'),
-        reason: 'cursor_unavailable_and_no_direct_api',
-      });
-      return NextResponse.json(
-        imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
-      );
-    }
-
-    const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
-
-    await commitBrandImageGenerationUsage(usageKey);
-    const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
-
-    return NextResponse.json(
-      await onboardingBrandImageDoneJson({
-        kind,
-        state: withExtra,
-        imageDataUrls: images,
-        extra: { usage: allowance.status },
-      })
-    );
+    const missingBody = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+      step: 'start',
+      debugMessage: 'Cursor brand-image agent not available',
+    });
+    return NextResponse.json(missingBody, {
+      status: httpStatusForImageGenerationFailurePayload(missingBody),
+    });
   } catch (err) {
     const classified =
       err instanceof AiImageGenerationError
@@ -222,8 +229,13 @@ export async function POST(request: Request) {
       providerCode: classified.providerCode,
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
-    return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, classified.code, false, classified.message)
-    );
+    const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
+      step: 'start',
+      classified,
+      debugMessage: classified.message,
+    });
+    return NextResponse.json(failBody, {
+      status: httpStatusForImageGenerationFailurePayload(failBody),
+    });
   }
 }

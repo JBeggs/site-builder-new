@@ -4,6 +4,7 @@ import { planMonthlyLimit } from '@/config/ai-allowances';
 import { localGetCompanyAiUsage } from './ai-usage-local';
 import { aiUsageStatus, getCompanyAiUsage, reserveAiEdit } from './ai-usage-store';
 import { commitBrandImageGenerationUsage } from './onboarding-brand-image-usage';
+import { writeBrandImageJobCache } from './brand-image-job-result-store';
 
 describe('onboarding brand image usage billing', () => {
   const prevBackend = process.env.AI_USAGE_BACKEND;
@@ -40,6 +41,31 @@ describe('onboarding brand image usage billing', () => {
     assert.equal(skipped.usageCommitted, true);
     const usage = await localGetCompanyAiUsage(key);
     assert.equal(usage.monthlyUsed, 1);
+  });
+
+  it('skips billing when job cache records usageCommitted', async () => {
+    const key = `session:test-cache-commit-${Date.now()}`;
+    const job = {
+      agentId: 'agent-race',
+      runId: 'run-race',
+      kind: 'logo' as const,
+      fileStem: 'x',
+      modelUsed: 'm',
+      startedAt: Date.now(),
+      usageKey: key,
+    };
+    await writeBrandImageJobCache(job, {
+      status: 'done',
+      updatedAt: new Date().toISOString(),
+      imageDataUrls: ['data:image/png;base64,AA'],
+      previewUrls: ['data:image/webp;base64,BB'],
+      fullUrls: ['/api/x'],
+      setId: 'set-race',
+      usageCommitted: true,
+    });
+    const before = (await localGetCompanyAiUsage(key)).monthlyUsed;
+    await commitBrandImageGenerationUsage(key, job);
+    assert.equal((await localGetCompanyAiUsage(key)).monthlyUsed, before);
   });
 
   it('blocks when monthly allowance is exhausted', async () => {

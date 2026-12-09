@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile, rm } from 'fs/promises';
 import path from 'path';
+import { serverWritablePath } from './server-writable-path';
 import type { AiImageErrorCode } from './ai-image-errors';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { brandImageJobLogId, type OnboardingBrandImageCursorJob } from './onboarding-brand-image-cursor';
@@ -11,6 +12,8 @@ export type BrandImageJobCacheDone = {
   previewUrls: string[];
   fullUrls: string[];
   setId: string;
+  /** Billing already committed for this agent run (parallel status polls). */
+  usageCommitted?: boolean;
 };
 
 export type BrandImageJobCacheFailed = {
@@ -34,10 +37,7 @@ export type BrandImageJobCacheEntry =
 export function brandImageJobCacheRoot(): string {
   const override = process.env.BRAND_IMAGE_JOB_CACHE_PATH?.trim();
   if (override) return override;
-  if (process.env.VERCEL) {
-    return path.join('/tmp', 'brand-image-job-cache');
-  }
-  return path.join(process.cwd(), '.data', 'brand-image-job-cache');
+  return serverWritablePath('.data', 'brand-image-job-cache');
 }
 
 function cachePath(job: Pick<OnboardingBrandImageCursorJob, 'agentId' | 'runId'>): string {

@@ -6,9 +6,12 @@ const REDACT_PATTERNS: RegExp[] = [
 ];
 
 /** Strip likely secrets before any debug text reaches the client. */
-export function sanitizeOnboardingDebugMessage(raw: string | undefined): string {
+export function sanitizeOnboardingDebugMessage(
+  raw: string | undefined,
+  maxLen = 240
+): string {
   if (!raw?.trim()) return '';
-  let message = raw.trim().slice(0, 240);
+  let message = raw.trim().slice(0, maxLen);
   for (const pattern of REDACT_PATTERNS) {
     message = message.replace(pattern, '[redacted]');
   }

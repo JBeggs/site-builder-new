@@ -113,7 +113,11 @@ import {
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
 import { hydrateOnboardingBrandImagesFromLocal } from '@/lib/onboarding/onboarding-brand-image-hydrate';
-import { readBrandImageCursorJob } from '@/lib/onboarding/onboarding-brand-image-job-storage';
+import {
+  clearBrandImageCursorJobStorage,
+  readBrandImageCursorJob,
+} from '@/lib/onboarding/onboarding-brand-image-job-storage';
+import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
 import {
@@ -123,7 +127,14 @@ import {
 import { onboardingStateAfterRegistrationCheck } from '@/lib/onboarding/onboarding-registration-client';
 import { useOnboardingShowDebugErrors } from '@/lib/onboarding/use-onboarding-show-debug-errors';
 import type { OnboardingApiMeta, OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
-import { debugErrorFromApi } from '@/lib/onboarding/onboarding-debug-client';
+import {
+  debugErrorFromApi,
+} from '@/lib/onboarding/onboarding-debug-client';
+import {
+  logOnboardingGenerationFailure,
+  onboardingFailureChatLine,
+  onboardingFailureDebug,
+} from '@/lib/onboarding/onboarding-generation-client';
 import { OnboardingDebugErrorToggle } from '@/components/onboarding/onboarding-debug-error-toggle';
 
 type Screen = OnboardingScreen;
@@ -223,6 +234,7 @@ export function OnboardingApp() {
   const bannerFileRef = useRef<HTMLInputElement>(null);
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
+  const launchInFlightRef = useRef(false);
   const sendChatInFlight = useRef(false);
   const chatAbortRef = useRef<AbortController | null>(null);
   const onboardingSessionRef = useRef(initialOnboardingSessionToken());
@@ -267,16 +279,21 @@ export function OnboardingApp() {
     ) => {
       if (data) ingestOnboardingApiMeta(data);
       const enabled = data?.showDebugErrors ?? showDebugErrorsRef.current;
+      const debug = data
+        ? onboardingFailureDebug(enabled, {
+            ...data,
+            httpStatus: res.status,
+            error: data.error ?? friendly,
+          })
+        : null;
+      logOnboardingGenerationFailure('chat', {
+        httpStatus: res.status,
+        code: data?.code,
+        friendly,
+        debug,
+      });
       setError(friendly);
-      setErrorDebug(
-        data
-          ? (debugErrorFromApi(enabled, {
-              ...data,
-              httpStatus: res.status,
-              error: data.error ?? friendly,
-            }) ?? null)
-          : null
-      );
+      setErrorDebug(debug);
     },
     [ingestOnboardingApiMeta]
   );
@@ -492,11 +509,22 @@ export function OnboardingApp() {
         };
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
         if (!res.ok) {
-          applyOnboardingClientFailure(
-            data.error || 'Chat failed. Please try again.',
-            res,
-            data
-          );
+          const friendly = data.error || 'Chat failed. Please try again.';
+          applyOnboardingClientFailure(friendly, res, data);
+          const showDebug = Boolean(data.showDebugErrors) || showDebugErrorsRef.current;
+          const debug = onboardingFailureDebug(showDebug, { ...data, httpStatus: res.status }, res);
+          if (showDebug && debug) {
+            const line = onboardingFailureChatLine(showDebug, friendly, debug);
+            setMessages([
+              ...uiMessages,
+              {
+                id: uid(),
+                role: 'assistant',
+                content: line,
+                createdAt: Date.now(),
+              },
+            ]);
+          }
           return;
         }
         ingestOnboardingApiMeta(data);
@@ -546,8 +574,17 @@ export function OnboardingApp() {
       } catch (err) {
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
         if (err instanceof Error && err.name === 'AbortError') return;
-        setError('Chat failed. Please try again.');
-        setErrorDebug(null);
+        const friendly = 'Chat failed. Please try again.';
+        logOnboardingGenerationFailure('chat', {
+          code: 'network_error',
+          message: err instanceof Error ? err.message : String(err),
+        });
+        setError(friendly);
+        setErrorDebug(
+          showDebugErrorsRef.current
+            ? { code: 'network_error', message: err instanceof Error ? err.message : 'network_error' }
+            : null
+        );
       } finally {
         if (chatAbortRef.current === controller) chatAbortRef.current = null;
         if (shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
@@ -784,8 +821,12 @@ export function OnboardingApp() {
           ...picked.state,
           products: picked.state.products || [],
         });
-        const inFlightJob =
+        let inFlightJob =
           onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
+        if (inFlightJob && brandImageCursorJobIsStale(inFlightJob)) {
+          clearBrandImageCursorJobStorage();
+          inFlightJob = undefined;
+        }
         if (inFlightJob) {
           mergedState = {
             ...mergedState,
@@ -881,20 +922,42 @@ export function OnboardingApp() {
     [chatLang, state]
   );
 
-  const pollDeploy = async (version: number) => {
-    for (let i = 0; i < 40; i += 1) {
-      const res = await fetch(`/api/site-version?version=${version}`);
-      const data = await res.json();
-      if (data.live) {
-        window.location.reload();
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 2500));
+  const checkDeployLive = async (version: number) => {
+    const res = await fetch(`/api/site-version?version=${version}`);
+    const data = (await res.json()) as { live?: boolean };
+    if (data.live) {
+      window.location.reload();
+      return true;
     }
-    setError('Deploy is taking longer than expected. Refresh in a minute.');
+    const friendly = 'Your site is still deploying. Refresh this page in a minute to continue.';
+    logOnboardingGenerationFailure('launch', {
+      step: 'deploy_wait',
+      configVersion: version,
+      httpStatus: res.status,
+      message: 'Site version not live yet (single check)',
+    });
+    setError(friendly);
+    setErrorDebug(
+      showDebugErrorsRef.current
+        ? {
+            step: 'deploy_wait',
+            code: 'deploy_not_live',
+            httpStatus: res.status,
+            message: `configVersion=${version} not live`,
+          }
+        : null
+    );
+    setProgressSteps((steps) =>
+      steps.map((s) =>
+        s.label.toLowerCase().includes('vercel') ? { ...s, state: 'running', detail: friendly } : s
+      )
+    );
+    return false;
   };
 
   const launch = async () => {
+    if (launchInFlightRef.current) return;
+    launchInFlightRef.current = true;
     setLaunching(true);
     setScreen('progress');
     setError(null);
@@ -1001,14 +1064,17 @@ export function OnboardingApp() {
           saveOnboardingProgress({ state: launchState, messages, screen: 'progress' });
         }
         setError(message);
-        setErrorDebug(
-          debugErrorFromApi(Boolean(data.showDebugErrors), {
-            ...data,
-            httpStatus: res.status,
-            code: data.code,
-            error: message,
-          }) ?? null
+        const launchDebug = onboardingFailureDebug(
+          Boolean(data.showDebugErrors) || showDebugErrorsRef.current,
+          { ...data, httpStatus: res.status, code: data.code, error: message },
+          res
         );
+        logOnboardingGenerationFailure('launch', {
+          httpStatus: res.status,
+          code: data.code,
+          message: launchDebug?.message || message,
+        });
+        setErrorDebug(launchDebug);
         setLaunchErrorCode(data.code || null);
         if (data.resume) {
           setProgressSteps([
@@ -1035,12 +1101,24 @@ export function OnboardingApp() {
             s.label.toLowerCase().includes('vercel') ? { ...s, state: 'running' } : s
           )
         );
-        await pollDeploy(data.configVersion);
+        await checkDeployLive(data.configVersion);
       }
     } catch (err) {
       const message = 'Launch failed. Please check your connection and try again.';
+      logOnboardingGenerationFailure('launch', {
+        code: 'network_error',
+        message: err instanceof Error ? err.message : String(err),
+      });
       setError(message);
-      setErrorDebug(null);
+      setErrorDebug(
+        showDebugErrorsRef.current
+          ? {
+              step: 'launch',
+              code: 'network_error',
+              message: err instanceof Error ? err.message.slice(0, 200) : 'network_error',
+            }
+          : null
+      );
       setLaunchErrorCode('network_error');
       setProgressSteps([
         { label: 'Account setup', state: 'error', detail: message },
@@ -1048,6 +1126,7 @@ export function OnboardingApp() {
         { label: 'Vercel deploy', state: 'pending' },
       ]);
     } finally {
+      launchInFlightRef.current = false;
       setLaunching(false);
     }
   };
@@ -1211,17 +1290,17 @@ export function OnboardingApp() {
 
   return (
     <OnboardingShell>
-      <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col overflow-x-hidden">
+      <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden sm:max-w-6xl">
         {siteLaunched && (
           <div className="mb-4 shrink-0 max-[400px]:mb-0 max-[400px]:px-3 max-[400px]:pt-3">
             <SiteResetControl chatLanguage={chatLang} />
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 max-[400px]:gap-0 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_min(320px,30vw)] lg:items-stretch lg:gap-6">
+        <div className="flex h-full min-h-0 min-w-0 max-w-full flex-1 flex-col gap-4 max-[400px]:gap-0 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_min(320px,30vw)] lg:items-stretch lg:gap-6">
         <Card
           data-testid="onboarding-chat-card"
           className={cn(
-            'flex h-full min-h-0 flex-1 flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
+            'flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
             'max-[400px]:rounded-none max-[400px]:border-x-0 max-[400px]:shadow-none'
           )}
         >
@@ -1334,7 +1413,7 @@ export function OnboardingApp() {
                   <Input
                     type="password"
                     autoComplete="new-password"
-                    className="sm:max-w-xs"
+                    className="text-base sm:max-w-xs"
                     value={passwordDraft}
                     onChange={(e) => setPasswordDraft(e.target.value)}
                     placeholder={uiString(chatLang, 'passwordFieldPlaceholder')}
@@ -1468,7 +1547,7 @@ export function OnboardingApp() {
                 e.target.value = '';
               }}
             />
-            <div className="shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
+            <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
               <BuilderChatComposer
                 value={input}
                 onChange={onComposerInputChange}
@@ -1607,8 +1686,7 @@ function OnboardingShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
-        'h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))] max-h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))]',
+        'onboarding-viewport-shell flex min-h-0 w-full min-w-0 max-w-full flex-col overflow-x-hidden overflow-y-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
         'px-3 py-3 sm:px-4 sm:py-4 max-[400px]:p-0'
       )}
     >

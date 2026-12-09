@@ -1,14 +1,26 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
-import type { OnboardingBrandImageCursorJob } from './onboarding-brand-image-cursor';
+import {
+  brandImageJobLogId,
+  type OnboardingBrandImageCursorJob,
+} from './onboarding-brand-image-cursor';
 import {
   commitOnboardingBrandImageEdit,
   refundOnboardingBrandImageEdit,
 } from './onboarding-ai-usage';
+import { readBrandImageJobCache, writeBrandImageJobCache } from './brand-image-job-result-store';
+
+const commitInflight = new Map<
+  string,
+  Promise<{ usageCommitted: true; consumptionId?: string; backendCommitted?: boolean }>
+>();
 
 /** Consume one edit after successful image generation (skip if already committed). */
 export async function commitBrandImageGenerationUsage(
   usageKey: string,
-  job?: Pick<OnboardingBrandImageCursorJob, 'usageCommitted' | 'consumptionId' | 'backendCommitted'>
+  job?: Pick<
+    OnboardingBrandImageCursorJob,
+    'agentId' | 'runId' | 'usageCommitted' | 'consumptionId' | 'backendCommitted'
+  >
 ): Promise<{ usageCommitted: true; consumptionId?: string; backendCommitted?: boolean }> {
   if (job?.usageCommitted) {
     return { usageCommitted: true };
@@ -20,8 +32,34 @@ export async function commitBrandImageGenerationUsage(
       backendCommitted: job.backendCommitted,
     };
   }
-  const committed = await commitOnboardingBrandImageEdit(usageKey);
-  return { usageCommitted: true, ...committed };
+
+  const lockKey = job?.agentId && job?.runId ? brandImageJobLogId(job as OnboardingBrandImageCursorJob) : usageKey;
+  const existing = commitInflight.get(lockKey);
+  if (existing) return existing;
+
+  const work = (async () => {
+    if (job?.agentId && job?.runId) {
+      const cached = await readBrandImageJobCache(job);
+      if (cached?.status === 'done' && cached.usageCommitted) {
+        return { usageCommitted: true as const };
+      }
+    }
+    const committed = await commitOnboardingBrandImageEdit(usageKey);
+    if (job?.agentId && job?.runId) {
+      const cached = await readBrandImageJobCache(job);
+      if (cached?.status === 'done' && !cached.usageCommitted) {
+        await writeBrandImageJobCache(job, { ...cached, usageCommitted: true });
+      }
+    }
+    return { usageCommitted: true as const, ...committed };
+  })();
+
+  commitInflight.set(lockKey, work);
+  try {
+    return await work;
+  } finally {
+    commitInflight.delete(lockKey);
+  }
 }
 
 export async function refundLegacyBrandImageUsage(

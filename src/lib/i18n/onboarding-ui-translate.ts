@@ -2,6 +2,7 @@ import type { UiKey } from './onboarding-ui';
 import { ONBOARDING_UI_EN } from './onboarding-ui';
 import { isScriptedChatLang } from './scripted-chat-lang';
 import { aiConfigured, chatCompletion } from '@/lib/server/ai-client';
+import { OnboardingGenerationError } from '@/lib/server/onboarding-generation-error';
 import { languageLabel } from './onboarding-languages';
 
 const cache = new Map<string, string>();
@@ -31,8 +32,11 @@ export async function translateUiStringAsync(
 
   const english = ONBOARDING_UI_EN[key];
   if (!aiConfigured()) {
-    console.warn(`[onboarding-ui] missing ${lang}.${key} and AI not configured`);
-    return english;
+    throw new OnboardingGenerationError(
+      'ai_not_configured',
+      `Missing UI translation for ${lang}.${key} and AI_API_KEY is not set`,
+      'ui_translate'
+    );
   }
 
   const target = targetLanguageName(lang, customLocale);
@@ -47,8 +51,11 @@ export async function translateUiStringAsync(
     cache.set(ck, translated);
     return translated;
   } catch (e) {
-    console.warn(`[onboarding-ui] AI translate failed for ${lang}.${key}`, e);
-    return english;
+    throw new OnboardingGenerationError(
+      'ui_translate_failed',
+      e instanceof Error ? e.message : `AI translate failed for ${lang}.${key}`,
+      'ui_translate'
+    );
   }
 }
 
@@ -58,20 +65,26 @@ export async function translateUserFacingLines(
   customLocale?: string
 ): Promise<string[]> {
   if (isScriptedChatLang(lang) || !lines.length) return lines;
-  if (!aiConfigured()) return lines;
+  if (!aiConfigured()) {
+    throw new OnboardingGenerationError(
+      'ai_not_configured',
+      'Chat translation requires AI_API_KEY',
+      'chat_translate'
+    );
+  }
   const target = targetLanguageName(lang, customLocale);
   const { content } = await chatCompletion({
     system: `Translate each string to ${target}. Return JSON {"lines": string[]} with the same number of items. Keep URLs, prices (R99), and email-format examples unchanged.`,
     messages: [{ role: 'user', content: JSON.stringify(lines) }],
     jsonMode: true,
   });
-  try {
-    const parsed = JSON.parse(content) as { lines?: string[] };
-    if (Array.isArray(parsed.lines) && parsed.lines.length === lines.length) {
-      return parsed.lines;
-    }
-  } catch {
-    /* fall through */
+  const parsed = JSON.parse(content) as { lines?: string[] };
+  if (!Array.isArray(parsed.lines) || parsed.lines.length !== lines.length) {
+    throw new OnboardingGenerationError(
+      'chat_translate_failed',
+      'Chat translation returned an invalid line count',
+      'chat_translate'
+    );
   }
-  return lines;
+  return parsed.lines;
 }

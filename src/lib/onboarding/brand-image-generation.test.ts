@@ -132,12 +132,28 @@ describe('brand image generation UX helpers', () => {
     assert.ok(ui.includes('showDebugErrors'));
   });
 
-  it('generate-images routes export maxDuration for Vercel', () => {
+  it('status handler polls Cursor only (no direct image API)', () => {
+    const handler = readFileSync('src/lib/server/brand-image-status-handler.ts', 'utf8');
+    assert.ok(handler.includes('pollOnboardingBrandImageCursorJob'));
+    assert.ok(!handler.includes('generateBrandImagesViaDirectApi'));
+    assert.ok(!handler.includes('directImageApiFallbackEnabled'));
+  });
+
+  it('generate-images route is Cursor-only with client status polling', () => {
     const post = readFileSync('src/app/api/onboarding/generate-images/route.ts', 'utf8');
     const status = readFileSync('src/app/api/onboarding/generate-images/status/route.ts', 'utf8');
+    const hook = readFileSync(
+      'src/lib/onboarding/use-onboarding-brand-image-generation.ts',
+      'utf8'
+    );
     assert.ok(post.includes('export const maxDuration'));
     assert.ok(status.includes('export const maxDuration'));
-    assert.ok(post.includes('after('));
-    assert.ok(post.includes('runBrandImageCursorJobToCache'));
+    assert.ok(post.includes('startOnboardingBrandImageCursorJob'));
+    assert.ok(!post.includes('directImageApiFallbackEnabled'));
+    assert.ok(!post.includes('generateBrandImagesViaDirectApi'));
+    assert.ok(!post.includes('after('));
+    assert.ok(!post.includes('runBrandImageCursorJobToCache'));
+    assert.ok(!hook.includes('BRAND_IMAGE_POLL_MAX_FAILURES'));
+    assert.ok(!hook.includes("code: 'poll_fail'"));
   });
 });

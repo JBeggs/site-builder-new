@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import path from 'path';
+import { serverWritablePath } from './server-writable-path';
 import { randomUUID } from 'crypto';
 
 export type PlatformChangeRequest = {
@@ -16,8 +17,11 @@ export type PlatformChangeRequest = {
   error?: string;
 };
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const FILE = path.join(DATA_DIR, 'platform-change-requests.json');
+export function resolvePlatformChangeRequestDataDir(): string {
+  return serverWritablePath('data');
+}
+
+const FILE = path.join(resolvePlatformChangeRequestDataDir(), 'platform-change-requests.json');
 
 const REPOS = {
   'site-builder-new': 'https://github.com/JBeggs/site-builder-new',
@@ -38,7 +42,7 @@ async function readAll(): Promise<PlatformChangeRequest[]> {
 }
 
 async function writeAll(rows: PlatformChangeRequest[]): Promise<void> {
-  await mkdir(DATA_DIR, { recursive: true });
+  await mkdir(resolvePlatformChangeRequestDataDir(), { recursive: true });
   await writeFile(FILE, JSON.stringify(rows, null, 2) + '\n', 'utf8');
 }
 
