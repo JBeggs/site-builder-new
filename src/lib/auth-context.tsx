@@ -2,12 +2,21 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { auth, companies } from './api';
+import { auth, companies, persistOwnerLoginSession } from './api';
 import { AUTH_SESSION_EXPIRED_EVENT } from './auth-events';
 import type { User, Company, LoginProfile, LoginResponse, RegisterData, RegisterResponse } from './types';
-import { getAuthSessionMeta, storeAuthSessionMeta } from './auth-session';
+import { clearAuthSessionMeta, getAuthSessionMeta, storeAuthSessionMeta } from './auth-session';
 import { userCanManageStorefront } from './storefront/storefront-role';
 import { STOREFRONT_OWNER_SESSION_EVENT } from './auth-events';
+import { clearCustomerSession, getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
+import {
+  customerSessionRoleIsKnown,
+  getStorefrontBearerToken,
+  mirrorCustomerSessionToOwnerStorage,
+  patchCustomerSessionCanManage,
+} from '@/lib/storefront/storefront-session-sync';
+import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
+import { setCustomerSession } from '@/lib/customer-auth/storage';
 
 interface AuthContextValue {
   user: User | null;
@@ -35,14 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [company, setCompany] = useState<Company | null>(null);
   const [isCompanyOwner, setIsCompanyOwner] = useState(false);
   const [isSuperuser, setIsSuperuser] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const canManageCompany = userCanManageStorefront({
-    isCompanyOwner,
-    profileRole: profile?.role,
-    isStaff: user?.is_staff,
-    isSuperuser: user?.is_superuser,
-  });
+  const [canManageCompany, setCanManageCompany] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const applySessionFromLogin = useCallback((response: LoginResponse | RegisterResponse) => {
     if ('user' in response && response.user) {
@@ -60,6 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
     setIsCompanyOwner(owner);
     setIsSuperuser(Boolean(response.user?.is_superuser));
+    const manage = userCanManageStorefront({
+      isCompanyOwner: owner,
+      profileRole: response.profile?.role ?? null,
+      isStaff: response.user?.is_staff,
+      isSuperuser: response.user?.is_superuser,
+    });
+    setCanManageCompany(manage);
     storeAuthSessionMeta({
       isCompanyOwner: owner,
       profileRole: response.profile?.role ?? null,
@@ -70,6 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyOwnerLoginResponse = useCallback(
     (response: LoginResponse) => {
+      try {
+        const customerSession = ownerLoginResponseToCustomerSession(response);
+        setCustomerSession(customerSession);
+      } catch {
+        persistOwnerLoginSession(response);
+      }
       applySessionFromLogin(response);
     },
     [applySessionFromLogin]
@@ -84,42 +100,103 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const hydrateStorefrontCustomerSession = useCallback(async (): Promise<boolean> => {
+    const tokens = getCustomerTokens();
+    const session = getCustomerSession();
+    if (!tokens?.access || !session) return false;
+
+    mirrorCustomerSessionToOwnerStorage(session);
+    setUser({
+      id: 0,
+      email: session.profile.email,
+      first_name: session.profile.firstName,
+      last_name: session.profile.lastName,
+    });
+
+    let canManage = Boolean(session.profile.canManageSite || session.profile.isStoreOwner);
+
+    if (!customerSessionRoleIsKnown(session)) {
+      const res = await fetch('/api/store/management-access', {
+        headers: { Authorization: `Bearer ${tokens.access}` },
+      });
+      const data = (await res.json()) as { canManage?: boolean; error?: string };
+      if (res.status === 401) {
+        clearCustomerSession();
+        auth.logout();
+        return false;
+      }
+      if (!res.ok) {
+        throw new Error(data.error || 'Could not verify store access');
+      }
+      canManage = Boolean(data.canManage);
+      patchCustomerSessionCanManage(canManage);
+    }
+
+    setIsCompanyOwner(canManage);
+    setCanManageCompany(canManage);
+    storeAuthSessionMeta({
+      isCompanyOwner: canManage,
+      profileRole: null,
+    });
+    return true;
+  }, []);
+
   useEffect(() => {
     const initAuth = async () => {
-      if (!auth.isAuthenticated()) {
-        return;
-      }
-
       setIsLoading(true);
-      const meta = getAuthSessionMeta();
-      if (meta) {
-        setIsCompanyOwner(meta.isCompanyOwner);
-        if (meta.profileRole) {
-          setProfile({ role: meta.profileRole as LoginProfile['role'] });
-        }
-        if (meta.isSuperuser) setIsSuperuser(true);
-        if (meta.isStaff || meta.isSuperuser) {
-          setUser((prev) => ({
-            id: prev?.id ?? 0,
-            email: prev?.email ?? '',
-            is_staff: meta.isStaff,
-            is_superuser: meta.isSuperuser,
-          }));
-        }
-      }
-
       try {
-        await refreshCompany();
-      } catch {
-        // If token is invalid, clear it
-        auth.logout();
+        const fromCustomer = await hydrateStorefrontCustomerSession();
+        if (fromCustomer) {
+          try {
+            await refreshCompany();
+          } catch {
+            // keep storefront session even if company GET fails
+          }
+          return;
+        }
+
+        if (!auth.isAuthenticated()) {
+          return;
+        }
+
+        const meta = getAuthSessionMeta();
+        if (meta) {
+          setIsCompanyOwner(meta.isCompanyOwner);
+          if (meta.profileRole) {
+            setProfile({ role: meta.profileRole as LoginProfile['role'] });
+          }
+          if (meta.isSuperuser) setIsSuperuser(true);
+          if (meta.isStaff || meta.isSuperuser) {
+            setUser((prev) => ({
+              id: prev?.id ?? 0,
+              email: prev?.email ?? '',
+              is_staff: meta.isStaff,
+              is_superuser: meta.isSuperuser,
+            }));
+          }
+          setCanManageCompany(
+            userCanManageStorefront({
+              isCompanyOwner: meta.isCompanyOwner,
+              profileRole: meta.profileRole,
+              isStaff: meta.isStaff,
+              isSuperuser: meta.isSuperuser,
+            })
+          );
+        }
+
+        try {
+          await refreshCompany();
+        } catch {
+          auth.logout();
+          clearAuthSessionMeta();
+        }
       } finally {
         setIsLoading(false);
       }
     };
 
-    initAuth();
-  }, [refreshCompany]);
+    void initAuth();
+  }, [hydrateStorefrontCustomerSession, refreshCompany]);
 
   useEffect(() => {
     const onSessionExpired = () => {
@@ -127,6 +204,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       setCompany(null);
       setIsSuperuser(false);
+      setCanManageCompany(false);
+      clearCustomerSession();
       router.push('/account/login');
     };
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onSessionExpired);
@@ -160,6 +239,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCompany(null);
     setIsCompanyOwner(false);
     setIsSuperuser(false);
+    setCanManageCompany(false);
+    clearCustomerSession();
     auth.logout();
     router.push('/account/login');
   };
@@ -175,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isCompanyOwner,
         canManageCompany,
         isSuperuser: isSuperuserEffective,
-        isAuthenticated: Boolean(user) || auth.isAuthenticated(),
+        isAuthenticated: Boolean(getStorefrontBearerToken()),
         isLoading,
         applyOwnerLoginResponse,
         login,

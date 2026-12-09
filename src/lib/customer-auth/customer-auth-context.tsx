@@ -16,9 +16,9 @@ import {
   setCustomerSession,
 } from './storage';
 import type { CustomerProfile, CustomerSession } from './types';
-import { persistOwnerLoginSession } from '@/lib/api';
 import { STOREFRONT_OWNER_SESSION_EVENT } from '@/lib/auth-events';
 import type { LoginResponse } from '@/lib/types';
+import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
 import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
 
 type SignInResult = { role: StorefrontSignInRole };
@@ -67,10 +67,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     if (!res.ok) throw new Error(data.error || 'Login failed');
 
     if (data.role === 'manager') {
-      clearCustomerSession();
-      setSession(null);
       const owner = data.owner as LoginResponse;
-      persistOwnerLoginSession(owner);
+      const customerSession = ownerLoginResponseToCustomerSession(owner);
+      setCustomerSession(customerSession);
+      setSession(customerSession);
       window.dispatchEvent(
         new CustomEvent(STOREFRONT_OWNER_SESSION_EVENT, { detail: owner })
       );

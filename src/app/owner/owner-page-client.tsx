@@ -10,6 +10,10 @@ import { loginUrlWithReturn } from '@/lib/auth-redirect';
 import { OwnerDashboard } from '@/components/owner/owner-dashboard';
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import type { SiteConfig } from '@/lib/site-config';
+import {
+  STOREFRONT_OWNER_ACCESS_DENIED_MESSAGE,
+  resolveStorefrontOwnerPageAccess,
+} from '@/lib/storefront/storefront-owner-page-access';
 
 export function OwnerPageClient({
   config,
@@ -27,12 +31,18 @@ export function OwnerPageClient({
   const router = useRouter();
   const { isAuthenticated, isLoading, canManageCompany } = useAuth();
 
+  const access = resolveStorefrontOwnerPageAccess({
+    authLoading: isLoading,
+    isAuthenticated,
+    canManage: canManageCompany,
+  });
+
   useEffect(() => {
     if (mockOwner || demoEditor) return;
-    if (!isLoading && (!isAuthenticated || !canManageCompany)) {
+    if (access === 'sign_in') {
       router.replace(loginUrlWithReturn('/owner'));
     }
-  }, [canManageCompany, demoEditor, isAuthenticated, isLoading, mockOwner, router]);
+  }, [access, demoEditor, mockOwner, router]);
 
   if (demoEditor && process.env.NEXT_PUBLIC_MOCK_API === 'true') {
     return (
@@ -61,7 +71,7 @@ export function OwnerPageClient({
     );
   }
 
-  if (isLoading && !mockOwner) {
+  if (access === 'loading' && !mockOwner) {
     return (
       <OwnerShell className="text-sm text-[var(--muted)]">Loading…</OwnerShell>
     );
@@ -71,10 +81,26 @@ export function OwnerPageClient({
     return <OwnerDashboard config={config} language={language} initialTab={initialTab} />;
   }
 
-  if (!mockOwner && (!isAuthenticated || !canManageCompany)) {
+  if (access === 'sign_in') {
     return (
       <OwnerShell className="text-sm text-[var(--muted)]">
         Redirecting to sign in…
+      </OwnerShell>
+    );
+  }
+
+  if (access === 'denied') {
+    return (
+      <OwnerShell>
+        <CardMessage
+          title="Access not allowed"
+          body={STOREFRONT_OWNER_ACCESS_DENIED_MESSAGE}
+          action={
+            <Link href="/">
+              <Button variant="outline">Back to store</Button>
+            </Link>
+          }
+        />
       </OwnerShell>
     );
   }
