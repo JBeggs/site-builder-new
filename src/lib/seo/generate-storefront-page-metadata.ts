@@ -42,6 +42,7 @@ export async function generateStorefrontProductMetadata(slug: string) {
     title: seo.title,
     description: seo.description,
     ogImage: seo.ogImage,
+    noIndex: seo.noIndex,
   });
   return mergeSiteMetadataWithIcons(base, config);
 }

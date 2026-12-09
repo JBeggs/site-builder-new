@@ -10,6 +10,8 @@ import {
   Download,
   Rows3,
   Loader2,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import {
   products,
@@ -51,6 +53,14 @@ import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
 import Link from 'next/link';
 import type { ProductLimitSnapshot } from '@/lib/commerce/product-limits';
+import { OwnerSeoProductFields } from '@/components/owner/owner-seo-product-fields';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
+import type { SiteConfig } from '@/lib/site-config';
+import {
+  resolveProductSeo,
+  type CatalogSeoDefaults,
+  type ProductSeoEntry,
+} from '@/lib/seo/page-seo';
 
 type TabId = 'quick' | 'list' | 'bulk';
 
@@ -112,12 +122,68 @@ export function ProductsManager({
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [limitSnapshot, setLimitSnapshot] = useState<ProductLimitSnapshot | null>(null);
+  const [seoOverlay, setSeoOverlay] = useState<{
+    productSeo: Record<string, ProductSeoEntry>;
+    catalogSeo: CatalogSeoDefaults;
+    businessName: string;
+    logoUrl: string;
+  }>({ productSeo: {}, catalogSeo: {}, businessName: '', logoUrl: '' });
+  const [editSeoOpen, setEditSeoOpen] = useState(false);
+  const [editSeoDraft, setEditSeoDraft] = useState<ProductSeoEntry>({});
+  const [editSeoSuggesting, setEditSeoSuggesting] = useState(false);
+  const [editSeoSuggestError, setEditSeoSuggestError] = useState<string | null>(null);
 
   const categoryBySlug = useMemo(() => {
     const map = new Map<string, Category>();
     cats.forEach((c) => map.set(c.slug, c));
     return map;
   }, [cats]);
+
+  const loadSeoOverlay = useCallback(async () => {
+    try {
+      const res = await ownerFetch('/api/owner/seo');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        productSeo?: Record<string, ProductSeoEntry>;
+        catalogSeo?: CatalogSeoDefaults;
+        businessName?: string;
+        logoUrl?: string;
+      };
+      setSeoOverlay({
+        productSeo: data.productSeo || {},
+        catalogSeo: data.catalogSeo || {},
+        businessName: data.businessName || '',
+        logoUrl: data.logoUrl || '',
+      });
+    } catch {
+      /* optional overlay */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSeoOverlay();
+  }, [loadSeoOverlay]);
+
+  const seoPreviewConfig = useMemo(
+    () =>
+      ({
+        name: seoOverlay.businessName || 'Shop',
+        logoUrl: seoOverlay.logoUrl,
+        catalogSeo: seoOverlay.catalogSeo,
+        productSeo: {
+          ...seoOverlay.productSeo,
+          ...(editing ? { [editing.id]: editSeoDraft } : {}),
+        },
+        description: seoOverlay.businessName,
+        companyId: 'preview',
+        companySlug: 'preview',
+        brandColor: '#2563EB',
+        layout: 'modern',
+        configured: true,
+        contact: {},
+      }) as SiteConfig,
+    [editSeoDraft, editing, seoOverlay]
+  );
 
   const loadLimitSnapshot = useCallback(async () => {
     try {
@@ -282,6 +348,9 @@ export function ProductsManager({
       status: product.status === 'draft' ? 'draft' : 'active',
     });
     setEditErrors({});
+    setEditSeoDraft(seoOverlay.productSeo[product.id] || {});
+    setEditSeoOpen(false);
+    setEditSeoSuggestError(null);
   };
 
   useEffect(() => {
@@ -307,6 +376,15 @@ export function ProductsManager({
     try {
       const payload = await buildPayload(editForm, editGallery);
       await products.update(editing.id, payload);
+      await ownerFetch('/api/owner/seo', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productSeo: { [editing.id]: editSeoDraft } }),
+      });
+      setSeoOverlay((prev) => ({
+        ...prev,
+        productSeo: { ...prev.productSeo, [editing.id]: editSeoDraft },
+      }));
       setEditing(null);
       await loadAll();
     } catch (err) {
@@ -845,6 +923,73 @@ export function ProductsManager({
               error={editErrors.image}
             />
           </div>
+          {editing ? (
+            <div className="sm:col-span-2 rounded-lg border border-[var(--border)]">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]/30"
+                onClick={() => setEditSeoOpen((o) => !o)}
+              >
+                {editSeoOpen ? (
+                  <ChevronDown className="h-4 w-4 text-[var(--muted)]" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
+                )}
+                SEO
+              </button>
+              {editSeoOpen ? (
+                <div className="border-t border-[var(--border)] px-3 pb-3 pt-2">
+                  <OwnerSeoProductFields
+                    compact
+                    entry={editSeoDraft}
+                    imageUrls={productGalleryImageUrls(editing)}
+                    previewTitle={
+                      editSeoDraft.title?.trim() ||
+                      resolveProductSeo(seoPreviewConfig, editing).title
+                    }
+                    previewDescription={
+                      editSeoDraft.description?.trim() ||
+                      resolveProductSeo(seoPreviewConfig, editing).description
+                    }
+                    previewUrl={
+                      typeof window !== 'undefined'
+                        ? `${window.location.origin}/shop/${editing.slug}`
+                        : `/shop/${editing.slug}`
+                    }
+                    onChange={(patch) => setEditSeoDraft((d) => ({ ...d, ...patch }))}
+                    suggesting={editSeoSuggesting}
+                    suggestError={editSeoSuggestError}
+                    onSuggest={() => {
+                      void (async () => {
+                        setEditSeoSuggestError(null);
+                        setEditSeoSuggesting(true);
+                        try {
+                          const res = await ownerFetch('/api/owner/seo/suggest', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ productId: editing.id }),
+                          });
+                          const data = await res.json();
+                          if (!res.ok) throw new Error(data.error || 'Suggest failed');
+                          setEditSeoDraft((d) => ({
+                            ...d,
+                            title: data.title,
+                            description: data.metaDescription,
+                          }));
+                        } catch (e) {
+                          setEditSeoSuggestError(
+                            e instanceof Error ? e.message : 'AI suggest failed'
+                          );
+                        } finally {
+                          setEditSeoSuggesting(false);
+                        }
+                      })();
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </ConfirmDialog>
 

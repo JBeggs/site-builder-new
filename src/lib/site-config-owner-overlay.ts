@@ -29,6 +29,13 @@ const catalogSeoSchema = z.object({
   articleDescriptionTemplate: z.string().max(200).optional(),
 });
 
+const productSeoEntrySchema = z.object({
+  title: z.string().max(70).optional(),
+  description: z.string().max(160).optional(),
+  ogImage: z.string().max(2_000_000).optional(),
+  noIndex: z.boolean().optional(),
+});
+
 /** Backend `SiteSetting.key` for owner-editable runtime overlay (model `SiteSetting`, type `json`). */
 export const SITE_BUILDER_OWNER_OVERLAY_SETTING_KEY = 'site_builder_owner_overlay';
 
@@ -41,6 +48,7 @@ export const siteConfigOwnerOverlaySchema = z.object({
   featureConsent: z.record(z.string(), z.boolean()).optional(),
   pageSeo: z.record(z.string(), pageSeoEntrySchema).optional(),
   catalogSeo: catalogSeoSchema.optional(),
+  productSeo: z.record(z.string(), productSeoEntrySchema).optional(),
   pageHeroes: z.record(z.string(), storefrontPageHeroSchema).optional(),
   brand: ownerBrandOverlaySchema.optional(),
 });
@@ -69,12 +77,16 @@ export function mergeOwnerOverlayIntoSiteConfig(
   const pageHeroes = overlay.pageHeroes
     ? { ...(base.pageHeroes || {}), ...overlay.pageHeroes }
     : base.pageHeroes;
+  const productSeo = overlay.productSeo
+    ? { ...(base.productSeo || {}), ...overlay.productSeo }
+    : base.productSeo;
   const brand = overlay.brand;
   return {
     ...base,
     pageSeo,
     catalogSeo,
     pageHeroes,
+    productSeo,
     ...(brand?.logoUrl ? { logoUrl: brand.logoUrl } : {}),
     ...(brand?.brandColor ? { brandColor: brand.brandColor } : {}),
     ...(brand?.layout ? { layout: brand.layout } : {}),

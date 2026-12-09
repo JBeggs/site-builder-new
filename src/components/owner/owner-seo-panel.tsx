@@ -8,6 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { OwnerSeoGooglePreview } from '@/components/owner/owner-seo-product-fields';
+import {
+  OwnerSeoProductsTab,
+  type OwnerSeoProductRow,
+} from '@/components/owner/owner-seo-products-tab';
+import type { SiteConfig } from '@/lib/site-config';
 import {
   DEFAULT_ARTICLE_DESC_TEMPLATE,
   DEFAULT_ARTICLE_TITLE_TEMPLATE,
@@ -16,9 +22,12 @@ import {
   type CatalogSeoDefaults,
   type OwnerSeoPageId,
   type PageSeoEntry,
+  type ProductSeoEntry,
 } from '@/lib/seo/page-seo';
 
 const ownerJsonHeaders = { 'Content-Type': 'application/json' };
+
+type SeoTabId = OwnerSeoPageId | 'products';
 
 const TAB_LABEL: Record<OwnerSeoPageId, string> = {
   home: 'Home',
@@ -34,26 +43,17 @@ const TAB_LABEL: Record<OwnerSeoPageId, string> = {
   defaults: 'Defaults',
 };
 
-function GooglePreview({ title, description, url }: { title: string; description: string; url: string }) {
-  return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-left">
-      <p className="truncate text-xs text-[var(--muted)]">{url}</p>
-      <p className="mt-0.5 truncate text-base text-[var(--accent)]">{title || 'Page title'}</p>
-      <p className="mt-1 line-clamp-2 text-sm text-[var(--muted)]">
-        {description || 'Meta description preview'}
-      </p>
-    </div>
-  );
-}
-
 export function OwnerSeoPanel() {
   const [enabledPages, setEnabledPages] = useState<OwnerSeoPageId[]>(['home', 'defaults']);
-  const [tab, setTab] = useState<OwnerSeoPageId>('home');
+  const [tab, setTab] = useState<SeoTabId>('home');
   const [pageSeo, setPageSeo] = useState<Record<string, PageSeoEntry>>({});
   const [catalogSeo, setCatalogSeo] = useState<CatalogSeoDefaults>({});
+  const [productSeo, setProductSeo] = useState<Record<string, ProductSeoEntry>>({});
+  const [products, setProducts] = useState<OwnerSeoProductRow[]>([]);
   const [siteImages, setSiteImages] = useState<string[]>([]);
   const [businessName, setBusinessName] = useState('');
-  const [perProductFieldsSupported, setPerProductFieldsSupported] = useState(false);
+  const [logoUrl, setLogoUrl] = useState('');
+  const [siteMode, setSiteMode] = useState<'commerce' | 'news'>('commerce');
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestError, setSuggestError] = useState<string | null>(null);
@@ -67,9 +67,12 @@ export function OwnerSeoPanel() {
         setEnabledPages(d.enabledPages || ['home', 'defaults']);
         setPageSeo(d.pageSeo || {});
         setCatalogSeo(d.catalogSeo || {});
+        setProductSeo(d.productSeo || {});
+        setProducts(d.products || []);
         setSiteImages(d.siteImages || []);
         setBusinessName(d.businessName || '');
-        setPerProductFieldsSupported(Boolean(d.perProductFieldsSupported));
+        setLogoUrl(d.logoUrl || '');
+        setSiteMode(d.siteMode === 'news' ? 'news' : 'commerce');
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Load failed'));
   }, []);
@@ -78,13 +81,23 @@ export function OwnerSeoPanel() {
     load();
   }, [load]);
 
-  useEffect(() => {
-    if (enabledPages.length && !enabledPages.includes(tab)) {
-      setTab(enabledPages[0]);
+  const tabButtons = useMemo((): SeoTabId[] => {
+    const pages = enabledPages.filter((id) => id !== 'defaults');
+    const list: SeoTabId[] = [...pages, 'defaults'];
+    if (siteMode !== 'news') {
+      const defaultsIndex = list.indexOf('defaults');
+      list.splice(defaultsIndex, 0, 'products');
     }
-  }, [enabledPages, tab]);
+    return list;
+  }, [enabledPages, siteMode]);
 
-  const current = pageSeo[tab] || {};
+  useEffect(() => {
+    if (tabButtons.length && !tabButtons.includes(tab)) {
+      setTab(tabButtons[0]);
+    }
+  }, [tab, tabButtons]);
+
+  const current = tab !== 'products' ? pageSeo[tab as OwnerSeoPageId] || {} : {};
   const titleLen = (current.title || '').length;
   const descLen = (current.metaDescription || '').length;
   const previewUrl = useMemo(() => {
@@ -92,12 +105,31 @@ export function OwnerSeoPanel() {
     return `${window.location.origin}/`;
   }, []);
 
+  const seoPreviewConfig = useMemo(
+    () =>
+      ({
+        name: businessName || 'Shop',
+        logoUrl: logoUrl || siteImages[0] || '',
+        catalogSeo,
+        productSeo,
+        description: businessName,
+        companyId: 'preview',
+        companySlug: 'preview',
+        brandColor: '#2563EB',
+        layout: 'modern',
+        configured: true,
+        contact: {},
+      }) as SiteConfig,
+    [businessName, catalogSeo, logoUrl, productSeo, siteImages]
+  );
+
   async function save() {
     setError(null);
+    if (tab === 'products') return;
     const body =
       tab === 'defaults'
         ? { catalogSeo }
-        : { pageSeo: { [tab]: pageSeo[tab] || {} } };
+        : { pageSeo: { [tab]: pageSeo[tab as OwnerSeoPageId] || {} } };
     const res = await ownerFetch('/api/owner/seo', {
       method: 'PATCH',
       headers: ownerJsonHeaders,
@@ -110,7 +142,7 @@ export function OwnerSeoPanel() {
   }
 
   async function aiSuggest() {
-    if (tab === 'defaults') return;
+    if (tab === 'defaults' || tab === 'products') return;
     setSuggesting(true);
     setSuggestError(null);
     try {
@@ -124,7 +156,7 @@ export function OwnerSeoPanel() {
       setPageSeo((prev) => ({
         ...prev,
         [tab]: {
-          ...prev[tab],
+          ...prev[tab as OwnerSeoPageId],
           title: data.title,
           metaDescription: data.metaDescription,
         },
@@ -137,12 +169,15 @@ export function OwnerSeoPanel() {
   }
 
   function updateCurrent(patch: Partial<PageSeoEntry>) {
-    if (tab === 'defaults') return;
-    setPageSeo((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }));
+    if (tab === 'defaults' || tab === 'products') return;
+    setPageSeo((prev) => ({
+      ...prev,
+      [tab]: { ...prev[tab as OwnerSeoPageId], ...patch },
+    }));
   }
 
   function onImageFile(file: File | null) {
-    if (!file || tab === 'defaults') return;
+    if (!file || tab === 'defaults' || tab === 'products') return;
     const reader = new FileReader();
     reader.onload = () => {
       const url = typeof reader.result === 'string' ? reader.result : '';
@@ -164,7 +199,7 @@ export function OwnerSeoPanel() {
           </p>
           {error ? <p className="text-amber-700 dark:text-amber-400">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
-            {enabledPages.map((id) => (
+            {tabButtons.map((id) => (
               <Button
                 key={id}
                 type="button"
@@ -172,20 +207,24 @@ export function OwnerSeoPanel() {
                 variant={tab === id ? 'primary' : 'outline'}
                 onClick={() => setTab(id)}
               >
-                {TAB_LABEL[id]}
+                {id === 'products' ? 'Products' : TAB_LABEL[id as OwnerSeoPageId]}
               </Button>
             ))}
           </div>
 
-          {tab === 'defaults' ? (
+          {tab === 'products' ? (
+            <OwnerSeoProductsTab
+              products={products}
+              productSeo={productSeo}
+              onProductSeoChange={setProductSeo}
+              businessName={businessName}
+              configForPreview={seoPreviewConfig}
+            />
+          ) : tab === 'defaults' ? (
             <div className="space-y-3">
               <p className="text-[var(--muted)]">
-                Product and article pages use these templates automatically.{' '}
-                {!perProductFieldsSupported ? (
-                  <span>
-                    Per-product SEO fields are not on the product API yet — templates only.
-                  </span>
-                ) : null}
+                Product and article pages use these templates when you have not set a per-product
+                override.
               </p>
               <label className="block">
                 Product title template
@@ -242,7 +281,9 @@ export function OwnerSeoPanel() {
                     value={current.title || ''}
                     onChange={(e) => updateCurrent({ title: e.target.value })}
                   />
-                  <span className={`text-xs ${titleLen > 60 ? 'text-amber-700' : 'text-[var(--muted)]'}`}>
+                  <span
+                    className={`text-xs ${titleLen > 60 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted)]'}`}
+                  >
                     {titleLen} / 60 recommended
                   </span>
                 </label>
@@ -268,14 +309,16 @@ export function OwnerSeoPanel() {
                   value={current.metaDescription || ''}
                   onChange={(e) => updateCurrent({ metaDescription: e.target.value })}
                 />
-                <span className={`text-xs ${descLen > 155 ? 'text-amber-700' : 'text-[var(--muted)]'}`}>
+                <span
+                  className={`text-xs ${descLen > 155 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted)]'}`}
+                >
                   {descLen} / 155 recommended
                 </span>
               </label>
               <label className="block">
                 Social share image
                 <select
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-[var(--foreground)]"
                   value={current.ogImageUrl || ''}
                   onChange={(e) => updateCurrent({ ogImageUrl: e.target.value || undefined })}
                 >
@@ -296,7 +339,7 @@ export function OwnerSeoPanel() {
                   onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
                 />
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-[var(--foreground)]">
                 <input
                   type="checkbox"
                   checked={current.noIndex === true}
@@ -304,22 +347,24 @@ export function OwnerSeoPanel() {
                 />
                 Hide this page from search engines (noindex)
               </label>
-              <GooglePreview
-                title={current.title || TAB_LABEL[tab]}
+              <OwnerSeoGooglePreview
+                title={current.title || TAB_LABEL[tab as OwnerSeoPageId]}
                 description={current.metaDescription || ''}
                 url={previewUrl}
               />
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => void save().catch((e) => setError(String(e)))}>
-              {saved ? 'Saved' : 'Save SEO'}
-            </Button>
-            <Link href="/" className="text-sm text-[var(--accent)] underline">
-              View storefront
-            </Link>
-          </div>
+          {tab !== 'products' ? (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={() => void save().catch((e) => setError(String(e)))}>
+                {saved ? 'Saved' : 'Save SEO'}
+              </Button>
+              <Link href="/" className="text-sm text-[var(--accent)] underline">
+                View storefront
+              </Link>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </div>

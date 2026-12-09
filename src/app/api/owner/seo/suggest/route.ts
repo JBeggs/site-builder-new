@@ -3,6 +3,8 @@ import { chatCompletion, aiConfigured } from '@/lib/server/ai-client';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { serverListProducts } from '@/lib/server/backend-server';
+import { defaultProductSeoDescription, resolveProductSeo } from '@/lib/seo/page-seo';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import {
   aiAllowanceResponse,
@@ -48,9 +50,54 @@ export async function POST(request: Request) {
         { status: 503 }
       );
     }
-    const body = (await request.json()) as { pageId: OwnerSeoPageId };
+    const body = (await request.json()) as { pageId?: OwnerSeoPageId; productId?: string };
+    if (body.productId) {
+      const products = await serverListProducts(owner.accessToken, owner.companyId);
+      const product = products.find((p) => p.id === body.productId) as
+        | (typeof products)[number] & { price?: string; description?: string }
+        | undefined;
+      if (!product) {
+        return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+      }
+      const auth = ownerAiAuth(owner);
+      const { consumptionId, backendCommitted = false } = await reserveOwnerAiEdit(
+        auth,
+        'owner_seo_suggest'
+      );
+      try {
+        const resolved = resolveProductSeo(config, {
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          price: product.price,
+          image: 'image' in product ? String((product as { image?: string }).image || '') : '',
+        });
+        const { content } = await chatCompletion({
+          jsonMode: true,
+          system:
+            'You write concise SEO titles and meta descriptions for individual product pages on a small business storefront in South Africa. Return JSON only: {"title":"...","metaDescription":"..."}. Title max 60 chars, description max 155 chars. No hype or false claims.',
+          messages: [
+            {
+              role: 'user',
+              content: `Business: ${config.name}. Product: ${product.name}. Price: ${product.price || 'n/a'}. Description: ${product.description?.slice(0, 300) || 'n/a'}. Fallback title: ${resolved.title}. Fallback description: ${defaultProductSeoDescription(config, { name: product.name, price: product.price })}.`,
+            },
+          ],
+        });
+        const parsed = JSON.parse(content) as { title?: string; metaDescription?: string };
+        if (!parsed.title?.trim() || !parsed.metaDescription?.trim()) {
+          throw new Error('AI returned empty SEO fields');
+        }
+        return NextResponse.json({
+          title: parsed.title.trim().slice(0, 70),
+          metaDescription: parsed.metaDescription.trim().slice(0, 160),
+        });
+      } catch (inner) {
+        await refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted);
+        throw inner;
+      }
+    }
     if (!body.pageId || body.pageId === 'defaults') {
-      return NextResponse.json({ error: 'pageId required' }, { status: 400 });
+      return NextResponse.json({ error: 'pageId or productId required' }, { status: 400 });
     }
     const label = PAGE_LABELS[body.pageId] || body.pageId;
     const auth = ownerAiAuth(owner);

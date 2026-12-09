@@ -130,6 +130,17 @@ export const siteConfigSchema = z.object({
       articleDescriptionTemplate: z.string().max(200).optional(),
     })
     .optional(),
+  productSeo: z
+    .record(
+      z.string(),
+      z.object({
+        title: z.string().max(70).optional(),
+        description: z.string().max(160).optional(),
+        ogImage: z.string().max(2_000_000).optional(),
+        noIndex: z.boolean().optional(),
+      })
+    )
+    .optional(),
   name: z.string().min(1).max(200),
   tagline: z.string().max(300).optional(),
   heroImageUrl: z.string().max(2000).optional(),
