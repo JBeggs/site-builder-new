@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:19:11.502Z",
+  "updatedAt": "2026-12-09T07:19:57.608Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -62,8 +62,19 @@
     "selectedPaletteId": "rose",
     "brandColorsConfirmed": true,
     "brandingStep": "logo_intro",
-    "pendingImageGeneration": "logo",
-    "brandImageGenerationStartedAt": 1796800749980
+    "brandImageGenerationStartedAt": 1796800759165,
+    "brandImageCursorJob": {
+      "kind": "logo",
+      "agentId": "bc-7c40a8cc-8e8d-48c4-acd4-e61d1db741cb",
+      "runId": "run-d796af73-5d6f-46f8-a81f-a90767479bd4",
+      "fileStem": "google-c1726c8e",
+      "modelUsed": "composer-2.5",
+      "startedAt": 1796800759165,
+      "usageKey": "onboarding:8f6035bb-3e03-497d-ab9e-aedef2e8b1f3:1xbBu8:Ta85takkXiI53B6VPwsHKnjyltRqeWio9E-fMUfjGn8",
+      "consumptionId": "",
+      "backendCommitted": true
+    },
+    "imageGenerationFallback": false
   },
   "messages": [
     {
