@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { pathnameBlockedByLegacyBuilderProxy } from './legacy-builder-proxy';
 import {
-  pathnameBlockedByLegacyBuilderProxy,
   storefrontManagerReturnPath,
-} from './legacy-builder-proxy';
+  storefrontPostAuthDestination,
+} from './storefront-post-auth';
 
 describe('storefrontManagerReturnPath', () => {
   it('uses /owner when next is a legacy builder path', () => {
     assert.equal(storefrontManagerReturnPath('/dashboard'), '/owner');
     assert.equal(storefrontManagerReturnPath('/settings'), '/owner');
     assert.equal(storefrontManagerReturnPath(null), '/owner');
+    assert.equal(storefrontManagerReturnPath('/account/login'), '/owner');
   });
 
   it('keeps safe next paths', () => {
@@ -24,5 +26,14 @@ describe('pathnameBlockedByLegacyBuilderProxy', () => {
     assert.equal(pathnameBlockedByLegacyBuilderProxy('/dashboard'), true);
     assert.equal(pathnameBlockedByLegacyBuilderProxy('/owner'), false);
     assert.equal(pathnameBlockedByLegacyBuilderProxy('/products'), false);
+  });
+});
+
+describe('storefrontPostAuthDestination', () => {
+  it('never sends managers back to the login page', () => {
+    assert.equal(
+      storefrontPostAuthDestination({ role: 'manager', next: '/account/login' }),
+      '/owner'
+    );
   });
 });

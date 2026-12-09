@@ -16,10 +16,14 @@ import {
   setCustomerSession,
 } from './storage';
 import type { CustomerProfile, CustomerSession } from './types';
-import { STOREFRONT_OWNER_SESSION_EVENT } from '@/lib/auth-events';
+import {
+  STOREFRONT_OWNER_SESSION_EVENT,
+  STOREFRONT_SESSION_REFRESHED,
+} from '@/lib/auth-events';
 import type { LoginResponse } from '@/lib/types';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
 import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
+import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
 
 type SignInResult = { role: StorefrontSignInRole };
 
@@ -57,6 +61,12 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, [refreshSession]);
 
+  useEffect(() => {
+    const onRefreshed = () => refreshSession();
+    window.addEventListener(STOREFRONT_SESSION_REFRESHED, onRefreshed);
+    return () => window.removeEventListener(STOREFRONT_SESSION_REFRESHED, onRefreshed);
+  }, [refreshSession]);
+
   const login = useCallback(async (email: string, password: string): Promise<SignInResult> => {
     const res = await fetch('/api/store/sign-in', {
       method: 'POST',
@@ -68,19 +78,26 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
     if (data.role === 'manager') {
       const owner = data.owner as LoginResponse;
+      if (!owner?.access) {
+        throw new Error('Sign-in returned an invalid manager response');
+      }
       const customerSession = ownerLoginResponseToCustomerSession(owner);
       setCustomerSession(customerSession);
       setSession(customerSession);
       window.dispatchEvent(
         new CustomEvent(STOREFRONT_OWNER_SESSION_EVENT, { detail: owner })
       );
-      return { role: 'manager' };
+    } else if (data.role === 'shopper' && data.session) {
+      const next = data.session as CustomerSession;
+      setCustomerSession(next);
+      setSession(next);
+    } else {
+      throw new Error('Sign-in returned an invalid response');
     }
 
-    const next = data.session as CustomerSession;
-    setCustomerSession(next);
-    setSession(next);
-    return { role: 'shopper' };
+    const role = await refreshStorefrontRoleFromApi();
+    setSession(getCustomerSession());
+    return { role };
   }, []);
 
   const register = useCallback(

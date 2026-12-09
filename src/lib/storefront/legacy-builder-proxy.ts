@@ -13,10 +13,4 @@ export function pathnameBlockedByLegacyBuilderProxy(pathname: string): boolean {
   return LEGACY_BUILDER_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 }
 
-/** Post-login path for store managers when `next` targets a proxied legacy builder route. */
-export function storefrontManagerReturnPath(next: string | null | undefined): string {
-  const fallback = '/owner';
-  if (!next || !next.startsWith('/')) return fallback;
-  if (pathnameBlockedByLegacyBuilderProxy(next)) return fallback;
-  return next;
-}
+export { storefrontManagerReturnPath } from '@/lib/storefront/storefront-post-auth';

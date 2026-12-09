@@ -7,14 +7,13 @@ import { AUTH_SESSION_EXPIRED_EVENT } from './auth-events';
 import type { User, Company, LoginProfile, LoginResponse, RegisterData, RegisterResponse } from './types';
 import { clearAuthSessionMeta, getAuthSessionMeta, storeAuthSessionMeta } from './auth-session';
 import { userCanManageStorefront } from './storefront/storefront-role';
-import { STOREFRONT_OWNER_SESSION_EVENT } from './auth-events';
+import { STOREFRONT_OWNER_SESSION_EVENT, STOREFRONT_SESSION_REFRESHED } from './auth-events';
 import { clearCustomerSession, getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
 import {
-  customerSessionRoleIsKnown,
   getStorefrontBearerToken,
   mirrorCustomerSessionToOwnerStorage,
-  patchCustomerSessionCanManage,
 } from '@/lib/storefront/storefront-session-sync';
+import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
 import { setCustomerSession } from '@/lib/customer-auth/storage';
 
@@ -113,23 +112,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       last_name: session.profile.lastName,
     });
 
-    let canManage = Boolean(session.profile.canManageSite || session.profile.isStoreOwner);
-
-    if (!customerSessionRoleIsKnown(session)) {
-      const res = await fetch('/api/store/management-access', {
-        headers: { Authorization: `Bearer ${tokens.access}` },
-      });
-      const data = (await res.json()) as { canManage?: boolean; error?: string };
-      if (res.status === 401) {
+    let canManage = false;
+    try {
+      const role = await refreshStorefrontRoleFromApi();
+      canManage = role === 'manager';
+    } catch (e) {
+      if (e instanceof Error && e.message === 'Sign in required') {
         clearCustomerSession();
         auth.logout();
         return false;
       }
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not verify store access');
-      }
-      canManage = Boolean(data.canManage);
-      patchCustomerSessionCanManage(canManage);
+      throw e;
     }
 
     setIsCompanyOwner(canManage);
@@ -220,6 +213,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener(STOREFRONT_OWNER_SESSION_EVENT, onStorefrontOwner);
     return () => window.removeEventListener(STOREFRONT_OWNER_SESSION_EVENT, onStorefrontOwner);
   }, [applyOwnerLoginResponse]);
+
+  useEffect(() => {
+    const onSessionRefreshed = (event: Event) => {
+      const canManage = (event as CustomEvent<{ canManage: boolean }>).detail?.canManage;
+      if (typeof canManage !== 'boolean') return;
+      setCanManageCompany(canManage);
+      setIsCompanyOwner(canManage);
+    };
+    window.addEventListener(STOREFRONT_SESSION_REFRESHED, onSessionRefreshed);
+    return () => window.removeEventListener(STOREFRONT_SESSION_REFRESHED, onSessionRefreshed);
+  }, []);
 
   const login = async (email: string, password: string): Promise<LoginResponse> => {
     const response = await auth.login(email, password);
