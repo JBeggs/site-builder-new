@@ -11,6 +11,8 @@ export const ownerChangeSetSchema = z.object({
       layout: storeLayoutSchema.optional(),
       heroTitle: z.string().max(200).optional(),
       heroSubtitle: z.string().max(500).optional(),
+      /** New logo image (data URL or https) — regenerates favicons on apply. */
+      logoDataUrl: z.string().max(12_000_000).optional(),
     })
     .optional(),
   company: z

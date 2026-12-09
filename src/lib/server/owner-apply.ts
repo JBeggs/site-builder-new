@@ -86,6 +86,8 @@ export async function applyOwnerChangeSet(params: {
       products: [],
       layout: sc.layout || existing.layout,
       brandColor: sc.brandColor || existing.brandColor,
+      companyName: params.changeSet.company?.name || existing.name,
+      logoDataUrl: sc.logoDataUrl,
       aboutContent: sc.about ?? existing.about,
       tagline: sc.heroSubtitle ?? sc.tagline ?? existing.tagline,
       description: sc.heroTitle || existing.description,

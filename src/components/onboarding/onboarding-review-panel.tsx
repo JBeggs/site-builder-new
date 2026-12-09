@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
+import { OnboardingBrandLogoReview } from '@/components/onboarding/onboarding-brand-logo-review';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
 import { FEATURE_CONSENT_CATALOG } from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
@@ -421,6 +422,7 @@ function BrandTab({
 }) {
   return (
     <div className="space-y-6">
+      <OnboardingBrandLogoReview lang={lang} state={state} />
       <OnboardingColorPicker
         state={state}
         lang={lang}

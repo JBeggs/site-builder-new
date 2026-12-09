@@ -240,6 +240,18 @@ export async function commitSiteConfigToRepo(params: {
   });
   const policyPages = buildPolicyPagesForConfig(resolvedFeatureConsent, policyNameContact);
 
+  const siteIcons =
+    brandAssets.faviconPublicPaths && brandAssets.logoPublicPath
+      ? {
+          faviconUrl: brandAssets.faviconPublicPaths.faviconUrl,
+          iconUrl: brandAssets.faviconPublicPaths.iconUrl,
+          appleTouchIconUrl: brandAssets.faviconPublicPaths.appleTouchIconUrl,
+          icon192Url: brandAssets.faviconPublicPaths.icon192Url,
+          icon512Url: brandAssets.faviconPublicPaths.icon512Url,
+          manifestUrl: brandAssets.faviconPublicPaths.manifestUrl,
+        }
+      : existingConfig?.siteIcons;
+
   const config = buildSiteConfig({
     company: companyForSite,
     billingPlanId,
@@ -279,6 +291,7 @@ export async function commitSiteConfigToRepo(params: {
       resolvedFeatureConsent,
       siteMode
     ),
+    siteIcons,
   });
 
   parseSiteConfig(config);
