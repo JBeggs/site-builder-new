@@ -24,6 +24,9 @@ export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
 export const BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX = `artifacts/${BRAND_IMAGE_ARTIFACT_DIR}`;
 export const BRAND_IMAGE_JOB_TIMEOUT_MS = 15 * 60 * 1000;
 
+export const BRAND_IMAGE_AGENT_NO_GIT_LINE =
+  'Do NOT commit, push, or create branches or PRs; only save the listed run artifacts.';
+
 export type OnboardingBrandImageCursorJob = {
   kind: 'logo' | 'banner';
   agentId: string;
@@ -75,11 +78,12 @@ Save exactly three PNG files so they are registered as **Cursor run artifacts** 
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-2.png
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-3.png
 
-Do not add other files. Optionally mirror copies under onboarding-brand/ on Git branch "${params.branch}".
+Do not add other files.
+${BRAND_IMAGE_AGENT_NO_GIT_LINE}
 The onboarding app downloads images from the Cursor artifact API when the run finishes.`;
 }
 
-function buildBannerPrompt(params: {
+export function buildBannerPrompt(params: {
   businessName: string;
   whatYouSell: string;
   brandColor: string;
@@ -99,7 +103,7 @@ Save exactly three PNG files as Cursor run artifacts:
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-2.png
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-3.png
 
-Optionally commit copies on Git branch "${params.branch}".`;
+${BRAND_IMAGE_AGENT_NO_GIT_LINE}`;
 }
 
 function brandImageArtifactPathMatches(
