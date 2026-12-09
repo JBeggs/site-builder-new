@@ -3,6 +3,7 @@ import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { fetchPublicProducts } from '@/lib/server/public-api';
 import { formatCurrency } from '@/lib/utils';
 import { ProductPurchaseCta } from '@/components/storefront/product-purchase-cta';
+import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
 import { ProductGallery } from '@/components/storefront/house/product-gallery';
 import Link from 'next/link';
 import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
@@ -62,7 +63,10 @@ export default async function ProductDetailPage({
             brandColor={config.brandColor}
           />
           <div>
-            <h1 className="text-3xl font-bold text-[var(--foreground)]">{product.name}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 className="text-3xl font-bold text-[var(--foreground)]">{product.name}</h1>
+              <ManagerProductEditLink productId={product.id} />
+            </div>
             <p className="mt-4 text-2xl font-semibold" style={{ color: config.brandColor }}>
               {formatCurrency(product.price)}
             </p>

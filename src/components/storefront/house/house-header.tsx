@@ -8,6 +8,7 @@ import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
+import { StorefrontHeaderAuthLinks } from '@/components/storefront/storefront-header-auth-links';
 import {
   aboutPageEnabled,
   articlesPromoEnabled,
@@ -108,6 +109,7 @@ export function HouseHeader({
               </Link>
             ))}
           </nav>
+          <StorefrontHeaderAuthLinks />
           <ThemeToggle />
           <StorefrontAccountNav brandColor={brandColor} />
           {cartOn && <CartButton brandColor={brandColor} onOpen={() => setCartOpen(true)} />}
@@ -139,7 +141,12 @@ export function HouseHeader({
                 {item.label}
               </Link>
             ))}
-            <div className="mt-2 flex items-center gap-3 border-t border-[var(--border)] pt-3">
+            <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-3">
+              <StorefrontHeaderAuthLinks
+                linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+                onNavigate={() => setMenuOpen(false)}
+              />
+              <div className="flex items-center gap-3">
               <ThemeToggle />
               <StorefrontAccountNav brandColor={brandColor} />
               {cartOn && (
@@ -155,6 +162,7 @@ export function HouseHeader({
                   Cart
                 </button>
               )}
+              </div>
             </div>
           </nav>
         </div>

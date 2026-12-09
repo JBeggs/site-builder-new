@@ -63,10 +63,17 @@ class FieldValidationError extends Error {
 interface ProductsManagerProps {
   compact?: boolean;
   readOnly?: boolean;
+  initialTab?: TabId;
+  initialEditProductId?: string;
 }
 
-export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
-  const [tab, setTab] = useState<TabId>('quick');
+export function ProductsManager({
+  compact,
+  readOnly,
+  initialTab = 'quick',
+  initialEditProductId,
+}: ProductsManagerProps) {
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [items, setItems] = useState<Product[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -257,6 +264,22 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
     });
     setEditErrors({});
   };
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (!initialEditProductId || readOnly || loadingList) return;
+    const product = items.find((p) => p.id === initialEditProductId);
+    if (product) {
+      openEdit(product);
+      return;
+    }
+    if (items.length > 0) {
+      setGlobalError(`Product ${initialEditProductId} was not found.`);
+    }
+  }, [initialEditProductId, items, loadingList, readOnly]);
 
   const saveEdit = async () => {
     if (!editing || readOnly) return;

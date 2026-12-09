@@ -21,6 +21,7 @@ import {
 import { HouseArticlesShelf, type HomeArticle } from '@/components/storefront/house/house-articles-shelf';
 import { HouseCommunityBand } from '@/components/storefront/house/house-community-band';
 import { articlesPromoEnabled, communityBandEnabled } from '@/lib/storefront/storefront-site';
+import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
 
 const layoutStyles = {
   modern: {
@@ -277,7 +278,11 @@ function ProductGrid({
   return (
     <div className={cn('grid gap-6', styles.grid)}>
       {products.map((product) => (
-        <Link href={`/shop/${product.slug}`} key={product.id}>
+        <div key={product.id} className="relative">
+          <div className="absolute right-2 top-2 z-10">
+            <ManagerProductEditLink productId={product.id} />
+          </div>
+          <Link href={`/shop/${product.slug}`}>
           <Card className={cn('overflow-hidden', styles.card)}>
             <div className={cn('media-placeholder relative aspect-square', styles.image)}>
               {product.image_thumbnail || product.image ? (
@@ -296,7 +301,8 @@ function ProductGrid({
               </p>
             </CardContent>
           </Card>
-        </Link>
+          </Link>
+        </div>
       ))}
     </div>
   );

@@ -1,18 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  FileText,
-  Inbox,
-  LayoutDashboard,
-  Package,
-  Radio,
-  Settings2,
-  ShoppingCart,
-  Sparkles,
-  Store,
-} from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Clock, FileText, Package, Radio, Sparkles, Store } from 'lucide-react';
 import {
   OwnerLeadsPanel,
   OwnerOrdersPanel,
@@ -25,12 +16,12 @@ import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
 import { auth } from '@/lib/api';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
 import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
+import { StorefrontOwnerNav } from '@/components/storefront/storefront-owner-nav';
 
 type Overview = {
   productCount: number;
@@ -46,7 +37,7 @@ const VALID_TABS: NavId[] = ['overview', 'editor', 'orders', 'leads', 'settings'
 
 function parseOwnerTab(value: string | undefined): NavId {
   if (value && VALID_TABS.includes(value as NavId)) return value as NavId;
-  return 'editor';
+  return 'overview';
 }
 
 export function OwnerDashboard({
@@ -58,10 +49,15 @@ export function OwnerDashboard({
   language: string;
   initialTab?: string;
 }) {
-  const [nav, setNav] = useState<NavId>(parseOwnerTab(initialTab));
+  const searchParams = useSearchParams();
+  const tabFromUrl = searchParams.get('tab') ?? initialTab;
+  const [nav, setNav] = useState<NavId>(parseOwnerTab(tabFromUrl));
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNav(parseOwnerTab(searchParams.get('tab') ?? initialTab));
+  }, [initialTab, searchParams]);
 
   const headers = useCallback(() => {
     const tokens = auth.getTokens();
@@ -85,14 +81,6 @@ export function OwnerDashboard({
     })();
   }, [headers]);
 
-  const navItems: { id: NavId; label: string; icon: typeof LayoutDashboard }[] = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'orders', label: 'Orders', icon: ShoppingCart },
-    { id: 'leads', label: 'Leads', icon: Inbox },
-    { id: 'settings', label: 'Commerce & SEO', icon: Settings2 },
-    { id: 'editor', label: 'AI editor', icon: Sparkles },
-  ];
-
   return (
     <div className="min-h-screen bg-[var(--background)]">
       <div className="mx-auto max-w-7xl px-4 pt-4">
@@ -101,14 +89,6 @@ export function OwnerDashboard({
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="rounded-lg border border-[var(--border)] p-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)] md:hidden"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              aria-label="Toggle menu"
-            >
-              <LayoutDashboard className="h-5 w-5" />
-            </button>
             <BrandMark color={config.brandColor} />
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
@@ -129,35 +109,11 @@ export function OwnerDashboard({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6">
-        <aside
-          className={cn(
-            'w-52 shrink-0 space-y-1',
-            mobileNavOpen ? 'block' : 'hidden md:block'
-          )}
-        >
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setNav(item.id);
-                setMobileNavOpen(false);
-              }}
-              className={cn(
-                'flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                nav === item.id
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'text-[var(--muted)] hover:bg-[var(--accent-soft)]/60 hover:text-[var(--foreground)]'
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </button>
-          ))}
-        </aside>
+      <Suspense fallback={null}>
+        <StorefrontOwnerNav />
+      </Suspense>
 
-        <main className="min-w-0 flex-1 space-y-6">
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
           <PaymentProviderSetupNotice />
           {nav === 'overview' && (
             <>
@@ -188,8 +144,7 @@ export function OwnerDashboard({
               <OwnerAiEditor language={language} ownerHeaders={headers} />
             </div>
           )}
-        </main>
-      </div>
+      </main>
     </div>
   );
 }
@@ -234,7 +189,7 @@ function OverviewCards({
     {
       label: 'Last deploy',
       value: overview ? `v${overview.configVersion}` : `v${config.version}`,
-      icon: LayoutDashboard,
+      icon: Clock,
       hint: overview?.publishedAt
         ? new Date(overview.publishedAt).toLocaleString()
         : 'site-config version',

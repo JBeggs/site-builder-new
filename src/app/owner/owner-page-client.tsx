@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
@@ -78,7 +78,11 @@ export function OwnerPageClient({
   }
 
   if (mockOwner && config) {
-    return <OwnerDashboard config={config} language={language} initialTab={initialTab} />;
+    return (
+      <Suspense fallback={<OwnerShell className="text-sm text-[var(--muted)]">Loading…</OwnerShell>}>
+        <OwnerDashboard config={config} language={language} initialTab={initialTab} />
+      </Suspense>
+    );
   }
 
   if (access === 'sign_in') {
@@ -105,7 +109,11 @@ export function OwnerPageClient({
     );
   }
 
-  return <OwnerDashboard config={config} language={language} initialTab={initialTab} />;
+  return (
+    <Suspense fallback={<OwnerShell className="text-sm text-[var(--muted)]">Loading…</OwnerShell>}>
+      <OwnerDashboard config={config} language={language} initialTab={initialTab} />
+    </Suspense>
+  );
 }
 
 function CardMessage({
