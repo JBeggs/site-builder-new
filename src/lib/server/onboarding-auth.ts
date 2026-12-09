@@ -6,18 +6,17 @@ import {
   serverListCategories,
   serverLogin,
   serverRegister,
+  siteBuilderRegistrationConfigured,
 } from './backend-server';
-import { BackendApiError, registrationDuplicateField } from './backend-api-error';
-import {
-  emailNotVerifiedMessage,
-  emailRegisteredWrongPasswordMessage,
-} from './onboarding-messages';
+import { BackendApiError } from './backend-api-error';
+import { emailRegisteredWrongPasswordMessage } from './onboarding-messages';
 
 export type AuthenticatedOwner = {
   accessToken: string;
   companyId: string;
   company: Awaited<ReturnType<typeof serverGetCompany>>;
   resumed: boolean;
+  emailVerificationPending?: boolean;
 };
 
 const LAUNCH_STEP = 'account_setup';
@@ -36,15 +35,43 @@ function throwEmailRegisteredWrongPassword(
   });
 }
 
-function throwEmailNotVerified(email: string, err: BackendApiError): never {
+function throwSiteBuilderProvisionMisconfigured(data?: unknown): never {
   throw new BackendApiError({
-    status: 403,
-    code: 'email_not_verified',
-    userMessage: emailNotVerifiedMessage(email),
-    data: err.data,
-    upstream: err.upstream,
+    status: 503,
+    code: 'site_builder_secret_missing',
+    userMessage:
+      'Launch cannot create owner accounts on 3Pillars until SITE_BUILDER_REGISTRATION_SECRET is configured on the site-builder host and matches the backend.',
+    data,
     launchStep: LAUNCH_STEP,
   });
+}
+
+function ownerFromRegister(
+  reg: Awaited<ReturnType<typeof serverRegister>>,
+  emailVerificationPending: boolean
+): Promise<AuthenticatedOwner> {
+  const access = reg.access;
+  if (!access) {
+    if (!siteBuilderRegistrationConfigured()) {
+      throwSiteBuilderProvisionMisconfigured(reg);
+    }
+    throw new BackendApiError({
+      status: 502,
+      code: 'registration_failed',
+      userMessage:
+        '3Pillars did not return session tokens after registration. Check SITE_BUILDER_REGISTRATION_SECRET matches the backend.',
+      data: reg,
+      launchStep: LAUNCH_STEP,
+    });
+  }
+  const companyId = reg.company.id;
+  return serverGetCompany(access, companyId).then((company) => ({
+    accessToken: access,
+    companyId,
+    company,
+    resumed: false,
+    emailVerificationPending,
+  }));
 }
 
 async function loginOwnerWithPassword(
@@ -67,6 +94,7 @@ async function loginOwnerWithPassword(
     companyId,
     company,
     resumed: true,
+    emailVerificationPending: false,
   };
 }
 
@@ -95,36 +123,16 @@ export async function authenticateOnboardingOwner(
         resumed: true,
       };
     } catch {
-      // stale token — fall through to password login
+      // stale token — fall through
     }
   }
 
-  let loginError: BackendApiError | null = null;
-  try {
-    return await loginOwnerWithPassword(email, password);
-  } catch (err) {
-    if (err instanceof BackendApiError) {
-      if (err.code === 'email_not_verified') {
-        throwEmailNotVerified(email, err);
-      }
-      err.launchStep = LAUNCH_STEP;
-      loginError = err;
-    } else {
-      throw err;
-    }
-  }
+  const availability = await serverCheckRegistrationEmail(email);
 
-  if (loginError?.code === 'invalid_credentials') {
-    const check = await serverCheckRegistrationEmail(email);
-    if (check.registered) {
-      throwEmailRegisteredWrongPassword(email, {
-        data: { loginError: loginError.data, registrationCheck: check },
-        upstream: loginError.upstream,
-      });
+  if (!availability.registered) {
+    if (!siteBuilderRegistrationConfigured()) {
+      throwSiteBuilderProvisionMisconfigured({ availability });
     }
-  }
-
-  try {
     const reg = await serverRegister({
       email,
       password,
@@ -133,76 +141,24 @@ export async function authenticateOnboardingOwner(
       firstName: state.firstName,
       lastName: state.lastName,
     });
+    const verifyPending = Boolean(reg.email_verification_required && reg.access);
+    return ownerFromRegister(reg, verifyPending);
+  }
 
-    if (reg.pending_approval) {
-      throw new BackendApiError({
-        status: 403,
-        code: 'pending_approval',
-        userMessage:
-          'Account is waiting for admin approval — approve it, then press Launch again.',
-        data: reg,
-        launchStep: LAUNCH_STEP,
+  try {
+    return await loginOwnerWithPassword(email, password);
+  } catch (err) {
+    if (!(err instanceof BackendApiError)) {
+      throw err;
+    }
+    if (err.code === 'invalid_credentials') {
+      throwEmailRegisteredWrongPassword(email, {
+        data: { loginError: err.data, registrationCheck: availability },
+        upstream: err.upstream,
       });
     }
-
-    if (reg.email_verification_required || !reg.access) {
-      throw new BackendApiError({
-        status: 403,
-        code: 'email_not_verified',
-        userMessage: emailNotVerifiedMessage(email),
-        data: reg,
-        launchStep: LAUNCH_STEP,
-      });
-    }
-
-    const companyId = reg.company.id;
-    const company = await serverGetCompany(reg.access!, companyId);
-    return {
-      accessToken: reg.access!,
-      companyId,
-      company,
-      resumed: false,
-    };
-  } catch (regErr) {
-    if (!(regErr instanceof BackendApiError)) {
-      throw regErr;
-    }
-    if (regErr.code === 'email_not_verified' || regErr.code === 'pending_approval') {
-      regErr.launchStep = LAUNCH_STEP;
-      throw regErr;
-    }
-
-    const registerErr = regErr;
-    const duplicate =
-      registerErr.status === 400 ? registrationDuplicateField(registerErr.data) : null;
-
-    if (duplicate === 'email') {
-      try {
-        return await loginOwnerWithPassword(email, password);
-      } catch (retryLoginErr) {
-        if (retryLoginErr instanceof BackendApiError) {
-          if (retryLoginErr.code === 'email_not_verified') {
-            throwEmailNotVerified(email, retryLoginErr);
-          }
-          if (retryLoginErr.code === 'invalid_credentials') {
-            throwEmailRegisteredWrongPassword(email, {
-              data: {
-                registerError: registerErr.data,
-                loginError: retryLoginErr.data,
-                note: 'register_email_duplicate_then_login_failed',
-              },
-              upstream: registerErr.upstream ?? retryLoginErr.upstream,
-            });
-          }
-          retryLoginErr.launchStep = LAUNCH_STEP;
-          throw retryLoginErr;
-        }
-        throw retryLoginErr;
-      }
-    }
-
-    registerErr.launchStep = LAUNCH_STEP;
-    throw registerErr;
+    err.launchStep = LAUNCH_STEP;
+    throw err;
   }
 }
 

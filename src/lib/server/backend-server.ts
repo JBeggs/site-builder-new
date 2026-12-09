@@ -12,6 +12,33 @@ export function siteBuilderRegistrationHeaders(): Record<string, string> {
   return { 'X-Site-Builder-Secret': secret };
 }
 
+export function siteBuilderRegistrationConfigured(): boolean {
+  return Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET?.trim());
+}
+
+type RawRegisterPayload = {
+  message?: string;
+  user: ServerRegisterResult['user'];
+  company: ServerRegisterResult['company'];
+  access?: string;
+  refresh?: string;
+  tokens?: { access?: string; refresh?: string };
+  email_verification_required?: boolean;
+  pending_approval?: boolean;
+};
+
+function normalizeRegisterPayload(raw: RawRegisterPayload): ServerRegisterResult {
+  return {
+    message: raw.message || 'Registered',
+    user: raw.user,
+    company: raw.company,
+    access: raw.access || raw.tokens?.access,
+    refresh: raw.refresh || raw.tokens?.refresh,
+    email_verification_required: raw.email_verification_required,
+    pending_approval: raw.pending_approval,
+  };
+}
+
 function unwrap<T>(payload: unknown): T {
   if (payload && typeof payload === 'object' && 'data' in payload) {
     return (payload as { data: T }).data;
@@ -65,7 +92,7 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
     return (await mockBackend.register({ email: input.email })) as ServerRegisterResult;
   }
   const username = input.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120);
-  return apiFetch<ServerRegisterResult>('/auth/register/', {
+  const raw = await apiFetch<RawRegisterPayload>('/auth/register/', {
     method: 'POST',
     headers: siteBuilderRegistrationHeaders(),
     body: JSON.stringify({
@@ -79,6 +106,7 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
       company_email: input.companyEmail || input.email,
     }),
   });
+  return normalizeRegisterPayload(raw);
 }
 
 const REGISTERED_EMAIL_STATUSES = new Set([
@@ -123,6 +151,7 @@ export async function serverLogin(email: string, password: string) {
     company?: { id: string; slug: string };
   }>('/auth/login/', {
     method: 'POST',
+    headers: siteBuilderRegistrationHeaders(),
     body: JSON.stringify({ email, password }),
   });
 }
