@@ -43,7 +43,7 @@ await expectCode('email not verified', 'verify_required', 'email_not_verified');
 await expectCode(
   'existing email wrong password',
   'wrong_password_existing',
-  'email_already_registered'
+  'email_registered_wrong_password'
 );
 
 console.log('onboarding-auth-smoke done');

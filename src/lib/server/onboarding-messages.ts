@@ -14,3 +14,12 @@ export function emailAlreadyRegisteredMessage(email: string): string {
     `• If you do not know that password: change **Owner account email** on the Account tab (not customer Contact email), save, then launch again.`
   );
 }
+
+export function emailRegisteredWrongPasswordMessage(email: string): string {
+  return (
+    `3Pillars already has an account for ${email}, but the owner password in this session does not match.\n\n` +
+    `That often happens after an earlier launch attempt created the account and then failed on a later step. ` +
+    `Open review → **Account**, enter the same password you used when you first entered this email, save, then launch again.\n\n` +
+    `If you changed the password here after the account was created, use the password from the first attempt, or choose a different owner email.`
+  );
+}

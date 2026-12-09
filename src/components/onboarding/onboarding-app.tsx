@@ -234,6 +234,7 @@ export function OnboardingApp() {
   const bannerFileRef = useRef<HTMLInputElement>(null);
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
+  const launchInFlightRef = useRef(false);
   const sendChatInFlight = useRef(false);
   const chatAbortRef = useRef<AbortController | null>(null);
   const onboardingSessionRef = useRef(initialOnboardingSessionToken());
@@ -955,6 +956,8 @@ export function OnboardingApp() {
   };
 
   const launch = async () => {
+    if (launchInFlightRef.current) return;
+    launchInFlightRef.current = true;
     setLaunching(true);
     setScreen('progress');
     setError(null);
@@ -1123,6 +1126,7 @@ export function OnboardingApp() {
         { label: 'Vercel deploy', state: 'pending' },
       ]);
     } finally {
+      launchInFlightRef.current = false;
       setLaunching(false);
     }
   };

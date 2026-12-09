@@ -3,7 +3,12 @@ import type { OnboardingState } from '@/lib/onboarding/types';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
-import { commitSiteConfigToRepo, provisionBackendFromOnboarding } from '@/lib/server/site-publish';
+import {
+  commitSiteConfigToRepo,
+  provisionBackendAfterAuth,
+} from '@/lib/server/site-publish';
+import { authenticateOnboardingOwner } from '@/lib/server/onboarding-auth';
+import { backendApiErrorDebugMessage } from '@/lib/server/backend-api-error';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import { buildSiteConfig } from '@/lib/site-config';
 import {
@@ -28,13 +33,16 @@ import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
 export const maxDuration = 300;
 
 function authErrorResponse(err: BackendApiError, state: OnboardingState) {
+  const hasAuthenticatedSession = Boolean(state.accessToken && state.backendCompanyId);
   const resume =
+    hasAuthenticatedSession ||
     err.code === 'email_not_verified' ||
     err.code === 'pending_approval' ||
     err.code === 'email_already_registered' ||
     err.code === 'email_registered_wrong_password';
 
   const status = err.status >= 400 && err.status < 600 ? err.status : 400;
+  const debugMessage = backendApiErrorDebugMessage(err);
   return NextResponse.json(
     attachOnboardingResponseMeta(
       {
@@ -44,9 +52,32 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
         resume,
         state: resume ? state : undefined,
       },
-      { httpStatus: status, code: err.code, message: err.userMessage }
+      { httpStatus: status, code: String(err.code), message: debugMessage }
     ),
     { status }
+  );
+}
+
+function launchStepErrorResponse(err: unknown, state: OnboardingState, step: string) {
+  if (err instanceof BackendApiError) {
+    return authErrorResponse(err, state);
+  }
+  const hasAuthenticatedSession = Boolean(state.accessToken && state.backendCompanyId);
+  const friendly =
+    err instanceof Error ? err.message : 'Launch failed. Please try again.';
+  console.error('[onboarding/confirm]', step, err);
+  return NextResponse.json(
+    attachOnboardingResponseMeta(
+      {
+        success: false,
+        error: 'Launch failed. Please try again.',
+        code: 'launch_failed',
+        resume: hasAuthenticatedSession,
+        state: hasAuthenticatedSession ? state : undefined,
+      },
+      { httpStatus: 502, code: 'launch_failed', message: friendly }
+    ),
+    { status: 502 }
   );
 }
 
@@ -134,7 +165,20 @@ export async function POST(request: Request) {
       draft?.state
     );
 
-    const provisioned = await provisionBackendFromOnboarding(state);
+    const owner = await authenticateOnboardingOwner(state);
+    state = {
+      ...state,
+      accessToken: owner.accessToken,
+      backendCompanyId: owner.companyId,
+    };
+
+    let provisioned;
+    try {
+      provisioned = await provisionBackendAfterAuth(state, owner);
+    } catch (provisionErr) {
+      return launchStepErrorResponse(provisionErr, state, 'provision');
+    }
+
     state = {
       ...state,
       accessToken: provisioned.accessToken,
@@ -143,12 +187,17 @@ export async function POST(request: Request) {
       productRefs: provisioned.productRefs,
     };
 
-    const publish = await commitSiteConfigToRepo({
-      state,
-      ...provisioned,
-      preferredLanguage: state.chatLanguage,
-      preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
-    });
+    let publish;
+    try {
+      publish = await commitSiteConfigToRepo({
+        state,
+        ...provisioned,
+        preferredLanguage: state.chatLanguage,
+        preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
+      });
+    } catch (publishErr) {
+      return launchStepErrorResponse(publishErr, state, 'publish');
+    }
 
     await clearOnboardingDraft(sessionToken);
 

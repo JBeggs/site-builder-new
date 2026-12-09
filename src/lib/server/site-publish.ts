@@ -65,6 +65,19 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   }
 
   const auth = await authenticateOnboardingOwner(state);
+  return provisionBackendAfterAuth(state, auth);
+}
+
+export async function provisionBackendAfterAuth(
+  state: OnboardingState,
+  auth: Awaited<ReturnType<typeof authenticateOnboardingOwner>>
+): Promise<{
+  accessToken: string;
+  companyId: string;
+  company: Awaited<ReturnType<typeof serverGetCompany>>;
+  categoryId: string;
+  productRefs: { id: string; slug: string }[];
+}> {
   const { accessToken, companyId } = auth;
   let company = auth.company;
 

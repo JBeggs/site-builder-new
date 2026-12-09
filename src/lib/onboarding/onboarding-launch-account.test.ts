@@ -61,6 +61,15 @@ describe('owner account vs contact email at launch', () => {
     assert.match(msg, /not customer Contact email/i);
   });
 
+  it('wrong-password copy explains prior launch may have created the account', async () => {
+    const { emailRegisteredWrongPasswordMessage } = await import(
+      '@/lib/server/onboarding-messages'
+    );
+    const msg = emailRegisteredWrongPasswordMessage('new@example.com');
+    assert.match(msg, /earlier launch/i);
+    assert.match(msg, /password/i);
+  });
+
   it('resolveOnboardingStateForLaunch prefers live owner email over stale memory', () => {
     ensureTestLocalStorage();
     saveOnboardingProgress({
