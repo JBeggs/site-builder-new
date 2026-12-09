@@ -19,14 +19,14 @@ export function StoreChromeHeader({
   const navPills = (
     <span className="flex gap-0.5">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="h-0.5 w-2 rounded bg-white/75" />
+        <span key={i} className="h-0.5 w-2 rounded bg-[var(--surface)]/75" />
       ))}
     </span>
   );
   const logo = (
     <span className="flex items-center gap-0.5">
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/90" />
-      <span className="h-0.5 w-4 rounded bg-white/80" />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--surface)]/90" />
+      <span className="h-0.5 w-4 rounded bg-[var(--surface)]/80" />
     </span>
   );
 
@@ -36,8 +36,8 @@ export function StoreChromeHeader({
         className={cn('flex flex-col items-center gap-0.5 px-1.5 py-1.5', className)}
         style={{ backgroundColor: primary }}
       >
-        <span className="h-2 w-2 rounded-full bg-white/90" />
-        <span className="h-0.5 w-5 rounded bg-white/85" />
+        <span className="h-2 w-2 rounded-full bg-[var(--surface)]/90" />
+        <span className="h-0.5 w-5 rounded bg-[var(--surface)]/85" />
         {navPills}
       </header>
     );
@@ -49,7 +49,7 @@ export function StoreChromeHeader({
         className={cn('flex items-center justify-between px-1.5 py-0.5', className)}
         style={{ backgroundColor: primary }}
       >
-        <span className="h-1 w-1 rounded-full bg-white/90" />
+        <span className="h-1 w-1 rounded-full bg-[var(--surface)]/90" />
         {navPills}
       </header>
     );

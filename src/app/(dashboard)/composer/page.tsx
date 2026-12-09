@@ -268,7 +268,7 @@ export default function ComposerPage() {
                         'flex flex-col items-center justify-center rounded-xl p-4 transition-all',
                         isSelected
                           ? 'ring-2 ring-offset-2'
-                          : 'border border-gray-200 hover:border-gray-300'
+                          : 'border border-[var(--border)] hover:border-[var(--border)]'
                       )}
                       style={
                         isSelected
@@ -281,7 +281,7 @@ export default function ComposerPage() {
                       }
                     >
                       <div
-                        className={cn('mb-2', isSelected ? '' : 'text-gray-500')}
+                        className={cn('mb-2', isSelected ? '' : 'text-[var(--muted)]')}
                         style={isSelected ? { color: getPlatformColor(platform.id) } : undefined}
                       >
                         {platform.icon}
@@ -289,7 +289,7 @@ export default function ComposerPage() {
                       <span
                         className={cn(
                           'text-xs font-medium',
-                          isSelected ? 'text-gray-900' : 'text-gray-500'
+                          isSelected ? 'text-[var(--foreground)]' : 'text-[var(--muted)]'
                         )}
                       >
                         {getPlatformName(platform.id).split(' ')[0]}
@@ -320,7 +320,7 @@ export default function ComposerPage() {
                 <CardTitle>Manual Upload Helper</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-[var(--muted)]">
                   Instagram and YouTube require manual uploads. Use these tools to prepare
                   your content:
                 </p>
@@ -383,8 +383,8 @@ export default function ComposerPage() {
                   <AppImage src={imagePreview} alt="Preview" fill className="object-cover" />
                 </div>
               )}
-              <div className="rounded-lg bg-gray-50 p-4">
-                <p className="whitespace-pre-wrap text-sm text-gray-700">
+              <div className="rounded-lg bg-[var(--accent-soft)] p-4">
+                <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">
                   {content || 'Your message will appear here...'}
                 </p>
                 {link && (
@@ -413,7 +413,7 @@ export default function ComposerPage() {
                 Share to {selectedPlatforms.size} Platform
                 {selectedPlatforms.size !== 1 ? 's' : ''}
               </Button>
-              <p className="mt-3 text-center text-xs text-gray-500">
+              <p className="mt-3 text-center text-xs text-[var(--muted)]">
                 Each platform will open in a new window
               </p>
             </CardContent>

@@ -22,7 +22,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const linkClass =
-    'rounded-lg px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/15 hover:text-white';
+    'rounded-lg px-3 py-2 text-sm font-medium text-white/90 hover:bg-[var(--surface)]/15 hover:text-white';
 
   const ownerMenuItems = showOwnerLinks ? (
     <>
@@ -89,7 +89,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
             </Link>
             <Link
               href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-              className={cn(linkClass, 'bg-white/20 font-semibold text-white')}
+              className={cn(linkClass, 'bg-[var(--surface)]/20 font-semibold text-white')}
             >
               Sign up
             </Link>
@@ -119,7 +119,7 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
 
       <button
         type="button"
-        className="rounded-lg bg-white/15 p-2 text-white sm:hidden"
+        className="rounded-lg bg-[var(--surface)]/15 p-2 text-white sm:hidden"
         aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         onClick={() => setMobileOpen((v) => !v)}
       >

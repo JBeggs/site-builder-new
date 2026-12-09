@@ -36,7 +36,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--accent-soft)]">
       <Navbar />
       <main className="pt-16">{children}</main>
     </div>

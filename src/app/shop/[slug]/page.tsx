@@ -70,7 +70,7 @@ export default async function ProductDetailPage({
             <p className="mt-4 text-2xl font-semibold" style={{ color: config.brandColor }}>
               {formatCurrency(product.price)}
             </p>
-            <p className="mt-6 whitespace-pre-wrap text-gray-700 dark:text-[var(--muted)]">
+            <p className="mt-6 whitespace-pre-wrap text-[var(--foreground)] dark:text-[var(--muted)]">
               {product.description}
             </p>
             <ProductPurchaseCta

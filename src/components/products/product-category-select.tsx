@@ -93,19 +93,26 @@ export function ProductCategorySelect({
         </p>
       )}
       {!disabled && !compact && (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-stretch">
           <input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="New category name"
             className={cn(
-              'flex-1 rounded-lg border px-2 py-1.5 text-sm',
+              'min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-sm',
               'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]',
               'placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]'
             )}
           />
-          <Button type="button" size="sm" variant="outline" isLoading={creating} onClick={createCategory}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="shrink-0 self-start sm:self-auto"
+            isLoading={creating}
+            onClick={createCategory}
+          >
             Add
           </Button>
         </div>

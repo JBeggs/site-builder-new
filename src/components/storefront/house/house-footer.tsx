@@ -149,7 +149,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
         <div className="mt-8 flex flex-col gap-3 border-t border-white/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-xs uppercase tracking-widest opacity-70">
             <span>Theme</span>
-            <div className="rounded-md bg-white/10 p-0.5">
+            <div className="rounded-md bg-[var(--surface)]/10 p-0.5">
               <ThemeToggle />
             </div>
           </div>

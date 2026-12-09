@@ -103,7 +103,7 @@ export function CartButton({
     <button
       type="button"
       onClick={onOpen}
-      className="relative rounded-lg bg-white/15 px-3 py-2 text-sm font-medium text-white hover:bg-white/25"
+      className="relative rounded-lg bg-[var(--surface)]/15 px-3 py-2 text-sm font-medium text-white hover:bg-[var(--surface)]/25"
     >
       <ShoppingCart className="h-5 w-5" />
       {itemCount > 0 && (

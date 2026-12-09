@@ -22,7 +22,7 @@ export function HouseCommunityBand({ config }: { config: SiteConfig }) {
         </p>
         <Link
           href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-          className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white px-8 py-3 text-base font-semibold text-[var(--foreground)]"
+          className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[var(--surface)] px-8 py-3 text-base font-semibold text-[var(--foreground)]"
         >
           Create an account
           <ArrowRight className="h-5 w-5" />

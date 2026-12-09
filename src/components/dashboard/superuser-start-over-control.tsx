@@ -75,7 +75,7 @@ export function SuperuserStartOverControl() {
         <Button
           type="button"
           variant="outline"
-          className="shrink-0 gap-2 border-violet-300 bg-white dark:bg-violet-950"
+          className="shrink-0 gap-2 border-violet-300 bg-[var(--surface)] dark:bg-violet-950"
           disabled={submitting}
           onClick={() => void onStartOver()}
         >

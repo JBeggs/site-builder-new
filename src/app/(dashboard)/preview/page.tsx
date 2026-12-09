@@ -79,7 +79,7 @@ export default function PreviewPage() {
   const brandColor = company?.brand_color || '#3B82F6';
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[var(--surface)]">
       <header
         className="border-b"
         style={{ borderColor: `${brandColor}20` }}
@@ -104,17 +104,17 @@ export default function PreviewPage() {
                 </div>
               )}
               <div>
-                <h1 className="text-xl font-bold text-gray-900">
+                <h1 className="text-xl font-bold text-[var(--foreground)]">
                   {company?.name || 'Your Store'}
                 </h1>
                 {company?.description && (
-                  <p className="text-sm text-gray-500">{company.description}</p>
+                  <p className="text-sm text-[var(--muted)]">{company.description}</p>
                 )}
               </div>
             </div>
             <div className="flex items-center gap-4">
               <button
-                className="relative rounded-full p-2 hover:bg-gray-100"
+                className="relative rounded-full p-2 hover:bg-[var(--accent-soft)]"
                 style={{ color: brandColor }}
               >
                 <ShoppingCart className="h-6 w-6" />
@@ -154,7 +154,7 @@ export default function PreviewPage() {
                 'rounded-full px-4 py-2 text-sm font-medium transition-colors',
                 !selectedCategory
                   ? 'text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  : 'bg-[var(--accent-soft)] text-[var(--muted)] hover:bg-[var(--accent-soft)]'
               )}
               style={!selectedCategory ? { backgroundColor: brandColor } : undefined}
             >
@@ -168,7 +168,7 @@ export default function PreviewPage() {
                   'rounded-full px-4 py-2 text-sm font-medium transition-colors',
                   selectedCategory === category.id
                     ? 'text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    : 'bg-[var(--accent-soft)] text-[var(--muted)] hover:bg-[var(--accent-soft)]'
                 )}
                 style={
                   selectedCategory === category.id
@@ -184,13 +184,13 @@ export default function PreviewPage() {
 
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" />
           </div>
         ) : filteredProducts.length > 0 ? (
           <div className={cn('grid gap-6', styles.grid)}>
             {filteredProducts.map((product) => (
               <Card key={product.id} className={cn('overflow-hidden', styles.card)}>
-                <div className="relative aspect-square bg-gray-100">
+                <div className="relative aspect-square bg-[var(--accent-soft)]">
                   {product.image ? (
                     <AppImage
                       src={product.image}
@@ -200,7 +200,7 @@ export default function PreviewPage() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Package className="h-12 w-12 text-gray-300" />
+                      <Package className="h-12 w-12 text-[var(--muted)]" />
                     </div>
                   )}
                   {product.compare_at_price && (
@@ -213,14 +213,14 @@ export default function PreviewPage() {
                   )}
                 </div>
                 <CardContent className="p-4">
-                  <p className="text-xs text-gray-500">{productCategoryLabel(product)}</p>
-                  <h3 className="mt-1 font-semibold text-gray-900">{product.name}</h3>
+                  <p className="text-xs text-[var(--muted)]">{productCategoryLabel(product)}</p>
+                  <h3 className="mt-1 font-semibold text-[var(--foreground)]">{product.name}</h3>
                   <div className="mt-2 flex items-center gap-2">
                     <span className="text-lg font-bold" style={{ color: brandColor }}>
                       {formatCurrency(product.price)}
                     </span>
                     {product.compare_at_price && (
-                      <span className="text-sm text-gray-400 line-through">
+                      <span className="text-sm text-[var(--muted)] line-through">
                         {formatCurrency(product.compare_at_price)}
                       </span>
                     )}
@@ -237,11 +237,11 @@ export default function PreviewPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
-              <Package className="h-8 w-8 text-gray-400" />
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-soft)]">
+              <Package className="h-8 w-8 text-[var(--muted)]" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900">No products yet</h3>
-            <p className="mt-1 text-gray-500">
+            <h3 className="text-lg font-medium text-[var(--foreground)]">No products yet</h3>
+            <p className="mt-1 text-[var(--muted)]">
               Add products from the wizard to see them here.
             </p>
             <Button className="mt-4" onClick={() => router.push('/wizard')}>
@@ -251,9 +251,9 @@ export default function PreviewPage() {
         )}
       </div>
 
-      <footer className="border-t bg-gray-50 py-8">
+      <footer className="border-t bg-[var(--accent-soft)] py-8">
         <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[var(--muted)]">
             &copy; {new Date().getFullYear()} {company?.name || 'Your Store'}. All rights reserved.
           </p>
         </div>

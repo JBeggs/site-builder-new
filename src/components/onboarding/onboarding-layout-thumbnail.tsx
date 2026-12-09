@@ -106,10 +106,10 @@ function BoldMini({ primary, accent, headerVariant, footerVariant }: MiniProps) 
             background: `linear-gradient(135deg, ${primary} 0%, ${accent}99 100%)`,
           }}
         >
-          <span className="h-1.5 w-4/5 rounded bg-white/90" />
-          <span className="h-1 w-3/5 rounded bg-white/70" />
+          <span className="h-1.5 w-4/5 rounded bg-[var(--surface)]/90" />
+          <span className="h-1 w-3/5 rounded bg-[var(--surface)]/70" />
           <span
-            className="mt-0.5 inline-block h-1.5 w-8 rounded-full bg-white px-1 text-[0px]"
+            className="mt-0.5 inline-block h-1.5 w-8 rounded-full bg-[var(--surface)] px-1 text-[0px]"
             title="CTA"
           />
         </div>

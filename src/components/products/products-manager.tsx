@@ -433,7 +433,7 @@ export function ProductsManager({
         </p>
       )}
       {!compact && (
-        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
+        <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-2">
           {tabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -443,7 +443,9 @@ export function ProductsManager({
                 onClick={() => setTab(t.id)}
                 className={cn(
                   'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
-                  tab === t.id ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100'
+                  tab === t.id
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:bg-[var(--accent-soft)]'
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -543,12 +545,12 @@ export function ProductsManager({
                 error={quickErrors.sku}
               />
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">Image</label>
+                <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">Image</label>
                 <input
                   type="file"
                   accept="image/*"
                   disabled={readOnly}
-                  className="block w-full text-sm text-gray-600"
+                  className="block w-full text-sm text-[var(--muted)]"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     setQuickImage(file || null);
@@ -590,11 +592,11 @@ export function ProductsManager({
           <CardContent>
             {loadingList ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" />
               </div>
             ) : items.length === 0 ? (
-              <div className="py-12 text-center text-gray-500">
-                <Package className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+              <div className="py-12 text-center text-[var(--muted)]">
+                <Package className="mx-auto mb-3 h-10 w-10 text-[var(--muted)]" />
                 <p>No products yet. Use Quick add to create your first one.</p>
               </div>
             ) : (
@@ -610,16 +612,16 @@ export function ProductsManager({
                       className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[var(--accent-soft)]">
                           {thumb ? (
                             <AppImage src={thumb} alt="" fill className="object-cover" />
                           ) : (
-                            <Package className="m-auto h-6 w-6 text-gray-300" />
+                            <Package className="m-auto h-6 w-6 text-[var(--muted)]" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-gray-900">{product.name}</p>
-                          <p className="text-sm text-gray-500">
+                          <p className="truncate font-medium text-[var(--foreground)]">{product.name}</p>
+                          <p className="text-sm text-[var(--muted)]">
                             {formatCurrency(product.price)}
                             {catLabel ? ` · ${catLabel}` : ''}
                             {product.status !== 'active' ? ` · ${product.status}` : ''}
@@ -680,7 +682,7 @@ export function ProductsManager({
                 <Download className="mr-2 h-4 w-4" />
                 Download template
               </Button>
-              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]">
                 <Upload className="mr-2 h-4 w-4" />
                 Upload CSV
                 <input
@@ -711,11 +713,11 @@ export function ProductsManager({
                 Row
               </Button>
             </CardHeader>
-            <CardContent className="space-y-3 overflow-x-auto">
+            <CardContent className="space-y-3">
               {bulkRows.map((row, idx) => (
                 <div
                   key={idx}
-                  className="grid min-w-[640px] grid-cols-2 gap-2 rounded-lg border border-gray-100 p-3 sm:grid-cols-4"
+                  className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   <Input
                     placeholder="Name"
@@ -774,8 +776,8 @@ export function ProductsManager({
               >
                 Create all
               </Button>
-              {bulkResult && <p className="text-sm text-gray-600">{bulkResult}</p>}
-              <p className="text-xs text-gray-500">
+              {bulkResult && <p className="text-sm text-[var(--muted)]">{bulkResult}</p>}
+              <p className="text-xs text-[var(--muted)]">
                 CSV rows without an image use a placeholder URL until you edit each product and
                 upload a real image.
               </p>
@@ -792,7 +794,7 @@ export function ProductsManager({
         onConfirm={saveEdit}
         onCancel={() => setEditing(null)}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Input
               label="Name"

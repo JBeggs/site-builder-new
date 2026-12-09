@@ -67,14 +67,14 @@ export function FileUpload({
   if (preview) {
     return (
       <div className={cn('relative', className)}>
-        {label && <label className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>}
-        <div className="relative h-48 overflow-hidden rounded-lg border border-gray-200">
+        {label && <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{label}</label>}
+        <div className="relative h-48 overflow-hidden rounded-lg border border-[var(--border)]">
           <AppImage src={preview} alt="Preview" fill className="object-cover" />
           {onRemove && !disabled && (
             <button
               type="button"
               onClick={onRemove}
-              className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-gray-700 shadow-sm hover:bg-white"
+              className="absolute right-2 top-2 rounded-full bg-[var(--surface)]/90 p-1.5 text-[var(--foreground)] shadow-sm hover:bg-[var(--surface)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -86,7 +86,7 @@ export function FileUpload({
 
   return (
     <div className={className}>
-      {label && <label className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>}
+      {label && <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{label}</label>}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -96,7 +96,7 @@ export function FileUpload({
         onDrop={handleDrop}
         className={cn(
           'relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors',
-          isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50',
+          isDragging ? 'border-blue-500 bg-blue-50' : 'border-[var(--border)] bg-[var(--accent-soft)]',
           displayError && 'border-red-300 bg-red-50'
         )}
       >
@@ -104,16 +104,16 @@ export function FileUpload({
           <div
             className={cn(
               'mb-3 flex h-12 w-12 items-center justify-center rounded-full',
-              isDragging ? 'bg-blue-100' : 'bg-gray-100'
+              isDragging ? 'bg-blue-100' : 'bg-[var(--accent-soft)]'
             )}
           >
             {accept.includes('image') ? (
-              <ImageIcon className={cn('h-6 w-6', isDragging ? 'text-blue-600' : 'text-gray-500')} />
+              <ImageIcon className={cn('h-6 w-6', isDragging ? 'text-blue-600' : 'text-[var(--muted)]')} />
             ) : (
-              <Upload className={cn('h-6 w-6', isDragging ? 'text-blue-600' : 'text-gray-500')} />
+              <Upload className={cn('h-6 w-6', isDragging ? 'text-blue-600' : 'text-[var(--muted)]')} />
             )}
           </div>
-          <p className="mb-1 text-sm font-medium text-gray-700">
+          <p className="mb-1 text-sm font-medium text-[var(--foreground)]">
             Drag and drop or{' '}
             <label className="cursor-pointer text-blue-600 hover:text-blue-700">
               browse
@@ -125,7 +125,7 @@ export function FileUpload({
               />
             </label>
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--muted)]">
             {accept.includes('image') ? 'PNG, JPG, GIF' : 'Any file'} up to {Math.round(maxSize / 1024 / 1024)}MB
           </p>
         </div>

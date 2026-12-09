@@ -19,3 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Project lessons
 
 See [LESSONS.md](./LESSONS.md) for onboarding, commerce, Vercel/backend pitfalls, and env conventions.
+
+## UI styling (always)
+
+Follow `.cursor/rules/ui-styling.mdc`. Theme tokens via CSS variables (`var(--surface)`, `var(--foreground)`, `var(--muted)`, `var(--border)`, `var(--accent)`). No `bg-white` / `text-gray-*` / `slate-*` in components or app routes. Use shared `ConfirmDialog`, `Input`, `Textarea`, `Button`, `Card`, and category `ProductCategorySelect`. WCAG AA in light and dark; no horizontal scroll at 360px. Run `npm run test:ui-styling` before shipping UI changes.
