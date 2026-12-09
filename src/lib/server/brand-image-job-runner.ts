@@ -10,6 +10,7 @@ import {
   type BrandImageJobCacheDone,
 } from './brand-image-job-result-store';
 import { packBrandImageCandidatesForClient } from './brand-image-candidate-pack';
+import { logBrandImageFailure } from './brand-image-debug';
 
 const POLL_SLEEP_MS = 3500;
 
@@ -27,12 +28,23 @@ async function storeDone(
   kind: 'logo' | 'banner',
   imageDataUrls: string[]
 ): Promise<BrandImageJobCacheDone> {
-  const packed = await packBrandImageCandidatesForClient({
-    kind,
-    dataUrls: imageDataUrls,
-    job,
-    inlinePreviewDataUrls: Boolean(process.env.VERCEL),
-  });
+  let packed: Awaited<ReturnType<typeof packBrandImageCandidatesForClient>>;
+  try {
+    packed = await packBrandImageCandidatesForClient({
+      kind,
+      dataUrls: imageDataUrls,
+      job,
+      inlinePreviewDataUrls: Boolean(process.env.VERCEL),
+    });
+  } catch (err) {
+    logBrandImageFailure('pack_candidates', {
+      kind,
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      message: err instanceof Error ? err.message.slice(0, 300) : String(err),
+    });
+    throw err;
+  }
   const entry: BrandImageJobCacheDone = {
     status: 'done',
     updatedAt: new Date().toISOString(),
@@ -74,7 +86,7 @@ export async function runBrandImageCursorJobToCache(
       return;
     }
 
-    console.warn('[onboarding/generate-images] background_poll_cursor_failed', {
+    logBrandImageFailure('after_job', {
       kind: ctx.kind,
       jobId: brandImageJobLogId(job),
       runId: job.runId,

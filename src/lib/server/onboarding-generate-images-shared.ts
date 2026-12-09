@@ -8,6 +8,7 @@ import {
   attachOnboardingResponseMeta,
   buildOnboardingClientDebugError,
 } from './onboarding-api-response';
+import { logBrandImageFailure, type BrandImageFailureStep } from './brand-image-debug';
 import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { generateOnboardingBrandImages } from './ai-image-client';
 
@@ -32,25 +33,42 @@ export async function generateBrandImagesViaDirectApi(params: {
   });
 }
 
+export type ImageGenerationFailureOptions = {
+  allowanceExceeded?: boolean;
+  debugMessage?: string;
+  step?: BrandImageFailureStep;
+  httpStatus?: number;
+  classified?: Pick<
+    AiImageGenerationError,
+    'providerStatus' | 'providerCode' | 'providerMessage' | 'message'
+  >;
+};
+
 export function imageGenerationFailurePayload(
   kind: 'logo' | 'banner',
   state: OnboardingState,
   errorCode: AiImageErrorCode,
-  allowanceExceeded = false,
-  debugMessage?: string,
-  classified?: Pick<
-    AiImageGenerationError,
-    'providerStatus' | 'providerCode' | 'providerMessage' | 'message'
-  >
+  options: ImageGenerationFailureOptions = {}
 ) {
+  const allowanceExceeded = options.allowanceExceeded ?? false;
   const publicErrorCode = brandImagePublicErrorCode(errorCode);
-  const detail = debugMessage || classified?.message || publicErrorCode;
+  const detail =
+    options.debugMessage || options.classified?.message || publicErrorCode;
+  const httpStatus = options.httpStatus ?? options.classified?.providerStatus;
+  const step = options.step ?? 'start';
+  logBrandImageFailure(step, {
+    kind,
+    errorCode,
+    httpStatus,
+    message: detail.slice(0, 400),
+  });
   const clientDebug = buildOnboardingClientDebugError({
-    httpStatus: classified?.providerStatus,
-    code: classified?.providerCode || errorCode,
+    step,
+    httpStatus,
+    code: options.classified?.providerCode || errorCode,
     message:
-      classified?.providerMessage?.trim() ||
-      (classified?.providerStatus ? `${detail} (HTTP ${classified.providerStatus})` : detail),
+      options.classified?.providerMessage?.trim() ||
+      (httpStatus ? `${detail} (HTTP ${httpStatus})` : detail),
   });
   return attachOnboardingResponseMeta(
     {
@@ -74,7 +92,12 @@ export function imageGenerationFailurePayload(
         },
       },
     },
-    { code: errorCode, message: debugMessage || publicErrorCode }
+    {
+      step,
+      httpStatus,
+      code: errorCode,
+      message: options.debugMessage || detail,
+    }
   );
 }
 

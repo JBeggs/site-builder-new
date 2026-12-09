@@ -10,6 +10,7 @@ import {
 } from '@/lib/server/brand-image-status-handler';
 import { brandImageJobLogId } from '@/lib/server/onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
+import { logBrandImageFailure } from '@/lib/server/brand-image-debug';
 
 export const maxDuration = 60;
 
@@ -25,11 +26,23 @@ export async function POST(request: Request) {
     ...stateForBrandImageStatusRequest(body.state || emptyOnboardingState()),
   };
   const job = state.brandImageCursorJob;
+  const kind = job?.kind ?? 'logo';
   if (!job) {
-    return NextResponse.json({ error: 'No brand image agent job in progress.' }, { status: 400 });
+    logBrandImageFailure('status_handler', {
+      kind,
+      code: 'brand_image_job_missing',
+      httpStatus: 400,
+      message: 'No brandImageCursorJob on status request body',
+    });
+    return NextResponse.json(
+      imageGenerationFailurePayload(kind, state, 'image_provider_error', {
+        step: 'status_handler',
+        httpStatus: 400,
+        debugMessage: 'No brand image agent job in progress.',
+      }),
+      { status: 400 }
+    );
   }
-
-  const kind = job.kind;
 
   try {
     const payload = await handleBrandImageStatusRequest(state);
@@ -37,13 +50,18 @@ export async function POST(request: Request) {
   } catch (err) {
     await refundLegacyBrandImageUsage(job);
     const classified = classifyBrandImageStatusError(err);
-    console.error('[onboarding/generate-images/status]', {
+    logBrandImageFailure('status_handler', {
       kind,
       jobId: brandImageJobLogId(job),
       runId: job.runId,
       ...brandImageErrorLogFields(classified.code),
       message: classified.message?.slice(0, 300),
     });
-    return NextResponse.json(imageGenerationFailurePayload(kind, state, classified.code));
+    return NextResponse.json(
+      imageGenerationFailurePayload(kind, state, classified.code, {
+        step: 'status_handler',
+        debugMessage: classified.message,
+      })
+    );
   }
 }

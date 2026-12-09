@@ -28,6 +28,7 @@ import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-respon
 import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
 import { writeBrandImageJobCache } from '@/lib/server/brand-image-job-result-store';
 import { runBrandImageCursorJobToCache } from '@/lib/server/brand-image-job-runner';
+import { logBrandImageFailure } from '@/lib/server/brand-image-debug';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
 export const maxDuration = 60;
@@ -79,7 +80,10 @@ export async function POST(request: Request) {
         capabilities: health.capabilities,
       });
       return NextResponse.json(
-        imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
+        imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+          step: 'start',
+          debugMessage: 'No Cursor or direct image API configured',
+        })
       );
     }
 
@@ -93,13 +97,11 @@ export async function POST(request: Request) {
         monthlyLimit: allowance.status.monthlyLimit,
       });
       return NextResponse.json({
-        ...imageGenerationFailurePayload(
-          kind,
-          state,
-          'image_allowance_exceeded',
-          true,
-          `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`
-        ),
+        ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', {
+          step: 'start',
+          allowanceExceeded: true,
+          debugMessage: `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`,
+        }),
         usage: allowance.status,
       });
     }
@@ -146,7 +148,7 @@ export async function POST(request: Request) {
             kind,
             state: { ...emptyOnboardingState(), ...state, ...merged },
           }).catch((bgErr) => {
-            console.error('[onboarding/generate-images] background_job_failed', {
+            logBrandImageFailure('after_job', {
               kind,
               jobId: brandImageJobLogId(job),
               message: bgErr instanceof Error ? bgErr.message.slice(0, 300) : String(bgErr),
@@ -176,21 +178,12 @@ export async function POST(request: Request) {
           cursorErr instanceof AiImageGenerationError
             ? cursorErr
             : new AiImageGenerationError('image_run_failed', message.slice(0, 300));
-        console.error('[onboarding/generate-images] cursor_agent_start_failed', {
-          kind,
-          ...brandImageErrorLogFields(classified.code),
-          providerStatus: classified.providerStatus,
-          message: classified.message.slice(0, 300),
-        });
         return NextResponse.json(
-          imageGenerationFailurePayload(
-            kind,
-            state,
-            classified.code,
-            false,
-            classified.message,
-            classified
-          )
+          imageGenerationFailurePayload(kind, state, classified.code, {
+            step: 'start_cursor_create',
+            classified,
+            debugMessage: classified.message,
+          })
         );
       }
     }
@@ -215,7 +208,10 @@ export async function POST(request: Request) {
       reason: 'no_cursor_and_no_direct_api',
     });
     return NextResponse.json(
-      imageGenerationFailurePayload(kind, state, 'image_api_key_missing')
+      imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+        step: 'start',
+        debugMessage: 'No Cursor agent and no direct image API',
+      })
     );
   } catch (err) {
     const classified =
@@ -230,14 +226,11 @@ export async function POST(request: Request) {
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
     return NextResponse.json(
-      imageGenerationFailurePayload(
-        kind,
-        state,
-        classified.code,
-        false,
-        classified.message,
-        classified
-      )
+      imageGenerationFailurePayload(kind, state, classified.code, {
+        step: 'start',
+        classified,
+        debugMessage: classified.message,
+      })
     );
   }
 }

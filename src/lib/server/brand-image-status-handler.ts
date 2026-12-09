@@ -85,7 +85,10 @@ export async function handleBrandImageStatusRequest(
 
   if (brandImageJobPastClientWait(job)) {
     await refundLegacyBrandImageUsage(job);
-    return imageGenerationFailurePayload(kind, state, 'image_timeout');
+    return imageGenerationFailurePayload(kind, state, 'image_timeout', {
+      step: 'status_poll',
+      debugMessage: 'Client wait budget exceeded while polling Cursor job',
+    });
   }
 
   const polled = await pollOnboardingBrandImageCursorJob(job);
@@ -113,7 +116,11 @@ export async function handleBrandImageStatusRequest(
       errorCode: cursorCode,
       message: polled.error.message,
     });
-    return imageGenerationFailurePayload(kind, state, cursorCode, false, polled.error.message);
+    return imageGenerationFailurePayload(kind, state, cursorCode, {
+      step: polled.failureStep ?? 'cursor_poll',
+      classified: polled.error,
+      debugMessage: polled.error.message,
+    });
   }
 
   const commit = await commitBrandImageGenerationUsage(job.usageKey, job);

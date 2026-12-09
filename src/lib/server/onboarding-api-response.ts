@@ -6,6 +6,7 @@ export type OnboardingDebugInput = {
   httpStatus?: number;
   code: string;
   message?: string;
+  step?: string;
 };
 
 export function buildOnboardingClientDebugError(
@@ -15,6 +16,7 @@ export function buildOnboardingClientDebugError(
   return {
     httpStatus: input.httpStatus,
     code: input.code,
+    step: input.step,
     message: sanitizeOnboardingDebugMessage(input.message),
   };
 }
