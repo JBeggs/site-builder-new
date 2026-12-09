@@ -36,7 +36,6 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
   const hasAuthenticatedSession = Boolean(state.accessToken && state.backendCompanyId);
   const resume =
     hasAuthenticatedSession ||
-    err.code === 'email_not_verified' ||
     err.code === 'pending_approval' ||
     err.code === 'email_already_registered' ||
     err.code === 'email_registered_wrong_password';
@@ -208,6 +207,7 @@ export async function POST(request: Request) {
         steps: publish.steps,
         tokens: { access: provisioned.accessToken },
         companyId: provisioned.companyId,
+        launchEmailVerificationReminder: Boolean(owner.emailVerificationPending),
         state,
       })
     );

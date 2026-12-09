@@ -121,6 +121,11 @@ import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-cli
 import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
 import {
+  clearOwnerLaunchSession,
+  mergeOwnerLaunchSessionIntoState,
+  saveOwnerLaunchSession,
+} from '@/lib/onboarding/onboarding-owner-launch-session';
+import {
   OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS,
   type ReviewFocusTarget,
 } from '@/lib/onboarding/onboarding-review-focus';
@@ -216,6 +221,7 @@ export function OnboardingApp() {
       : []
   );
   const [error, setError] = useState<string | null>(null);
+  const [launchInfo, setLaunchInfo] = useState<string | null>(null);
   const [errorDebug, setErrorDebug] = useState<OnboardingClientDebugError | null>(null);
   const { showDebugErrors, ingestOnboardingApiMeta } = useOnboardingShowDebugErrors();
   const showDebugErrorsRef = useRef(showDebugErrors);
@@ -827,14 +833,27 @@ export function OnboardingApp() {
           clearBrandImageCursorJobStorage();
           inFlightJob = undefined;
         }
-        if (inFlightJob) {
+        const pickReady =
+          (mergedState.brandingStep === 'logo_pick' &&
+            (mergedState.generatedLogoCandidates?.length ?? 0) > 0) ||
+          (mergedState.brandingStep === 'banner_pick' &&
+            (mergedState.generatedBannerCandidates?.length ?? 0) > 0);
+        if (inFlightJob && !pickReady) {
           mergedState = {
             ...mergedState,
             brandImageCursorJob: inFlightJob,
             brandImageGenerationStartedAt:
               onboardingStateRef.current.brandImageGenerationStartedAt ?? inFlightJob.startedAt,
             pendingImageGeneration:
-              onboardingStateRef.current.pendingImageGeneration ?? mergedState.pendingImageGeneration,
+              onboardingStateRef.current.pendingImageGeneration ??
+              mergedState.pendingImageGeneration,
+          };
+        } else if (pickReady) {
+          mergedState = {
+            ...mergedState,
+            pendingImageGeneration: undefined,
+            brandImageCursorJob: undefined,
+            brandImageGenerationStartedAt: undefined,
           };
         }
 
@@ -961,9 +980,12 @@ export function OnboardingApp() {
     setLaunching(true);
     setScreen('progress');
     setError(null);
+    setLaunchInfo(null);
     setErrorDebug(null);
     setLaunchErrorCode(null);
-    const launchState = resolveOnboardingStateForLaunch(onboardingStateRef.current);
+    const launchState = mergeOwnerLaunchSessionIntoState(
+      resolveOnboardingStateForLaunch(onboardingStateRef.current)
+    );
     setState(launchState);
     try {
       await persistReviewDraft(launchState, 'progress');
@@ -1045,8 +1067,19 @@ export function OnboardingApp() {
         state?: Partial<OnboardingState>;
         steps?: { label: string; state: string }[];
         configVersion?: number;
+        launchEmailVerificationReminder?: boolean;
       };
       ingestOnboardingApiMeta(data);
+      const persistOwnerSession = (partial: Partial<OnboardingState>) => {
+        const email = partial.email || launchState.email;
+        if (!email || !partial.accessToken || !partial.backendCompanyId) return;
+        saveOwnerLaunchSession({
+          email: email.trim(),
+          accessToken: partial.accessToken,
+          refreshToken: partial.refreshToken,
+          backendCompanyId: partial.backendCompanyId,
+        });
+      };
       if (!res.ok || data.success === false) {
         let message = data.error || data.message || 'Launch failed. Please try again.';
         if (data.code === 'wrong_account_signed_in') {
@@ -1054,6 +1087,7 @@ export function OnboardingApp() {
         }
         if (data.state) {
           const merged = { ...launchState, ...data.state };
+          persistOwnerSession(merged);
           setState(merged);
           saveOnboardingProgress({
             state: merged,
@@ -1087,7 +1121,13 @@ export function OnboardingApp() {
         setScreen('review');
         return;
       }
+      persistOwnerSession({ ...launchState, ...data.state });
       clearOnboardingClientStorage();
+      if (data.launchEmailVerificationReminder) {
+        setLaunchInfo(
+          'Your site is launching. Please verify your owner email when you can — you may need that later for sign-in outside this session.'
+        );
+      }
       setProgressSteps(
         (data.steps || []).map((s: { label: string; state: string }) => ({
           label: s.label,
@@ -1217,6 +1257,11 @@ export function OnboardingApp() {
                 Waiting for deploy version {expectedVersion}…
               </p>
             )}
+            {launchInfo && (
+              <p className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--muted)]">
+                {launchInfo}
+              </p>
+            )}
             {error && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
                 <p className="whitespace-pre-wrap">{error}</p>
@@ -1241,23 +1286,6 @@ export function OnboardingApp() {
                   }}
                 >
                   Fix password or change email
-                </Button>
-              </div>
-            )}
-            {launchErrorCode === 'email_not_verified' && (
-              <div className="flex flex-col gap-2">
-                <Button className="w-full" onClick={launch} disabled={launching}>
-                  I verified my email — retry launch
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => {
-                    setReviewFocus(OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS);
-                    goToScreen('review');
-                  }}
-                >
-                  Use a different email I can verify
                 </Button>
               </div>
             )}

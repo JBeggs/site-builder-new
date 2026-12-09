@@ -36,7 +36,6 @@ describe('built-in storefront template (onboarding publish)', () => {
     const html = renderToStaticMarkup(React.createElement(StorefrontBuiltInFooterAuth));
     assert.match(html, new RegExp(`href="${BUILTIN_STOREFRONT_AUTH.customerLogin}"`));
     assert.match(html, />Login</);
-    assert.match(html, />Owner login</);
-    assert.ok(html.includes('/login?next='), 'owner login href');
+    assert.doesNotMatch(html, />Owner login</);
   });
 });

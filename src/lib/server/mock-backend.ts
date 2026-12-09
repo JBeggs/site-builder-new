@@ -160,14 +160,16 @@ export const mockBackend = {
     }
     registeredEmails.add(email);
     const autoApprove = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
+    const access = autoApprove ? 'mock-access' : undefined;
     return {
       message: 'Registered (mock)',
       user: { id: 1, email, is_owner: true },
       company: mockCompany,
       email_verification_required: !autoApprove,
       pending_approval: false,
-      access: autoApprove ? 'mock-access' : undefined,
+      access,
       refresh: autoApprove ? 'mock-refresh' : undefined,
+      ...(access ? { tokens: { access, refresh: 'mock-refresh' } } : {}),
     };
   },
   checkRegistrationEmail(email: string) {
@@ -181,7 +183,11 @@ export const mockBackend = {
     return { registered: false, status: 'available' };
   },
   async login(email: string) {
-    if (scenario() === 'verify_required' || registeredEmails.has(email)) {
+    const siteBuilderLaunch = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
+    if (
+      !siteBuilderLaunch &&
+      (scenario() === 'verify_required' || registeredEmails.has(email))
+    ) {
       throw new BackendApiError({
         status: 403,
         code: 'email_not_verified',
@@ -582,6 +588,7 @@ export const mockBackend = {
         lastName: customer.lastName,
         phone: customer.phone,
         isStoreOwner: customer.isStoreOwner,
+        canManageSite: customer.isStoreOwner,
       },
     };
   },
@@ -610,6 +617,7 @@ export const mockBackend = {
         lastName: customer.lastName,
         phone: customer.phone,
         isStoreOwner: customer.isStoreOwner,
+        canManageSite: customer.isStoreOwner,
       },
     };
   },

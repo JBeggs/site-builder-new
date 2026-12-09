@@ -34,7 +34,21 @@ export function OnboardingBrandImagePicker({
             onClick={() => onPick(resolved)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- data URLs / memory refs */}
-            <img src={resolved} alt={`Option ${i + 1}`} className="h-full w-full object-cover" />
+            <img
+              src={resolved}
+              alt={`Option ${i + 1}`}
+              className="h-full w-full object-cover"
+              onError={(e) => {
+                const el = e.currentTarget;
+                console.error('[brand-image] picker_preview_load_failed', {
+                  option: i + 1,
+                  srcPrefix: resolved.slice(0, 48),
+                  isMemoryRef: resolved.startsWith('brand-preview-mem:'),
+                  isDataUrl: resolved.startsWith('data:'),
+                });
+                el.alt = `Option ${i + 1} (failed to load)`;
+              }}
+            />
           </button>
           );
         })}

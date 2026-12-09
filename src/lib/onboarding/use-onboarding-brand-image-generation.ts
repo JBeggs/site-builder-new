@@ -35,11 +35,8 @@ import {
   type OnboardingSessionToken,
 } from './onboarding-transient';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
-import {
-  rememberBrandImageCandidateUrlPairs,
-  stripBrandCandidatesForLocalStorage,
-} from './onboarding-brand-image-candidate-client';
-import { stashBrandPreviewMemoryKeys } from './brand-image-preview-memory';
+import { stripBrandCandidatesForLocalStorage } from './onboarding-brand-image-candidate-client';
+import { mergeBrandImageDoneIntoState } from './onboarding-brand-image-done-client';
 import {
   brandImageCursorJobIsStale,
   shouldClearBrandImageJobBeforeStart,
@@ -134,25 +131,23 @@ export function useOnboardingBrandImageGeneration({
       if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
         return;
       }
-      const nextState: OnboardingState = data.state
-        ? { ...onboardingStateRef.current, ...data.state }
-        : {
-            ...onboardingStateRef.current,
-            pendingImageGeneration: undefined,
-            brandImageCursorJob: undefined,
-          };
-      if (!nextState.generatedLogoCandidates?.length) {
-        const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
-        if (kind === 'logo' && fromApi?.length) {
-          nextState.generatedLogoCandidates = stashBrandPreviewMemoryKeys(fromApi);
-        }
-      }
-      if (!nextState.generatedBannerCandidates?.length) {
-        const fromApi = data.imageUrls?.length ? data.imageUrls : data.images;
-        if (kind === 'banner' && fromApi?.length) {
-          nextState.generatedBannerCandidates = stashBrandPreviewMemoryKeys(fromApi);
-        }
-      }
+      const imageUrls = data.imageUrls?.length ? data.imageUrls : data.images;
+      const nextState: OnboardingState =
+        data.status === 'done' && data.ok !== false
+          ? mergeBrandImageDoneIntoState(
+              kind,
+              onboardingStateRef.current,
+              data.state,
+              imageUrls,
+              data.candidateFullUrls
+            )
+          : data.state
+            ? { ...onboardingStateRef.current, ...data.state }
+            : {
+                ...onboardingStateRef.current,
+                pendingImageGeneration: undefined,
+                brandImageCursorJob: undefined,
+              };
       if (!nextState.brandImageCursorJob) {
         clearBrandImageCursorJobStorage();
       } else {
@@ -186,10 +181,6 @@ export function useOnboardingBrandImageGeneration({
             },
           ]
         : priorMessages;
-      rememberBrandImageCandidateUrlPairs(
-        data.imageUrls || data.images,
-        data.candidateFullUrls
-      );
       let mergedState = nextState;
       if (mergedState.imageGenerationError) {
         const debug = mergeBrandImageDebugError(showDebug, {
@@ -469,6 +460,21 @@ export function useOnboardingBrandImageGeneration({
       return;
     }
 
+    const pickReady =
+      pending === 'logo'
+        ? state.brandingStep === 'logo_pick' && (state.generatedLogoCandidates?.length ?? 0) > 0
+        : state.brandingStep === 'banner_pick' &&
+          (state.generatedBannerCandidates?.length ?? 0) > 0;
+    if (pickReady) {
+      pendingStartTokenRef.current = null;
+      setState((prev) =>
+        prev.pendingImageGeneration === pending
+          ? { ...prev, pendingImageGeneration: undefined, brandImageGenerationStartedAt: undefined }
+          : prev
+      );
+      return;
+    }
+
     const existingJob =
       state.brandImageCursorJob ?? readBrandImageCursorJob();
     if (existingJob && !shouldClearBrandImageJobBeforeStart(pending, existingJob)) {
@@ -604,7 +610,16 @@ export function useOnboardingBrandImageGeneration({
         }
       }
     })();
-  }, [state.pendingImageGeneration, state.brandImageCursorJob?.agentId, onboardingSessionRef, onboardingStateRef, setLoading]);
+  }, [
+    state.pendingImageGeneration,
+    state.brandImageCursorJob?.agentId,
+    state.brandingStep,
+    state.generatedLogoCandidates?.length,
+    state.generatedBannerCandidates?.length,
+    onboardingSessionRef,
+    onboardingStateRef,
+    setLoading,
+  ]);
 
   useEffect(() => {
     let disposed = false;
@@ -697,7 +712,11 @@ export function useOnboardingBrandImageGeneration({
     const armPolling = () => {
       if (disposed) return;
       const job = resolveJob();
-      if (!job) {
+      const s = onboardingStateRef.current;
+      const pickBlocking =
+        (s.brandingStep === 'logo_pick' && (s.generatedLogoCandidates?.length ?? 0) > 0) ||
+        (s.brandingStep === 'banner_pick' && (s.generatedBannerCandidates?.length ?? 0) > 0);
+      if (!job || (pickBlocking && !s.pendingImageGeneration)) {
         clearPollingTimer();
         return;
       }

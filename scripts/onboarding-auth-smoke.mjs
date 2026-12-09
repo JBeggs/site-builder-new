@@ -16,8 +16,9 @@ const baseState = {
 
 async function expectCode(name, scenario, code) {
   process.env.MOCK_AUTH_SCENARIO = scenario;
+  const email = `smoke-${scenario.replace(/\W+/g, '_')}-${Date.now()}@test.com`;
   try {
-    await authenticateOnboardingOwner(baseState);
+    await authenticateOnboardingOwner({ ...baseState, email });
     console.error(`✗ ${name}: expected ${code}`);
     process.exitCode = 1;
   } catch (err) {
@@ -39,7 +40,9 @@ if (auth.accessToken) {
   process.exitCode = 1;
 }
 
-await expectCode('email not verified', 'verify_required', 'email_not_verified');
+delete process.env.SITE_BUILDER_REGISTRATION_SECRET;
+await expectCode('register without tokens when secret unset', 'verify_required', 'site_builder_secret_missing');
+process.env.SITE_BUILDER_REGISTRATION_SECRET = 'test-secret';
 await expectCode(
   'existing email wrong password',
   'wrong_password_existing',

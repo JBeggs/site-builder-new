@@ -62,6 +62,21 @@ function storeCompanyId(companyId: string): void {
   localStorage.setItem('company_id', companyId);
 }
 
+/** Persist owner/dashboard API tokens after tenant storefront sign-in. */
+export function persistOwnerLoginSession(response: LoginResponse): void {
+  storeTokens({ access: response.access, refresh: response.refresh });
+  if (response.company?.id) {
+    storeCompanyId(response.company.id);
+  }
+  const isOwner = Boolean(response.user?.is_owner ?? response.company?.is_owner);
+  storeAuthSessionMeta({
+    isCompanyOwner: isOwner,
+    profileRole: response.profile?.role ?? null,
+    isStaff: response.user?.is_staff,
+    isSuperuser: response.user?.is_superuser,
+  });
+}
+
 async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -194,6 +209,8 @@ export const auth = {
     storeAuthSessionMeta({
       isCompanyOwner: isOwner,
       profileRole: response.profile?.role ?? null,
+      isStaff: response.user?.is_staff,
+      isSuperuser: response.user?.is_superuser,
     });
     return response;
   },

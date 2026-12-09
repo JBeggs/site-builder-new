@@ -9,22 +9,77 @@ import { cn } from '@/lib/utils';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 
 export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
-  const { isAuthenticated, profile, isStoreOwner, logout: customerLogout } = useCustomerAuth();
+  const { isAuthenticated, profile, canManageSite, logout: customerLogout } = useCustomerAuth();
   const {
     isAuthenticated: ownerAuthed,
     canManageCompany,
     user: ownerUser,
     logout: ownerLogout,
   } = useAuth();
-  const showOwnerLinks = isStoreOwner || (ownerAuthed && canManageCompany);
-  const showAccountNav = isAuthenticated || (ownerAuthed && canManageCompany);
+  const showOwnerLinks = canManageSite || (ownerAuthed && canManageCompany);
+  const showAccountNav =
+    isAuthenticated || showOwnerLinks || (ownerAuthed && canManageCompany);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const linkClass =
     'rounded-lg px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/15 hover:text-white';
 
-  const accountMenuItems = (
+  const ownerMenuItems = showOwnerLinks ? (
+    <>
+      <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+        Store management
+      </p>
+      <Link
+        href="/dashboard"
+        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+        onClick={() => setAccountOpen(false)}
+      >
+        Dashboard
+      </Link>
+      <Link
+        href="/owner?tab=editor"
+        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+        onClick={() => setAccountOpen(false)}
+      >
+        Edit site
+      </Link>
+      <Link
+        href="/products"
+        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+        onClick={() => setAccountOpen(false)}
+      >
+        Products
+      </Link>
+      <Link
+        href="/owner?tab=orders"
+        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+        onClick={() => setAccountOpen(false)}
+      >
+        Orders
+      </Link>
+      <Link
+        href="/settings"
+        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+        onClick={() => setAccountOpen(false)}
+      >
+        Settings
+      </Link>
+      <button
+        type="button"
+        className="block w-full px-3 py-2 text-left text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+        onClick={() => {
+          if (isAuthenticated) customerLogout();
+          if (ownerAuthed) ownerLogout();
+          setAccountOpen(false);
+        }}
+      >
+        Sign out
+      </button>
+    </>
+  ) : null;
+
+  const shopperMenuItems = (
     <>
       <Link
         href="/account"
@@ -40,24 +95,6 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
       >
         My orders
       </Link>
-      {showOwnerLinks && (
-        <>
-          <Link
-            href="/owner"
-            className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-            onClick={() => setAccountOpen(false)}
-          >
-            Edit site
-          </Link>
-          <Link
-            href="/dashboard"
-            className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-            onClick={() => setAccountOpen(false)}
-          >
-            Dashboard
-          </Link>
-        </>
-      )}
       <button
         type="button"
         className="block w-full px-3 py-2 text-left text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
@@ -69,6 +106,12 @@ export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
       >
         Sign out
       </button>
+    </>
+  );
+
+  const accountMenuItems = (
+    <>
+      {showOwnerLinks ? ownerMenuItems : shopperMenuItems}
     </>
   );
 
