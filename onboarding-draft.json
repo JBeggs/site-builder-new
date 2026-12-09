@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T07:24:03.276Z",
+  "updatedAt": "2026-12-09T07:24:48.374Z",
   "state": {
     "phase": "account_password",
     "products": [],
@@ -85,6 +85,20 @@
     },
     "aboutContent": "Google focuses on news / magazine site. We work with School children and young adults. Prise. Based in suburbs, we are easy to reach when you need us. Our voice on this site is playful.",
     "productsSkipped": true,
+    "featureConsent": {
+      "ai_assisted_edits": true,
+      "custom_domain": false,
+      "calcom_bookings": false,
+      "news_publisher_site": false,
+      "storefront_contact_form": true,
+      "storefront_cookie_notice": true
+    },
+    "optionalExtrasCompleted": true,
+    "answerReview": {
+      "proposals": [],
+      "decisions": {},
+      "completed": true
+    },
     "logoStoredLocally": true,
     "bannerStoredLocally": true
   },
@@ -546,7 +560,19 @@
       "role": "assistant",
       "content": "**Optional paid extras you showed interest in:**\n• News: News — R1298/month (optional — continuing on Free is fine)\n• AI logo & banner images: Free — R0/month (optional — continuing on Free is fine)\nIf you chose every paid plan above, that would be about R1298/month — you can upgrade one feature at a time or stay on Free.\n\nNewsroom setup is ready — open the review panel and launch when you are happy.\n\nBefore we wrap up, I will ask about each optional feature in plain language. Nothing turns on unless you tap Yes. Skip or No means leave it off.\n\nUse the checklist below. Skip leaves everything off.",
       "createdAt": 1796801041677
+    },
+    {
+      "id": "1796801052786-c9urrc",
+      "role": "user",
+      "content": "Save my choices",
+      "createdAt": 1796801052786
+    },
+    {
+      "id": "1796801054977-q7xccx",
+      "role": "assistant",
+      "content": "Open **Check my answers** on screen to review suggested fixes, then continue to the final review panel.",
+      "createdAt": 1796801054977
     }
   ],
-  "screen": "chat"
+  "screen": "progress"
 }
