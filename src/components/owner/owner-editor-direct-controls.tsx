@@ -18,7 +18,10 @@ import {
   type PageHeroOverlayFields,
   type StorefrontPageHeroId,
 } from '@/lib/seo/page-hero-content';
-import { parseOwnerFetchError } from '@/lib/owner/owner-api-response';
+import {
+  ownerFetchNetworkErrorMessage,
+  readOwnerFetchJson,
+} from '@/lib/owner/owner-api-response';
 import { isOwnerSessionExpiredError, ownerFetch } from '@/lib/owner/owner-fetch';
 import { cn } from '@/lib/utils';
 
@@ -72,13 +75,13 @@ export function OwnerEditorDirectControls({
     onSessionExpired(false);
     try {
       const res = await ownerFetch('/api/owner/editor', { headers: headers() });
-      const { error, status } = await parseOwnerFetchError(res, '/api/owner/editor/');
-      if (!res.ok) {
-        onError(error);
-        if (status === 401) onSessionExpired(true);
+      const parsed = await readOwnerFetchJson<EditorState>(res, '/api/owner/editor/');
+      if (!parsed.ok) {
+        onError(parsed.error);
+        if (parsed.status === 401) onSessionExpired(true);
         return;
       }
-      const data = (await res.json()) as EditorState;
+      const data = parsed.data;
       setState({ ...data, storefront: data.storefront ?? {} });
       if (data.enabledHeroPages?.length) {
         setHeroPage(data.enabledHeroPages[0]);
@@ -88,7 +91,7 @@ export function OwnerEditorDirectControls({
         onSessionExpired(true);
         return;
       }
-      onError('Backend returned 502 for /api/owner/editor/.');
+      onError(ownerFetchNetworkErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -108,10 +111,10 @@ export function OwnerEditorDirectControls({
         headers: headers(),
         body: JSON.stringify(body),
       });
-      const { error, status } = await parseOwnerFetchError(res, '/api/owner/editor/');
-      if (!res.ok) {
-        onError(error);
-        if (status === 401) onSessionExpired(true);
+      const parsed = await readOwnerFetchJson(res, '/api/owner/editor/');
+      if (!parsed.ok) {
+        onError(parsed.error);
+        if (parsed.status === 401) onSessionExpired(true);
         return false;
       }
       await load();
@@ -122,7 +125,7 @@ export function OwnerEditorDirectControls({
         onSessionExpired(true);
         return false;
       }
-      onError('Backend returned 502 for /api/owner/editor/.');
+      onError(ownerFetchNetworkErrorMessage(e));
       return false;
     } finally {
       setSaving(false);
@@ -332,16 +335,16 @@ export function OwnerEditorDirectControls({
                     headers: headers(),
                     body: JSON.stringify({ pageId: heroPage }),
                   });
-                  const { error, status } = await parseOwnerFetchError(
-                    res,
-                    '/api/owner/editor/suggest-hero/'
-                  );
-                  if (!res.ok) {
-                    onError(error);
-                    if (status === 401) onSessionExpired(true);
+                  const parsed = await readOwnerFetchJson<{
+                    heading?: string;
+                    subline?: string;
+                  }>(res, '/api/owner/editor/suggest-hero/');
+                  if (!parsed.ok) {
+                    onError(parsed.error);
+                    if (parsed.status === 401) onSessionExpired(true);
                     return;
                   }
-                  const data = (await res.json()) as { heading?: string; subline?: string };
+                  const data = parsed.data;
                   setHeroField({
                     heading: data.heading || heroDraft.heading,
                     subline: data.subline || heroDraft.subline,

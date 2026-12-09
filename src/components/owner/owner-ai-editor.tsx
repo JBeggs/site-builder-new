@@ -20,7 +20,10 @@ import { AiAllowanceBanner } from '@/components/owner/ai-allowance-banner';
 import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import { OwnerEditorDirectControls } from '@/components/owner/owner-editor-direct-controls';
-import { ownerFetchErrorMessage } from '@/lib/owner/owner-api-response';
+import {
+  ownerFetchErrorMessage,
+  ownerFetchNetworkErrorMessage,
+} from '@/lib/owner/owner-api-response';
 import { cn } from '@/lib/utils';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -110,7 +113,7 @@ export function OwnerAiEditor({
         setSessionExpired(true);
         return;
       }
-      setError('Backend returned 502 for /api/owner/assistant/.');
+      setError(ownerFetchNetworkErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -165,7 +168,7 @@ export function OwnerAiEditor({
         setSessionExpired(true);
         return;
       }
-      setError('Backend returned 502 for /api/owner/apply/.');
+      setError(ownerFetchNetworkErrorMessage(e));
     } finally {
       setDeploying(false);
     }
