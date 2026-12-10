@@ -17,13 +17,20 @@ describe('launch payments checklist', () => {
     );
   });
 
-  it('labels providers from payment choice', () => {
+  it('labels Yoco for card checkout choice', () => {
+    assert.equal(
+      launchPaymentsProviderLabels({
+        ...emptyOnboardingState(),
+        paymentProviderChoice: 'yoco',
+      }),
+      'Yoco'
+    );
     assert.equal(
       launchPaymentsProviderLabels({
         ...emptyOnboardingState(),
         paymentProviderChoice: 'both',
       }),
-      'Yoco and PayFast'
+      'Yoco'
     );
   });
 });
