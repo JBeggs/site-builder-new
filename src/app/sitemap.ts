@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { fetchPublicProducts } from '@/lib/server/public-api';
-import { serverListPublishedArticles } from '@/lib/server/backend-server';
 import { normalizeApiList } from '@/lib/server/normalize-api-list';
 import {
   absoluteUrl,
@@ -64,8 +63,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let blogRoutes: MetadataRoute.Sitemap = [];
   if (!pageSeoEntry(config, 'blog')?.noIndex) {
     try {
-      const posts = await serverListPublishedArticles(config.companyId, config.companySlug);
-      blogRoutes = slugEntries('', '/blog', posts);
+      const { loadPublishedArticlesForDisplay } = await import('@/lib/server/news-list-load');
+      const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+      blogRoutes = loaded.ok ? slugEntries('', '/blog', loaded.articles) : [];
     } catch {
       blogRoutes = [];
     }

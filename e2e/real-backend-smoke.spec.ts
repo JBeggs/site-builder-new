@@ -33,4 +33,28 @@ test.describe('real 3pillars backend smoke', () => {
       expect(body.debugError.message).toBeTruthy();
     }
   });
+
+  test('(R4) /api/ai/usage surfaces the backend error instead of a default allowance', async ({
+    request,
+  }) => {
+    const res = await request.get('/api/ai/usage', {
+      headers: {
+        Authorization: 'Bearer not-a-real-token',
+        'X-Company-Id': '122e452e-10a8-4646-ae18-880935f0ce96',
+      },
+    });
+    const body = (await res.json()) as {
+      available?: boolean;
+      estimated?: boolean;
+      error?: string;
+      showDebugErrors?: boolean;
+      debugError?: { message?: string };
+    };
+    expect(res.status()).toBeGreaterThanOrEqual(400);
+    expect(body.available).toBe(false);
+    expect(body.estimated).toBeUndefined();
+    expect(body.error).toBeTruthy();
+    expect(body.showDebugErrors).toBe(true);
+    expect(body.debugError?.message).toBeTruthy();
+  });
 });

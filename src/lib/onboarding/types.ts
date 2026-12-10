@@ -186,18 +186,7 @@ export interface OnboardingState {
   pendingImageGeneration?: 'logo' | 'banner';
   /** Client or server stamp while POST/cursor job runs (for slow hints and timeout). */
   brandImageGenerationStartedAt?: number;
-  brandImageCursorJob?: {
-    kind: 'logo' | 'banner';
-    agentId: string;
-    runId: string;
-    fileStem: string;
-    modelUsed: string;
-    startedAt: number;
-    usageKey: string;
-    consumptionId?: string;
-    backendCommitted?: boolean;
-    usageCommitted?: boolean;
-  };
+  brandImageCursorJob?: import('@/lib/server/onboarding-brand-image-cursor').OnboardingBrandImageCursorJob;
   imageGenerationError?: {
     kind: 'logo' | 'banner';
     code: import('@/lib/server/ai-image-errors').AiImageErrorCode;

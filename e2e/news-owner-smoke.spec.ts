@@ -7,6 +7,11 @@ const fixture = path.join(__dirname, 'fixtures', 'site-config-news.json');
 const launched = path.join(__dirname, 'fixtures', 'site-config.json');
 const rootConfig = path.join(__dirname, '..', 'site-config.json');
 
+test.beforeEach(async ({ request, context }) => {
+  await request.delete('/api/test/e2e/news-list-force-error');
+  await context.clearCookies();
+});
+
 test.afterEach(() => {
   copyFileSync(launched, rootConfig);
 });

@@ -15,7 +15,7 @@ import {
   localAddCredits,
 } from './ai-usage-local';
 import { assertVercelAiUsageBackend } from './serverless-persistence';
-import { backendRefundAiEdit } from './ai-usage-backend';
+import { backendRefundAiEdit, backendRefundOnboardingAiEdit } from './ai-usage-backend';
 import {
   backendRefundAmountsFromConsume,
   type BackendAiRefundAmounts,
@@ -27,6 +27,7 @@ export type AiEditReservation = {
   consumptionId: string;
   backendCommitted?: boolean;
   backendRefundAmounts?: BackendAiRefundAmounts;
+  onboardingSessionToken?: string;
 };
 export {
   AiAllowanceExceededError,
@@ -90,6 +91,7 @@ export async function reserveAiEdit(
       consumptionId: '',
       backendCommitted: true,
       backendRefundAmounts: backendRefundAmountsFromConsume(snap),
+      onboardingSessionToken: onboardingToken,
     };
   }
   assertVercelAiUsageBackend();
@@ -102,7 +104,8 @@ export async function refundAiEdit(
   auth: OwnerAiAuth | undefined,
   consumptionId: string,
   backendCommitted?: boolean,
-  backendRefundAmounts?: BackendAiRefundAmounts
+  backendRefundAmounts?: BackendAiRefundAmounts,
+  onboardingSessionToken?: string
 ): Promise<void> {
   if (usesBackendAiUsage(companyId, auth)) {
     if (backendCommitted && backendRefundAmounts) {
@@ -110,7 +113,16 @@ export async function refundAiEdit(
     }
     return;
   }
-  if (backendCommitted) {
+  if (backendCommitted && backendRefundAmounts) {
+    if (usesBackendOnboardingAi()) {
+      const token =
+        onboardingSessionToken ||
+        (companyId.startsWith('onboarding:') ? companyId.slice('onboarding:'.length) : undefined);
+      if (!token) {
+        throw new Error('Onboarding AI refund requires session token.');
+      }
+      await backendRefundOnboardingAiEdit(token, backendRefundAmounts);
+    }
     return;
   }
   if (!consumptionId) return;

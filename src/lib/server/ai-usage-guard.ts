@@ -62,14 +62,31 @@ export async function refundReservedAiEdit(
   auth: OwnerAiAuth | undefined,
   consumptionId: string,
   backendCommitted?: boolean,
-  backendRefundAmounts?: BackendAiRefundAmounts
+  backendRefundAmounts?: BackendAiRefundAmounts,
+  onboardingSessionToken?: string
 ): Promise<void> {
   await refundAiEdit(
     companyOrSessionKey,
     auth,
     consumptionId,
     backendCommitted,
-    backendRefundAmounts
+    backendRefundAmounts,
+    onboardingSessionToken
+  );
+}
+
+export async function refundReservedAiReservation(
+  companyOrSessionKey: string,
+  auth: OwnerAiAuth | undefined,
+  reservation: AiEditReservation
+): Promise<void> {
+  await refundReservedAiEdit(
+    companyOrSessionKey,
+    auth,
+    reservation.consumptionId,
+    reservation.backendCommitted,
+    reservation.backendRefundAmounts,
+    reservation.onboardingSessionToken
   );
 }
 
@@ -81,13 +98,7 @@ export async function attemptRefundAfterAiFailure(
   aiErr: unknown
 ): Promise<void> {
   try {
-    await refundReservedAiEdit(
-      companyOrSessionKey,
-      auth,
-      reservation.consumptionId,
-      reservation.backendCommitted,
-      reservation.backendRefundAmounts
-    );
+    await refundReservedAiReservation(companyOrSessionKey, auth, reservation);
   } catch (refundErr) {
     throw combineAiFailureWithRefund(aiErr, refundErr);
   }
@@ -101,13 +112,7 @@ export async function refundAfterAiFailureOrRethrow(
   aiErr: unknown
 ): Promise<never> {
   try {
-    await refundReservedAiEdit(
-      companyOrSessionKey,
-      auth,
-      reservation.consumptionId,
-      reservation.backendCommitted,
-      reservation.backendRefundAmounts
-    );
+    await refundReservedAiReservation(companyOrSessionKey, auth, reservation);
   } catch (refundErr) {
     throw combineAiFailureWithRefund(aiErr, refundErr);
   }

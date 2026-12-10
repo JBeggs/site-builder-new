@@ -95,6 +95,40 @@ describe('refundAiEdit after backend consume', () => {
     assert.deepEqual(bodies[0], { monthly_amount: 1, credits_amount: 0 });
   });
 
+  it('posts onboarding refund with session token when backendCommitted without owner auth', async () => {
+    process.env.AI_USAGE_BACKEND = 'true';
+    delete process.env.MOCK_API;
+    delete process.env.NEXT_PUBLIC_MOCK_API;
+
+    const urls: string[] = [];
+    const bodies: unknown[] = [];
+    mock.method(global, 'fetch', async (url: unknown, init?: RequestInit) => {
+      const path = String(url);
+      urls.push(path);
+      if (path.includes('/onboarding/ai-usage/refund/')) {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json(usageSnap);
+      }
+      return Response.json({}, { status: 404 });
+    });
+
+    await refundAiEdit(
+      'onboarding:sess-abc',
+      undefined,
+      '',
+      true,
+      { monthly_amount: 1, credits_amount: 0 },
+      'sess-abc'
+    );
+
+    assert.equal(urls.filter((u) => u.includes('/onboarding/ai-usage/refund/')).length, 1);
+    assert.deepEqual(bodies[0], {
+      session_token: 'sess-abc',
+      monthly_amount: 1,
+      credits_amount: 0,
+    });
+  });
+
   it('does not call refund endpoint on successful reserve in mock local mode', async () => {
     process.env.AI_USAGE_BACKEND = 'true';
     process.env.MOCK_API = 'true';

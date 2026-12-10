@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { cookies } from 'next/headers';
 import type { NewsArticle, NewsArticleStatus, NewsSection } from '@/lib/news/article-types';
 import { slugifyNews } from '@/lib/news/article-types';
 import { mockApiEnabled } from './mock-backend';
@@ -14,6 +15,22 @@ export function newsTenantHeaders(companyId: string, companySlug: string): Recor
 
 /** Set when published-article list runs (e2e helpers only). */
 export let e2eLastPublishedListTenantHeaders: Record<string, string> | null = null;
+
+export const E2E_NEWS_LIST_FORCE_COOKIE = 'e2e_news_list_force';
+
+export function e2eNewsListHelpersEnabled(): boolean {
+  return (
+    process.env.E2E_TEST_HELPERS === 'true' || process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true'
+  );
+}
+
+export async function getE2eForceNewsListHttpStatus(): Promise<number | null> {
+  if (!e2eNewsListHelpersEnabled()) return null;
+  const jar = await cookies();
+  const raw = jar.get(E2E_NEWS_LIST_FORCE_COOKIE)?.value;
+  const status = raw ? Number(raw) : NaN;
+  return Number.isFinite(status) && status >= 400 ? status : null;
+}
 
 function recordE2eNewsListHeaders(companyId: string, companySlug: string) {
   if (process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true') {
@@ -233,6 +250,10 @@ function articleMatchesTenant(article: NewsArticle, companyId: string): boolean 
  */
 export async function serverListPublishedArticles(companyId: string, companySlug: string) {
   recordE2eNewsListHeaders(companyId, companySlug);
+  const forcedListStatus = await getE2eForceNewsListHttpStatus();
+  if (forcedListStatus) {
+    throw new Error(`Backend returned ${forcedListStatus} for /news/articles/.`);
+  }
   if (mockApiEnabled()) {
     await ensureMockNewsDemoCatalog();
     return mockArticles.filter((a) => a.status === 'published');

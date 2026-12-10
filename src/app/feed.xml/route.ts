@@ -1,5 +1,6 @@
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { serverListPublishedArticles } from '@/lib/server/news-backend';
+import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
+import { showDebugErrorsEnabled } from '@/lib/server/show-debug-errors';
 
 export async function GET() {
   const config = await loadSiteConfigFromDisk();
@@ -7,7 +8,17 @@ export async function GET() {
   if (!config) {
     return new Response('Not configured', { status: 404 });
   }
-  const articles = await serverListPublishedArticles(config.companyId, config.companySlug);
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+  if (!loaded.ok) {
+    const body = showDebugErrorsEnabled() && loaded.debugDetail
+      ? `${loaded.message}\n${loaded.debugDetail}`
+      : loaded.message;
+    return new Response(body, {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+  const articles = loaded.articles;
   const items = articles
     .slice(0, 50)
     .map(

@@ -105,6 +105,29 @@ export async function backendMintOnboardingSession(): Promise<string> {
 }
 
 const OWNER_AI_REFUND_PATH = '/v1/companies/me/ai-usage/refund/';
+const ONBOARDING_AI_REFUND_PATH = '/v1/onboarding/ai-usage/refund/';
+
+export async function backendRefundOnboardingAiEdit(
+  sessionToken: string,
+  amounts: BackendAiRefundAmounts
+): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}${ONBOARDING_AI_REFUND_PATH}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Onboarding-AI-Token': sessionToken,
+    },
+    body: JSON.stringify({
+      session_token: sessionToken,
+      monthly_amount: amounts.monthly_amount,
+      credits_amount: amounts.credits_amount,
+    }),
+  });
+  if (!res.ok) {
+    await res.json().catch(() => ({}));
+    throw new Error(backendHttpErrorMessage(res.status, ONBOARDING_AI_REFUND_PATH));
+  }
+}
 
 export async function backendRefundAiEdit(
   auth: OwnerAiAuth,

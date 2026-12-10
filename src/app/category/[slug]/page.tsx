@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { serverListPublishedArticles } from '@/lib/server/news-backend';
+import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
+import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
 import { NewsEmptyPanel } from '@/components/news/news-empty-panel';
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -11,10 +12,16 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const section = config.news?.sections.find((s) => s.slug === slug);
   if (!section) notFound();
-  const articles = (await serverListPublishedArticles(config.companyId, config.companySlug)).filter(
-    (a) => a.category?.slug === slug
-  );
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
   const brandColor = config.brandColor || '#DC2626';
+  if (!loaded.ok) {
+    return (
+      <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-6xl px-4 py-10">
+        <NewsArticlesLoadError message={loaded.message} debugDetail={loaded.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  const articles = loaded.articles.filter((a) => a.category?.slug === slug);
 
   return (
     <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-6xl px-4 py-10">

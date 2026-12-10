@@ -23,29 +23,15 @@ async function ownerFromRequest(request: Request): Promise<OwnerAiAuth | null> {
 
 export async function resolveAiUsageForRequest(
   request: Request
-): Promise<(AiUsageRingModel & { planLabel: string }) | null> {
+): Promise<AiUsageRingModel & { planLabel: string }> {
   assertVercelAiUsageBackend();
   const owner = await ownerFromRequest(request);
 
   if (owner) {
-    try {
-      if (aiUsageBackendEnabled() && !mockApiEnabled()) {
-        const snap = await backendGetAiUsageSnapshot(owner);
-        const status = aiUsageStatusFromSnapshot(owner.companyId, snap);
-        const plan = AI_PLANS[status.planId];
-        return {
-          scope: 'company',
-          monthlyUsed: status.monthlyUsed,
-          monthlyLimit: status.monthlyLimit,
-          creditBalance: status.creditBalance,
-          periodKey: status.periodKey,
-          planId: status.planId,
-          planLabel: plan.label,
-        };
-      }
-      const usage = await getCompanyAiUsage(owner.companyId, owner);
-      const status = aiUsageStatus(usage);
-      const plan = AI_PLANS[usage.planId];
+    if (aiUsageBackendEnabled() && !mockApiEnabled()) {
+      const snap = await backendGetAiUsageSnapshot(owner);
+      const status = aiUsageStatusFromSnapshot(owner.companyId, snap);
+      const plan = AI_PLANS[status.planId];
       return {
         scope: 'company',
         monthlyUsed: status.monthlyUsed,
@@ -55,26 +41,30 @@ export async function resolveAiUsageForRequest(
         planId: status.planId,
         planLabel: plan.label,
       };
-    } catch (err) {
-      console.warn('[ai-usage] company usage unavailable', err instanceof Error ? err.message : err);
-      return null;
     }
-  }
-
-  try {
-    const { status, planLabel, usageKey } = await onboardingBrandImageAllowanceStatus();
-    void usageKey;
+    const usage = await getCompanyAiUsage(owner.companyId, owner);
+    const status = aiUsageStatus(usage);
+    const plan = AI_PLANS[usage.planId];
     return {
-      scope: 'onboarding',
+      scope: 'company',
       monthlyUsed: status.monthlyUsed,
       monthlyLimit: status.monthlyLimit,
       creditBalance: status.creditBalance,
       periodKey: status.periodKey,
       planId: status.planId,
-      planLabel,
+      planLabel: plan.label,
     };
-  } catch (err) {
-    console.warn('[ai-usage] onboarding session usage unavailable', err instanceof Error ? err.message : err);
-    return null;
   }
+
+  const { status, planLabel, usageKey } = await onboardingBrandImageAllowanceStatus();
+  void usageKey;
+  return {
+    scope: 'onboarding',
+    monthlyUsed: status.monthlyUsed,
+    monthlyLimit: status.monthlyLimit,
+    creditBalance: status.creditBalance,
+    periodKey: status.periodKey,
+    planId: status.planId,
+    planLabel,
+  };
 }

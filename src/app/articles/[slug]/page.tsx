@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { serverGetPublishedArticleBySlug, serverListPublishedArticles } from '@/lib/server/news-backend';
+import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
+import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
 import { ArticleShareRow } from '@/components/news/article-share-row';
 import { newsArticleJsonLd } from '@/lib/news/news-seo';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
@@ -26,10 +27,18 @@ export default async function NewsArticlePage({
   const config = await loadSiteConfigFromDisk();
   if (!config || config.siteMode !== 'news') notFound();
   const { slug } = await params;
-  const article = await serverGetPublishedArticleBySlug(config.companyId, config.companySlug, slug);
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+  if (!loaded.ok) {
+    return (
+      <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-3xl px-4 py-10">
+        <NewsArticlesLoadError message={loaded.message} debugDetail={loaded.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  const article = loaded.articles.find((a) => a.slug === slug);
   if (!article) notFound();
 
-  const all = await serverListPublishedArticles(config.companyId, config.companySlug);
+  const all = loaded.articles;
   const related = all
     .filter((a) => a.id !== article.id && a.category?.slug === article.category?.slug)
     .slice(0, 3);

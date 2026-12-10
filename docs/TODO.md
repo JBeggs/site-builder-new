@@ -19,3 +19,8 @@
 - [x] **News tenant headers** Published article reads send slug/id from site config (not hardcoded Riverside).
 - [x] **Box verify (Dec 10)** O3 read-only reset-status; O3b dashboard 403 UI; O6/O7 no default AI spend (`E2E_ALLOW_AI_SPEND=1` for O6b); `/api/ai/usage` real errors; article list throws on backend failure; verify kills next server group.
 - [x] **AI refund (PR #16)** On AI failure after backend consume, POST `/v1/companies/me/ai-usage/refund/` once with consume amounts; refund errors surface in `debugError` (404 until backend deploys).
+- [x] **Pre-push fixes (Dec 10)** Box `7f151dc`: `/api/ai/usage` no default allowance on failure (R4); owner SEO suggest 400/403/503/404 use `ownerRouteErrorResponse` + `debugError`; onboarding refund via `/v1/onboarding/ai-usage/refund/` (same as owner path, no swallowed refund).
+- [x] **Onboarding AI refund** Failed onboarding metered calls refund on backend when `backendCommitted`; refund failure merged into `debugError`; unit test in `npm run test:ai-usage`.
+- [x] **News assist** `/api/owner/news/assist` no longer reserves/consumes AI (template-only); `news-assist-metering.test.ts`.
+- [x] **News list errors** `loadPublishedArticlesForDisplay` + `NewsArticlesLoadError` on storefront/news/blog callers; XML/search 503 bodies; mock e2e **(N2)** for list 500 (cookie-based force for multi-worker `next start`).
+- [ ] **Blocked: onboarding refund API** `POST /v1/onboarding/ai-usage/refund/` until `JBeggs/3pillars-backend` PR #16 deploys (404 is expected until then).

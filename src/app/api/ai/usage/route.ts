@@ -1,6 +1,4 @@
 import { NextResponse } from 'next/server';
-import { defaultOnboardingAiUsage } from '@/lib/ai/default-ai-usage';
-import { AI_PLANS } from '@/config/ai-allowances';
 import { resolveAiUsageForRequest } from '@/lib/server/resolve-ai-usage';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { nonEmptyErrorMessage } from '@/lib/server/ai-client';
@@ -9,15 +7,6 @@ import { nonEmptyErrorMessage } from '@/lib/server/ai-client';
 export async function GET(request: Request) {
   try {
     const usage = await resolveAiUsageForRequest(request);
-    if (!usage) {
-      const fallback = defaultOnboardingAiUsage();
-      return NextResponse.json({
-        available: true,
-        ...fallback,
-        planLabel: AI_PLANS.free.label,
-        estimated: true,
-      });
-    }
     return NextResponse.json({
       available: true,
       ...usage,

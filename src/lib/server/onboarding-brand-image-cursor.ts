@@ -40,6 +40,8 @@ export type OnboardingBrandImageCursorJob = {
   /** Legacy reserve-on-start; refunded on failure when present. */
   consumptionId?: string;
   backendCommitted?: boolean;
+  backendRefundAmounts?: import('./ai-usage-types').BackendAiRefundAmounts;
+  onboardingSessionToken?: string;
   /** Set after a successful generation consumes one edit (prevents double charge). */
   usageCommitted?: boolean;
 };

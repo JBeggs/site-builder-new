@@ -38,18 +38,26 @@ export async function POST(request: Request) {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const config = await loadSiteConfigFromDisk();
-    if (!config) return NextResponse.json({ error: 'Site not configured' }, { status: 400 });
+    if (!config) {
+      return ownerRouteErrorResponse(new Error('Site not configured'), {
+        status: 400,
+        code: 'site_not_configured',
+        userMessage: 'Site not configured',
+      });
+    }
     if (!featureConsentAccepted(config, 'ai_assisted_edits')) {
-      return NextResponse.json(
-        { error: 'Turn on AI-assisted edits under Settings → Feature choices first.' },
-        { status: 403 }
-      );
+      return ownerRouteErrorResponse(new Error('ai_assisted_edits consent not accepted'), {
+        status: 403,
+        code: 'ai_consent_required',
+        userMessage: 'Turn on AI-assisted edits under Settings → Feature choices first.',
+      });
     }
     if (!aiConfigured()) {
-      return NextResponse.json(
-        { error: 'AI suggestions are not configured on this server (missing AI_API_KEY).' },
-        { status: 503 }
-      );
+      return ownerRouteErrorResponse(new Error('AI_API_KEY is not set'), {
+        status: 503,
+        code: 'ai_not_configured',
+        userMessage: 'AI suggestions are not configured on this server (missing AI_API_KEY).',
+      });
     }
     let body: { pageId?: OwnerSeoPageId; productId?: string };
     try {
@@ -67,7 +75,11 @@ export async function POST(request: Request) {
         | (typeof products)[number] & { price?: string; description?: string }
         | undefined;
       if (!product) {
-        return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+        return ownerRouteErrorResponse(new Error(`Product not found: ${body.productId}`), {
+          status: 404,
+          code: 'product_not_found',
+          userMessage: 'Product not found',
+        });
       }
       const auth = ownerAiAuth(owner);
       const reservation = await reserveOwnerAiEdit(auth, 'owner_seo_suggest');
@@ -103,7 +115,11 @@ export async function POST(request: Request) {
       }
     }
     if (!body.pageId || body.pageId === 'defaults') {
-      return NextResponse.json({ error: 'pageId or productId required' }, { status: 400 });
+      return ownerRouteErrorResponse(new Error('pageId or productId missing in request body'), {
+        status: 400,
+        code: 'seo_suggest_bad_request',
+        userMessage: 'pageId or productId required',
+      });
     }
     const label = PAGE_LABELS[body.pageId] || body.pageId;
     const auth = ownerAiAuth(owner);
