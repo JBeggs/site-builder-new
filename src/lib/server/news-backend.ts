@@ -302,6 +302,35 @@ export async function serverGetPublishedArticleBySlug(
   return posts.find((p) => p.slug === slug) ?? null;
 }
 
+/**
+ * Public article detail. The published list (`/api/news/articles/`) has no `content` field,
+ * so the article page loads the body from `/api/news/articles/{id}/`.
+ */
+export async function serverGetPublishedArticleDetail(
+  companyId: string,
+  companySlug: string,
+  slug: string
+): Promise<NewsArticle | null> {
+  const summary = await serverGetPublishedArticleBySlug(companyId, companySlug, slug);
+  if (!summary) return null;
+  if (mockApiEnabled()) return summary;
+  const path = `/news/articles/${encodeURIComponent(summary.id)}/`;
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    headers: newsTenantHeaders(companyId, companySlug),
+    next: { revalidate: 300 },
+  });
+  if (!res.ok) {
+    throw new Error(`Backend returned ${res.status} for ${path}.`);
+  }
+  const detail = (await res.json().catch(() => {
+    throw new Error(`Backend returned invalid JSON for ${path}.`);
+  })) as NewsArticle;
+  if (typeof detail.content !== 'string') {
+    throw new Error(`Backend returned no article content for ${path}.`);
+  }
+  return { ...summary, ...detail };
+}
+
 export function mockSeedWelcomeArticle(params: {
   publicationName: string;
   coverage: string;

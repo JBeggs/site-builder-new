@@ -2,7 +2,10 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
+import {
+  loadPublishedArticleDetailForDisplay,
+  loadPublishedArticlesForDisplay,
+} from '@/lib/server/news-list-load';
 import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
 import { ArticleShareRow } from '@/components/news/article-share-row';
 import { newsArticleJsonLd } from '@/lib/news/news-seo';
@@ -35,8 +38,18 @@ export default async function NewsArticlePage({
       </StorefrontChildPage>
     );
   }
-  const article = loaded.articles.find((a) => a.slug === slug);
-  if (!article) notFound();
+  const summary = loaded.articles.find((a) => a.slug === slug);
+  if (!summary) notFound();
+  const detail = await loadPublishedArticleDetailForDisplay(config.companyId, config.companySlug, slug);
+  if (!detail.ok) {
+    return (
+      <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-3xl px-4 py-10">
+        <NewsArticlesLoadError message={detail.message} debugDetail={detail.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  if (!detail.article) notFound();
+  const article = detail.article;
 
   const all = loaded.articles;
   const related = all
