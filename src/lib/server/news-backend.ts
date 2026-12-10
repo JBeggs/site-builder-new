@@ -5,16 +5,26 @@ import { mockApiEnabled } from './mock-backend';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
+export function newsTenantHeaders(companyId: string, companySlug: string): Record<string, string> {
+  return {
+    'X-Company-Id': companyId,
+    'X-Company-Slug': companySlug,
+  };
+}
+
 async function apiFetch<T>(
   path: string,
-  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+  init: RequestInit & { accessToken?: string; companyId?: string; companySlug?: string } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(init.headers as Record<string, string>),
   };
   if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
-  if (init.companyId) headers['X-Company-Id'] = init.companyId;
+  if (init.companyId) {
+    headers['X-Company-Id'] = init.companyId;
+    if (init.companySlug) headers['X-Company-Slug'] = init.companySlug;
+  }
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(typeof data === 'object' && data && 'detail' in data ? String((data as { detail: unknown }).detail) : res.statusText);
@@ -212,7 +222,7 @@ function articleMatchesTenant(article: NewsArticle, companyId: string): boolean 
  * `/api/news/articles/` returns a cross-tenant page and ignores `X-Company-Id` and `company`
  * query params until Django `news_articles_list` (ArticleViewSet.list) filters by tenant.
  */
-export async function serverListPublishedArticles(companyId: string) {
+export async function serverListPublishedArticles(companyId: string, companySlug: string) {
   if (mockApiEnabled()) {
     await ensureMockNewsDemoCatalog();
     return mockArticles.filter((a) => a.status === 'published');
@@ -227,7 +237,7 @@ export async function serverListPublishedArticles(companyId: string) {
     while (nextUrl && pages < maxPages) {
       pages += 1;
       const res = await fetch(nextUrl, {
-        headers: { 'X-Company-Id': companyId },
+        headers: newsTenantHeaders(companyId, companySlug),
         next: { revalidate: 300 },
       });
       if (!res.ok) break;
@@ -251,8 +261,12 @@ export async function serverListPublishedArticles(companyId: string) {
   }
 }
 
-export async function serverGetPublishedArticleBySlug(companyId: string, slug: string) {
-  const posts = await serverListPublishedArticles(companyId);
+export async function serverGetPublishedArticleBySlug(
+  companyId: string,
+  companySlug: string,
+  slug: string
+) {
+  const posts = await serverListPublishedArticles(companyId, companySlug);
   return posts.find((p) => p.slug === slug) ?? null;
 }
 

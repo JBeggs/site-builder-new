@@ -64,7 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let blogRoutes: MetadataRoute.Sitemap = [];
   if (!pageSeoEntry(config, 'blog')?.noIndex) {
     try {
-      const posts = await serverListPublishedArticles(config.companyId);
+      const posts = await serverListPublishedArticles(config.companyId, config.companySlug);
       blogRoutes = slugEntries('', '/blog', posts);
     } catch {
       blogRoutes = [];

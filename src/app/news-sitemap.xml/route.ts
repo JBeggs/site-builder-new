@@ -7,7 +7,7 @@ export async function GET() {
   if (!config || config.siteMode !== 'news') {
     return new Response('Not a news site', { status: 404 });
   }
-  const articles = await serverListPublishedArticles(config.companyId);
+  const articles = await serverListPublishedArticles(config.companyId, config.companySlug);
   const urls = articles
     .map(
       (a) => `

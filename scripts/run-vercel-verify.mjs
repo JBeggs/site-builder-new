@@ -52,6 +52,14 @@ async function main() {
   console.log('[verify] npm run build');
   await run('npm', ['run', 'build'], { cwd: ROOT, env });
 
+  if (process.env.VERCEL_VERIFY_READONLY === '1') {
+    console.log('[verify] optional read-only cwd (excluding .next and node_modules)');
+    for (const rel of ['src', 'public', 'e2e', 'docs']) {
+      const target = path.join(ROOT, rel);
+      if (existsSync(target)) chmodSync(target, 0o555);
+    }
+  }
+
   const server = spawn('npm', ['start', '--', '-p', String(PORT)], {
     cwd: ROOT,
     env,

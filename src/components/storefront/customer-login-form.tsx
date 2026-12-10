@@ -6,8 +6,6 @@ import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { auth } from '@/lib/api';
-import { formatClientApiError } from '@/lib/api-client-error';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import {
   refreshStorefrontRoleFromApi,
@@ -17,7 +15,7 @@ import { clearCustomerSession } from '@/lib/customer-auth/storage';
 import { getStorefrontBearerToken } from '@/lib/storefront/storefront-session-sync';
 import { storefrontPostAuthDestination } from '@/lib/storefront/storefront-post-auth';
 
-type LoginView = 'checking' | 'form' | 'redirecting' | 'reset-sent';
+type LoginView = 'checking' | 'form' | 'redirecting';
 
 export function CustomerLoginForm() {
   const { login } = useCustomerAuth();
@@ -28,9 +26,7 @@ export function CustomerLoginForm() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
   const [view, setView] = useState<LoginView>('checking');
 
   useEffect(() => {
@@ -66,7 +62,6 @@ export function CustomerLoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setResetMessage(null);
     try {
       const { role } = await login(email, password);
       const destination = storefrontPostAuthDestination({ role, next });
@@ -77,27 +72,6 @@ export function CustomerLoginForm() {
       setView('form');
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function onForgotPassword(e: React.MouseEvent) {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed) {
-      setError('Enter your email above, then choose forgot password.');
-      return;
-    }
-    setResetLoading(true);
-    setError(null);
-    setResetMessage(null);
-    try {
-      const res = await auth.requestPasswordReset(trimmed);
-      setResetMessage(res.message || 'If that email is registered, you will receive reset instructions shortly.');
-      setView('reset-sent');
-    } catch (err) {
-      setError(formatClientApiError(err));
-    } finally {
-      setResetLoading(false);
     }
   }
 
@@ -145,16 +119,13 @@ export function CustomerLoginForm() {
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
-        <button
-          type="button"
-          className="text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-50"
-          disabled={resetLoading}
-          onClick={onForgotPassword}
+        <Link
+          href="/account/forgot-password"
+          className="text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
-          {resetLoading ? 'Sending reset email…' : 'Forgot password?'}
-        </button>
+          Forgot password?
+        </Link>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        {resetMessage && <p className="text-sm text-[var(--foreground)]">{resetMessage}</p>}
         <Button type="submit" className="w-full" disabled={loading} isLoading={loading}>
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>

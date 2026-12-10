@@ -7,7 +7,7 @@ export async function GET() {
   if (!config) {
     return new Response('Not configured', { status: 404 });
   }
-  const articles = await serverListPublishedArticles(config.companyId);
+  const articles = await serverListPublishedArticles(config.companyId, config.companySlug);
   const items = articles
     .slice(0, 50)
     .map(

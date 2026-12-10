@@ -27,7 +27,7 @@ export async function StorefrontPage({ view }: { view: View }) {
 
   let homeArticles: { id: string; slug: string; title: string; summary?: string | null }[] = [];
   if (view === 'home' && articlesPromoEnabled(config)) {
-    const rows = (await serverListPublishedArticles(config.companyId)) ?? [];
+    const rows = (await serverListPublishedArticles(config.companyId, config.companySlug)) ?? [];
     homeArticles = rows.map((a) => ({
       id: a.id,
       slug: a.slug,
@@ -80,7 +80,7 @@ export async function StorefrontChildPage({
   const gaId = analytics.googleAnalyticsMeasurementId?.trim() || undefined;
   let hasArticles = false;
   if (articlesPromoEnabled(config)) {
-    const rows = (await serverListPublishedArticles(config.companyId)) ?? [];
+    const rows = (await serverListPublishedArticles(config.companyId, config.companySlug)) ?? [];
     hasArticles = rows.length > 0;
   }
 

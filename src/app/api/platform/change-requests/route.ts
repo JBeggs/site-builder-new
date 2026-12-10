@@ -17,6 +17,10 @@ import {
   fetchCursorAgentStatus,
 } from '@/lib/server/cursor-cloud-agents';
 import { apiRouteErrorResponse } from '@/lib/server/api-route-error-response';
+import {
+  PLATFORM_CHANGE_REQUESTS_DISABLED_MESSAGE,
+  platformChangeRequestsServerEnabled,
+} from '@/lib/server/platform-change-request-server';
 
 export const maxDuration = 60;
 
@@ -54,6 +58,13 @@ export async function GET(request: Request) {
     return notFoundResponse();
   }
 
+  if (!platformChangeRequestsServerEnabled()) {
+    return NextResponse.json(
+      { error: PLATFORM_CHANGE_REQUESTS_DISABLED_MESSAGE, serverlessDisabled: true },
+      { status: 503 }
+    );
+  }
+
   try {
     const rows = await listPlatformChangeRequests();
     const refreshed = await refreshStatuses(rows);
@@ -86,6 +97,13 @@ export async function POST(request: Request) {
       });
     }
     return notFoundResponse();
+  }
+
+  if (!platformChangeRequestsServerEnabled()) {
+    return NextResponse.json(
+      { error: PLATFORM_CHANGE_REQUESTS_DISABLED_MESSAGE, serverlessDisabled: true },
+      { status: 503 }
+    );
   }
 
   if (!cursorApiConfigured()) {

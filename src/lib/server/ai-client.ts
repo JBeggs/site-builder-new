@@ -1,3 +1,5 @@
+import { fetchFailureMessage } from './fetch-error-message';
+
 export const DEFAULT_AI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
 export const AI_CHAT_COMPLETIONS_PATH = '/chat/completions';
 
@@ -46,14 +48,21 @@ export async function chatCompletion(params: {
   if (params.jsonMode) body.response_format = { type: 'json_object' };
 
   const url = joinAiProviderUrl(baseUrl, AI_CHAT_COMPLETIONS_PATH);
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    throw new Error(
+      fetchFailureMessage(err, `AI provider fetch failed for ${AI_CHAT_COMPLETIONS_PATH}`)
+    );
+  }
   if (!res.ok) {
     throw new Error(aiProviderHttpError(res.status, await res.text()));
   }

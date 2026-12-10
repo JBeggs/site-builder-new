@@ -11,6 +11,7 @@ import { executeApprovedSiteReset } from '@/lib/server/execute-site-reset';
 import { BackendApiError } from '@/lib/server/backend-api-error';
 import { backendHttpErrorMessage, httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { siteResetLookupErrorResponse } from '@/lib/server/onboarding-reset-route-errors';
 
 function ownerAuthRequiredResponse(message?: string) {
   const expired =
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
 
     const lookup = await getSiteResetTask(owner.accessToken, owner.companyId);
     if (!lookup.ok) {
-      return NextResponse.json({ error: lookup.error }, { status: lookup.status });
+      return siteResetLookupErrorResponse(lookup);
     }
     const task = lookup.task;
 

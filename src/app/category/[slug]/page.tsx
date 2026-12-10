@@ -11,7 +11,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const section = config.news?.sections.find((s) => s.slug === slug);
   if (!section) notFound();
-  const articles = (await serverListPublishedArticles(config.companyId)).filter(
+  const articles = (await serverListPublishedArticles(config.companyId, config.companySlug)).filter(
     (a) => a.category?.slug === slug
   );
   const brandColor = config.brandColor || '#DC2626';

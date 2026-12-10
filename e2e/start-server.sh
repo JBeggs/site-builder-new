@@ -5,6 +5,7 @@ cd "$ROOT"
 cp "$ROOT/e2e/fixtures/site-config.json" "$ROOT/site-config.json"
 export NODE_ENV=production
 export VERCEL=1
+export AI_USAGE_BACKEND=true
 export MOCK_API=true
 export NEXT_PUBLIC_MOCK_API=true
 export SHOW_DEBUG_ERRORS=true

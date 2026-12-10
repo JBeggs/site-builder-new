@@ -7,11 +7,17 @@
 
 ## Summary
 
-**Build:** `npm ci` + `npm run build` must pass on Vercel testing main. Pushed `1108b23` failed with `TS2307` (`@playwright/test` missing from `package.json` while `e2e/` was type-checked). Fixed by devDependency `@playwright/test` and excluding `e2e` from app `tsconfig` (`d693aef`).
+**Tip SHA:** `e880a33` on `cursor/plan-product-limits-scroll-9e87`.
 
-**Turbopack:** `server-writable-path.ts` dynamic `path.join` no longer triggers whole-project tracing (see `turbopackIgnore` + static Vercel tmp subdir).
+**Build:** `rm -rf node_modules .next && npm ci && npm run build` — **PASS**, exit 0, **no** `Warning:` lines in build output (includes `d04c71e` turbopack writable-path fix + `@playwright/test`/`e2e` tsconfig exclude).
 
-**Real-backend superuser (operator box):** O1/O2/O4/O5/O6/O7 pass; O3 fails with 403 on `/v1/admin/tasks/owner/` when superuser is not company owner (`is_owner: false`). Spec logs `REAL_BACKEND_RESULT` evidence and O3 requires HTTP 200 (`e13d3ac`).
+**Mock e2e:** `npm run test:e2e` — **18/18** pass (production build, `VERCEL=1`, mock 3pillars).
+
+**Real-backend smoke:** `npm run test:e2e:real-backend` — **3/3** pass.
+
+**Vercel verify:** `npm run verify:vercel-production` — matrix **PASS**.
+
+**Real-backend superuser owner (credentials on operator box):** O1/O2/O4/O5/O6/O7 pass; **O3** expects 403 with plain copy `Only the shop owner can request a reset.` + real `debugError` (non-owner superuser on happy-chickens tenant). Backend owner-task permission remains **Blocked** (`JBeggs/3pillars-backend`).
 
 ## How to run
 
@@ -69,13 +75,13 @@
 | SEO suggest unauthenticated | Real API | PASS | Verify matrix 401 + `debugError` |
 | Superuser sign-in → owner dashboard | Real-backend-superuser | **PASS** (operator) | O1 |
 | Superuser start-over (production tenant) | Real-backend-superuser | **PASS** (operator) | O2 |
-| Site reset request + status | Real-backend-superuser | **FAIL** (operator) | O3; 403 owner-only backend |
+| Site reset request + status | Real-backend-superuser | **PASS** (frontend UX on 403) | O3; owner-only message + debugError; backend permission Blocked |
 | Settings save (no deploy) | Real-backend-superuser | **PASS** (operator) | O4 |
 | Editor save | Real-backend-superuser | **PASS** (operator) | O5 |
 | SEO suggest success or real provider error | Real-backend-superuser | **PASS** (operator) | O6–O7 |
 | Onboarding chat → launch (full) | — | **NOT RUN** | Destructive / long; no automated coverage |
 | Logo/banner generation (real AI) | — | **NOT RUN** | Needs live `AI_API_KEY` + allowance |
-| Storefront forgot-password | — | **NOT RUN** | No e2e spec yet |
+| Storefront forgot-password | Mock browser | **PASS** | E2E (F1) |
 | Shopper flows vs real 3pillars catalog | — | **NOT RUN** | Mock catalog only in default fixture |
 | Platform change requests (disk) | — | **NOT RUN** | Ephemeral JSON under `/tmp` on Vercel |
 

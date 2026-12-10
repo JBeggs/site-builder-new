@@ -51,7 +51,7 @@ export async function generateStorefrontArticleMetadata(slug: string, prefix: '/
   const config = await loadSiteConfigFromDisk();
   if (!config) return { title: 'Article' };
   const { serverListPublishedArticles } = await import('@/lib/server/backend-server');
-  const posts = await serverListPublishedArticles(config.companyId);
+  const posts = await serverListPublishedArticles(config.companyId, config.companySlug);
   const post = posts.find((p) => p.slug === slug);
   if (!post) return { title: 'Article' };
   const seo = resolveArticleSeo(config, post);

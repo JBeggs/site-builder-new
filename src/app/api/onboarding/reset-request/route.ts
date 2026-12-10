@@ -11,6 +11,7 @@ import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
 import { httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { onboardingProgressFailureMessage } from '@/lib/server/onboarding-progress-route';
+import { siteResetLookupErrorResponse } from '@/lib/server/onboarding-reset-route-errors';
 
 function ownerAuthRequiredResponse(message?: string) {
   const expired =
@@ -40,10 +41,7 @@ export async function POST(request: Request) {
 
     const existingLookup = await getSiteResetTask(owner.accessToken, owner.companyId);
     if (!existingLookup.ok) {
-      return NextResponse.json(
-        { error: existingLookup.error },
-        { status: existingLookup.status }
-      );
+      return siteResetLookupErrorResponse(existingLookup);
     }
     if (isSiteResetPending(existingLookup.task)) {
       return NextResponse.json({
@@ -66,7 +64,7 @@ export async function POST(request: Request) {
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return siteResetLookupErrorResponse(result);
     }
 
     return NextResponse.json({

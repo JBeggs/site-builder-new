@@ -9,7 +9,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
   if (!config || config.siteMode !== 'news') notFound();
   const { slug } = await params;
   const editor = config.news?.editors.find((e) => e.slug === slug);
-  const articles = (await serverListPublishedArticles(config.companyId)).filter(
+  const articles = (await serverListPublishedArticles(config.companyId, config.companySlug)).filter(
     (a) => a.author_slug === slug
   );
   if (!editor && articles.length === 0) notFound();

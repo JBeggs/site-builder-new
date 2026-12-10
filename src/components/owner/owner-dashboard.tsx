@@ -23,6 +23,7 @@ import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
 import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
 import { StorefrontOwnerNav } from '@/components/storefront/storefront-owner-nav';
+import { OwnerSignOutButton } from '@/components/storefront/owner-sign-out-button';
 
 type Overview = {
   productCount: number;
@@ -92,6 +93,7 @@ export function OwnerDashboard({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <OwnerSignOutButton />
             <ThemeToggle />
             <Link href="/">
               <Button variant="outline" size="sm" className="gap-1">

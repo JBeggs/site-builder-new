@@ -8,7 +8,7 @@ import { PolicyPageHero } from '@/components/storefront/house/policy-page-hero';
 export default async function AllArticlesPage() {
   const config = await loadSiteConfigFromDisk();
   if (!config || config.siteMode !== 'news') notFound();
-  const articles = await serverListPublishedArticles(config.companyId);
+  const articles = await serverListPublishedArticles(config.companyId, config.companySlug);
   return (
     <StorefrontChildPage activeNav="articles">
       <PolicyPageHero pageId="blog" />

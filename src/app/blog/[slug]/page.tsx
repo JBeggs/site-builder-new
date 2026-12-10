@@ -19,7 +19,7 @@ export default async function BlogPostPage({
   const { slug } = await params;
 
   const { serverListPublishedArticles } = await import('@/lib/server/backend-server');
-  const posts = await serverListPublishedArticles(config.companyId);
+  const posts = await serverListPublishedArticles(config.companyId, config.companySlug);
   const post = posts.find((p) => p.slug === slug) as
     | { title: string; content?: string; excerpt?: string }
     | undefined;

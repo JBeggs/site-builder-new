@@ -59,10 +59,10 @@
     "test:onboarding-brand-stale-job": "node scripts/check-onboarding-brand-image-stale-job.mjs",
     "probe:brand-image-cursor": "npx tsx scripts/probe-brand-image-cursor.mjs",
     "test:api-route-debug": "node --test scripts/api-route-catch-debug.test.mjs",
-    "test:serverless-persistence": "npx tsx --test src/lib/server/serverless-persistence.test.ts src/lib/server/onboarding-progress-delete.regression.test.ts",
+    "test:serverless-persistence": "npx tsx --test src/lib/server/serverless-persistence.test.ts src/lib/server/onboarding-progress-delete.regression.test.ts src/lib/server/fetch-error-message.test.ts src/lib/server/site-reset-errors.test.ts src/lib/server/news-backend-tenant-headers.test.ts",
     "test:e2e": "npm run test:api-route-debug && npm run test:serverless-persistence && playwright test --config=e2e/playwright.config.ts",
-    "test:e2e:real-backend": "E2E_REAL_BACKEND_VERIFY=1 playwright test --config=e2e/playwright.real-backend.config.ts",
-    "test:e2e:real-backend-owner": "playwright test --config=e2e/playwright.real-backend-owner.config.ts",
+    "test:e2e:real-backend": "E2E_REAL_BACKEND_VERIFY=1 playwright test --config=e2e/playwright.real-backend.config.ts --project=smoke",
+    "test:e2e:real-backend-owner": "playwright test --config=e2e/playwright.real-backend.config.ts --project=owner",
     "verify:vercel-production": "node scripts/run-vercel-verify.mjs"
   },
   "dependencies": {

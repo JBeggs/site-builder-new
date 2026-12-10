@@ -14,7 +14,7 @@ import { PolicyPageHero } from '@/components/storefront/house/policy-page-hero';
 export default async function BlogPage() {
   const config = await loadSiteConfigFromDisk();
   if (!config || !articlesPromoEnabled(config)) notFound();
-  const posts = (await serverListPublishedArticles(config.companyId)) ?? [];
+  const posts = (await serverListPublishedArticles(config.companyId, config.companySlug)) ?? [];
 
   return (
     <StorefrontChildPage activeNav="blog" mainClassName="mx-auto max-w-3xl px-4 py-10">

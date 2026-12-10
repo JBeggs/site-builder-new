@@ -245,7 +245,14 @@ export function OwnerSettingsPanel() {
   };
 
   return (
-    <div className="space-y-6">
+    <>
+      <a
+        href="#owner-settings-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--foreground)] focus:shadow focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]"
+      >
+        Skip to settings
+      </a>
+      <div id="owner-settings-main" tabIndex={-1} className="space-y-6 outline-none">
       {sessionExpired ? (
         <p
           role="alert"
@@ -563,6 +570,7 @@ export function OwnerSettingsPanel() {
 
       <Button onClick={() => void save()}>{saved ? 'Saved' : 'Save settings'}</Button>
     </div>
+    </>
   );
 }
 

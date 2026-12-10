@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = (url.searchParams.get('q') || '').toLowerCase().trim();
   if (q.length < 2) return NextResponse.json({ results: [] });
-  const articles = await serverListPublishedArticles(config.companyId);
+  const articles = await serverListPublishedArticles(config.companyId, config.companySlug);
   const results = articles
     .filter(
       (a) =>

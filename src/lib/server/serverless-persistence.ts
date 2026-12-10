@@ -15,6 +15,8 @@ export function onboardingDraftDiskEnabled(): boolean {
 export function assertVercelAiUsageBackend(): void {
   if (mockApiEnabled()) return;
   if (serverRunsOnVercel() && !aiUsageBackendEnabled()) {
-    throw new Error('AI_USAGE_BACKEND must be true when VERCEL=1');
+    throw new Error(
+      'AI_USAGE_BACKEND must be true when VERCEL=1. Onboarding and owner AI allowances use 3pillars — local ai-usage.json is not durable on serverless.'
+    );
   }
 }

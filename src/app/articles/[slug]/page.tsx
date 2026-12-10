@@ -26,10 +26,10 @@ export default async function NewsArticlePage({
   const config = await loadSiteConfigFromDisk();
   if (!config || config.siteMode !== 'news') notFound();
   const { slug } = await params;
-  const article = await serverGetPublishedArticleBySlug(config.companyId, slug);
+  const article = await serverGetPublishedArticleBySlug(config.companyId, config.companySlug, slug);
   if (!article) notFound();
 
-  const all = await serverListPublishedArticles(config.companyId);
+  const all = await serverListPublishedArticles(config.companyId, config.companySlug);
   const related = all
     .filter((a) => a.id !== article.id && a.category?.slug === article.category?.slug)
     .slice(0, 3);

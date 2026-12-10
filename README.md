@@ -113,4 +113,8 @@ Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
 ## Scripts
 
 - `npm run build` / `npm run lint`
+- `npm run test:e2e` — mock backend, production build, `VERCEL=1`
+- `npm run test:e2e:real-backend` — smoke against live 3pillars (no superuser creds)
+- `npm run test:e2e:real-backend-owner` — superuser owner flows; requires `E2E_SUPERUSER_EMAIL` and `E2E_SUPERUSER_PASSWORD`. GitHub Actions: **Actions → Real backend superuser E2E → Run workflow** (repo secrets; `workflow_dispatch` only; does not deploy).
+- `npm run verify:vercel-production` — production-like matrix; optional `VERCEL_VERIFY_READONLY=1` after build.
 - `node scripts/onboarding-screenshots.mjs`

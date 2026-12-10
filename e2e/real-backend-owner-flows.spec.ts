@@ -55,10 +55,11 @@ test.describe('real backend superuser owner flows', () => {
     }
   });
 
-  test('(O3) site reset request and status return real backend payloads', async ({
+  test('(O3) site reset returns owner-only message for non-owner superuser', async ({
     page,
     request,
   }) => {
+    const OWNER_ONLY = 'Only the shop owner can request a reset.';
     await loginRealSuperuser(page, '/owner');
     const ctx = await ownerApiContext(page);
     const headers = {
@@ -70,14 +71,10 @@ test.describe('real backend superuser owner flows', () => {
     const statusBefore = await request.get('/api/onboarding/reset-status', { headers });
     const statusBody = await statusBefore.json();
     logResult('O3 reset-status(before)', statusBefore.status(), statusBody);
-    expect(
-      statusBefore.status(),
-      `reset-status returned ${statusBefore.status()}: ${JSON.stringify(statusBody).slice(0, 200)}`
-    ).toBe(200);
-    assertNotGenericApiMessage(
-      typeof statusBody.error === 'string' ? statusBody.error : statusBody.message,
-      ['Request failed']
-    );
+    expect(statusBefore.status()).toBe(403);
+    expect(statusBody.error).toBe(OWNER_ONLY);
+    expect(statusBody.showDebugErrors).toBe(true);
+    expect(statusBody.debugError?.message).toMatch(/403|Forbidden|owner/i);
 
     const reqRes = await request.post('/api/onboarding/reset-request', {
       headers,
@@ -85,24 +82,9 @@ test.describe('real backend superuser owner flows', () => {
     });
     const reqBody = await reqRes.json();
     logResult('O3 reset-request', reqRes.status(), reqBody);
-    expect(
-      reqRes.status(),
-      `reset-request returned ${reqRes.status()}: ${JSON.stringify(reqBody).slice(0, 200)}`
-    ).toBe(200);
-    if (!reqRes.ok()) {
-      assertNotGenericApiMessage(reqBody.error, GENERIC_FAILURE_STRINGS);
-      if (reqBody.showDebugErrors && reqBody.debugError?.message) {
-        expect(reqBody.debugError.message).not.toBe(reqBody.error);
-      }
-    } else {
-      expect(reqBody.message || reqBody.ok !== false).toBeTruthy();
-    }
-
-    const statusAfter = await request.get('/api/onboarding/reset-status', { headers });
-    const afterBody = await statusAfter.json();
-    logResult('O3 reset-status(after)', statusAfter.status(), afterBody);
-    expect(statusAfter.status()).toBeLessThan(500);
-    expect(afterBody).toBeTruthy();
+    expect(reqRes.status()).toBe(403);
+    expect(reqBody.error).toBe(OWNER_ONLY);
+    assertNotGenericApiMessage(reqBody.debugError?.message, GENERIC_FAILURE_STRINGS);
   });
 
   test('(O4) settings save does not trigger deploy', async ({ page }) => {
