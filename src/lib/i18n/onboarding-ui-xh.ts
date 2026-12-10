@@ -187,6 +187,7 @@ export const xh: Record<UiKey, string> = {
   brandImageProgressHint: 'Gcina eli thebhu livulekile ngelixa sisebenza.',
   brandImageProgressStillWorking: 'Sisasebenza — kufuphi ukuba sigqibe…',
   brandImageChatWorking: 'Siyenza imifanekiso…',
+  imageUploadInvalidType: 'Nceda ukhethe umfanekiso we-JPEG, PNG, GIF, okanye i-WebP.',
   imageErrorSkipLogo: 'Yeqa ilogo okwangoku',
   imageErrorSkipBanner: 'Yeqa ibhanara okwangoku',
   imageErrorUploadLogo: 'Layisha ilogo yam',
