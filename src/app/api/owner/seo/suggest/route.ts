@@ -51,7 +51,16 @@ export async function POST(request: Request) {
         { status: 503 }
       );
     }
-    const body = (await request.json()) as { pageId?: OwnerSeoPageId; productId?: string };
+    let body: { pageId?: OwnerSeoPageId; productId?: string };
+    try {
+      body = (await request.json()) as typeof body;
+    } catch (parseErr) {
+      return ownerRouteErrorResponse(parseErr, {
+        status: 400,
+        code: 'invalid_body',
+        userMessage: 'Invalid JSON body',
+      });
+    }
     if (body.productId) {
       const products = await serverListProducts(owner.accessToken, owner.companyId);
       const product = products.find((p) => p.id === body.productId) as

@@ -5,7 +5,14 @@ export function debugErrorFromApi(
   data: OnboardingApiMeta & { code?: string; error?: string; httpStatus?: number }
 ): OnboardingClientDebugError | undefined {
   if (!showDebugErrors) return undefined;
-  if (data.debugError) return data.debugError;
+  if (data.debugError) {
+    const msg = data.debugError.message?.trim();
+    const friendly = data.error?.trim();
+    if (msg && friendly && msg === friendly) {
+      return { ...data.debugError, message: data.debugError.code || 'error' };
+    }
+    return data.debugError;
+  }
   if (!data.code && !data.error && data.httpStatus === undefined) return undefined;
   return {
     httpStatus: data.httpStatus,

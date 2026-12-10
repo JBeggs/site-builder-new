@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       attachOnboardingResponseMeta(
         { error: 'This site is already set up.' },
-        { httpStatus: 403, code: 'site_configured', message: 'Site is already configured' }
+        { httpStatus: 403, code: 'site_configured' },
+        new Error('site_configured')
       ),
       { status: 403 }
     );

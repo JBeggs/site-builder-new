@@ -56,7 +56,7 @@ export function debugInputFromThrown(
     if (pathMatch?.[1]) upstreamPath = pathMatch[1];
   }
 
-  const rawMessage = parts.join(' — ') || base.message || base.code;
+  const rawMessage = parts.join(' — ') || base.code || 'unknown_error';
   return {
     ...base,
     httpStatus: base.httpStatus ?? upstreamHttpStatus,

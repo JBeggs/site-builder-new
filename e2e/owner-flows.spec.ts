@@ -97,6 +97,53 @@ test.describe.serial('owner mock E2E flows', () => {
     await screenshotStep(page, 'flow-3-superuser-start-over');
   });
 
+  test('(7) progress DELETE debugError is technical, not user-facing copy', async ({ request }) => {
+    restoreLaunchedFixture();
+    const res = await request.delete('/api/onboarding/progress');
+    expect(res.status()).toBe(403);
+    const data = (await res.json()) as {
+      error?: string;
+      debugError?: { message?: string };
+      showDebugErrors?: boolean;
+    };
+    expect(data.showDebugErrors).toBe(true);
+    expect(data.debugError?.message).toBeTruthy();
+    expect(data.debugError?.message).not.toBe(data.error);
+    expect(data.debugError?.message).toMatch(/superuser_or_owner_required/i);
+  });
+
+  test('(8) seo suggest exposes real AI failure in error and debugError', async ({ page, request }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    const creds = await page.evaluate(() => {
+      const tokens = localStorage.getItem('auth_tokens');
+      const companyId = localStorage.getItem('company_id');
+      const parsed = tokens ? (JSON.parse(tokens) as { access?: string }) : null;
+      return { access: parsed?.access ?? '', companyId: companyId ?? '' };
+    });
+    expect(creds.access).toBeTruthy();
+    const res = await request.post('/api/owner/seo/suggest', {
+      headers: {
+        Authorization: `Bearer ${creds.access}`,
+        'X-Company-Id': creds.companyId,
+        'Content-Type': 'application/json',
+      },
+      data: { pageId: 'home' },
+    });
+    expect(res.status()).toBeGreaterThanOrEqual(500);
+    const data = (await res.json()) as {
+      error?: string;
+      debugError?: { message?: string };
+      showDebugErrors?: boolean;
+    };
+    expect(data.showDebugErrors).toBe(true);
+    expect(data.error).toMatch(/AI provider returned|fetch failed|AI suggest failed/i);
+    expect(data.debugError?.message).toBeTruthy();
+    expect(data.debugError?.message).not.toBe('AI suggest failed');
+    expect(data.debugError?.message).toMatch(/AI provider returned|fetch failed|ECONNREFUSED|connect/i);
+    await screenshotStep(page, 'flow-8-seo-suggest-ai-error');
+  });
+
   test('(2) site reset approve, complete, draft clear, land on onboarding', async ({ page, request }) => {
     restoreLaunchedFixture();
     await loginAsOwner(page, '/owner');
