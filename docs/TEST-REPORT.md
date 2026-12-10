@@ -2,7 +2,7 @@
 
 **Branch:** `cursor/plan-product-limits-scroll-9e87` (local, not pushed)  
 **Patch base:** `ea776a3`  
-**Latest local commit:** `f39c317` (series: `9109540`, `632a81f`, `9c23fd4`, `f39c317`)  
+**Latest local commit:** `a162047` (series: `9109540`, `632a81f`, `9c23fd4`, `a162047`)  
 **Real backend API:** `https://3pillars.pythonanywhere.com/api`  
 **Production tenant (superuser e2e):** `122e452e-10a8-4646-ae18-880935f0ce96`
 
