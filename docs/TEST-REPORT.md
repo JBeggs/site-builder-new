@@ -7,11 +7,11 @@
 
 ## Summary
 
-**Tip SHA:** `e880a33` on `cursor/plan-product-limits-scroll-9e87`.
+**Tip SHA:** a0f86fceea5e72f3e443ff3c77381f550d910ed7 on `cursor/plan-product-limits-scroll-9e87`.
 
-**Build:** `rm -rf node_modules .next && npm ci && npm run build` — **PASS**, exit 0, **no** `Warning:` lines in build output (includes `d04c71e` turbopack writable-path fix + `@playwright/test`/`e2e` tsconfig exclude).
+**Build:** `rm -rf node_modules .next && npm ci && npm run build` — **PASS**, exit 0, **no** `Warning:` lines in build output.
 
-**Mock e2e:** `npm run test:e2e` — **18/18** pass (production build, `VERCEL=1`, mock 3pillars).
+**Mock e2e:** `npm run test:e2e` — **22/22** pass (includes owner a11y axe, news tenant headers, onboarding M2a launch).
 
 **Real-backend smoke:** `npm run test:e2e:real-backend` — **3/3** pass.
 

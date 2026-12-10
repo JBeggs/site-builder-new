@@ -12,6 +12,7 @@ import {
 } from './ai-usage-store';
 import { onboardingBrandImageAllowanceStatus } from './onboarding-ai-usage-status';
 import type { AiUsageRingModel } from '@/lib/ai/ai-usage-display';
+import { assertVercelAiUsageBackend } from './serverless-persistence';
 
 async function ownerFromRequest(request: Request): Promise<OwnerAiAuth | null> {
   const authorization = request.headers.get('authorization');
@@ -23,6 +24,7 @@ async function ownerFromRequest(request: Request): Promise<OwnerAiAuth | null> {
 export async function resolveAiUsageForRequest(
   request: Request
 ): Promise<(AiUsageRingModel & { planLabel: string }) | null> {
+  assertVercelAiUsageBackend();
   const owner = await ownerFromRequest(request);
 
   if (owner) {

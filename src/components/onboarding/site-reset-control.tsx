@@ -17,7 +17,13 @@ import {
 } from '@/lib/owner/owner-fetch';
 import { readOwnerApiCredentials } from '@/lib/owner/owner-auth-tokens';
 
-type Phase = 'none' | 'pending' | 'complete' | 'loading' | 'not_launched';
+type Phase = 'none' | 'pending' | 'complete' | 'loading' | 'not_launched' | 'error';
+
+type ApiDebug = { showDebugErrors?: boolean; debugError?: { message?: string } };
+
+function debugDetailFrom(data: ApiDebug): string | null {
+  return data.showDebugErrors && data.debugError?.message ? data.debugError.message : null;
+}
 
 const SESSION_EXPIRED_MESSAGE = 'Your session expired — sign in again.';
 
@@ -43,6 +49,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
   const [removeProducts, setRemoveProducts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [debugDetail, setDebugDetail] = useState<string | null>(null);
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -52,18 +59,20 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         message?: string;
         redirectTo?: string;
         error?: string;
-      };
+      } & ApiDebug;
       if (!res.ok) {
         if (isOwnerUnauthorized(res.status, data.error)) {
           setSessionExpired(true);
           setMessage(ownerUnauthorizedMessage(data.error));
           return;
         }
-        throw new Error(
-          data.error || `Backend returned ${res.status} for /api/onboarding/reset-status.`
-        );
+        setPhase('error');
+        setMessage(data.error || `Backend returned ${res.status} for /api/onboarding/reset-status.`);
+        setDebugDetail(debugDetailFrom(data));
+        return;
       }
       setSessionExpired(false);
+      setDebugDetail(null);
       if (data.phase === 'not_launched') {
         setPhase('not_launched');
         return;
@@ -93,6 +102,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setMessage(SESSION_EXPIRED_MESSAGE);
         return;
       }
+      setPhase('error');
       setMessage(e instanceof Error ? e.message : 'Reset status unavailable');
     }
   }, [chatLanguage, router]);
@@ -121,12 +131,14 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ removeProducts }),
       });
-      const data = (await res.json()) as { message?: string; error?: string };
+      const data = (await res.json()) as { message?: string; error?: string } & ApiDebug;
+      setDebugDetail(null);
       if (!res.ok) {
         if (isOwnerUnauthorized(res.status, data.error)) {
           setSessionExpired(true);
           throw new Error(ownerUnauthorizedMessage(data.error));
         }
+        setDebugDetail(debugDetailFrom(data));
         throw new Error(
           data.error || `Backend returned ${res.status} for /api/onboarding/reset-request.`
         );
@@ -138,6 +150,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setSessionExpired(true);
         setMessage(SESSION_EXPIRED_MESSAGE);
       } else {
+        setPhase('error');
         setMessage(e instanceof Error ? e.message : 'Request failed');
       }
     } finally {
@@ -164,6 +177,15 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
             Sign in
           </Link>
         </p>
+      ) : phase === 'error' ? (
+        <div className="mt-3 space-y-2" role="alert">
+          <p className="font-medium text-amber-950 dark:text-amber-100">{message}</p>
+          {debugDetail ? (
+            <p className="break-words font-mono text-xs text-amber-900 dark:text-amber-200">
+              {debugDetail}
+            </p>
+          ) : null}
+        </div>
       ) : phase === 'pending' || phase === 'complete' ? (
         <p className="mt-3 font-medium text-amber-950 dark:text-amber-100">
           {message || uiString(chatLanguage, 'resetPendingMessage')}
@@ -172,6 +194,11 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         <div className="mt-3 space-y-3">
           {message ? (
             <p className="font-medium text-amber-950 dark:text-amber-100">{message}</p>
+          ) : null}
+          {debugDetail ? (
+            <p className="break-words font-mono text-xs text-amber-900 dark:text-amber-200">
+              {debugDetail}
+            </p>
           ) : null}
           <label className="flex items-center gap-2 text-amber-950 dark:text-amber-100">
             <input

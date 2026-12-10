@@ -303,6 +303,9 @@ export async function commitSiteConfigToRepo(params: {
   let commitSha: string;
   try {
     if (mockApiEnabled()) {
+      const { writeFile } = await import('node:fs/promises');
+      const configPath = `${process.cwd()}/site-config.json`;
+      await writeFile(configPath, configJson, 'utf8');
       const published = await mockPublishFiles();
       commitSha = published.commitSha;
       steps.find((s) => s.id === 'commit')!.state = 'done';

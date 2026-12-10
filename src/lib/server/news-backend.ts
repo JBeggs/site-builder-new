@@ -12,6 +12,15 @@ export function newsTenantHeaders(companyId: string, companySlug: string): Recor
   };
 }
 
+/** Set when published-article list runs (e2e helpers only). */
+export let e2eLastPublishedListTenantHeaders: Record<string, string> | null = null;
+
+function recordE2eNewsListHeaders(companyId: string, companySlug: string) {
+  if (process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true') {
+    e2eLastPublishedListTenantHeaders = newsTenantHeaders(companyId, companySlug);
+  }
+}
+
 async function apiFetch<T>(
   path: string,
   init: RequestInit & { accessToken?: string; companyId?: string; companySlug?: string } = {}
@@ -223,42 +232,44 @@ function articleMatchesTenant(article: NewsArticle, companyId: string): boolean 
  * query params until Django `news_articles_list` (ArticleViewSet.list) filters by tenant.
  */
 export async function serverListPublishedArticles(companyId: string, companySlug: string) {
+  recordE2eNewsListHeaders(companyId, companySlug);
   if (mockApiEnabled()) {
     await ensureMockNewsDemoCatalog();
     return mockArticles.filter((a) => a.status === 'published');
   }
   const { normalizeApiList } = await import('./normalize-api-list');
   const collected: NewsArticle[] = [];
-  try {
-    let nextUrl: string | null =
-      `${API_BASE_URL}/news/articles/?status=published&company=${encodeURIComponent(companyId)}`;
-    const maxPages = 30;
-    let pages = 0;
-    while (nextUrl && pages < maxPages) {
-      pages += 1;
-      const res = await fetch(nextUrl, {
-        headers: newsTenantHeaders(companyId, companySlug),
-        next: { revalidate: 300 },
-      });
-      if (!res.ok) break;
-      const data: unknown = await res.json().catch(() => null);
-      const pageRows = normalizeApiList<NewsArticle>(data);
-      for (const row of pageRows) {
-        if (row.status === 'published' && articleMatchesTenant(row, companyId)) {
-          collected.push(row);
-        }
-      }
-      if (data && typeof data === 'object' && 'next' in data) {
-        const n = (data as { next: unknown }).next;
-        nextUrl = typeof n === 'string' && n.length > 0 ? n : null;
-      } else {
-        nextUrl = null;
+  let nextUrl: string | null =
+    `${API_BASE_URL}/news/articles/?status=published&company=${encodeURIComponent(companyId)}`;
+  const maxPages = 30;
+  let pages = 0;
+  while (nextUrl && pages < maxPages) {
+    pages += 1;
+    const path = new URL(nextUrl).pathname + new URL(nextUrl).search;
+    const res = await fetch(nextUrl, {
+      headers: newsTenantHeaders(companyId, companySlug),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) {
+      throw new Error(`Backend returned ${res.status} for ${path}.`);
+    }
+    const data: unknown = await res.json().catch(() => {
+      throw new Error(`Backend returned invalid JSON for ${path}.`);
+    });
+    const pageRows = normalizeApiList<NewsArticle>(data);
+    for (const row of pageRows) {
+      if (row.status === 'published' && articleMatchesTenant(row, companyId)) {
+        collected.push(row);
       }
     }
-    return collected;
-  } catch {
-    return collected;
+    if (data && typeof data === 'object' && 'next' in data) {
+      const n = (data as { next: unknown }).next;
+      nextUrl = typeof n === 'string' && n.length > 0 ? n : null;
+    } else {
+      nextUrl = null;
+    }
   }
+  return collected;
 }
 
 export async function serverGetPublishedArticleBySlug(

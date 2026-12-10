@@ -1,6 +1,2 @@
-export async function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { assertVercelAiUsageBackend } = await import('./lib/server/serverless-persistence');
-    assertVercelAiUsageBackend();
-  }
-}
+/** Startup hooks — Vercel AI_USAGE_BACKEND is enforced on AI routes only (see serverless-persistence). */
+export async function register() {}

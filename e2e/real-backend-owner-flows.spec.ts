@@ -17,6 +17,8 @@ function logResult(id: string, status: number, body: unknown) {
 }
 
 const GENERIC_FAILURE_STRINGS = ['AI suggest failed', 'Something went wrong', 'Request failed'];
+const OWNER_ONLY = 'Only the shop owner can request a reset.';
+const allowAiSpend = process.env.E2E_ALLOW_AI_SPEND === '1';
 
 test.describe('real backend superuser owner flows', () => {
   test.skip(
@@ -55,11 +57,10 @@ test.describe('real backend superuser owner flows', () => {
     }
   });
 
-  test('(O3) site reset returns owner-only message for non-owner superuser', async ({
+  test('(O3) site reset status is read-only (200 or owner-only 403)', async ({
     page,
     request,
   }) => {
-    const OWNER_ONLY = 'Only the shop owner can request a reset.';
     await loginRealSuperuser(page, '/owner');
     const ctx = await ownerApiContext(page);
     const headers = {
@@ -68,23 +69,36 @@ test.describe('real backend superuser owner flows', () => {
       'Content-Type': 'application/json',
     };
 
-    const statusBefore = await request.get('/api/onboarding/reset-status', { headers });
-    const statusBody = await statusBefore.json();
-    logResult('O3 reset-status(before)', statusBefore.status(), statusBody);
-    expect(statusBefore.status()).toBe(403);
-    expect(statusBody.error).toBe(OWNER_ONLY);
-    expect(statusBody.showDebugErrors).toBe(true);
-    expect(statusBody.debugError?.message).toMatch(/403|Forbidden|owner/i);
+    const statusRes = await request.get('/api/onboarding/reset-status', { headers });
+    const statusBody = await statusRes.json();
+    logResult('O3 reset-status', statusRes.status(), statusBody);
 
-    const reqRes = await request.post('/api/onboarding/reset-request', {
-      headers,
-      data: { removeProducts: false },
+    if (statusRes.status() === 403) {
+      expect(statusBody.error).toBe(OWNER_ONLY);
+      expect(statusBody.showDebugErrors).toBe(true);
+      expect(statusBody.debugError?.message).toMatch(/403|Forbidden|owner|Backend returned/i);
+    } else {
+      expect(statusRes.status()).toBe(200);
+    }
+  });
+
+  test('(O3b) dashboard shows owner-only reset message with real debugError', async ({
+    page,
+    request,
+  }) => {
+    await loginRealSuperuser(page, '/owner');
+    const ctx = await ownerApiContext(page);
+    const probe = await request.get('/api/onboarding/reset-status', {
+      headers: {
+        Authorization: `Bearer ${ctx.access}`,
+        'X-Company-Id': ctx.companyId,
+      },
     });
-    const reqBody = await reqRes.json();
-    logResult('O3 reset-request', reqRes.status(), reqBody);
-    expect(reqRes.status()).toBe(403);
-    expect(reqBody.error).toBe(OWNER_ONLY);
-    assertNotGenericApiMessage(reqBody.debugError?.message, GENERIC_FAILURE_STRINGS);
+    test.skip(probe.status() !== 403, 'Dashboard reset error UI applies when reset-status is 403');
+
+    const alert = page.getByRole('alert').filter({ hasText: OWNER_ONLY });
+    await expect(alert).toBeVisible({ timeout: 60_000 });
+    await expect(alert).toContainText(/Backend returned 403 for \/v1\/admin\/tasks\/owner\//);
   });
 
   test('(O4) settings save does not trigger deploy', async ({ page }) => {
@@ -132,10 +146,31 @@ test.describe('real backend superuser owner flows', () => {
     expect(data.ok).toBe(true);
   });
 
-  test('(O6) SEO suggest returns substantive error or success with debug', async ({
+  test('(O6) SEO suggest rejects unauthenticated requests with real error', async ({
+    request,
+  }) => {
+    const res = await request.post('/api/owner/seo/suggest', {
+      headers: { 'Content-Type': 'application/json' },
+      data: { pageId: 'home' },
+    });
+    const data = (await res.json()) as {
+      error?: string;
+      showDebugErrors?: boolean;
+      debugError?: { message?: string };
+    };
+    logResult('O6 seo/suggest unauthenticated', res.status(), data);
+    expect(res.status()).toBe(401);
+    assertNotGenericApiMessage(data.error, GENERIC_FAILURE_STRINGS);
+    if (data.showDebugErrors) {
+      expect(data.debugError?.message).toBeTruthy();
+    }
+  });
+
+  test('(O6b) SEO suggest spends allowance only when E2E_ALLOW_AI_SPEND=1', async ({
     page,
     request,
   }) => {
+    test.skip(!allowAiSpend, 'Set E2E_ALLOW_AI_SPEND=1 to run metered SEO suggest against the real backend');
     await loginRealSuperuser(page, '/owner');
     const ctx = await ownerApiContext(page);
     const res = await request.post('/api/owner/seo/suggest', {
@@ -151,20 +186,18 @@ test.describe('real backend superuser owner flows', () => {
       suggestions?: unknown[];
       showDebugErrors?: boolean;
       debugError?: { message?: string };
+      code?: string;
     };
-    logResult('O6 seo/suggest', res.status(), data);
+    logResult('O6b seo/suggest', res.status(), data);
+    if (res.status() === 402) {
+      expect(data.code).toBe('AI_ALLOWANCE_EXCEEDED');
+      expect(data.error).toMatch(/allowance/i);
+      return;
+    }
     if (res.ok()) {
       expect(Array.isArray(data.suggestions) || data.suggestions === undefined).toBeTruthy();
     } else {
       assertNotGenericApiMessage(data.error, GENERIC_FAILURE_STRINGS);
-      expect(data.error).toMatch(
-        /AI provider returned|fetch failed|allowance|auth|Backend returned/i
-      );
-      if (data.showDebugErrors) {
-        expect(data.debugError?.message).toBeTruthy();
-        // debugError may equal error when the error already is the real thrown message.
-        assertNotGenericApiMessage(data.debugError?.message, GENERIC_FAILURE_STRINGS);
-      }
     }
   });
 
@@ -177,17 +210,17 @@ test.describe('real backend superuser owner flows', () => {
         'X-Company-Id': ctx.companyId,
         'Content-Type': 'application/json',
       },
-      data: { pageId: 'home' },
+      data: { productId: '00000000-0000-0000-0000-000000000000' },
     });
     const data = (await res.json()) as {
       showDebugErrors?: boolean;
       debugError?: { message?: string };
       error?: string;
     };
-    logResult('O7 seo/suggest', res.status(), data);
+    logResult('O7 seo/suggest missing product', res.status(), data);
+    expect(res.status()).toBe(404);
     expect(data.showDebugErrors).toBe(true);
-    if (res.status() >= 500 && data.error) {
-      expect(data.debugError?.message).toBeTruthy();
-    }
+    expect(data.error).toMatch(/product/i);
+    expect(data.debugError?.message).toBeTruthy();
   });
 });

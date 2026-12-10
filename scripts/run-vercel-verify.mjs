@@ -52,8 +52,8 @@ async function main() {
   console.log('[verify] npm run build');
   await run('npm', ['run', 'build'], { cwd: ROOT, env });
 
-  if (process.env.VERCEL_VERIFY_READONLY === '1') {
-    console.log('[verify] optional read-only cwd (excluding .next and node_modules)');
+  if (process.env.VERCEL_VERIFY_SKIP_READONLY !== '1') {
+    console.log('[verify] read-only source dirs for post-build fs check');
     for (const rel of ['src', 'public', 'e2e', 'docs']) {
       const target = path.join(ROOT, rel);
       if (existsSync(target)) chmodSync(target, 0o555);
@@ -64,7 +64,15 @@ async function main() {
     cwd: ROOT,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
   });
+  const stopServer = () => {
+    try {
+      process.kill(-server.pid, 'SIGTERM');
+    } catch (err) {
+      console.error('[verify] could not stop server process group', err);
+    }
+  };
   let ready = false;
   server.stdout.on('data', (chunk) => {
     if (String(chunk).includes('Ready')) ready = true;
@@ -83,7 +91,7 @@ async function main() {
     await sleep(500);
   }
   if (!ready) {
-    server.kill();
+    stopServer();
     throw new Error('Server did not become ready');
   }
 
@@ -130,7 +138,7 @@ async function main() {
       dbg || '(missing debugError)'
     );
   } finally {
-    server.kill();
+    stopServer();
   }
 
   console.log('\n| Flow | Pass | Response |');
