@@ -263,9 +263,9 @@ const af: Row = {
   answerReviewNextStep:
     'Volgende **gaan ons jou antwoorde na** vir tikfoute en foute voor die finale hersiening.',
   paymentsProviderPrompt:
-    '**Yoco** pas by persoonlik + aanlyn kaartbetalings met ’n eenvoudige SA-dashboard. **PayFast** is ’n bekende SA-gateway. ' +
-    'Begin (R99/maand) sluit **beide** in — kies Yoco, PayFast, of beide sodat ons span weet wat om te prioritiseer. ' +
-    '**Voor aanlyn betalings werk:** skep en verifieer jou **eie** Yoco- of PayFast-handelaarsrekening en voeg sleutels later by (nooit in hierdie klets). Tot sleutels daar is, checkout WhatsApp/e-pos.',
+    '**Yoco** dryf persoonlike en aanlyn **Yoco-kaartcheckout** met ’n eenvoudige SA-dashboard. ' +
+    'Kies **Yoco** nou (of **Besluit later**) sodat ons span weet wat om na lansering te prioritiseer. ' +
+    '**Voor aanlyn betalings werk:** skep en verifieer jou **eie** Yoco-handelaarsrekening en voeg sleutels later by (nooit in hierdie klets). Tot sleutels daar is, checkout WhatsApp/e-pos.',
   productLimitBase: 'Jou {planLabel}-plan sluit tot {limit} produkte in ({current} in jou katalogus).',
   productLimitNoUpgrade: '{base} Verwyder ’n produk of kontak ondersteuning as jy meer nodig het.',
   productLimitUpgrade:
@@ -364,9 +364,9 @@ const zu: Row = {
   answerReviewNextStep:
     'Okulandelayo **sizohlola izimpendulo zakho** ngamaphutha nokuphazamiseka ngaphambi kokubuyekeza kokugcina.',
   paymentsProviderPrompt:
-    'I-**Yoco** ifanele izinkokhelo zekhadi endaweni naku-inthanethi. I-**PayFast** iyivenkile evamile eNingizimu Afrika. ' +
-    'I-Start (R99/inyanga) ibandakanya **kokubili** — khetha i-Yoco, i-PayFast, noma kokubili. ' +
-    '**Ngaphambi kokuba izinkokhelo zisebenze:** qamba futhi uqinisekise i-akhawunti yakho ye-Yoco noma i-PayFast bese ungeza izikhiye kamuva (hhayi kule chat). Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'I-**Yoco** inikeza **Yoco card checkout** sendaweni naku-inthanethi ngedeshibhodi elula e-Ningizimu Afrika. ' +
+    'Khetha **i-Yoco** manje (noma **Nquma kamuva**) ukuze ithimba lethu lazi okuzokhethwa ngemuva kokuphuma. ' +
+    '**Ngaphambi kokuba izinkokhelo zisebenze:** qamba futhi uqinisekise i-akhawunti yakho ye-Yoco bese ungeza izikhiye kamuva (hhayi kule chat). Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   productLimitBase: 'Uhlelo lwakho lwe-{planLabel} luhlanganisa imikhiqizo engafika ku-{limit} ({current} ekatalogi yakho).',
   productLimitNoUpgrade: '{base} Susa umkhiqizo noma uxhumane nosizo uma udinga okwengeziwe.',
   productLimitUpgrade:
@@ -466,9 +466,9 @@ const xh: Row = {
   answerReviewNextStep:
     'Okulandelayo **siza kujonga iimpendulo zakho** iimpazamo ngaphambi kokuphononongo lokugqibela.',
   paymentsProviderPrompt:
-    'I-**Yoco** ilungele iintlawulo zekhadi endaweni naku-intanethi. I-**PayFast** liyivenkile elaziwayo eMzantsi Afrika. ' +
-    'I-Start (R99/inyanga) ibandakanya **zombini** — khetha i-Yoco, i-PayFast, okanye zombini. ' +
-    '**Ngaphambi kokuba iintlawulo zisebenze:** yenza kwaye uqinisekise i-akhawunti yakho ye-Yoco okanye i-PayFast uze ungeze izitshixo kamva (hayi kule ncoko). De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'I-**Yoco** ibonelela nge **Yoco card checkout** endaweni naku-intanethi ngedeshibhodi elula eMzantsi Afrika. ' +
+    'Khetha **i-Yoco** ngoku (okanye **Gqiba kamva**) ukuze ithimba lethu lazi okuzokhethwa emva kokupapasha. ' +
+    '**Ngaphambi kokuba iintlawulo zisebenze:** yenza kwaye uqinisekise i-akhawunti yakho ye-Yoco uze ungeze izitshixo kamva (hayi kule ncoko). De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   productLimitBase: 'Iplani yakho ye-{planLabel} ibandakanya imveliso ezimele {limit} ({current} kwikhathalogu yakho).',
   productLimitNoUpgrade: '{base} Susa imveliso okanye uqhagamshelane nenkxaso xa ufuna okungaphezulu.',
   productLimitUpgrade:

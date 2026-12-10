@@ -157,7 +157,6 @@ function MessageBubble({
         {!isUser && message.embedPricingPlans && message.pricingPlansSelectable && onSelectPlan ? (
           <OnboardingSelectablePlanCards
             language={chatLanguage}
-            plans={message.pricingPlans}
             lead={message.pricingPlansLead}
             selectedPlanId={message.selectedBillingPlanId}
             billingInterval={billingInterval}

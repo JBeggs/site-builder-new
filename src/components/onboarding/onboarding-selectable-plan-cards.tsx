@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   buildOnboardingSelectablePlanCards,
   type OnboardingPricingPlanCard,
@@ -35,9 +35,6 @@ export function OnboardingSelectablePlanCards({
   const [internalInterval, setInternalInterval] = useState<BillingInterval>(
     billingInterval ?? 'monthly'
   );
-  useEffect(() => {
-    if (billingInterval) setInternalInterval(billingInterval);
-  }, [billingInterval]);
   const interval = internalInterval;
   const setInterval = (next: BillingInterval) => {
     setInternalInterval(next);
