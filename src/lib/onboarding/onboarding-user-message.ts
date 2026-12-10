@@ -34,6 +34,12 @@ import {
   ONBOARDING_USE_BANNER_TOKEN,
   ONBOARDING_USE_LOGO_TOKEN,
 } from './onboarding-image-upload-turn';
+import { ONBOARDING_CHANGE_PLAN_TOKEN } from './onboarding-plan-selection';
+import {
+  BANNER_NOTES_SKIP_TOKEN,
+  BANNER_NOTES_USE_SUGGESTION_TOKEN,
+  REGEN_BANNER_TOKEN,
+} from './onboarding-banner-generation-turn';
 
 /** Internal quick-reply tokens must never appear in user-visible chat. */
 export const INTERNAL_QUICK_REPLY_TOKEN_RE = /^__[\w]+__$/;
@@ -99,6 +105,10 @@ const OUTBOUND_LABELS: Record<string, string> = {
   __feature_yes__: 'Yes',
   __feature_no__: 'No',
   __feature_skip__: 'Skip',
+  [ONBOARDING_CHANGE_PLAN_TOKEN]: 'Change plan',
+  [BANNER_NOTES_USE_SUGGESTION_TOKEN]: 'Use suggested brief',
+  [BANNER_NOTES_SKIP_TOKEN]: 'Use suggestion only',
+  [REGEN_BANNER_TOKEN]: 'Regenerate banner options',
   skip: 'Skip',
   [ONBOARDING_LOGO_IMAGE_TOKEN]: 'Logo uploaded',
   [ONBOARDING_BANNER_IMAGE_TOKEN]: 'Banner uploaded',
@@ -142,13 +152,10 @@ export function userMessageDisplayText(
     return uiString(chatLanguage, 'continueToPages');
   }
 
-  const colorPatch =
-    phase === 'brand_colors'
-      ? applyBrandColorsFromMessage(trimmed, {
-          phase: 'brand_colors',
-          products: [],
-        })
-      : null;
+  const colorPatch = applyBrandColorsFromMessage(trimmed, {
+    phase: 'brand_colors',
+    products: [],
+  });
   if (colorPatch?.brandColor) {
     return formatBrandColorsChatLabel(
       colorPatch.brandColor,

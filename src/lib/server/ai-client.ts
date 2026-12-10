@@ -38,7 +38,7 @@ export async function chatCompletion(params: {
   const key = process.env.AI_API_KEY;
   if (!key) throw new Error('AI not configured');
   const baseUrl = process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL;
-  const model = process.env.AI_MODEL || 'gemini-2.0-flash';
+  const model = process.env.AI_MODEL || 'gemini-2.5-flash';
 
   const body: Record<string, unknown> = {
     model,

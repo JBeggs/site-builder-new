@@ -1,5 +1,7 @@
 # Publish pipeline
 
+**Scope (KISS):** one published site per company/owner account. This pipeline does not provision multiple independent sites under a single billing account; agency multi-site is not supported yet.
+
 Each company gets a GitHub repo `{company-slug}{SITE_REPO_SUFFIX}` (default `everloom-website`) and a matching Vercel project. Collisions use `-2`, `-3` after the full name (`everloom-website-2`). Legacy `site-{slug}` and older bare-slug repos are renamed on publish. The builder calls `/api/publish` (managers only).
 
 ## Stored metadata

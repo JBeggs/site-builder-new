@@ -18,7 +18,10 @@ import {
   classifyCursorAgentCreateFailure,
   classifyImageThrownError,
 } from './ai-image-errors';
-import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-notes';
+import {
+  formatOwnerBannerNotesForPrompt,
+  formatOwnerLogoNotesForPrompt,
+} from '@/lib/onboarding/logo-generation-notes';
 import { logBrandImageFailure, type BrandImageFailureStep } from './brand-image-debug';
 
 /** Repo folder name; Cursor artifact API also expects an `artifacts/` prefix for indexing. */
@@ -93,13 +96,15 @@ export function buildBannerPrompt(params: {
   brandColor: string;
   fileStem: string;
   branch: string;
+  ownerBannerNotes?: string;
 }): string {
+  const notesLine = formatOwnerBannerNotesForPrompt(params.ownerBannerNotes);
   return `You are a brand designer helping a small business website onboarding.
 
 Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour: ${params.brandColor}
-
+${notesLine ? `${notesLine}\n` : ''}
 Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No tiny unreadable text; no stock watermarks.
 
 Save exactly three PNG files as Cursor run artifacts:
@@ -171,6 +176,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
   whatYouSell: string;
   brandColor?: string;
   ownerLogoNotes?: string;
+  ownerBannerNotes?: string;
   usageKey: string;
 }): Promise<OnboardingBrandImageCursorJob> {
   const fileStem = slugStem(params.businessName);
@@ -187,7 +193,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
   const prompt =
     params.kind === 'logo'
       ? buildLogoPrompt({ ...promptParams, ownerLogoNotes: params.ownerLogoNotes })
-      : buildBannerPrompt(promptParams);
+      : buildBannerPrompt({ ...promptParams, ownerBannerNotes: params.ownerBannerNotes });
 
   const repoMeta = brandRepoCreateLogFields();
   try {

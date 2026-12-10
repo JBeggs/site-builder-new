@@ -7,6 +7,7 @@ import {
 import { PLAN_FEATURES } from './plan-features';
 import { SITE_RESET_PRICING_COPY } from './site-reset';
 import { newsPlanGentleMention } from '@/lib/i18n/onboarding-pricing-copy';
+import { customDomainPlanIncludesNote } from '@/lib/i18n/custom-domain-pricing-copy';
 
 const start = PLAN_FEATURES.start;
 const grow = PLAN_FEATURES.grow;
@@ -99,11 +100,11 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
   },
   online_payments: {
     id: 'online_payments',
-    label: 'Online checkout (Yoco & PayFast)',
+    label: 'Online checkout (Yoco)',
     priceZarMonthly: start.priceZarMonthly,
     planId: 'start',
     configured: true,
-    gentleMention: `Online card checkout needs the Start plan — R${start.priceZarMonthly}/month includes your own custom domain, Yoco **and** PayFast (same price — you can use either or both). Free sites use WhatsApp/email enquiries instead. Our team sets up your merchant accounts after signup; you won't paste API keys in this chat.`,
+    gentleMention: `Online card checkout needs the Start plan — R${start.priceZarMonthly}/month includes your own custom domain and **Yoco** card payments. Free sites use WhatsApp/email enquiries instead. You will create your own Yoco merchant account and add keys after signup (not in this chat).`,
   },
   custom_domain: {
     id: 'custom_domain',
@@ -111,7 +112,7 @@ export const ONBOARDING_PRICING_CATALOG: Record<OnboardingPricingFeatureId, Pric
     priceZarMonthly: start.priceZarMonthly,
     planId: 'start',
     configured: true,
-    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free sites use a your-site.vercel.app address until then).`,
+    gentleMention: `A custom domain is included on Start — R${start.priceZarMonthly}/month (Free sites use a your-site.vercel.app address until then). ${customDomainPlanIncludesNote('en')}`,
   },
   newsletter_booking: {
     id: 'newsletter_booking',

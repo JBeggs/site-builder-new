@@ -66,12 +66,12 @@ export function ownerProductsForPublish(state: OnboardingState): DraftProduct[] 
   return state.products.filter((p) => p.confirmed && p.name?.trim());
 }
 
-/** Onboarding catalog is billed as Free until launch upgrades the site. */
 export function onboardingProductLimitMessage(state: OnboardingState): string | null {
+  const planId = state.billingPlanId || 'free';
   const count = state.products.filter((p) => p.confirmed && p.name?.trim()).length;
-  const block = assertCanAddProducts('free', count, 1);
+  const block = assertCanAddProducts(planId, count, 1);
   if (!block) return null;
-  const snapshot = buildProductLimitSnapshot('free', count);
+  const snapshot = buildProductLimitSnapshot(planId, count);
   const upgradeLimit = block.upgradeLimit;
   const upgrade =
     block.upgradePlanId && upgradeLimit !== undefined

@@ -26,19 +26,14 @@ describe('onboarding pricing awareness', () => {
     assert.ok(!blurb.includes('R129'));
   });
 
-  it('pricing intro appears once after language pick', () => {
+  it('selectable plans appear after language pick (email step is separate)', () => {
     const messages = [
       { id: '1', role: 'user' as const, content: 'English', createdAt: 1 },
     ];
     const turn = runScriptedOnboardingTurn(messages, emptyOnboardingState());
-    assert.equal(turn.state.pricingIntroShown, true);
+    assert.equal(turn.state.phase, 'choose_plan');
+    assert.equal(turn.pricingPlansSelectable, true);
     assert.equal(turn.embedPricingPlans, true);
-    assert.ok(!turn.assistantMessage.includes('Paid plans (Start'));
-    const again = runScriptedOnboardingTurn(
-      [...messages, { id: '2', role: 'user', content: 'jody@gmail.com', createdAt: 2 }],
-      turn.state
-    );
-    assert.ok(!again.assistantMessage.includes('Start R99') || turn.state.pricingIntroShown);
   });
 
   it('maps checkout and domain to Start R99 and bookings to Grow R249', () => {

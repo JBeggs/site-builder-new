@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FeatureConsentId } from '@/lib/commerce/feature-consent';
+import type { AiPlanId } from '@/config/ai-allowances';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { uiString } from '@/lib/i18n/onboarding-ui';
@@ -10,7 +11,13 @@ import {
   offeredOptionalExtras,
   OPTIONAL_EXTRAS_CONTINUE_TOKEN,
   OPTIONAL_EXTRAS_SKIP_TOKEN,
+  selectedOptionalExtraIds,
+  syncOptionalExtrasSelectionDraft,
 } from '@/lib/onboarding/optional-extras';
+import {
+  planSwitchButtonLabel,
+  planUpgradeMessage,
+} from '@/lib/onboarding/onboarding-plan-selection';
 import type { OnboardingState } from '@/lib/onboarding/types';
 
 export function OnboardingOptionalExtrasPanel({
@@ -18,20 +25,46 @@ export function OnboardingOptionalExtrasPanel({
   language,
   disabled,
   onSubmit,
+  onPlanChange,
+  onDraftChange,
 }: {
   state: OnboardingState;
   language: string;
   disabled?: boolean;
   onSubmit: (nextState: OnboardingState, outboundToken: string) => void;
+  onPlanChange: (planId: AiPlanId) => void;
+  onDraftChange: (nextState: OnboardingState) => void;
 }) {
   const rows = useMemo(() => offeredOptionalExtras(state), [state]);
-  const [selected, setSelected] = useState<FeatureConsentId[]>([]);
+  const hydrated = useMemo(() => selectedOptionalExtraIds(state), [state]);
+  const [selected, setSelected] = useState<FeatureConsentId[]>(hydrated);
+  const [upgrade, setUpgrade] = useState<{
+    featureId: FeatureConsentId;
+    requiredPlan: AiPlanId;
+    body: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setSelected(hydrated);
+  }, [hydrated]);
+
+  const publishDraft = (ids: FeatureConsentId[]) => {
+    const next = syncOptionalExtrasSelectionDraft(state, ids);
+    onDraftChange(next);
+  };
 
   const toggle = (id: FeatureConsentId, allowed: boolean) => {
-    if (!allowed) return;
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    if (!allowed) {
+      const current = (state.billingPlanId || 'free') as AiPlanId;
+      const msg = planUpgradeMessage(language, id, current);
+      setUpgrade({ featureId: id, requiredPlan: msg.requiredPlan, body: msg.body });
+      return;
+    }
+    setSelected((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      publishDraft(next);
+      return next;
+    });
   };
 
   const lastRowId = rows[rows.length - 1]?.id;
@@ -47,6 +80,48 @@ export function OnboardingOptionalExtrasPanel({
         </p>
         <p className="mt-1 text-xs text-[var(--muted)]">{uiString(language, 'optionalExtrasHint')}</p>
       </div>
+      {upgrade ? (
+        <div
+          className="mx-4 mb-2 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/40"
+          role="alertdialog"
+          aria-labelledby="optional-extra-upgrade-body"
+        >
+          <p
+            id="optional-extra-upgrade-body"
+            className="text-sm font-medium text-amber-950 dark:text-amber-100"
+          >
+            {upgrade.body}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              data-testid="optional-extra-plan-upgrade-confirm"
+              onClick={() => {
+                const planId = upgrade.requiredPlan;
+                onPlanChange(planId);
+                const nextSelected = selected.includes(upgrade.featureId)
+                  ? selected
+                  : [...selected, upgrade.featureId];
+                setSelected(nextSelected);
+                publishDraft(nextSelected);
+                setUpgrade(null);
+              }}
+            >
+              {planSwitchButtonLabel(language, upgrade.requiredPlan)}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid="optional-extra-plan-upgrade-stay"
+              onClick={() => setUpgrade(null)}
+            >
+              {uiString(language, 'planUpgradeStay')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <div
         data-testid="onboarding-optional-extras-scroll"
         className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-2"
@@ -60,14 +135,15 @@ export function OnboardingOptionalExtrasPanel({
                 type="button"
                 data-testid={`onboarding-optional-extra-${row.id}`}
                 data-optional-extra-last={row.id === lastRowId ? 'true' : undefined}
-                disabled={disabled || !row.allowed}
+                disabled={disabled}
+                aria-pressed={on}
                 onClick={() => toggle(row.id, row.allowed)}
                 className={cn(
                   'rounded-xl border p-3 text-left transition',
                   on
                     ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/40'
                     : 'border-[var(--border)] bg-[var(--background)]',
-                  !row.allowed && 'cursor-not-allowed opacity-50'
+                  !row.allowed && !on && 'border-dashed border-amber-400/80'
                 )}
               >
                 <p className="text-sm font-semibold text-[var(--foreground)]">{row.title}</p>

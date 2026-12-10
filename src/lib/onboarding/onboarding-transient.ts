@@ -9,8 +9,11 @@ export function clearTransientOnboardingState<S extends OnboardingState>(state: 
     brandImageGenerationStartedAt: undefined,
     imageGenerationError: undefined,
     brandingStep:
-      state.brandingStep === 'logo_describe' ? undefined : state.brandingStep,
+      state.brandingStep === 'logo_describe' || state.brandingStep === 'banner_describe'
+        ? undefined
+        : state.brandingStep,
     logoDescribeRegenerate: undefined,
+    bannerDescribeRegenerate: undefined,
   };
 }
 

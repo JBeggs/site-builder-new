@@ -46,7 +46,9 @@ describe('onboarding pricing plan cards', () => {
       { id: 'u1', role: 'user' as const, content: 'isiXhosa', createdAt: 2 },
     ];
     const turn = runScriptedOnboardingTurn(messages, emptyOnboardingState());
+    assert.equal(turn.state.phase, 'choose_plan');
     assert.equal(turn.embedPricingPlans, true);
+    assert.equal(turn.pricingPlansSelectable, true);
     assert.ok(!/unlock more AI capacity/i.test(turn.assistantMessage));
   });
 });

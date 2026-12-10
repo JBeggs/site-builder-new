@@ -181,7 +181,13 @@ async function maybeRequestOnboardingAdminTasks(
       accessToken,
       companyId,
       kind: 'custom_domain_dns',
-      metadata: { domain },
+      metadata: {
+        domain,
+        tld: state.customDomainTld,
+        supplier_price_zar: state.customDomainSupplierPriceZar,
+        markup: state.customDomainMarkup,
+        price_zar: state.customDomainPriceZar,
+      },
     });
   }
 
@@ -288,7 +294,12 @@ export async function commitSiteConfigToRepo(params: {
     analytics: existingConfig?.analytics,
     integrations: integrationsForBillingPlan(
       billingPlanId,
-      existingConfig?.integrations,
+      {
+        ...existingConfig?.integrations,
+        ...(params.state.calcomBookingUrl?.trim()
+          ? { calcomUrl: params.state.calcomBookingUrl.trim() }
+          : {}),
+      },
       resolvedFeatureConsent,
       siteMode
     ),

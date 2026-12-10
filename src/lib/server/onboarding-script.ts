@@ -21,6 +21,7 @@ import {
   pageContentPrompt,
   PAGE_CONTENT_SKIP,
   PAGE_CONTENT_WRITE,
+  pageContentWriteBriefPrompt,
   parsePageContentTriple,
 } from '@/lib/onboarding/onboarding-page-content';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
@@ -36,6 +37,13 @@ import {
 } from '@/lib/i18n/scripted-chat-lang';
 import { aiConfigured } from './ai-client';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
+import { formatDomainPriceZar } from '@/config/domain-pricing';
+import {
+  applyCustomDomainQuoteToState,
+  quoteCustomDomain,
+} from '@/lib/onboarding/custom-domain-quote';
+import { supportedDomainPricesList } from '@/lib/i18n/custom-domain-pricing-copy';
+import { contactPhoneRegistrationStamp } from '@/lib/onboarding/onboarding-registration-tokens';
 import {
   appendOptionsToMessage,
   onboardingOptionsForPhase,
@@ -51,6 +59,16 @@ import {
   prepareLogoGenerationState,
   REGEN_LOGO_TOKEN,
 } from '@/lib/onboarding/onboarding-logo-generation-turn';
+import {
+  assistantBannerDescribeMessage,
+  bannerDescribeQuickReplyLabels,
+  bannerNotesForGeneration,
+  BANNER_NOTES_SKIP_TOKEN,
+  BANNER_NOTES_USE_SUGGESTION_TOKEN,
+  openBannerDescribeStep,
+  prepareBannerGenerationState,
+  REGEN_BANNER_TOKEN,
+} from '@/lib/onboarding/onboarding-banner-generation-turn';
 import { sanitizeLogoGenerationNotes } from '@/lib/onboarding/logo-generation-notes';
 import { isDataImageUrl } from '@/lib/onboarding/onboarding-image-attachments';
 import { clearBrandImageTransientsForKind } from '@/lib/onboarding/brand-image-generation';
@@ -118,12 +136,22 @@ import {
   isNewsSite,
 } from '@/lib/onboarding/onboarding-news';
 import {
-  appendPricingIntroOnce,
   formatPaidExtrasSummary,
   imageGenerationPricingNote,
   recordPaidExtra,
   reviewFeatureToPricingId,
 } from '@/lib/onboarding/onboarding-pricing';
+import {
+  buildOnboardingSelectablePlanCards,
+  ONBOARDING_SELECTABLE_PLAN_ORDER,
+} from '@/lib/onboarding/onboarding-pricing-plans';
+import {
+  ONBOARDING_CHANGE_PLAN_TOKEN,
+  parseOnboardingPlanToken,
+  planDisplayTitle,
+  planSwitchButtonLabel,
+} from '@/lib/onboarding/onboarding-plan-selection';
+import { assertCanAddProducts } from '@/lib/commerce/product-limits';
 import {
   advanceToAnswerReviewBody,
   assistantMessage,
@@ -180,6 +208,12 @@ function afterOptionalExtrasSaved(
       paymentsProviderPromptLocalized(next.chatLanguage)
     );
   }
+  if (next.featureConsent?.calcom_bookings === true && !next.calcomBookingUrl) {
+    return advance(
+      'calcom_booking_link',
+      assistantMessage(scriptedLang(next), 'calcomBookingAsk')
+    );
+  }
   return advanceToAnswerReview(
     advance,
     assistantMessage(scriptedLang(next), 'featureChoicesSaved'),
@@ -203,7 +237,7 @@ function advanceToAnswerReview(
   message: string,
   lang: ScriptedChatLang
 ) {
-  return advance('answer_review', advanceToAnswerReviewBody(lang, message));
+  return advance('open_chat', advanceToAnswerReviewBody(lang, message));
 }
 
 function addressPrompt(lang: ScriptedChatLang, field?: AddressCollectField): string {
@@ -310,6 +344,62 @@ function startLogoImageGenerationTurn(
   };
 }
 
+function startBannerImageGenerationTurn(
+  next: OnboardingState,
+  langCode: ScriptedChatLang,
+  notes: string | undefined
+) {
+  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
+  const prepared = prepareBannerGenerationState(withExtra, notes);
+  Object.assign(next, prepared);
+  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  return {
+    assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
+      kind: imageKindLabel(langCode, 'banner'),
+    })}${pricingNote}`,
+    quickReplies: [] as string[],
+    state: next,
+  };
+}
+
+function choosePlanEmbed(
+  state: OnboardingState,
+  assistantMessage: string,
+  quickReplies: string[] = []
+) {
+  const built = buildOnboardingSelectablePlanCards(state.chatLanguage);
+  return {
+    assistantMessage,
+    state,
+    quickReplies,
+    embedPricingPlans: true as const,
+    pricingPlansSelectable: true as const,
+    pricingPlans: built.plans,
+    pricingPlansLead: built.lead,
+    selectedBillingPlanId: state.billingPlanId,
+  };
+}
+
+function productLimitBlockedTurn(next: OnboardingState) {
+  const limitMsg = onboardingProductLimitMessage(next);
+  if (!limitMsg) return null;
+  const langCode = scriptedLang(next);
+  const planId = next.billingPlanId || 'free';
+  const count = next.products.filter((p) => p.confirmed && p.name?.trim()).length;
+  const block = assertCanAddProducts(planId, count, 1);
+  const quickReplies: string[] = [];
+  if (block?.upgradePlanId) {
+    quickReplies.push(planSwitchButtonLabel(next.chatLanguage, block.upgradePlanId));
+    quickReplies.push(uiString(langCode, 'planUpgradeStay'));
+  }
+  const hint = uiString(langCode, 'planUpgradeProductHint');
+  return {
+    assistantMessage: `${limitMsg}\n\n${hint}`,
+    quickReplies,
+    state: next,
+  };
+}
+
 export function runScriptedOnboardingTurn(
   messages: ChatMessage[],
   state: OnboardingState = emptyOnboardingState()
@@ -318,6 +408,10 @@ export function runScriptedOnboardingTurn(
   state: OnboardingState;
   quickReplies?: string[];
   embedPricingPlans?: boolean;
+  pricingPlansSelectable?: boolean;
+  pricingPlans?: ReturnType<typeof buildOnboardingSelectablePlanCards>['plans'];
+  pricingPlansLead?: string;
+  selectedBillingPlanId?: OnboardingState['billingPlanId'];
 } {
   const input = lastUserMessage(messages);
   let next = resolvePhaseFromAnswers({ ...state, products: [...state.products] });
@@ -354,6 +448,43 @@ export function runScriptedOnboardingTurn(
       quickReplies: quickReplies ?? opts.options,
     };
   };
+
+  if (rawInput === ONBOARDING_CHANGE_PLAN_TOKEN) {
+    const langCode = scriptedLang(next);
+    return choosePlanEmbed(next, uiString(langCode, 'choosePlanPrompt'));
+  }
+
+  const matchedUpgradePlan = ONBOARDING_SELECTABLE_PLAN_ORDER.find(
+    (id) => planSwitchButtonLabel(next.chatLanguage, id) === rawInput
+  );
+  const planFromToken =
+    parseOnboardingPlanToken(normalizedInput || rawInput) || matchedUpgradePlan || null;
+  if (planFromToken) {
+    next.billingPlanId = planFromToken;
+    const langCode = scriptedLang(next);
+    if (next.phase === 'choose_plan') {
+      return advance('account_email', uiString(langCode, 'accountEmailPrompt'));
+    }
+    return {
+      assistantMessage: uiString(langCode, 'planChangedMessage').replace(
+        '{plan}',
+        planDisplayTitle(next.chatLanguage, planFromToken)
+      ),
+      state: next,
+      quickReplies: [],
+    };
+  }
+
+  if (
+    rawInput === uiString(scriptedLang(next), 'planUpgradeStay') &&
+    onboardingProductLimitMessage(next)
+  ) {
+    return {
+      assistantMessage: uiString(scriptedLang(next), 'productsAfterItemPrompt'),
+      quickReplies: [],
+      state: next,
+    };
+  }
 
   if (
     next.password &&
@@ -426,14 +557,15 @@ export function runScriptedOnboardingTurn(
         };
       }
       const langCode = isScriptedChatLang(lang) ? lang : asScriptedChatLang('en');
-      const turned = advance('account_email', uiString(langCode, 'accountEmailPrompt'));
-      const withIntro = appendPricingIntroOnce(turned.assistantMessage, turned.state);
-      return {
-        ...turned,
-        assistantMessage: withIntro.text,
-        state: withIntro.state,
-        embedPricingPlans: withIntro.embedPricingPlans,
-      };
+      const turned = advance('choose_plan', uiString(langCode, 'choosePlanPrompt'));
+      return choosePlanEmbed(turned.state, turned.assistantMessage, []);
+    }
+    case 'choose_plan': {
+      const langCode = scriptedLang(next);
+      return choosePlanEmbed(
+        next,
+        uiString(langCode, rawInput ? 'choosePlanInvalid' : 'choosePlanPrompt')
+      );
     }
     case 'account_email': {
       const langCode = scriptedLang(next);
@@ -811,15 +943,15 @@ export function runScriptedOnboardingTurn(
             next.contactEmail = emailParsed.value;
             if (!phoneParsed.ok) next.contactCollectField = 'phone';
           } else if (phoneParsed.ok) {
-            const phoneStamp = next.contactPhoneRegistration;
-            if (phoneStamp?.phone === phoneParsed.value) {
-              next.contactPhone = phoneParsed.value;
-            } else {
-              return {
-                assistantMessage: uiString(langCode, 'contactPhoneInvalid'),
-                quickReplies: onboardingOptionsForPhase('contact', next).options,
-                state: next,
-              };
+            next.contactPhone = phoneParsed.value;
+            if (
+              !next.contactPhoneRegistration ||
+              next.contactPhoneRegistration.phone !== phoneParsed.value
+            ) {
+              next.contactPhoneRegistration = contactPhoneRegistrationStamp(
+                phoneParsed.value,
+                true
+              );
             }
           }
         }
@@ -1052,6 +1184,27 @@ export function runScriptedOnboardingTurn(
           }
         }
 
+        if (step === 'banner_describe') {
+          if (
+            val === BANNER_NOTES_USE_SUGGESTION_TOKEN ||
+            val === BANNER_NOTES_SKIP_TOKEN ||
+            isOnboardingSkipIntent(rawInput, next.chatLanguage)
+          ) {
+            const choice =
+              val === BANNER_NOTES_USE_SUGGESTION_TOKEN ? 'suggestion' : 'skip';
+            const notes = bannerNotesForGeneration(next, choice);
+            return startBannerImageGenerationTurn(next, langCode, notes);
+          }
+          if (val && !val.startsWith('data:image')) {
+            const typed = sanitizeLogoGenerationNotes(val);
+            return startBannerImageGenerationTurn(
+              next,
+              langCode,
+              bannerNotesForGeneration(next, 'typed', typed)
+            );
+          }
+        }
+
         if (val === '__gen_logo__') {
           Object.assign(next, openLogoDescribeStep(next, { regenerate: false }));
           return {
@@ -1076,18 +1229,22 @@ export function runScriptedOnboardingTurn(
         }
 
         if (val === '__gen_banner__') {
-          const kind = 'banner';
-          Object.assign(next, clearBrandImageTransientsForKind(next, 'banner'));
-          const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
-          Object.assign(next, withExtra);
-          next.pendingImageGeneration = kind;
-          next.brandImageGenerationStartedAt = Date.now();
-          pricingNote = `\n\n${imageGenerationPricingNote()}`;
+          Object.assign(next, openBannerDescribeStep(next, { regenerate: false }));
           return {
-            assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
-              kind: imageKindLabel(langCode, kind),
-            })}${pricingNote}`,
-            quickReplies: [],
+            assistantMessage: assistantBannerDescribeMessage(next, { regenerate: false }),
+            quickReplies: bannerDescribeQuickReplyLabels(next.chatLanguage),
+            state: next,
+          };
+        }
+
+        if (val === REGEN_BANNER_TOKEN) {
+          Object.assign(next, openBannerDescribeStep(next, { regenerate: true }));
+          return {
+            assistantMessage: assistantBannerDescribeMessage(next, {
+              regenerate: true,
+              existingNotes: next.bannerGenerationNotes,
+            }),
+            quickReplies: bannerDescribeQuickReplyLabels(next.chatLanguage),
             state: next,
           };
         }
@@ -1258,6 +1415,29 @@ export function runScriptedOnboardingTurn(
       if (!key) {
         return afterLayoutContentPhase(next, langCode, advance);
       }
+      if (next.pageContentWriteAwaitingKey) {
+        const awaiting = next.pageContentWriteAwaitingKey;
+        const text = (slotInput || rawInput).trim();
+        const langPage = next.chatLanguage;
+        const notes = isPageContentSkipIntent(text, langPage) || isOnboardingSkipIntent(rawInput || '', langPage)
+          ? undefined
+          : text || undefined;
+        next = applyPageHeroDraft(next, awaiting, notes);
+        next.pageContentWriteAwaitingKey = undefined;
+        next.pageContentCollect = nextPageContentKey(next) || undefined;
+        const nextKey = nextPageContentKey(next);
+        if (nextKey) {
+          next.pageContentCollect = nextKey;
+          const opts = onboardingOptionsForPhase('page_content', next);
+          return {
+            assistantMessage: pageContentPrompt(nextKey, langCode),
+            quickReplies: opts.options,
+            state: next,
+          };
+        }
+        syncAboutFromPageContent(next);
+        return afterLayoutContentPhase(next, langCode, advance);
+      }
       if (!slotInput) {
         next.pageContentCollect = key;
         const opts = onboardingOptionsForPhase('page_content', next);
@@ -1270,8 +1450,12 @@ export function runScriptedOnboardingTurn(
       const text = (slotInput || rawInput).trim();
       const langPage = next.chatLanguage;
       if (isPageContentWriteIntent(text, langPage)) {
-        next = applyPageHeroDraft(next, key);
-        next.pageContentCollect = nextPageContentKey(next) || undefined;
+        next.pageContentWriteAwaitingKey = key;
+        return {
+          assistantMessage: pageContentWriteBriefPrompt(key, langCode),
+          quickReplies: onboardingOptionsForPhase('page_content', next).options,
+          state: next,
+        };
       } else if (isPageContentSkipIntent(text, langPage)) {
         next.pageContentSkipped = { ...next.pageContentSkipped, [key]: true };
         next.pageContentCollect = nextPageContentKey(next) || undefined;
@@ -1344,14 +1528,8 @@ export function runScriptedOnboardingTurn(
             next.productCollectStep = 'stock';
             step = 'stock';
           } else if (step === 'stock') {
-            const limitMsg = onboardingProductLimitMessage(next);
-            if (limitMsg) {
-              return {
-                assistantMessage: limitMsg,
-                quickReplies: [],
-                state: next,
-              };
-            }
+            const blocked = productLimitBlockedTurn(next);
+            if (blocked) return blocked;
             const saved = finalizeDraftAsProduct(draft);
             if (saved) next.products.push(saved);
             next.productDraft = undefined;
@@ -1404,14 +1582,8 @@ export function runScriptedOnboardingTurn(
           step = 'stock';
         } else if (step === 'stock' && rawInput.trim()) {
           draft.stockNote = rawInput.trim();
-          const limitMsg = onboardingProductLimitMessage(next);
-          if (limitMsg) {
-            return {
-              assistantMessage: limitMsg,
-              quickReplies: [],
-              state: next,
-            };
-          }
+          const blocked = productLimitBlockedTurn(next);
+          if (blocked) return blocked;
           const saved = finalizeDraftAsProduct(draft);
           if (saved) next.products.push(saved);
           next.productDraft = undefined;
@@ -1456,27 +1628,100 @@ export function runScriptedOnboardingTurn(
       }
       return afterOptionalExtrasSaved(next, advance);
     }
-    case 'custom_domain_name': {
+    case 'calcom_booking_link': {
+      const langCal = scriptedLang(next);
       if (rawInput?.trim()) {
-        next.requestedCustomDomain = rawInput.trim().replace(/^https?:\/\//i, '').split('/')[0];
+        const parsed = parseHttpUrlInput(rawInput.trim());
+        if (!parsed.ok) {
+          return {
+            assistantMessage: assistantMessage(langCal, 'calcomBookingInvalid'),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        next.calcomBookingUrl = parsed.value;
       }
-      if (!next.requestedCustomDomain) {
+      if (!next.calcomBookingUrl) {
         return {
-          assistantMessage: assistantMessage(scriptedLang(next), 'customDomainTypePrompt'),
+          assistantMessage: assistantMessage(langCal, 'calcomBookingAsk'),
           quickReplies: [],
           state: next,
         };
       }
-      const summary = formatPaidExtrasSummary(next);
+      if (next.featureConsent?.custom_domain === true && !next.requestedCustomDomain) {
+        return advance(
+          'custom_domain_name',
+          assistantMessage(langCal, 'customDomainAsk')
+        );
+      }
+      if (next.featureConsent?.online_card_checkout === true && !next.paymentProviderChoice) {
+        return advance(
+          'payments_providers',
+          paymentsProviderPromptLocalized(next.chatLanguage)
+        );
+      }
+      return advanceToAnswerReview(
+        advance,
+        assistantMessage(langCal, 'featureChoicesSaved'),
+        langCal
+      );
+    }
+    case 'custom_domain_name': {
       const langDom = scriptedLang(next);
+      const priceList = supportedDomainPricesList(langDom);
+      if (!rawInput?.trim()) {
+        return {
+          assistantMessage: assistantMessage(langDom, 'customDomainTypePrompt', { priceList }),
+          quickReplies: [],
+          state: next,
+        };
+      }
+      const quoted = quoteCustomDomain(rawInput);
+      if (!quoted.ok) {
+        const cleared = applyCustomDomainQuoteToState(next, null);
+        if (quoted.error === 'unsupported_tld') {
+          return {
+            assistantMessage: assistantMessage(langDom, 'customDomainUnsupportedTld', {
+              priceList,
+            }),
+            quickReplies: [],
+            state: { ...cleared, phase: 'custom_domain_name' },
+          };
+        }
+        if (quoted.error === 'invalid_host') {
+          return {
+            assistantMessage: assistantMessage(langDom, 'customDomainInvalidHost', { priceList }),
+            quickReplies: [],
+            state: { ...cleared, phase: 'custom_domain_name' },
+          };
+        }
+        return {
+          assistantMessage: assistantMessage(langDom, 'customDomainTypePrompt', { priceList }),
+          quickReplies: [],
+          state: cleared,
+        };
+      }
+      Object.assign(next, applyCustomDomainQuoteToState(next, quoted.quote));
+      const dnsVars = {
+        domain: quoted.quote.domain,
+        tld: quoted.quote.tld,
+        priceYear: formatDomainPriceZar(quoted.quote.priceZar),
+      };
+      if (next.featureConsent?.calcom_bookings === true && !next.calcomBookingUrl) {
+        return advance('calcom_booking_link', assistantMessage(langDom, 'calcomBookingAsk'));
+      }
+      if (next.featureConsent?.online_card_checkout === true && !next.paymentProviderChoice) {
+        return advance(
+          'payments_providers',
+          paymentsProviderPromptLocalized(next.chatLanguage)
+        );
+      }
+      const summary = formatPaidExtrasSummary(next);
       return advanceToAnswerReview(
         advance,
         summary
-          ? assistantMessage(langDom, 'dnsAfterLaunchWithExtras', {
-              extras: summary,
-              domain: next.requestedCustomDomain,
-            })
-          : assistantMessage(langDom, 'dnsAfterLaunch', { domain: next.requestedCustomDomain }),
+          ? assistantMessage(langDom, 'dnsAfterLaunchWithExtras', { extras: summary, ...dnsVars })
+          : assistantMessage(langDom, 'dnsAfterLaunch', dnsVars),
         langDom
       );
     }
@@ -1497,11 +1742,13 @@ export function runScriptedOnboardingTurn(
     }
     case 'payments_providers': {
       const text = (normalizedInput || rawInput).toLowerCase();
-      if (text.includes('yoco') && text.includes('payfast')) next.paymentProviderChoice = 'both';
-      else if (text.includes('payfast') || text === '__pay_payfast__') next.paymentProviderChoice = 'payfast';
-      else if (text.includes('yoco') || text === '__pay_yoco__') next.paymentProviderChoice = 'yoco';
-      else if (/later|decide/.test(text) || text === '__pay_later__') next.paymentProviderChoice = 'undecided';
-      else if (rawInput?.trim()) {
+      if (text.includes('payfast') || text === '__pay_payfast__') {
+        next.paymentProviderChoice = 'yoco';
+      } else if (text.includes('yoco') || text === '__pay_yoco__') {
+        next.paymentProviderChoice = 'yoco';
+      } else if (/later|decide/.test(text) || text === '__pay_later__') {
+        next.paymentProviderChoice = 'undecided';
+      } else if (rawInput?.trim()) {
         return {
           assistantMessage: paymentsProviderPromptLocalized(next.chatLanguage),
           quickReplies: onboardingOptionsForPhase('payments_providers', next).options,

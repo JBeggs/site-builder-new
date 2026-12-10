@@ -20,6 +20,10 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('language');
     return { ...next, phase };
   }
+  if (!next.billingPlanId) {
+    jump('choose_plan');
+    return { ...next, phase };
+  }
   if (!next.email) {
     jump('account_email');
     return { ...next, phase };
@@ -99,7 +103,7 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     return { ...next, phase };
   }
   if (!next.answerReview?.completed && phase !== 'answer_review' && phase !== 'open_chat') {
-    jump('answer_review');
+    jump('open_chat');
     return { ...next, phase };
   }
   if (phase !== 'complete' && phase !== 'review' && phase !== 'open_chat') {
