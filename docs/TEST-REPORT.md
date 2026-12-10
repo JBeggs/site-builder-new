@@ -2,9 +2,16 @@
 
 **Branch:** `cursor/plan-product-limits-scroll-9e87` (local, not pushed)  
 **Patch base:** `ea776a3`  
-**Latest local commit:** `a162047` (series: `9109540`, `632a81f`, `9c23fd4`, `a162047`)  
 **Real backend API:** `https://3pillars.pythonanywhere.com/api`  
-**Production tenant (superuser e2e):** `122e452e-10a8-4646-ae18-880935f0ce96`
+**Production tenant (superuser e2e):** `122e452e-10a8-4646-ae18-880935f0ce96` ("happy chickens")
+
+## Summary
+
+**Build:** `npm ci` + `npm run build` must pass on Vercel testing main. Pushed `1108b23` failed with `TS2307` (`@playwright/test` missing from `package.json` while `e2e/` was type-checked). Fixed by devDependency `@playwright/test` and excluding `e2e` from app `tsconfig` (`d693aef`).
+
+**Turbopack:** `server-writable-path.ts` dynamic `path.join` no longer triggers whole-project tracing (see `turbopackIgnore` + static Vercel tmp subdir).
+
+**Real-backend superuser (operator box):** O1/O2/O4/O5/O6/O7 pass; O3 fails with 403 on `/v1/admin/tasks/owner/` when superuser is not company owner (`is_owner: false`). Spec logs `REAL_BACKEND_RESULT` evidence and O3 requires HTTP 200 (`e13d3ac`).
 
 ## How to run
 
@@ -60,12 +67,12 @@
 | Onboarding AI session / usage | Real API | PASS | Smoke (R2), verify matrix |
 | Bad store manager sign-in message | Real API | PASS | Smoke (R3) |
 | SEO suggest unauthenticated | Real API | PASS | Verify matrix 401 + `debugError` |
-| Superuser sign-in → owner dashboard | Real-backend-superuser | **PENDING** | Needs `E2E_SUPERUSER_*` in CI/operator env |
-| Superuser start-over (production tenant) | Real-backend-superuser | **PENDING** | Spec (O2) |
-| Site reset request + status | Real-backend-superuser | **PENDING** | Spec (O3); does not auto-approve paid reset |
-| Settings save (no deploy) | Real-backend-superuser | **PENDING** | Spec (O4); asserts no `POST /api/publish` |
-| Editor save | Real-backend-superuser | **PENDING** | Spec (O5) |
-| SEO suggest success or real provider error | Real-backend-superuser | **PENDING** | Spec (O6–O7) |
+| Superuser sign-in → owner dashboard | Real-backend-superuser | **PASS** (operator) | O1 |
+| Superuser start-over (production tenant) | Real-backend-superuser | **PASS** (operator) | O2 |
+| Site reset request + status | Real-backend-superuser | **FAIL** (operator) | O3; 403 owner-only backend |
+| Settings save (no deploy) | Real-backend-superuser | **PASS** (operator) | O4 |
+| Editor save | Real-backend-superuser | **PASS** (operator) | O5 |
+| SEO suggest success or real provider error | Real-backend-superuser | **PASS** (operator) | O6–O7 |
 | Onboarding chat → launch (full) | — | **NOT RUN** | Destructive / long; no automated coverage |
 | Logo/banner generation (real AI) | — | **NOT RUN** | Needs live `AI_API_KEY` + allowance |
 | Storefront forgot-password | — | **NOT RUN** | No e2e spec yet |
@@ -87,12 +94,16 @@
 | Mock e2e owner sign-out flake | Sign out only on storefront manager chrome, not `/owner` alone | E2E navigates to `/products` (S4) |
 | Dashboard logout icon a11y | Icon-only control, title only | `aria-label="Sign out"` on navbar logout (`navbar.tsx`) |
 | Product quick-add e2e “Network error” | Stale `.next` built with `MOCK_API=false` after verify script | `e2e/ensure-e2e-build.sh` rebuilds when mock profile changes |
+| `next build` fails: `Cannot find module '@playwright/test'` | e2e specs import Playwright; lockfile had `playwright` only; tsconfig included `e2e/` | `@playwright/test` devDependency + `e2e` excluded (`d693aef`) |
+| Real-credential run hit mock Playwright server | Mock config matched `real-backend-*.spec.ts` | `testIgnore` (`ae9315e`) |
+| O3 reset test passed on 403 | Assertion was only `< 500` | Requires 200 + evidence logs (`e13d3ac`) |
+| Turbopack traces whole project for writable paths | Dynamic `path.join(os.tmpdir(), …)` and `serverWritablePath` | `turbopackIgnore` + static Vercel subdir |
 
 ---
 
 ## Known gaps
 
-1. **Real superuser browser flows** — spec exists but skipped without `E2E_SUPERUSER_EMAIL` / `E2E_SUPERUSER_PASSWORD`.
+1. **Site reset for non-owner superuser** — backend 403 on owner tasks endpoint (operator run).
 2. **Read-only cwd during verify** — not enforced in automation (e2e swaps `site-config.json` on disk).
 3. **Cross-isolate draft reads** — by design use browser `localStorage` + company PATCH; server draft file disabled on Vercel.
 4. **Paid reset completion on production** — intentionally not approved in e2e (avoids live tenant wipe).
