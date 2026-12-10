@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test';
+import { copyFileSync } from 'fs';
+import path from 'path';
+import { loginAsOwner, screenshotStep } from './helpers/auth';
+
+const fixtureConfig = path.join(__dirname, 'fixtures', 'site-config.json');
+const rootConfig = path.join(__dirname, '..', 'site-config.json');
+
+function restoreLaunchedFixture() {
+  copyFileSync(fixtureConfig, rootConfig);
+}
+
+test.describe.serial('storefront mock E2E flows', () => {
+  test('(S1) home and product page load', async ({ page }) => {
+    restoreLaunchedFixture();
+    await page.goto('/');
+    await expect(page.locator('h1').first()).toContainText(/Sunrise Bakery/i);
+    await page.goto('/shop/sourdough-loaf');
+    await expect(page.locator('h1').first()).toContainText(/Sourdough Loaf/i);
+    await screenshotStep(page, 'storefront-home-product');
+  });
+
+  test('(S2) cart add and contact form', async ({ page, request }) => {
+    restoreLaunchedFixture();
+    await page.goto('/shop/sourdough-loaf');
+    await page.getByRole('button', { name: /Add to cart/i }).click();
+    await page.goto('/checkout');
+    await expect(page.getByText(/Sourdough Loaf/i)).toBeVisible({ timeout: 30_000 });
+    const contact = await request.post('/api/store/contact', {
+      data: {
+        payload: { name: 'E2E', email: 'e2e@test.com', message: 'Hello' },
+      },
+    });
+    expect(contact.status()).toBe(201);
+    await screenshotStep(page, 'storefront-cart-contact');
+  });
+
+  test('(S3) shopper register login logout', async ({ page, request }) => {
+    restoreLaunchedFixture();
+    const email = `shopper-${Date.now()}@e2e.test`;
+    const reg = await request.post('/api/store/customer/register', {
+      data: {
+        email,
+        password: 'ShopperPass1!',
+        firstName: 'E2E',
+        lastName: 'Shopper',
+        phone: '+27000000000',
+      },
+    });
+    expect(reg.status()).toBe(201);
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: /Sign in to shop/i })).toBeVisible();
+    await page.locator('input[type="email"]').fill(email);
+    await page.locator('input[type="password"]').fill('ShopperPass1!');
+    await page.getByRole('button', { name: /^Sign in$/i }).click();
+    await page.waitForURL('**/account**', { timeout: 30_000 });
+    await screenshotStep(page, 'storefront-shopper-login');
+  });
+
+  test('(S4) owner sign out', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.waitForURL('**/login**', { timeout: 30_000 });
+    await screenshotStep(page, 'owner-sign-out');
+  });
+});

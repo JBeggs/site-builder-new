@@ -4,7 +4,7 @@ import {
   ensureGuestCartToken,
   storefrontCtxFromRequest,
 } from '@/lib/server/store-commerce';
-import { BackendApiError } from '@/lib/server/backend-api-error';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function POST(request: Request) {
   try {
@@ -20,10 +20,6 @@ export async function POST(request: Request) {
     const cart = await addStorefrontCartItem(productId, quantity, ctx);
     return NextResponse.json({ cart });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    const message = e instanceof Error ? e.message : 'Add failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return storeApiErrorResponse(e, { status: 500, code: 'cart_add_failed', message: 'Add failed' });
   }
 }

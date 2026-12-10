@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchCustomerOrders } from '@/lib/server/customer-store-auth';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function GET(request: Request) {
   const auth = request.headers.get('authorization') || '';
@@ -11,9 +12,10 @@ export async function GET(request: Request) {
     const orders = await fetchCustomerOrders(token);
     return NextResponse.json({ orders });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : 'Failed to load orders' },
-      { status: 500 }
-    );
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'customer_orders_load_failed',
+      message: 'Failed to load orders',
+    });
   }
 }

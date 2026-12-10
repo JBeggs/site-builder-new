@@ -14,6 +14,7 @@ import {
   localSaveCompanyAiUsage,
   localAddCredits,
 } from './ai-usage-local';
+import { assertVercelAiUsageBackend } from './serverless-persistence';
 
 export type { CompanyAiUsage, BackendAiUsageSnapshot } from './ai-usage-types';
 export {
@@ -44,6 +45,7 @@ export async function getCompanyAiUsage(
   if (usesBackendAiUsage(companyId, auth)) {
     return backendGetAiUsage(auth);
   }
+  assertVercelAiUsageBackend();
   return localGetCompanyAiUsage(companyId);
 }
 
@@ -71,6 +73,7 @@ export async function reserveAiEdit(
     await backendConsumeOnboardingAiEdit(onboardingToken, 1);
     return { consumptionId: '', backendCommitted: true };
   }
+  assertVercelAiUsageBackend();
   const result = await localConsumeOneAiEdit(companyId);
   return { consumptionId: result.consumptionId, backendCommitted: false };
 }
@@ -90,15 +93,9 @@ export async function refundAiEdit(
 
 export async function mintOnboardingAiSessionToken(): Promise<string> {
   if (usesBackendOnboardingAi()) {
-    try {
-      return await backendMintOnboardingSession();
-    } catch (err) {
-      console.warn(
-        '[onboarding-ai-usage] backend session mint failed — using local session allowance',
-        err instanceof Error ? err.message : err
-      );
-    }
+    return backendMintOnboardingSession();
   }
+  assertVercelAiUsageBackend();
   return `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 

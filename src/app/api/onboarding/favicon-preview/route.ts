@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { generateBrandFaviconSet } from '@/lib/server/brand-favicon';
+import { apiRouteErrorResponse } from '@/lib/server/api-route-error-response';
 
 function parseDataUrl(dataUrl: string): Buffer | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -29,9 +30,10 @@ export async function POST(request: Request) {
     const icon32DataUrl = `data:image/png;base64,${result.icon32Png.toString('base64')}`;
     return NextResponse.json({ icon32DataUrl });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : 'Favicon preview failed' },
-      { status: 500 }
-    );
+    return apiRouteErrorResponse(e, {
+      status: 500,
+      code: 'favicon_preview_failed',
+      userMessage: 'Favicon preview failed',
+    });
   }
 }
