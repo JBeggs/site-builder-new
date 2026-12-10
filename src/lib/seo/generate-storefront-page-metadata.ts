@@ -50,9 +50,10 @@ export async function generateStorefrontProductMetadata(slug: string) {
 export async function generateStorefrontArticleMetadata(slug: string, prefix: '/blog' | '/articles') {
   const config = await loadSiteConfigFromDisk();
   if (!config) return { title: 'Article' };
-  const { serverListPublishedArticles } = await import('@/lib/server/backend-server');
-  const posts = await serverListPublishedArticles(config.companyId);
-  const post = posts.find((p) => p.slug === slug);
+  const { loadPublishedArticlesForDisplay } = await import('@/lib/server/news-list-load');
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+  if (!loaded.ok) return { title: 'Article' };
+  const post = loaded.articles.find((p) => p.slug === slug);
   if (!post) return { title: 'Article' };
   const seo = resolveArticleSeo(config, post);
   const base = buildStorefrontMetadata({

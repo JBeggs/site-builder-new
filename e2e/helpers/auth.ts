@@ -25,7 +25,7 @@ export async function loginAsSuperuser(page: Page, next = '/owner') {
 export async function screenshotStep(page: Page, name: string) {
   const safe = name.replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
   await page.screenshot({
-    path: `/opt/cursor/artifacts/e2e-screenshots/${safe}.png`,
+    path: `${process.env.E2E_ARTIFACTS_DIR || 'e2e-artifacts'}/e2e-screenshots/${safe}.png`,
     fullPage: true,
   });
 }

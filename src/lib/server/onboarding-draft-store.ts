@@ -12,6 +12,7 @@ import {
   resolveLegacySharedOnboardingDraftPath,
   resolveOnboardingDraftPath,
 } from './onboarding-draft-path';
+import { onboardingDraftDiskEnabled } from './serverless-persistence';
 
 export type SaveOnboardingDraftResult = {
   updatedAt: string;
@@ -37,7 +38,7 @@ async function readDraftFile(filePath: string): Promise<OnboardingDraftPayload |
 export async function loadOnboardingDraftFromDisk(
   sessionToken: string
 ): Promise<OnboardingDraftPayload | null> {
-  if (!sessionToken?.trim()) return null;
+  if (!sessionToken?.trim() || !onboardingDraftDiskEnabled()) return null;
   return readDraftFile(resolveOnboardingDraftPath(sessionToken));
 }
 
@@ -102,8 +103,10 @@ export async function saveOnboardingDraft(params: {
 
   let diskOk = false;
   try {
-    await writeOnboardingDraftToDisk(params.sessionToken, payload);
-    diskOk = true;
+    if (onboardingDraftDiskEnabled()) {
+      await writeOnboardingDraftToDisk(params.sessionToken, payload);
+      diskOk = true;
+    }
   } catch (err) {
     const code = err instanceof Error ? err.message : String(err);
     console.error('[onboarding-draft] disk write failed', code.slice(0, 300));
@@ -129,6 +132,7 @@ export async function saveOnboardingDraft(params: {
 }
 
 export async function clearOnboardingDraft(sessionToken: string): Promise<void> {
+  if (!onboardingDraftDiskEnabled()) return;
   if (sessionToken?.trim()) {
     try {
       await unlink(resolveOnboardingDraftPath(sessionToken));

@@ -2,6 +2,7 @@ import { buildSiteConfig } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import {
   isGithubRepoConfigured,
+  mockPublishFiles,
   publishFilesToMainRepo,
 } from './github-single-repo';
 import {
@@ -301,7 +302,16 @@ export async function commitSiteConfigToRepo(params: {
   steps.find((s) => s.id === 'commit')!.state = 'running';
   let commitSha: string;
   try {
-    if (!isGithubRepoConfigured()) {
+    if (mockApiEnabled()) {
+      const { writeFile } = await import('node:fs/promises');
+      const configPath = `${process.cwd()}/site-config.json`;
+      await writeFile(configPath, configJson, 'utf8');
+      const published = await mockPublishFiles();
+      commitSha = published.commitSha;
+      steps.find((s) => s.id === 'commit')!.state = 'done';
+      steps.find((s) => s.id === 'merge')!.state = 'done';
+      steps.find((s) => s.id === 'deploy')!.state = 'done';
+    } else if (!isGithubRepoConfigured()) {
       steps.find((s) => s.id === 'commit')!.state = 'error';
       steps.find((s) => s.id === 'commit')!.detail = 'GitHub publish is not configured on this server';
       await requestOwnerAdminTask({

@@ -16,7 +16,8 @@
   "productRefs": [],
   "featureConsent": {
     "storefront_cookie_notice": true,
-    "ai_assisted_edits": true
+    "ai_assisted_edits": true,
+    "storefront_contact_form": true
   },
   "preferredLanguage": "en"
 }

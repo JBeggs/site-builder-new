@@ -19,6 +19,7 @@ import {
 import { HouseArticlesShelf, type HomeArticle } from '@/components/storefront/house/house-articles-shelf';
 import { HouseCommunityBand } from '@/components/storefront/house/house-community-band';
 import { articlesPromoEnabled, communityBandEnabled } from '@/lib/storefront/storefront-site';
+import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
 import { primaryProductListImage, productGalleryImageUrls } from '@/lib/products/product-gallery-urls';
 import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
 import { StorefrontPageHero } from '@/components/storefront/house/storefront-page-hero';
@@ -36,6 +37,7 @@ interface StorefrontShellProps {
   demoSlug?: string;
   homeArticles?: HomeArticle[];
   hasArticles?: boolean;
+  articlesPromoError?: { message: string; debugDetail: string | null } | null;
   cartEnabled?: boolean;
 }
 
@@ -45,6 +47,7 @@ export function StorefrontShell({
   demoSlug,
   homeArticles = [],
   hasArticles = false,
+  articlesPromoError = null,
   cartEnabled = false,
 }: StorefrontShellProps) {
   const brandColor = config.brandColor || '#3B82F6';
@@ -146,7 +149,16 @@ export function StorefrontShell({
               cartEnabled={cartEnabled}
             />
           )}
-          {articlesPromoEnabled(config) ? <HouseArticlesShelf articles={homeArticles} /> : null}
+          {articlesPromoEnabled(config) ? (
+            articlesPromoError ? (
+              <NewsArticlesLoadError
+                message={articlesPromoError.message}
+                debugDetail={articlesPromoError.debugDetail}
+              />
+            ) : (
+              <HouseArticlesShelf articles={homeArticles} />
+            )
+          ) : null}
           {communityBandEnabled(config) ? <HouseCommunityBand config={config} /> : null}
         </>
       )}

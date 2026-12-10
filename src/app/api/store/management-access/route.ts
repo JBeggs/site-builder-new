@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { bearerTokenFromRequest } from '@/lib/server/platform-session';
 import { resolveStoreManagementAccess } from '@/lib/server/store-management-access';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function GET(request: Request) {
   const token = bearerTokenFromRequest(request);
@@ -21,7 +22,10 @@ export async function GET(request: Request) {
       email: result.email,
     });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Could not verify store access';
-    return NextResponse.json({ error: message }, { status: 502 });
+    return storeApiErrorResponse(e, {
+      status: 502,
+      code: 'store_management_access_failed',
+      message: 'Could not verify store access',
+    });
   }
 }

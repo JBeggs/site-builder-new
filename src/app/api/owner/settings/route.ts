@@ -18,6 +18,7 @@ import {
 } from '@/lib/server/backend-site-settings';
 import { loadBakedSiteConfigFromDisk, loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { tryMockOwnerContext } from '@/lib/server/publish-auth';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import type { SiteConfigOwnerOverlay } from '@/lib/site-config-owner-overlay';
 import { isValidGa4MeasurementId } from '@/lib/analytics/ga-measurement-id';
 import {
@@ -173,6 +174,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: true, version });
   } catch (e) {
     const { error, status } = ownerOverlayRouteError(e);
-    return NextResponse.json({ error }, { status });
+    return ownerRouteErrorResponse(e, {
+      status,
+      code: 'owner_settings_save_failed',
+      userMessage: error,
+    });
   }
 }

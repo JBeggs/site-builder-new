@@ -18,12 +18,27 @@ export default async function BlogPostPage({
   if (!config) notFound();
   const { slug } = await params;
 
-  const { serverListPublishedArticles } = await import('@/lib/server/backend-server');
-  const posts = await serverListPublishedArticles(config.companyId);
-  const post = posts.find((p) => p.slug === slug) as
-    | { title: string; content?: string; excerpt?: string }
-    | undefined;
-  if (!post) notFound();
+  const { loadPublishedArticlesForDisplay, loadPublishedArticleDetailForDisplay } = await import('@/lib/server/news-list-load');
+  const { NewsArticlesLoadError } = await import('@/components/news/news-articles-load-error');
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+  if (!loaded.ok) {
+    return (
+      <StorefrontChildPage activeNav="blog" mainClassName="mx-auto max-w-3xl px-4 py-10">
+        <NewsArticlesLoadError message={loaded.message} debugDetail={loaded.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  if (!loaded.articles.some((p) => p.slug === slug)) notFound();
+  const detail = await loadPublishedArticleDetailForDisplay(config.companyId, config.companySlug, slug);
+  if (!detail.ok) {
+    return (
+      <StorefrontChildPage activeNav="blog" mainClassName="mx-auto max-w-3xl px-4 py-10">
+        <NewsArticlesLoadError message={detail.message} debugDetail={detail.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  if (!detail.article) notFound();
+  const post = detail.article;
 
   return (
     <StorefrontChildPage activeNav="blog" mainClassName="mx-auto max-w-3xl px-4 py-10">

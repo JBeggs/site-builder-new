@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { StorefrontSignInError, storefrontSignIn } from '@/lib/server/storefront-sign-in';
+import { apiRouteErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function POST(request: Request) {
   try {
@@ -14,9 +15,16 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
   } catch (e) {
     if (e instanceof StorefrontSignInError) {
-      return NextResponse.json({ error: e.message }, { status: e.status });
+      return apiRouteErrorResponse(e, {
+        status: e.status,
+        code: 'store_manager_sign_in_failed',
+        userMessage: e.message,
+      });
     }
-    const message = e instanceof Error ? e.message : 'Login failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return apiRouteErrorResponse(e, {
+      status: 500,
+      code: 'store_manager_sign_in_failed',
+      userMessage: 'Login failed',
+    });
   }
 }

@@ -5,6 +5,7 @@ import { httpStatusFromBackendErrorMessage } from './backend-http';
 import { PublishAuthError } from './publish-auth';
 import { BackendApiError } from './backend-api-error';
 import { backendHttpErrorMessage } from './backend-http';
+import { nonEmptyErrorMessage } from './ai-client';
 
 export function ownerRouteFailureStatus(err: unknown, fallback: number): number {
   if (err instanceof PublishAuthError) return err.status;
@@ -12,6 +13,10 @@ export function ownerRouteFailureStatus(err: unknown, fallback: number): number 
   if (err instanceof BackendApiError) return err.status;
   if (err instanceof Error && err.message.startsWith('Backend returned ')) {
     return httpStatusFromBackendErrorMessage(err.message);
+  }
+  if (err instanceof Error && err.message.includes('AI provider returned ')) {
+    const match = /AI provider returned (\d{3}) /.exec(err.message);
+    if (match) return Number(match[1]);
   }
   return fallback;
 }
@@ -22,6 +27,9 @@ export function ownerRouteFailureMessage(err: unknown, fallback: string): string
   }
   if (err instanceof BackendApiError && err.userMessage.trim()) {
     return err.userMessage.trim();
+  }
+  if (err instanceof Error && err.message.includes('AI provider returned ')) {
+    return err.message.trim();
   }
   return onboardingProgressFailureMessage(err, fallback);
 }
@@ -37,7 +45,7 @@ export function ownerRouteErrorResponse(
   }
 ) {
   const status = ownerRouteFailureStatus(err, options.status);
-  const error = ownerRouteFailureMessage(err, options.userMessage);
+  const error = nonEmptyErrorMessage(err, ownerRouteFailureMessage(err, options.userMessage));
   return NextResponse.json(
     attachOnboardingResponseMeta(
       { error, code: options.code, ...options.extra },

@@ -23,6 +23,8 @@ import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
 import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
 import { StorefrontOwnerNav } from '@/components/storefront/storefront-owner-nav';
+import { OwnerSignOutButton } from '@/components/storefront/owner-sign-out-button';
+import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
 
 type Overview = {
   productCount: number;
@@ -77,6 +79,12 @@ export function OwnerDashboard({
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
+      <a
+        href="#owner-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--foreground)] focus:shadow focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]"
+      >
+        Skip to owner content
+      </a>
       <div className="mx-auto max-w-7xl px-4 pt-4">
         <SuperuserStartOverControl />
       </div>
@@ -92,6 +100,7 @@ export function OwnerDashboard({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <OwnerSignOutButton />
             <ThemeToggle />
             <Link href="/">
               <Button variant="outline" size="sm" className="gap-1">
@@ -107,7 +116,11 @@ export function OwnerDashboard({
         <StorefrontOwnerNav />
       </Suspense>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
+      <main
+        id="owner-main"
+        tabIndex={-1}
+        className="mx-auto max-w-7xl space-y-6 px-4 py-6 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      >
           <PaymentProviderSetupNotice />
           {nav === 'overview' && (
             <>
@@ -145,10 +158,12 @@ export function OwnerDashboard({
 }
 
 function BrandMark({ color }: { color: string }) {
+  const { primary } = ensurePrimaryContrastForWhiteText(color);
   return (
     <span
       className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm"
-      style={{ backgroundColor: color }}
+      style={{ backgroundColor: primary }}
+      aria-hidden
     >
       SB
     </span>

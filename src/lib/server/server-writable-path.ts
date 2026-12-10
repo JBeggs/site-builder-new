@@ -1,7 +1,14 @@
 import os from 'os';
 import path from 'path';
 
-const VERCEL_TMP_SUBDIR = process.env.VERCEL_WRITABLE_SUBDIR?.trim() || 'site-builder-writable';
+/** Fixed Vercel tmp subfolder (override via env only at runtime in serverWritableRoot). */
+const VERCEL_TMP_SUBDIR = 'site-builder-writable';
+
+/** Writable root on Vercel: always under the process temp dir (read-only deploy except /tmp). */
+const VERCEL_WRITABLE_ROOT = path.join(
+  /* turbopackIgnore: true */ os.tmpdir(),
+  VERCEL_TMP_SUBDIR
+);
 
 /**
  * Root directory for server-side file writes (usage JSON, draft cache, brand images, logs).
@@ -11,14 +18,18 @@ export function serverWritableRoot(): string {
   const override =
     process.env.SERVER_WRITABLE_ROOT?.trim() || process.env.SB_WRITABLE_ROOT?.trim();
   if (override) return override;
+  const vercelSubdir = process.env.VERCEL_WRITABLE_SUBDIR?.trim();
   if (process.env.VERCEL) {
-    return path.join(os.tmpdir(), VERCEL_TMP_SUBDIR);
+    return vercelSubdir
+      ? path.join(/* turbopackIgnore: true */ os.tmpdir(), vercelSubdir)
+      : VERCEL_WRITABLE_ROOT;
   }
-  return process.cwd();
+  return path.join(/* turbopackIgnore: true */ process.cwd());
 }
 
+/** Join under {@link serverWritableRoot} — segments must be static literals at call sites. */
 export function serverWritablePath(...segments: string[]): string {
-  return path.join(serverWritableRoot(), ...segments);
+  return path.join(/* turbopackIgnore: true */ serverWritableRoot(), ...segments);
 }
 
 export function serverRunsOnVercel(): boolean {
@@ -28,7 +39,7 @@ export function serverRunsOnVercel(): boolean {
 /** For tests: writable stores must not resolve under cwd on Vercel. */
 export function serverWritablePathMustNotUseCwd(resolved: string): boolean {
   if (!serverRunsOnVercel()) return true;
-  const cwd = path.resolve(process.cwd());
+  const cwd = path.resolve(/* turbopackIgnore: true */ process.cwd());
   const abs = path.resolve(resolved);
   return abs !== cwd && !abs.startsWith(`${cwd}${path.sep}`);
 }

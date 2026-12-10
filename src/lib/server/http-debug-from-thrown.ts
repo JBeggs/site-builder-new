@@ -2,6 +2,7 @@ import { BackendApiError } from './backend-api-error';
 import type { OnboardingDebugInput } from './onboarding-api-response';
 import { httpStatusFromBackendErrorMessage } from './backend-http';
 import { sanitizeOnboardingDebugMessage } from './sanitize-onboarding-debug-message';
+import { aiRefundFailureAppend } from './ai-usage-refund-failure';
 
 function stackPreview(err: Error, maxFrames = 3): string {
   if (!err.stack) return '';
@@ -39,6 +40,8 @@ export function debugInputFromThrown(
     const frames = stackPreview(err);
     if (frames) parts.push(frames);
   }
+  const refundAppend = aiRefundFailureAppend(err);
+  if (refundAppend) parts.push(refundAppend);
 
   let upstreamMethod = base.upstreamMethod;
   let upstreamPath = base.upstreamPath;
@@ -56,7 +59,7 @@ export function debugInputFromThrown(
     if (pathMatch?.[1]) upstreamPath = pathMatch[1];
   }
 
-  const rawMessage = parts.join(' — ') || base.message || base.code;
+  const rawMessage = parts.join(' — ') || base.code || 'unknown_error';
   return {
     ...base,
     httpStatus: base.httpStatus ?? upstreamHttpStatus,

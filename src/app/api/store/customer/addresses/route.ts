@@ -3,7 +3,7 @@ import {
   createCustomerAddress,
   listCustomerAddresses,
 } from '@/lib/server/customer-profile-api';
-import { BackendApiError } from '@/lib/server/backend-api-error';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 function tokenFrom(request: Request) {
   const auth = request.headers.get('authorization') || '';
@@ -19,10 +19,11 @@ export async function GET(request: Request) {
     const addresses = await listCustomerAddresses(accessToken);
     return NextResponse.json({ addresses });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    return NextResponse.json({ error: 'Addresses load failed' }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'customer_addresses_load_failed',
+      message: 'Addresses load failed',
+    });
   }
 }
 
@@ -36,9 +37,10 @@ export async function POST(request: Request) {
     const address = await createCustomerAddress(accessToken, body);
     return NextResponse.json({ address }, { status: 201 });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    return NextResponse.json({ error: 'Address save failed' }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'customer_address_save_failed',
+      message: 'Address save failed',
+    });
   }
 }

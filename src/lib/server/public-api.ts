@@ -25,7 +25,21 @@ function demoProductsFallback(): Product[] {
   return [];
 }
 
+let e2eSitemapProductsThrowMessage: string | null = null;
+
+/** E2E only (mock + E2E_TEST_HELPERS): force product catalog fetch to fail for sitemap tests. */
+export function setE2eSitemapProductsThrowMessage(message: string | null): void {
+  e2eSitemapProductsThrowMessage = message;
+}
+
 export async function fetchPublicProducts(slug: string): Promise<Product[]> {
+  if (
+    e2eSitemapProductsThrowMessage &&
+    mockApiEnabled() &&
+    process.env.E2E_TEST_HELPERS === 'true'
+  ) {
+    throw new Error(e2eSitemapProductsThrowMessage);
+  }
   if (mockApiEnabled()) {
     const rows = await mockBackend.publicProducts(slug);
     const normalized = normalizeApiList<Product>(rows);

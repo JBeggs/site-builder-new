@@ -3,6 +3,7 @@ import { assertCanPublish, PublishAuthError } from '@/lib/server/publish-auth';
 import { runVercelDiagnose } from '@/lib/server/vercel';
 import { fullRepoSlug } from '@/lib/server/github';
 import { VercelPublishError } from '@/lib/server/vercel-errors';
+import { apiRouteErrorResponse } from '@/lib/server/api-route-error-response';
 
 const GITHUB_OWNER = () => process.env.GITHUB_OWNER || 'JBeggs';
 
@@ -27,15 +28,24 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: true, data: report });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return apiRouteErrorResponse(err, {
+        status: err.status,
+        code: 'publish_auth_failed',
+        userMessage: err.message,
+      });
     }
     if (err instanceof VercelPublishError) {
-      return NextResponse.json({ error: err.userMessage }, { status: err.status });
+      return apiRouteErrorResponse(err, {
+        status: err.status,
+        code: 'vercel_diagnose_failed',
+        userMessage: err.userMessage,
+      });
     }
     console.error(err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Diagnose failed' },
-      { status: 500 }
-    );
+    return apiRouteErrorResponse(err, {
+      status: 500,
+      code: 'publish_diagnose_failed',
+      userMessage: 'Diagnose failed',
+    });
   }
 }

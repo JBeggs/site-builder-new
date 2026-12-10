@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCustomerProfile, patchCustomerProfile } from '@/lib/server/customer-profile-api';
-import { BackendApiError } from '@/lib/server/backend-api-error';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 function tokenFrom(request: Request) {
   const auth = request.headers.get('authorization') || '';
@@ -16,10 +16,11 @@ export async function GET(request: Request) {
     const profile = await getCustomerProfile(accessToken);
     return NextResponse.json({ profile });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    return NextResponse.json({ error: 'Profile load failed' }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'customer_profile_load_failed',
+      message: 'Profile load failed',
+    });
   }
 }
 
@@ -33,9 +34,10 @@ export async function PATCH(request: Request) {
     const profile = await patchCustomerProfile(accessToken, body);
     return NextResponse.json({ profile });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    return NextResponse.json({ error: 'Profile update failed' }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'customer_profile_update_failed',
+      message: 'Profile update failed',
+    });
   }
 }

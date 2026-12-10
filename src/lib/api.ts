@@ -440,6 +440,32 @@ export const products = {
 
 export const productImages = {
   async upload(file: File): Promise<ProductImageUpload> {
+    if (
+      mockPublicEnabled() &&
+      typeof window !== 'undefined' &&
+      process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true'
+    ) {
+      const tokens = getStoredTokens();
+      const companyId = getStoredCompanyId();
+      const headers: Record<string, string> = {};
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) headers['X-Company-Id'] = companyId;
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch('/api/test/e2e/product-image-upload', {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new ApiError(
+          `Backend returned ${response.status} for /api/test/e2e/product-image-upload.`,
+          response.status,
+          {}
+        );
+      }
+      return (await response.json()) as ProductImageUpload;
+    }
     if (mockPublicEnabled() && typeof window !== 'undefined') {
       const id = `mock-img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const url = `https://placehold.co/600x600/png?text=${encodeURIComponent(file.name.slice(0, 12))}`;

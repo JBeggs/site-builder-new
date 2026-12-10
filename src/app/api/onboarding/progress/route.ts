@@ -97,7 +97,13 @@ export async function PUT(request: Request) {
   try {
     const configured = await loadSiteConfigFromDisk();
     if (configured) {
-      return progressError(403, 'site_configured', 'Site already launched');
+      return progressError(
+        403,
+        'site_configured',
+        'Site already launched',
+        undefined,
+        new Error('site_configured')
+      );
     }
 
     let body: {
@@ -113,12 +119,20 @@ export async function PUT(request: Request) {
       return progressError(
         400,
         'draft_body_invalid',
-        'Request body must be JSON onboarding progress.'
+        'Request body must be JSON onboarding progress.',
+        undefined,
+        new Error('draft_body_invalid')
       );
     }
 
     if (!body?.state) {
-      return progressError(400, 'draft_state_missing', 'Missing onboarding state in request body.');
+      return progressError(
+        400,
+        'draft_state_missing',
+        'Missing onboarding state in request body.',
+        undefined,
+        new Error('draft_state_missing')
+      );
     }
 
     const authorization = request.headers.get('authorization');
@@ -187,7 +201,9 @@ export async function DELETE(request: Request) {
           return progressError(
             403,
             'superuser_or_owner_required',
-            'Sign in as the site owner or a superuser to clear onboarding after launch.'
+            'Sign in as the site owner or a superuser to clear onboarding after launch.',
+            undefined,
+            new Error('superuser_or_owner_required')
           );
         }
       } catch (err) {
@@ -207,14 +223,13 @@ export async function DELETE(request: Request) {
     const priorToken = jar.get(ONBOARDING_AI_COOKIE)?.value ?? '';
     await clearOnboardingDraft(priorToken);
     const newToken = await mintOnboardingAiSessionToken();
-    const res = NextResponse.json({ ok: true });
-    res.cookies.set(ONBOARDING_AI_COOKIE, newToken, {
+    jar.set(ONBOARDING_AI_COOKIE, newToken, {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 90,
     });
-    return res;
+    return NextResponse.json({ ...onboardingClientMetaOnly(), ok: true });
   } catch (err) {
     console.error('[onboarding/progress] DELETE failed', err);
     return progressError(

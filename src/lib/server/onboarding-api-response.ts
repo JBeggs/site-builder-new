@@ -40,7 +40,11 @@ export function attachOnboardingResponseMeta<T extends Record<string, unknown>>(
 ): T & { showDebugErrors: boolean; debugError?: OnboardingClientDebugError } {
   const enabled = showDebugErrorsEnabled();
   const resolvedDebug =
-    debug && cause !== undefined ? debugInputFromThrown(cause, debug) : debug;
+    debug && cause !== undefined
+      ? debugInputFromThrown(cause, debug)
+      : debug
+        ? { ...debug, message: undefined }
+        : undefined;
   const debugError = resolvedDebug ? buildOnboardingClientDebugError(resolvedDebug) : undefined;
   return {
     ...body,

@@ -6,6 +6,7 @@ import {
   isVercelConfigured,
   mockDeploymentStatus,
 } from '@/lib/server/vercel';
+import { apiRouteErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function GET(request: Request) {
   try {
@@ -47,11 +48,16 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return apiRouteErrorResponse(err, {
+        status: err.status,
+        code: 'publish_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Status check failed' },
-      { status: 500 }
-    );
+    return apiRouteErrorResponse(err, {
+      status: 500,
+      code: 'publish_status_failed',
+      userMessage: 'Status check failed',
+    });
   }
 }

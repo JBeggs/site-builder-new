@@ -21,7 +21,11 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error('[answer-review] invalid request body', err);
     return NextResponse.json(
-      { errorCode: 'bad_request', proposals: [], aiStatus: 'none' as const },
+      attachOnboardingResponseMeta(
+        { errorCode: 'bad_request', proposals: [], aiStatus: 'none' as const },
+        { httpStatus: 400, code: 'bad_request' },
+        err
+      ),
       { status: 400 }
     );
   }

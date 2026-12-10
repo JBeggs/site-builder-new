@@ -1,5 +1,6 @@
 import { mockApiEnabled } from './mock-backend';
 import { readBackendErrorMessage } from './backend-http';
+import { fetchFailureMessage } from './fetch-error-message';
 
 /** Owner-requestable kinds — matches 3pillars `POST /api/v1/admin/tasks/request/`. */
 export type OwnerAdminTaskKind =
@@ -23,7 +24,7 @@ export type RequestOwnerAdminTaskInput = {
 
 export type RequestOwnerAdminTaskResult =
   | { ok: true; created: boolean; taskId?: string }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; cause?: unknown };
 
 /**
  * Request platform admin help. Backend is idempotent (201 created / 200 duplicate).
@@ -55,11 +56,12 @@ export async function requestOwnerAdminTask(
         metadata: input.metadata,
       }),
     });
-  } catch {
+  } catch (err) {
     return {
       ok: false,
       status: 502,
-      error: `Backend returned 502 for ${ADMIN_TASK_REQUEST_PATH}.`,
+      error: fetchFailureMessage(err, `Backend request failed for ${ADMIN_TASK_REQUEST_PATH}`),
+      cause: err,
     };
   }
 

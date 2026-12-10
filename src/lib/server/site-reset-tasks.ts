@@ -3,6 +3,7 @@ import { mockApiEnabled } from './mock-backend';
 import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
 import { requestOwnerAdminTask } from './admin-task-request';
 import { readBackendErrorMessage } from './backend-http';
+import { fetchFailureMessage } from './fetch-error-message';
 
 const OWNER_SITE_RESET_TASKS_PATH = '/v1/admin/tasks/owner/?kind=site_reset';
 
@@ -51,7 +52,7 @@ export function mockMarkSiteResetApplied(taskId: string) {
 
 export type SiteResetTaskLookup =
   | { ok: true; task: SiteResetTask | null }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; cause?: unknown };
 
 async function fetchOwnerSiteResetTask(
   accessToken: string,
@@ -73,11 +74,12 @@ async function fetchOwnerSiteResetTask(
       },
       cache: 'no-store',
     });
-  } catch {
+  } catch (err) {
     return {
       ok: false,
       status: 502,
-      error: `Backend returned 502 for ${OWNER_SITE_RESET_TASKS_PATH}.`,
+      error: fetchFailureMessage(err, `Backend request failed for ${OWNER_SITE_RESET_TASKS_PATH}`),
+      cause: err,
     };
   }
 
@@ -112,7 +114,7 @@ export async function getSiteResetTask(
 
 export type RequestSiteResetTaskResult =
   | { ok: true; created: boolean; task?: SiteResetTask }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; cause?: unknown };
 
 export async function requestSiteResetTask(params: {
   accessToken: string;
@@ -160,12 +162,17 @@ export async function requestSiteResetTask(params: {
     metadata,
   });
   if (!result.ok) {
-    return { ok: false, status: result.status, error: result.error };
+    return { ok: false, status: result.status, error: result.error, cause: result.cause };
   }
 
   const lookup = await fetchOwnerSiteResetTask(params.accessToken, params.companyId);
   if (!lookup.ok) {
-    return { ok: false, status: lookup.status, error: lookup.error };
+    return {
+      ok: false,
+      status: lookup.status,
+      error: lookup.error,
+      cause: lookup.cause,
+    };
   }
 
   return { ok: true, created: result.created, task: lookup.task ?? undefined };

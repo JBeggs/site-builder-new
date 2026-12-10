@@ -280,8 +280,16 @@ export function OwnerAiEditor({
                   onSpeakEnabledChange={setSpeak}
                   lastAssistantText={lastAssistant}
                 />
-                <Button type="submit" disabled={loading || !input.trim()}>
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <Button
+                  type="submit"
+                  disabled={loading || !input.trim()}
+                  aria-label={loading ? 'Sending AI request' : 'Send AI message'}
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Send className="h-4 w-4" aria-hidden />
+                  )}
                 </Button>
               </>
             }

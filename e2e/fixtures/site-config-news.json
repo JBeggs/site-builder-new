@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "configured": true,
+  "companyId": "00000000-0000-4000-8000-000000000101",
+  "companySlug": "demo-news",
+  "billingPlanId": "news",
+  "layout": "modern",
+  "siteMode": "news",
+  "brandColor": "#6366f1",
+  "logoUrl": "",
+  "name": "Demo News Desk",
+  "description": "News magazine fixture.",
+  "contact": { "email": "news@sunrise.test" },
+  "productRefs": [],
+  "preferredLanguage": "en"
+}

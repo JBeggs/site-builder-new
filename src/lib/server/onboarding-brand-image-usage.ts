@@ -9,27 +9,38 @@ import {
 } from './onboarding-ai-usage';
 import { readBrandImageJobCache, writeBrandImageJobCache } from './brand-image-job-result-store';
 
-const commitInflight = new Map<
-  string,
-  Promise<{ usageCommitted: true; consumptionId?: string; backendCommitted?: boolean }>
->();
+import type { AiEditReservation } from './ai-usage-store';
+
+const commitInflight = new Map<string, Promise<{ usageCommitted: true } & AiEditReservation>>();
 
 /** Consume one edit after successful image generation (skip if already committed). */
 export async function commitBrandImageGenerationUsage(
   usageKey: string,
   job?: Pick<
     OnboardingBrandImageCursorJob,
-    'agentId' | 'runId' | 'usageCommitted' | 'consumptionId' | 'backendCommitted'
+    | 'agentId'
+    | 'runId'
+    | 'usageCommitted'
+    | 'consumptionId'
+    | 'backendCommitted'
+    | 'backendRefundAmounts'
+    | 'onboardingSessionToken'
   >
-): Promise<{ usageCommitted: true; consumptionId?: string; backendCommitted?: boolean }> {
+): Promise<{ usageCommitted: true } & AiEditReservation> {
   if (job?.usageCommitted) {
-    return { usageCommitted: true };
+    return {
+      usageCommitted: true,
+      consumptionId: job.consumptionId ?? '',
+      backendCommitted: job.backendCommitted,
+    };
   }
   if (job?.consumptionId) {
     return {
       usageCommitted: true,
-      consumptionId: job.consumptionId,
+      consumptionId: job.consumptionId ?? '',
       backendCommitted: job.backendCommitted,
+      backendRefundAmounts: job.backendRefundAmounts,
+      onboardingSessionToken: job.onboardingSessionToken,
     };
   }
 
@@ -41,7 +52,13 @@ export async function commitBrandImageGenerationUsage(
     if (job?.agentId && job?.runId) {
       const cached = await readBrandImageJobCache(job);
       if (cached?.status === 'done' && cached.usageCommitted) {
-        return { usageCommitted: true as const };
+        return {
+          usageCommitted: true as const,
+          consumptionId: job.consumptionId ?? '',
+          backendCommitted: job.backendCommitted,
+          backendRefundAmounts: job.backendRefundAmounts,
+          onboardingSessionToken: job.onboardingSessionToken,
+        };
       }
     }
     const committed = await commitOnboardingBrandImageEdit(usageKey);
@@ -63,16 +80,30 @@ export async function commitBrandImageGenerationUsage(
 }
 
 export async function refundLegacyBrandImageUsage(
-  job?: Pick<OnboardingBrandImageCursorJob, 'usageKey' | 'consumptionId' | 'backendCommitted' | 'usageCommitted'>
+  job?: Pick<
+    OnboardingBrandImageCursorJob,
+    | 'usageKey'
+    | 'consumptionId'
+    | 'backendCommitted'
+    | 'usageCommitted'
+    | 'backendRefundAmounts'
+    | 'onboardingSessionToken'
+  >
 ): Promise<void> {
-  if (!job?.consumptionId || job.usageCommitted) return;
-  await refundOnboardingBrandImageEdit(job.usageKey, job.consumptionId, job.backendCommitted);
+  if (job?.usageCommitted) return;
+  if (!job?.consumptionId && !job?.backendCommitted) return;
+  await refundOnboardingBrandImageEdit(job.usageKey, {
+    consumptionId: job.consumptionId ?? '',
+    backendCommitted: job.backendCommitted,
+    backendRefundAmounts: job.backendRefundAmounts,
+    onboardingSessionToken: job.onboardingSessionToken,
+  });
 }
 
 export function stateWithCommittedBrandImageUsage(
   state: OnboardingState,
   usageKey: string,
-  commit: { usageCommitted: true; consumptionId?: string; backendCommitted?: boolean }
+  commit: { usageCommitted: true } & AiEditReservation
 ): OnboardingState {
   const job = state.brandImageCursorJob;
   if (job && job.usageKey === usageKey) {
@@ -81,8 +112,10 @@ export function stateWithCommittedBrandImageUsage(
       brandImageCursorJob: {
         ...job,
         usageCommitted: true,
-        consumptionId: commit.consumptionId ?? job.consumptionId,
+        consumptionId: commit.consumptionId || job.consumptionId,
         backendCommitted: commit.backendCommitted ?? job.backendCommitted,
+        backendRefundAmounts: commit.backendRefundAmounts ?? job.backendRefundAmounts,
+        onboardingSessionToken: commit.onboardingSessionToken ?? job.onboardingSessionToken,
       },
     };
   }

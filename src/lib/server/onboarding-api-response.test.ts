@@ -28,16 +28,30 @@ describe('attachOnboardingResponseMeta', () => {
     assert.match(body.debugError?.message ?? '', /boom/);
   });
 
-  it('includes sanitized debugError when SHOW_DEBUG_ERRORS=true', () => {
+  it('omits friendly debug message when no caught error is provided', () => {
     process.env.SHOW_DEBUG_ERRORS = 'true';
-    const body = attachOnboardingResponseMeta({ ok: false }, {
-      httpStatus: 413,
-      code: 'image_request_too_large',
-      message: 'Bearer sk_test_abcdefghijklmnop',
-    });
+    const body = attachOnboardingResponseMeta(
+      { ok: false, error: 'Could not clear onboarding draft.' },
+      {
+        httpStatus: 413,
+        code: 'image_request_too_large',
+        message: 'Bearer sk_test_abcdefghijklmnop',
+      }
+    );
     assert.equal(body.showDebugErrors, true);
-    assert.equal(body.debugError?.httpStatus, 413);
     assert.equal(body.debugError?.code, 'image_request_too_large');
-    assert.match(body.debugError?.message ?? '', /\[redacted\]/);
+    assert.notEqual(body.debugError?.message, 'Could not clear onboarding draft.');
+    assert.equal(body.debugError?.message ?? '', '');
+  });
+
+  it('debugError.message differs from generic user error for progress failure', () => {
+    process.env.SHOW_DEBUG_ERRORS = 'true';
+    const body = attachOnboardingResponseMeta(
+      { ok: false, error: 'Could not clear onboarding draft.', code: 'draft_clear_failed' },
+      { httpStatus: 503, code: 'draft_clear_failed' },
+      new Error('Cookies can only be modified in a Route Handler')
+    );
+    assert.notEqual(body.debugError?.message, body.error);
+    assert.match(body.debugError?.message ?? '', /Cookies can only be modified/);
   });
 });

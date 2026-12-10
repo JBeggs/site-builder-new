@@ -14,8 +14,21 @@ import {
   localSaveCompanyAiUsage,
   localAddCredits,
 } from './ai-usage-local';
+import { assertVercelAiUsageBackend } from './serverless-persistence';
+import { backendRefundAiEdit, backendRefundOnboardingAiEdit } from './ai-usage-backend';
+import {
+  backendRefundAmountsFromConsume,
+  type BackendAiRefundAmounts,
+} from './ai-usage-types';
 
 export type { CompanyAiUsage, BackendAiUsageSnapshot } from './ai-usage-types';
+
+export type AiEditReservation = {
+  consumptionId: string;
+  backendCommitted?: boolean;
+  backendRefundAmounts?: BackendAiRefundAmounts;
+  onboardingSessionToken?: string;
+};
 export {
   AiAllowanceExceededError,
   aiUsageStatus,
@@ -44,6 +57,7 @@ export async function getCompanyAiUsage(
   if (usesBackendAiUsage(companyId, auth)) {
     return backendGetAiUsage(auth);
   }
+  assertVercelAiUsageBackend();
   return localGetCompanyAiUsage(companyId);
 }
 
@@ -62,15 +76,25 @@ export async function reserveAiEdit(
   auth: OwnerAiAuth | undefined,
   _source: string,
   onboardingToken?: string
-): Promise<{ consumptionId: string; backendCommitted?: boolean }> {
+): Promise<AiEditReservation> {
   if (usesBackendAiUsage(companyId, auth)) {
-    await backendConsumeAiEdit(auth, 1);
-    return { consumptionId: '', backendCommitted: true };
+    const snap = await backendConsumeAiEdit(auth, 1);
+    return {
+      consumptionId: '',
+      backendCommitted: true,
+      backendRefundAmounts: backendRefundAmountsFromConsume(snap),
+    };
   }
   if (usesBackendOnboardingAi() && onboardingToken) {
-    await backendConsumeOnboardingAiEdit(onboardingToken, 1);
-    return { consumptionId: '', backendCommitted: true };
+    const snap = await backendConsumeOnboardingAiEdit(onboardingToken, 1);
+    return {
+      consumptionId: '',
+      backendCommitted: true,
+      backendRefundAmounts: backendRefundAmountsFromConsume(snap),
+      onboardingSessionToken: onboardingToken,
+    };
   }
+  assertVercelAiUsageBackend();
   const result = await localConsumeOneAiEdit(companyId);
   return { consumptionId: result.consumptionId, backendCommitted: false };
 }
@@ -79,9 +103,26 @@ export async function refundAiEdit(
   companyId: string,
   auth: OwnerAiAuth | undefined,
   consumptionId: string,
-  backendCommitted?: boolean
+  backendCommitted?: boolean,
+  backendRefundAmounts?: BackendAiRefundAmounts,
+  onboardingSessionToken?: string
 ): Promise<void> {
-  if (backendCommitted || usesBackendAiUsage(companyId, auth)) {
+  if (usesBackendAiUsage(companyId, auth)) {
+    if (backendCommitted && backendRefundAmounts) {
+      await backendRefundAiEdit(auth, backendRefundAmounts);
+    }
+    return;
+  }
+  if (backendCommitted && backendRefundAmounts) {
+    if (usesBackendOnboardingAi()) {
+      const token =
+        onboardingSessionToken ||
+        (companyId.startsWith('onboarding:') ? companyId.slice('onboarding:'.length) : undefined);
+      if (!token) {
+        throw new Error('Onboarding AI refund requires session token.');
+      }
+      await backendRefundOnboardingAiEdit(token, backendRefundAmounts);
+    }
     return;
   }
   if (!consumptionId) return;
@@ -90,15 +131,9 @@ export async function refundAiEdit(
 
 export async function mintOnboardingAiSessionToken(): Promise<string> {
   if (usesBackendOnboardingAi()) {
-    try {
-      return await backendMintOnboardingSession();
-    } catch (err) {
-      console.warn(
-        '[onboarding-ai-usage] backend session mint failed — using local session allowance',
-        err instanceof Error ? err.message : err
-      );
-    }
+    return backendMintOnboardingSession();
   }
+  assertVercelAiUsageBackend();
   return `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 

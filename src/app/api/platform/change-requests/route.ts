@@ -16,6 +16,11 @@ import {
   createCursorCloudAgent,
   fetchCursorAgentStatus,
 } from '@/lib/server/cursor-cloud-agents';
+import { apiRouteErrorResponse } from '@/lib/server/api-route-error-response';
+import {
+  PLATFORM_CHANGE_REQUESTS_DISABLED_MESSAGE,
+  platformChangeRequestsServerEnabled,
+} from '@/lib/server/platform-change-request-server';
 
 export const maxDuration = 60;
 
@@ -53,6 +58,13 @@ export async function GET(request: Request) {
     return notFoundResponse();
   }
 
+  if (!platformChangeRequestsServerEnabled()) {
+    return NextResponse.json(
+      { error: PLATFORM_CHANGE_REQUESTS_DISABLED_MESSAGE, serverlessDisabled: true },
+      { status: 503 }
+    );
+  }
+
   try {
     const rows = await listPlatformChangeRequests();
     const refreshed = await refreshStatuses(rows);
@@ -61,8 +73,12 @@ export async function GET(request: Request) {
       cursorApiConfigured: cursorApiConfigured(),
       requests: refreshed,
     });
-  } catch {
-    return NextResponse.json({ error: 'Failed to list requests' }, { status: 500 });
+  } catch (err) {
+    return apiRouteErrorResponse(err, {
+      status: 500,
+      code: 'platform_change_requests_list_failed',
+      userMessage: 'Failed to list requests',
+    });
   }
 }
 
@@ -74,9 +90,20 @@ export async function POST(request: Request) {
   } catch (err) {
     if (err instanceof PlatformRouteNotFound) return notFoundResponse();
     if (err instanceof Error && err.message.includes('Rate limit')) {
-      return NextResponse.json({ error: err.message }, { status: 429 });
+      return apiRouteErrorResponse(err, {
+        status: 429,
+        code: 'platform_rate_limited',
+        userMessage: err.message,
+      });
     }
     return notFoundResponse();
+  }
+
+  if (!platformChangeRequestsServerEnabled()) {
+    return NextResponse.json(
+      { error: PLATFORM_CHANGE_REQUESTS_DISABLED_MESSAGE, serverlessDisabled: true },
+      { status: 503 }
+    );
   }
 
   if (!cursorApiConfigured()) {
@@ -119,9 +146,17 @@ export async function POST(request: Request) {
     } catch (launchErr) {
       const message = launchErr instanceof Error ? launchErr.message : 'Launch failed';
       await updatePlatformChangeRequest(row.id, { status: 'failed', error: message });
-      return NextResponse.json({ error: message }, { status: 502 });
+      return apiRouteErrorResponse(launchErr, {
+        status: 502,
+        code: 'platform_agent_launch_failed',
+        userMessage: message,
+      });
     }
-  } catch {
-    return NextResponse.json({ error: 'Failed to create request' }, { status: 500 });
+  } catch (err) {
+    return apiRouteErrorResponse(err, {
+      status: 500,
+      code: 'platform_change_request_create_failed',
+      userMessage: 'Failed to create request',
+    });
   }
 }

@@ -29,7 +29,7 @@ export function StorefrontOwnerNav({ activeId }: { activeId?: StorefrontOwnerNav
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                'shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]',
                 isActive
                   ? 'bg-[var(--foreground)] text-[var(--background)]'
                   : 'text-[var(--foreground)] hover:bg-[var(--accent-soft)]'

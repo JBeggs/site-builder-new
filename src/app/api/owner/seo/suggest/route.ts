@@ -11,7 +11,7 @@ import {
   aiAllowanceResponse,
   isAiAllowanceError,
   ownerAiAuth,
-  refundReservedAiEdit,
+  refundAfterAiFailureOrRethrow,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import {
@@ -38,33 +38,51 @@ export async function POST(request: Request) {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const config = await loadSiteConfigFromDisk();
-    if (!config) return NextResponse.json({ error: 'Site not configured' }, { status: 400 });
+    if (!config) {
+      return ownerRouteErrorResponse(new Error('Site not configured'), {
+        status: 400,
+        code: 'site_not_configured',
+        userMessage: 'Site not configured',
+      });
+    }
     if (!featureConsentAccepted(config, 'ai_assisted_edits')) {
-      return NextResponse.json(
-        { error: 'Turn on AI-assisted edits under Settings → Feature choices first.' },
-        { status: 403 }
-      );
+      return ownerRouteErrorResponse(new Error('ai_assisted_edits consent not accepted'), {
+        status: 403,
+        code: 'ai_consent_required',
+        userMessage: 'Turn on AI-assisted edits under Settings → Feature choices first.',
+      });
     }
     if (!aiConfigured()) {
-      return NextResponse.json(
-        { error: 'AI suggestions are not configured on this server (missing AI_API_KEY).' },
-        { status: 503 }
-      );
+      return ownerRouteErrorResponse(new Error('AI_API_KEY is not set'), {
+        status: 503,
+        code: 'ai_not_configured',
+        userMessage: 'AI suggestions are not configured on this server (missing AI_API_KEY).',
+      });
     }
-    const body = (await request.json()) as { pageId?: OwnerSeoPageId; productId?: string };
+    let body: { pageId?: OwnerSeoPageId; productId?: string };
+    try {
+      body = (await request.json()) as typeof body;
+    } catch (parseErr) {
+      return ownerRouteErrorResponse(parseErr, {
+        status: 400,
+        code: 'invalid_body',
+        userMessage: 'Invalid JSON body',
+      });
+    }
     if (body.productId) {
       const products = await serverListProducts(owner.accessToken, owner.companyId);
       const product = products.find((p) => p.id === body.productId) as
         | (typeof products)[number] & { price?: string; description?: string }
         | undefined;
       if (!product) {
-        return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+        return ownerRouteErrorResponse(new Error(`Product not found: ${body.productId}`), {
+          status: 404,
+          code: 'product_not_found',
+          userMessage: 'Product not found',
+        });
       }
       const auth = ownerAiAuth(owner);
-      const { consumptionId, backendCommitted = false } = await reserveOwnerAiEdit(
-        auth,
-        'owner_seo_suggest'
-      );
+      const reservation = await reserveOwnerAiEdit(auth, 'owner_seo_suggest');
       try {
         const resolved = resolveProductSeo(config, {
           id: product.id,
@@ -93,19 +111,19 @@ export async function POST(request: Request) {
           metaDescription: parsed.metaDescription.trim().slice(0, 160),
         });
       } catch (inner) {
-        await refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted);
-        throw inner;
+        await refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, inner);
       }
     }
     if (!body.pageId || body.pageId === 'defaults') {
-      return NextResponse.json({ error: 'pageId or productId required' }, { status: 400 });
+      return ownerRouteErrorResponse(new Error('pageId or productId missing in request body'), {
+        status: 400,
+        code: 'seo_suggest_bad_request',
+        userMessage: 'pageId or productId required',
+      });
     }
     const label = PAGE_LABELS[body.pageId] || body.pageId;
     const auth = ownerAiAuth(owner);
-    const { consumptionId, backendCommitted = false } = await reserveOwnerAiEdit(
-      auth,
-      'owner_seo_suggest'
-    );
+    const reservation = await reserveOwnerAiEdit(auth, 'owner_seo_suggest');
     try {
       const { content } = await chatCompletion({
         jsonMode: true,
@@ -127,8 +145,7 @@ export async function POST(request: Request) {
         metaDescription: parsed.metaDescription.trim().slice(0, 160),
       });
     } catch (inner) {
-      await refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted);
-      throw inner;
+      await refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, inner);
     }
   } catch (err) {
     if (isAiAllowanceError(err)) return aiAllowanceResponse(err);

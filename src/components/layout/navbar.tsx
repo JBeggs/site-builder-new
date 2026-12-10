@@ -100,11 +100,13 @@ export function Navbar() {
             </Link>
 
             <button
+              type="button"
               onClick={logout}
               className="hidden rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)] md:block"
               title="Logout"
+              aria-label="Sign out"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-5 w-5" aria-hidden />
             </button>
 
             <button
