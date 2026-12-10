@@ -38,7 +38,7 @@ export function OnboardingSelectablePlanCards({
   useEffect(() => {
     if (billingInterval) setInternalInterval(billingInterval);
   }, [billingInterval]);
-  const interval = billingInterval ?? internalInterval;
+  const interval = internalInterval;
   const setInterval = (next: BillingInterval) => {
     setInternalInterval(next);
     onBillingIntervalChange?.(next);
