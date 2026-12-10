@@ -1,80 +1,13 @@
 {
-  "version": 1796823559527,
-  "configured": true,
+  "version": 1,
+  "configured": false,
   "companyId": "122e452e-10a8-4646-ae18-880935f0ce96",
   "companySlug": "happy-chickens-1",
   "billingPlanId": "free",
-  "siteMode": "commerce",
-  "layout": "story",
-  "headerVariant": "split",
-  "footerVariant": "columns",
-  "brandColor": "#334155",
-  "secondaryColor": "#64748B",
-  "pageContent": {
-    "about": {
-      "title": "About",
-      "heading": "About happy chickens",
-      "intro": "happy chickens focuses on home & garden. Based in Online only — no street address, we are easy to reach when you need us."
-    },
-    "contact": {
-      "title": "Contact",
-      "heading": "Contact happy chickens",
-      "intro": "Questions, quotes, or orders — reach happy chickens directly. We serve Online only — no street address. Your next step: Get in touch."
-    },
-    "shop": {
-      "title": "Shop",
-      "heading": "Products from happy chickens",
-      "intro": "Browse home & garden from happy chickens. Ready to get in touch?"
-    }
-  },
-  "logoUrl": "",
   "name": "happy chickens",
+  "layout": "story",
+  "brandColor": "#334155",
+  "logoUrl": "",
   "description": "Home & garden",
-  "about": "Home & garden",
-  "contact": {
-    "email": "hgfhjfjhgf@gmail.co.za",
-    "phone": "",
-    "addressLine": "Online only — no street address, ZA"
-  },
-  "productRefs": [],
-  "categoryId": "976cf1f2-c41e-4d1a-85b9-ca9b53b4a7d6",
-  "publishedAt": "2026-12-09T13:39:19.527Z",
-  "deployId": "deploy-1796823559522",
-  "preferredLanguage": "en",
-  "preferredLanguageLabel": "English",
-  "commerce": {
-    "paymentProviders": [
-      "cash"
-    ],
-    "flatRateShippingZar": 0,
-    "collectionEnabled": true,
-    "courierGuyRates": false,
-    "onlineCheckoutEnabled": false,
-    "whatsappEmailEnquiriesEnabled": false
-  },
-  "seo": {
-    "noIndex": false
-  },
-  "integrations": {
-    "newsletterProvider": "none"
-  },
-  "featureConsent": {
-    "whatsapp_email_enquiries": false,
-    "ai_assisted_edits": false,
-    "online_card_checkout": false,
-    "custom_domain": false,
-    "newsletter_signup": false,
-    "calcom_bookings": false,
-    "courier_guy_shipping": false,
-    "storefront_contact_form": false,
-    "storefront_about_page": false,
-    "storefront_shipping_page": false,
-    "storefront_returns_page": false,
-    "storefront_faq_page": false,
-    "storefront_privacy_page": false,
-    "storefront_terms_page": false,
-    "storefront_articles_promo": false,
-    "storefront_community_band": false,
-    "storefront_cookie_notice": false
-  }
+  "productRefs": []
 }
