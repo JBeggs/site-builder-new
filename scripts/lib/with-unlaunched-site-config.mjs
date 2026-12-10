@@ -6,7 +6,12 @@ const UNLAUNCHED = path.join(process.cwd(), 'e2e/fixtures/site-config-unlaunched
 
 /** Dev Playwright checks need `configured: false` so `/` renders onboarding. */
 export async function withUnlaunchedSiteConfig(run) {
-  const backup = readFileSync(ROOT_CONFIG, 'utf8');
+  let backup;
+  try {
+    backup = readFileSync(ROOT_CONFIG, 'utf8');
+  } catch {
+    backup = readFileSync(UNLAUNCHED, 'utf8');
+  }
   copyFileSync(UNLAUNCHED, ROOT_CONFIG);
   try {
     await run();

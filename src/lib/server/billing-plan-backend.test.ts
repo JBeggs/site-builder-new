@@ -32,7 +32,10 @@ describe('mock billing plan checkout', () => {
     const started = mockBackend.billingPlanCheckout(companyId, {
       plan_id: 'grow',
       interval: 'annual',
+      success_url: 'https://tenant.test/owner?billing_return=1',
+      cancel_url: 'https://tenant.test/owner?billing_return=0',
     });
+    assert.match(started.ok ? started.redirect_url : '', /billing_return=1/);
     assert.equal(started.ok, true);
     if (!started.ok) return;
     const pending = mockBackend.billingPlanGet(companyId);

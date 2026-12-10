@@ -815,6 +815,8 @@ export const mockBackend = {
       plan_id: AiPlanId;
       interval: BillingInterval;
       domain?: { domain: string; tld: string };
+      success_url?: string;
+      cancel_url?: string;
     }
   ): PlanCheckoutSuccess | PlanCheckoutFailure {
     if (body.domain?.tld && !(body.domain.tld in DOMAIN_SUPPLIER_PRICES_ZAR_PER_YEAR)) {
@@ -825,8 +827,12 @@ export const mockBackend = {
       };
     }
     const checkout_id = randomUUID();
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3010';
-    const redirect_url = `${origin}/owner?billing_return=1&checkout_id=${encodeURIComponent(checkout_id)}`;
+    const redirect_url =
+      body.success_url?.trim() ||
+      `${process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3010'}/owner?billing_return=1&checkout_id=${encodeURIComponent(checkout_id)}`;
+    const withCheckout = redirect_url.includes('checkout_id=')
+      ? redirect_url
+      : `${redirect_url}${redirect_url.includes('?') ? '&' : '?'}checkout_id=${encodeURIComponent(checkout_id)}`;
     const prev = mockBillingGet(companyId);
     mockBillingPlanByCompany.set(companyId, {
       ...prev,
@@ -836,7 +842,7 @@ export const mockBackend = {
         checkout_id,
       },
     });
-    return { ok: true, redirect_url, checkout_id };
+    return { ok: true, redirect_url: withCheckout, checkout_id };
   },
 
   upsertSiteSettingJson(companyId: string, key: string, value: unknown) {

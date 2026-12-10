@@ -4,6 +4,7 @@ import { PublishAuthError } from '@/lib/server/publish-auth';
 import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import { backendGetBillingPlan } from '@/lib/server/billing-plan-backend';
 import { mockApiEnabled } from '@/lib/server/mock-backend';
+import { onboardingClientMetaOnly } from '@/lib/server/onboarding-api-response';
 
 export async function GET(request: Request) {
   try {
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     const snapshot = await backendGetBillingPlan(auth, {
       checkoutId: mockApiEnabled() ? checkoutId : undefined,
     });
-    return NextResponse.json(snapshot);
+    return NextResponse.json({ ...snapshot, ...onboardingClientMetaOnly() });
   } catch (err) {
     if (err instanceof PublishAuthError) {
       return ownerRouteErrorResponse(err, {

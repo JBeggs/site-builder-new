@@ -42,6 +42,8 @@ export async function backendPlanCheckout(
     planId: AiPlanId;
     interval: BillingInterval;
     domain?: { domain: string; tld: string };
+    success_url: string;
+    cancel_url: string;
   }
 ): Promise<PlanCheckoutSuccess | PlanCheckoutFailure> {
   if (mockApiEnabled()) {
@@ -49,6 +51,8 @@ export async function backendPlanCheckout(
       plan_id: input.planId,
       interval: input.interval,
       domain: input.domain,
+      success_url: input.success_url,
+      cancel_url: input.cancel_url,
     });
   }
 
@@ -58,6 +62,8 @@ export async function backendPlanCheckout(
       plan_id: input.planId,
       interval: input.interval,
       domain: input.domain,
+      success_url: input.success_url,
+      cancel_url: input.cancel_url,
     }),
   });
   const data = (await res.json().catch(() => ({}))) as {

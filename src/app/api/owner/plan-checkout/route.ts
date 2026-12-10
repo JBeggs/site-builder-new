@@ -12,6 +12,8 @@ import {
   backendPlanCheckout,
   hostLabelForPlanCheckout,
 } from '@/lib/server/billing-plan-backend';
+import { planCheckoutReturnUrls } from '@/lib/billing/plan-checkout-return-urls';
+import { sitePublicOriginFromRequest } from '@/lib/server/site-public-origin';
 
 export async function POST(request: Request) {
   try {
@@ -41,9 +43,11 @@ export async function POST(request: Request) {
           }
         : undefined;
 
+    const origin = sitePublicOriginFromRequest(request);
+    const { success_url, cancel_url } = planCheckoutReturnUrls(origin);
     const result = await backendPlanCheckout(
       { accessToken: owner.accessToken, companyId: owner.companyId },
-      { planId, interval, domain }
+      { planId, interval, domain, success_url, cancel_url }
     );
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
