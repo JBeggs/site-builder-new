@@ -132,6 +132,25 @@ async function main() {
       `${progressDel.status} ${JSON.stringify(progressDel.body).slice(0, 240)}`
     );
     const dbg = progressDel.body?.debugError?.message;
+    // News force-error e2e helper must be unusable in a production-like (VERCEL=1, MOCK_API=false) run.
+    const arm = await fetch(`${base}/api/test/e2e/news-list-force-error`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: 'e2e_news_list_force=500',
+      },
+      body: JSON.stringify({ status: 500 }),
+    });
+    const articlesProbe = await fetch(`${base}/api/news/search?q=council`, {
+      headers: { Cookie: 'e2e_news_list_force=500' },
+    });
+    const articlesText = await articlesProbe.text();
+    record(
+      'news force-error e2e helper is off (POST arm -> 404, forced cookie ignored)',
+      arm.status === 404 && !articlesText.includes('Backend returned 500 for /news/articles/'),
+      `arm POST ${arm.status}; search ${articlesProbe.status} ${articlesText.slice(0, 160)}`
+    );
+
     record(
       'DELETE debugError not user copy',
       Boolean(dbg) && dbg !== progressDel.body?.error,

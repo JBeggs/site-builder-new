@@ -18,10 +18,12 @@ export let e2eLastPublishedListTenantHeaders: Record<string, string> | null = nu
 
 export const E2E_NEWS_LIST_FORCE_COOKIE = 'e2e_news_list_force';
 
+/**
+ * The force-error helper is only for the mock e2e run. Same gate as the other e2e helpers
+ * (mock backend + E2E_TEST_HELPERS), so it is off in production even if E2E_TEST_HELPERS is set.
+ */
 export function e2eNewsListHelpersEnabled(): boolean {
-  return (
-    process.env.E2E_TEST_HELPERS === 'true' || process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true'
-  );
+  return mockApiEnabled() && process.env.E2E_TEST_HELPERS === 'true';
 }
 
 export async function getE2eForceNewsListHttpStatus(): Promise<number | null> {

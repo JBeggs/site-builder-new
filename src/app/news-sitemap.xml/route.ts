@@ -10,7 +10,7 @@ export async function GET() {
   }
   const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
   if (!loaded.ok) {
-    const body = showDebugErrorsEnabled() && loaded.debugDetail
+    const body = showDebugErrorsEnabled() && loaded.debugDetail && loaded.debugDetail !== loaded.message
       ? `${loaded.message}\n${loaded.debugDetail}`
       : loaded.message;
     return new Response(body, {
