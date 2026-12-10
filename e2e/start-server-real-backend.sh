@@ -14,7 +14,7 @@ export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
 export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:59247/unreachable}"
 export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://3pillars.pythonanywhere.com/api}"
 export PORT="${PORT:-3011}"
-if [[ ! -d "$ROOT/.next" ]]; then
-  npm run build
-fi
+# shellcheck source=e2e/ensure-e2e-build.sh
+source "$ROOT/e2e/ensure-e2e-build.sh"
+ensure_e2e_build "$ROOT"
 exec npm start -- -p "$PORT"

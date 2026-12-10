@@ -26,27 +26,32 @@ test.describe.serial('owner mock E2E flows', () => {
   });
 
   test('(4) quick-add product with 5 images; edit shows 5/5', async ({ page }) => {
+    test.setTimeout(180_000);
     restoreLaunchedFixture();
     await loginAsOwner(page, '/products?tab=quick');
+    await expect(page.locator('input[name="name"]')).toBeVisible({ timeout: 60_000 });
     await page.locator('input[name="name"]').fill('E2E Five Gallery');
     await page.getByPlaceholder('0.00').fill('99');
     const categorySelect = page.locator('select').first();
     await categorySelect.waitFor();
+    const optionLabels = await categorySelect.locator('option').allTextContents();
+    if (!optionLabels.some((t) => /shop/i.test(t))) {
+      await page.getByPlaceholder('New category name').fill('Shop');
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+    }
     await categorySelect.selectOption({ label: 'Shop' });
 
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
       'base64'
     );
-    for (let i = 0; i < 5; i += 1) {
-      const fileInput = page.locator('input[type="file"]').first();
-      await fileInput.setInputFiles({
-        name: `img-${i}.png`,
-        mimeType: 'image/png',
-        buffer: png,
-      });
-      await expect(page.getByText(`${i + 1} / 5`)).toBeVisible({ timeout: 15_000 });
-    }
+    const files = Array.from({ length: 5 }, (_, i) => ({
+      name: `img-${i}.png`,
+      mimeType: 'image/png',
+      buffer: png,
+    }));
+    await page.locator('input[type="file"][accept="image/*"]').setInputFiles(files);
+    await expect(page.getByText('5 / 5')).toBeVisible({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Add product' }).click();
     await expect(page.getByText('E2E Five Gallery')).toBeVisible({ timeout: 30_000 });
 

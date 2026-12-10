@@ -14,8 +14,8 @@ export E2E_TEST_HELPERS=true
 export NEXT_PUBLIC_E2E_TEST_HELPERS=true
 export GITHUB_TOKEN="${GITHUB_TOKEN:-mock-token}"
 export GITHUB_REPO="${GITHUB_REPO:-JBeggs/site-builder-testing}"
-if [[ ! -d "$ROOT/.next" ]]; then
-  npm run build
-fi
+# shellcheck source=e2e/ensure-e2e-build.sh
+source "$ROOT/e2e/ensure-e2e-build.sh"
+ensure_e2e_build "$ROOT"
 export PORT=3010
 exec npm start -- -p 3010

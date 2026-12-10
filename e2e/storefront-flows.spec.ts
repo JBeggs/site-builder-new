@@ -59,7 +59,7 @@ test.describe.serial('storefront mock E2E flows', () => {
 
   test('(S4) owner sign out', async ({ page }) => {
     restoreLaunchedFixture();
-    await loginAsOwner(page, '/owner');
+    await loginAsOwner(page, '/products');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.waitForURL('**/login**', { timeout: 30_000 });
     await screenshotStep(page, 'owner-sign-out');
