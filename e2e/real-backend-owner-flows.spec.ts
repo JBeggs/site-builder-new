@@ -7,9 +7,18 @@ import {
   realBackendSuperuserConfigured,
 } from './helpers/real-backend-auth';
 
+/** Evidence line for the test report: status + truncated body, never request headers or tokens. */
+function logResult(id: string, status: number, body: unknown) {
+  const text = JSON.stringify(body) ?? '';
+  const safe = /access|refresh|token|password/i.test(text)
+    ? '[body withheld: may contain credentials]'
+    : text.slice(0, 400);
+  console.log(`REAL_BACKEND_RESULT ${id} status=${status} body=${safe}`);
+}
+
 const GENERIC_FAILURE_STRINGS = ['AI suggest failed', 'Something went wrong', 'Request failed'];
 
-test.describe.serial('real backend superuser owner flows', () => {
+test.describe('real backend superuser owner flows', () => {
   test.skip(
     !realBackendSuperuserConfigured(),
     'Requires E2E_SUPERUSER_EMAIL and E2E_SUPERUSER_PASSWORD'
@@ -39,6 +48,7 @@ test.describe.serial('real backend superuser owner flows', () => {
     const del = await delPromise;
     expect(del.status()).toBe(200);
     const body = (await del.json()) as { ok?: boolean; debugError?: { message?: string } };
+    logResult('O2', del.status(), body);
     expect(body.ok).toBe(true);
     if (body.debugError?.message) {
       expect(body.debugError.message).not.toBe('Could not clear onboarding draft.');
@@ -59,7 +69,11 @@ test.describe.serial('real backend superuser owner flows', () => {
 
     const statusBefore = await request.get('/api/onboarding/reset-status', { headers });
     const statusBody = await statusBefore.json();
-    expect(statusBefore.status()).toBeLessThan(500);
+    logResult('O3 reset-status(before)', statusBefore.status(), statusBody);
+    expect(
+      statusBefore.status(),
+      `reset-status returned ${statusBefore.status()}: ${JSON.stringify(statusBody).slice(0, 200)}`
+    ).toBe(200);
     assertNotGenericApiMessage(
       typeof statusBody.error === 'string' ? statusBody.error : statusBody.message,
       ['Request failed']
@@ -70,7 +84,11 @@ test.describe.serial('real backend superuser owner flows', () => {
       data: { removeProducts: false },
     });
     const reqBody = await reqRes.json();
-    expect(reqRes.status()).toBeLessThan(500);
+    logResult('O3 reset-request', reqRes.status(), reqBody);
+    expect(
+      reqRes.status(),
+      `reset-request returned ${reqRes.status()}: ${JSON.stringify(reqBody).slice(0, 200)}`
+    ).toBe(200);
     if (!reqRes.ok()) {
       assertNotGenericApiMessage(reqBody.error, GENERIC_FAILURE_STRINGS);
       if (reqBody.showDebugErrors && reqBody.debugError?.message) {
@@ -82,6 +100,7 @@ test.describe.serial('real backend superuser owner flows', () => {
 
     const statusAfter = await request.get('/api/onboarding/reset-status', { headers });
     const afterBody = await statusAfter.json();
+    logResult('O3 reset-status(after)', statusAfter.status(), afterBody);
     expect(statusAfter.status()).toBeLessThan(500);
     expect(afterBody).toBeTruthy();
   });
@@ -108,6 +127,7 @@ test.describe.serial('real backend superuser owner flows', () => {
     const res = await saveRes;
     expect(res.ok()).toBeTruthy();
     const data = (await res.json()) as { ok?: boolean; error?: string };
+    logResult('O4 settings PATCH', res.status(), data);
     expect(data.ok).toBe(true);
     expect(publishPosts).toHaveLength(0);
   });
@@ -125,6 +145,7 @@ test.describe.serial('real backend superuser owner flows', () => {
     const res = await saveResponse;
     expect(res.ok()).toBeTruthy();
     const data = (await res.json()) as { ok?: boolean; error?: string };
+    logResult('O5 editor PATCH', res.status(), data);
     if (data.error) assertNotGenericApiMessage(data.error, GENERIC_FAILURE_STRINGS);
     expect(data.ok).toBe(true);
   });
@@ -149,6 +170,7 @@ test.describe.serial('real backend superuser owner flows', () => {
       showDebugErrors?: boolean;
       debugError?: { message?: string };
     };
+    logResult('O6 seo/suggest', res.status(), data);
     if (res.ok()) {
       expect(Array.isArray(data.suggestions) || data.suggestions === undefined).toBeTruthy();
     } else {
@@ -158,7 +180,8 @@ test.describe.serial('real backend superuser owner flows', () => {
       );
       if (data.showDebugErrors) {
         expect(data.debugError?.message).toBeTruthy();
-        expect(data.debugError?.message).not.toBe(data.error);
+        // debugError may equal error when the error already is the real thrown message.
+        assertNotGenericApiMessage(data.debugError?.message, GENERIC_FAILURE_STRINGS);
       }
     }
   });
@@ -179,6 +202,7 @@ test.describe.serial('real backend superuser owner flows', () => {
       debugError?: { message?: string };
       error?: string;
     };
+    logResult('O7 seo/suggest', res.status(), data);
     expect(data.showDebugErrors).toBe(true);
     if (res.status() >= 500 && data.error) {
       expect(data.debugError?.message).toBeTruthy();
