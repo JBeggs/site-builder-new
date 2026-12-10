@@ -5,6 +5,7 @@
 import { chromium, webkit } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
+import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
 const ARTIFACTS = process.env.ONBOARDING_MOBILE_ARTIFACTS || '/opt/cursor/artifacts';
@@ -117,6 +118,7 @@ async function runViewport(browser, vp) {
 }
 
 async function main() {
+  await withUnlaunchedSiteConfig(async () => {
   const engines = [
     { label: 'chromium', launch: () => chromium.launch() },
     ...(process.env.SKIP_WEBKIT === '1'
@@ -145,6 +147,7 @@ async function main() {
       await browser.close();
     }
   }
+  });
 }
 
 main().catch((err) => {

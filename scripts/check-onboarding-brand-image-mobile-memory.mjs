@@ -2,6 +2,7 @@
  * Pixel 5: mocked large PNG generation ships URL candidates only; tab stays alive.
  */
 import { chromium, devices } from 'playwright';
+import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
@@ -30,6 +31,9 @@ function seed() {
       phase: 'logo',
       brandingStep: 'logo_pick',
       chatLanguage: 'en',
+      billingPlanId: 'grow',
+      email: 'owner@test.co.za',
+      password: 'secret12',
       companyName: 'Mem Shop',
       whatYouSell: 'widgets',
       brandColor: '#4F46E5',
@@ -124,6 +128,7 @@ async function installRoutes(page) {
 }
 
 async function main() {
+  await withUnlaunchedSiteConfig(async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...devices['Pixel 5'] });
   const page = await context.newPage();
@@ -139,7 +144,16 @@ async function main() {
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle', timeout: 60_000 });
   await page.waitForSelector('[data-testid="onboarding-chat-card"]', { timeout: 60_000 });
   await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 30_000 });
+  const startPost = page.waitForResponse(
+    (res) =>
+      res.request().method() === 'POST' &&
+      res.url().includes('/api/onboarding/generate-images') &&
+      !res.url().includes('/status'),
+    { timeout: 45_000 }
+  );
   await page.click('button:has-text("Regenerate options")');
+  await page.getByRole('button', { name: /Skip, surprise me/i }).click({ timeout: 30_000 });
+  await startPost;
   await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 45_000 });
   const { polls: pollCount, starts: startCount } = getMetrics();
   if (startCount < 1) {
@@ -170,6 +184,7 @@ async function main() {
 
   console.log(`ok pixel-5-brand-image-memory localStorage=${storageBytes} heap=${heap}`);
   await browser.close();
+  });
 }
 
 main().catch((err) => {

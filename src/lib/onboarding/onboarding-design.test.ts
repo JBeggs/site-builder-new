@@ -74,6 +74,7 @@ describe('onboarding design refresh', () => {
   it('script enters business_context after business type', () => {
     let state = {
       ...emptyOnboardingState(),
+      billingPlanId: 'free',
       phase: 'what_you_sell' as const,
       chatLanguage: 'en',
       email: 'j@x.co',
@@ -92,6 +93,7 @@ describe('onboarding design refresh', () => {
   it('write it for me page content advances copy', () => {
     const state = {
       ...emptyOnboardingState(),
+      billingPlanId: 'free',
       phase: 'page_content' as const,
       chatLanguage: 'en',
       companyName: 'Test Co',
@@ -117,12 +119,22 @@ describe('onboarding design refresh', () => {
         cta: true,
       },
     };
-    const turn = runScriptedOnboardingTurn(
+    const write = runScriptedOnboardingTurn(
       [{ id: '1', role: 'user', content: PAGE_CONTENT_WRITE, createdAt: 1 }],
       state
     );
-    assert.ok(turn.state.pageContent?.about?.intro);
-    assert.equal(turn.state.phase, 'page_content');
-    assert.equal(turn.state.pageContentCollect, 'contact');
+    assert.equal(write.state.pageContentWriteAwaitingKey, 'about');
+    assert.equal(write.state.phase, 'page_content');
+
+    const drafted = runScriptedOnboardingTurn(
+      [
+        { id: '1', role: 'user', content: PAGE_CONTENT_WRITE, createdAt: 1 },
+        { id: '2', role: 'user', content: 'Family bakery since 1998', createdAt: 2 },
+      ],
+      write.state
+    );
+    assert.ok(drafted.state.pageContent?.about?.intro);
+    assert.equal(drafted.state.phase, 'page_content');
+    assert.equal(drafted.state.pageContentCollect, 'contact');
   });
 });

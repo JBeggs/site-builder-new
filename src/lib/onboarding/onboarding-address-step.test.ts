@@ -19,6 +19,7 @@ const contextSkipped = {
 
 const pastAddress = () => ({
   ...emptyOnboardingState(),
+  billingPlanId: 'free',
   phase: 'address' as const,
   chatLanguage: 'en' as const,
   email: 'owner@test.com',

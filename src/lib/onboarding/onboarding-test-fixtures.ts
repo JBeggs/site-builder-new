@@ -4,6 +4,7 @@ import { emptyOnboardingState, type OnboardingState } from './types';
 function basePastProducts(chatLanguage: string): OnboardingState {
   return {
     ...emptyOnboardingState(),
+    billingPlanId: 'free',
     chatLanguage,
     email: 'o@test.com',
     password: 'x',

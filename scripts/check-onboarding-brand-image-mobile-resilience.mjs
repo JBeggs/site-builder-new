@@ -3,6 +3,7 @@
  * PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 node scripts/check-onboarding-brand-image-mobile-resilience.mjs
  */
 import { chromium, devices } from 'playwright';
+import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
@@ -28,6 +29,9 @@ function seedWithHugeDraft() {
       phase: 'logo',
       brandingStep: 'logo_pick',
       chatLanguage: 'en',
+      billingPlanId: 'grow',
+      email: 'owner@test.co.za',
+      password: 'secret12',
       companyName: 'Mobile Shop',
       whatYouSell: 'widgets',
       brandColor: '#4F46E5',
@@ -146,7 +150,16 @@ async function runDevice(browser, device, label) {
   await page.waitForSelector('[data-testid="onboarding-chat-card"]', { timeout: 60_000 });
   await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 30_000 });
 
+  const startPost = page.waitForResponse(
+    (res) =>
+      res.request().method() === 'POST' &&
+      res.url().includes('/api/onboarding/generate-images') &&
+      !res.url().includes('/status'),
+    { timeout: 45_000 }
+  );
   await page.click('button:has-text("Regenerate options")');
+  await page.getByRole('button', { name: /Skip, surprise me/i }).click({ timeout: 30_000 });
+  await startPost;
   await page.waitForTimeout(200);
 
   const instantError = await page.locator('[data-testid="onboarding-brand-image-error"]').isVisible();
@@ -187,14 +200,16 @@ async function runDevice(browser, device, label) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
-  try {
-    await runDevice(browser, devices['Pixel 5'], 'pixel-5-regenerate');
-    await runDevice(browser, devices['iPhone 12'], 'iphone-12-regenerate');
-    console.log('onboarding brand image mobile regenerate OK');
-  } finally {
-    await browser.close();
-  }
+  await withUnlaunchedSiteConfig(async () => {
+    const browser = await chromium.launch();
+    try {
+      await runDevice(browser, devices['Pixel 5'], 'pixel-5-regenerate');
+      await runDevice(browser, devices['iPhone 12'], 'iphone-12-regenerate');
+      console.log('onboarding brand image mobile regenerate OK');
+    } finally {
+      await browser.close();
+    }
+  });
 }
 
 main().catch((err) => {

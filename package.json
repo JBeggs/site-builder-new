@@ -45,7 +45,7 @@
     "test:ui-styling": "npx tsx --test src/lib/ui/hardcoded-color-classes.test.ts",
     "test:onboarding-optional-extras-layout": "npx tsx --test src/lib/onboarding/onboarding-optional-extras-layout.test.ts",
     "test:onboarding-optional-extras-scroll": "node scripts/check-onboarding-optional-extras-scroll.mjs",
-    "test:viewport-overflow": "node scripts/check-viewport-overflow.mjs",
+    "test:viewport-overflow": "MOCK_API=true NEXT_PUBLIC_MOCK_API=true node scripts/check-viewport-overflow.mjs",
     "test:viewport-overflow-detection": "node scripts/prove-overflow-detection.mjs",
     "test:onboarding-screen": "npx tsx --test src/lib/onboarding/onboarding-screen-after-turn.test.ts",
     "test:ai-image-errors": "npx tsx --test src/lib/server/ai-image-errors.test.ts",

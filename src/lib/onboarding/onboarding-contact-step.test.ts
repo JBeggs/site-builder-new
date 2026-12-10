@@ -20,6 +20,7 @@ const contextSkipped = {
 
 const atContact = () => ({
   ...emptyOnboardingState(),
+  billingPlanId: 'free',
   chatLanguage: 'en' as const,
   phase: 'contact' as const,
   email: 'jody@gmail.com',

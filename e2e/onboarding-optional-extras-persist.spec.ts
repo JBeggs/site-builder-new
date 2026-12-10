@@ -122,33 +122,41 @@ test('(E2) domain and Cal.com links persist in draft after chat entry', async ({
   await page.reload();
   await page.getByTestId('onboarding-progress-hydrated').waitFor({ state: 'attached' });
 
-  await expect(page.getByText(/what domain name should we use/i)).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.getByPlaceholder(/yourbusiness\.co\.za/i).fill('shop.harborcafe.co.za');
+  const domainInput = page.getByPlaceholder(/yourbusiness\.co\.za/i);
+  await expect(domainInput).toBeVisible({ timeout: 30_000 });
+  await domainInput.fill('shop.harborcafe.co.za');
   await page.getByRole('button', { name: /Send message/i }).click();
 
-  await expect(page.getByText(/R118\.80\/year/i)).toBeVisible({ timeout: 30_000 });
-
+  await expect(page.getByText(/shop\.harborcafe\.co\.za/i)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Cal.com booking link/i)).toBeVisible({ timeout: 30_000 });
   await page
     .getByPlaceholder(/cal\.com/i)
     .fill('https://cal.com/harborcafe/consult');
   await page.getByRole('button', { name: /Send message/i }).click();
 
-  const progress = await page.request.get('/api/onboarding/progress');
-  const body = (await progress.json()) as {
-    draft?: {
-      state?: {
-        requestedCustomDomain?: string;
-        calcomBookingUrl?: string;
-        customDomainTld?: string;
-        customDomainPriceZar?: number;
+  await expect
+    .poll(async () => {
+      const progress = await page.request.get('/api/onboarding/progress');
+      const body = (await progress.json()) as {
+        draft?: {
+          state?: {
+            requestedCustomDomain?: string;
+            calcomBookingUrl?: string;
+            customDomainTld?: string;
+            customDomainPriceZar?: number;
+          };
+        };
       };
-    };
-  };
-  expect(body.draft?.state?.requestedCustomDomain).toBe('shop.harborcafe.co.za');
-  expect(body.draft?.state?.customDomainTld).toBe('co.za');
-  expect(body.draft?.state?.customDomainPriceZar).toBe(118.8);
-  expect(body.draft?.state?.calcomBookingUrl).toBe('https://cal.com/harborcafe/consult');
+      const state = body.draft?.state;
+      if (
+        state?.requestedCustomDomain !== 'shop.harborcafe.co.za' ||
+        state?.customDomainTld !== 'co.za' ||
+        state?.customDomainPriceZar !== 118.8 ||
+        state?.calcomBookingUrl !== 'https://cal.com/harborcafe/consult'
+      ) {
+        return null;
+      }
+      return state;
+    })
+    .not.toBeNull();
 });

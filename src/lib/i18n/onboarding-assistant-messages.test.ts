@@ -58,6 +58,7 @@ describe('onboarding assistant script copy', () => {
   it('scripted turn after business type uses localized intro in Afrikaans', () => {
     const state = {
       ...emptyOnboardingState(),
+      billingPlanId: 'free',
       chatLanguage: 'af' as const,
       phase: 'what_you_sell' as const,
       companyName: 'Toets',
