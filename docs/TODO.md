@@ -18,3 +18,4 @@
 - [x] **L4** News e2e: renders articles + asserts `X-Company-Id` / `X-Company-Slug` on list fetch (e2e helper).
 - [x] **News tenant headers** Published article reads send slug/id from site config (not hardcoded Riverside).
 - [x] **Box verify (Dec 10)** O3 read-only reset-status; O3b dashboard 403 UI; O6/O7 no default AI spend (`E2E_ALLOW_AI_SPEND=1` for O6b); `/api/ai/usage` real errors; article list throws on backend failure; verify kills next server group.
+- [x] **AI refund (PR #16)** On AI failure after backend consume, POST `/v1/companies/me/ai-usage/refund/` once with consume amounts; refund errors surface in `debugError` (404 until backend deploys).

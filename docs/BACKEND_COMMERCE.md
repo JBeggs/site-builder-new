@@ -115,7 +115,7 @@ Implements [3pillars-backend PR #11](https://github.com/JBeggs/3pillars-backend/
 { "error": "…", "code": "AI_ALLOWANCE_EXCEEDED" }
 ```
 
-Site-builder calls **consume immediately before Gemini**. There is **no refund API** — failed Gemini runs still consume allowance when `AI_USAGE_BACKEND=true`.
+Site-builder calls **consume immediately before Gemini**. If Gemini fails after a committed consume, site-builder calls **`POST /api/v1/companies/me/ai-usage/refund/`** with `{ monthly_amount, credits_amount }` from the consume response (backend PR #16). Until that endpoint is live, refund returns **404** and the error is shown in `debugError` next to the AI failure.
 
 #### `POST /api/v1/billing/ai-credits/checkout/`
 
@@ -169,7 +169,7 @@ Site-builder stores `session_token` in httpOnly cookie `sb_ai_session_token` whe
 ### Metering order
 
 1. **consume** (before Gemini).
-2. On Gemini/apply failure → **refund only in local/mock** mode (file store).
+2. On Gemini/apply failure → **refund** via backend endpoint when `backendCommitted`, else local file refund in dev/mock.
 3. On onboarding scripted fallback (`usedAi: false`) → local refund only.
 
 ## Courier Guy

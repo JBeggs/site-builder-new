@@ -15,8 +15,19 @@ import {
   localAddCredits,
 } from './ai-usage-local';
 import { assertVercelAiUsageBackend } from './serverless-persistence';
+import { backendRefundAiEdit } from './ai-usage-backend';
+import {
+  backendRefundAmountsFromConsume,
+  type BackendAiRefundAmounts,
+} from './ai-usage-types';
 
 export type { CompanyAiUsage, BackendAiUsageSnapshot } from './ai-usage-types';
+
+export type AiEditReservation = {
+  consumptionId: string;
+  backendCommitted?: boolean;
+  backendRefundAmounts?: BackendAiRefundAmounts;
+};
 export {
   AiAllowanceExceededError,
   aiUsageStatus,
@@ -64,14 +75,22 @@ export async function reserveAiEdit(
   auth: OwnerAiAuth | undefined,
   _source: string,
   onboardingToken?: string
-): Promise<{ consumptionId: string; backendCommitted?: boolean }> {
+): Promise<AiEditReservation> {
   if (usesBackendAiUsage(companyId, auth)) {
-    await backendConsumeAiEdit(auth, 1);
-    return { consumptionId: '', backendCommitted: true };
+    const snap = await backendConsumeAiEdit(auth, 1);
+    return {
+      consumptionId: '',
+      backendCommitted: true,
+      backendRefundAmounts: backendRefundAmountsFromConsume(snap),
+    };
   }
   if (usesBackendOnboardingAi() && onboardingToken) {
-    await backendConsumeOnboardingAiEdit(onboardingToken, 1);
-    return { consumptionId: '', backendCommitted: true };
+    const snap = await backendConsumeOnboardingAiEdit(onboardingToken, 1);
+    return {
+      consumptionId: '',
+      backendCommitted: true,
+      backendRefundAmounts: backendRefundAmountsFromConsume(snap),
+    };
   }
   assertVercelAiUsageBackend();
   const result = await localConsumeOneAiEdit(companyId);
@@ -82,9 +101,16 @@ export async function refundAiEdit(
   companyId: string,
   auth: OwnerAiAuth | undefined,
   consumptionId: string,
-  backendCommitted?: boolean
+  backendCommitted?: boolean,
+  backendRefundAmounts?: BackendAiRefundAmounts
 ): Promise<void> {
-  if (backendCommitted || usesBackendAiUsage(companyId, auth)) {
+  if (usesBackendAiUsage(companyId, auth)) {
+    if (backendCommitted && backendRefundAmounts) {
+      await backendRefundAiEdit(auth, backendRefundAmounts);
+    }
+    return;
+  }
+  if (backendCommitted) {
     return;
   }
   if (!consumptionId) return;

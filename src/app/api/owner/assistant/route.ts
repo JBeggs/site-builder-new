@@ -9,7 +9,7 @@ import {
   aiAllowanceResponse,
   isAiAllowanceError,
   ownerAiAuth,
-  refundReservedAiEdit,
+  refundAfterAiFailureOrRethrow,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
@@ -54,8 +54,8 @@ export async function POST(request: Request) {
         ? async () => reserveOwnerAiEdit(auth, 'owner_assistant')
         : undefined,
       onGeminiFailed: meterGemini
-        ? async (consumptionId, backendCommitted) =>
-            refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted)
+        ? async (reservation, aiErr) =>
+            refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, aiErr)
         : undefined,
     });
     const { metered: _m, ...payload } = result;

@@ -9,7 +9,7 @@ import {
   aiAllowanceResponse,
   isAiAllowanceError,
   ownerAiAuth,
-  refundReservedAiEdit,
+  refundAfterAiFailureOrRethrow,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import { PAGE_HERO_LABELS, type StorefrontPageHeroId } from '@/lib/seo/page-hero-content';
@@ -40,10 +40,7 @@ export async function POST(request: Request) {
     }
     const label = PAGE_HERO_LABELS[body.pageId] || body.pageId;
     const auth = ownerAiAuth(owner);
-    const { consumptionId, backendCommitted = false } = await reserveOwnerAiEdit(
-      auth,
-      'owner_hero_suggest'
-    );
+    const reservation = await reserveOwnerAiEdit(auth, 'owner_hero_suggest');
     try {
       const { content } = await chatCompletion({
         jsonMode: true,
@@ -62,8 +59,7 @@ export async function POST(request: Request) {
         subline: parsed.subline?.trim() || '',
       });
     } catch (err) {
-      await refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted);
-      throw err;
+      await refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, err);
     }
   } catch (err) {
     if (err instanceof PublishAuthError) {

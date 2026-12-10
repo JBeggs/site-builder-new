@@ -7,11 +7,13 @@
 
 ## Summary
 
-**Tip SHA:** a0f86fceea5e72f3e443ff3c77381f550d910ed7 on `cursor/plan-product-limits-scroll-9e87`.
+**Tip SHA:** `d5e5d0649da7486566a9021aa4019400b9cc0420` on `cursor/plan-product-limits-scroll-9e87`.
 
 **Build:** `rm -rf node_modules .next && npm ci && npm run build` — **PASS**, exit 0, **no** `Warning:` lines in build output.
 
 **Mock e2e:** `npm run test:e2e` — **22/22** pass (includes owner a11y axe, news tenant headers, onboarding M2a launch).
+
+**AI refund:** `npm run test:ai-usage` — **12/12** pass (`ai-usage-refund.test.ts` — refund POST on backend failure, no refund on mock reserve-only).
 
 **Real-backend smoke:** `npm run test:e2e:real-backend` — **3/3** pass.
 

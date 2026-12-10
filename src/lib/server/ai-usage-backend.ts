@@ -6,8 +6,10 @@ import {
   aiUsageStatus,
   aiUsageStatusFromSnapshot,
   companyUsageFromSnapshot,
+  type BackendAiRefundAmounts,
   type BackendAiUsageSnapshot,
 } from './ai-usage-types';
+import { backendHttpErrorMessage } from './backend-http';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -100,6 +102,25 @@ export async function backendMintOnboardingSession(): Promise<string> {
     });
   }
   return data.session_token;
+}
+
+const OWNER_AI_REFUND_PATH = '/v1/companies/me/ai-usage/refund/';
+
+export async function backendRefundAiEdit(
+  auth: OwnerAiAuth,
+  amounts: BackendAiRefundAmounts
+): Promise<void> {
+  const res = await ownerFetch(OWNER_AI_REFUND_PATH, auth, {
+    method: 'POST',
+    body: JSON.stringify({
+      monthly_amount: amounts.monthly_amount,
+      credits_amount: amounts.credits_amount,
+    }),
+  });
+  if (!res.ok) {
+    await res.json().catch(() => ({}));
+    throw new Error(backendHttpErrorMessage(res.status, OWNER_AI_REFUND_PATH));
+  }
 }
 
 export async function backendConsumeOnboardingAiEdit(

@@ -11,7 +11,7 @@ import {
   aiAllowanceResponse,
   isAiAllowanceError,
   ownerAiAuth,
-  refundReservedAiEdit,
+  refundAfterAiFailureOrRethrow,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import {
@@ -70,10 +70,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Product not found' }, { status: 404 });
       }
       const auth = ownerAiAuth(owner);
-      const { consumptionId, backendCommitted = false } = await reserveOwnerAiEdit(
-        auth,
-        'owner_seo_suggest'
-      );
+      const reservation = await reserveOwnerAiEdit(auth, 'owner_seo_suggest');
       try {
         const resolved = resolveProductSeo(config, {
           id: product.id,
@@ -102,8 +99,7 @@ export async function POST(request: Request) {
           metaDescription: parsed.metaDescription.trim().slice(0, 160),
         });
       } catch (inner) {
-        await refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted);
-        throw inner;
+        await refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, inner);
       }
     }
     if (!body.pageId || body.pageId === 'defaults') {
@@ -111,10 +107,7 @@ export async function POST(request: Request) {
     }
     const label = PAGE_LABELS[body.pageId] || body.pageId;
     const auth = ownerAiAuth(owner);
-    const { consumptionId, backendCommitted = false } = await reserveOwnerAiEdit(
-      auth,
-      'owner_seo_suggest'
-    );
+    const reservation = await reserveOwnerAiEdit(auth, 'owner_seo_suggest');
     try {
       const { content } = await chatCompletion({
         jsonMode: true,
@@ -136,8 +129,7 @@ export async function POST(request: Request) {
         metaDescription: parsed.metaDescription.trim().slice(0, 160),
       });
     } catch (inner) {
-      await refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted);
-      throw inner;
+      await refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, inner);
     }
   } catch (err) {
     if (isAiAllowanceError(err)) return aiAllowanceResponse(err);

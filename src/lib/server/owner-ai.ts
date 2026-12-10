@@ -2,6 +2,7 @@ import { aiConfigured, chatCompletion } from './ai-client';
 import { ownerChangeSetSchema, type OwnerChangeSet } from './owner-change-schema';
 import type { SiteConfig } from '@/lib/site-config';
 import { OWNER_OPTIONS_HINT, OWNER_QUICK_ACTIONS, OWNER_NO_AI_HINT } from '@/lib/owner/owner-editor-options';
+import type { AiEditReservation } from './ai-usage-store';
 
 function scriptedOwnerChange(message: string): OwnerChangeSet | null {
   const lower = message.toLowerCase();
@@ -61,8 +62,8 @@ export async function proposeOwnerChanges(params: {
   language: string;
   config: SiteConfig;
   history: { role: 'user' | 'assistant'; content: string }[];
-  onBeforeGemini?: () => Promise<{ consumptionId: string; backendCommitted?: boolean }>;
-  onGeminiFailed?: (consumptionId: string, backendCommitted?: boolean) => Promise<void>;
+  onBeforeGemini?: () => Promise<AiEditReservation>;
+  onGeminiFailed?: (reservation: AiEditReservation, aiErr: unknown) => Promise<void>;
 }): Promise<{
   reply: string;
   changeSet: OwnerChangeSet | null;
@@ -103,12 +104,9 @@ export async function proposeOwnerChanges(params: {
 {"reply":"string in owner language","changeSet":null or object matching schema with English text for siteConfig/company/products/articles.}
 Current site-config: ${JSON.stringify(params.config)}`;
 
-  let consumptionId: string | undefined;
-  let backendCommitted: boolean | undefined;
+  let reservation: AiEditReservation | undefined;
   if (params.onBeforeGemini) {
-    const reserved = await params.onBeforeGemini();
-    consumptionId = reserved.consumptionId;
-    backendCommitted = reserved.backendCommitted;
+    reservation = await params.onBeforeGemini();
   }
   let content: string;
   try {
@@ -122,8 +120,8 @@ Current site-config: ${JSON.stringify(params.config)}`;
     });
     content = result.content;
   } catch (err) {
-    if (consumptionId && params.onGeminiFailed) {
-      await params.onGeminiFailed(consumptionId, backendCommitted);
+    if (reservation && params.onGeminiFailed) {
+      await params.onGeminiFailed(reservation, err);
     }
     throw err;
   }

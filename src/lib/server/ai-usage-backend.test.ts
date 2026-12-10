@@ -6,6 +6,7 @@ import {
   backendMintOnboardingSession,
   backendConsumeOnboardingAiEdit,
   backendAiCreditsCheckout,
+  backendRefundAiEdit,
   type OwnerAiAuth,
 } from './ai-usage-backend';
 import { AiAllowanceExceededError } from './ai-usage-types';
@@ -81,6 +82,17 @@ describe('backend AI usage HTTP client (PR #11 contract)', () => {
     await backendConsumeOnboardingAiEdit('tok', 1);
     assert.equal(headers?.get('X-Onboarding-AI-Token'), 'tok');
     assert.deepEqual(body, { session_token: 'tok', amount: 1 });
+  });
+
+  it('refund POSTs monthly_amount and credits_amount', async () => {
+    let posted: unknown;
+    mock.method(global, 'fetch', async (url: unknown, init?: RequestInit) => {
+      assert.match(String(url), /ai-usage\/refund/);
+      posted = JSON.parse(String(init?.body));
+      return Response.json(usageSnap);
+    });
+    await backendRefundAiEdit(auth, { monthly_amount: 1, credits_amount: 0 });
+    assert.deepEqual(posted, { monthly_amount: 1, credits_amount: 0 });
   });
 
   it('credits checkout forwards pack_id and provider', async () => {
