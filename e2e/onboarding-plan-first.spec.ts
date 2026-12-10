@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
 import { copyFileSync } from 'fs';
 import path from 'path';
 
@@ -22,7 +23,7 @@ test('(P1) plan cards appear before owner email step', async ({ page }) => {
 
 test('(P2) Free plan shows upgrade prompt for custom domain extra', async ({ page }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
   await page.evaluate(() => localStorage.removeItem('sitebuilder_onboarding_progress_v1'));
 
   const state = {

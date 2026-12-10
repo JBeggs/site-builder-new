@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { PublishAuthError } from '@/lib/server/publish-auth';
-import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { assertOwnerForSiteReset } from '@/lib/server/site-reset-owner-auth';
 import {
   getSiteResetTask,
   isSiteResetApproved,
@@ -76,10 +76,7 @@ function progressResponse(
 
 export async function GET(request: Request) {
   try {
-    const { owner } = await assertCanMutateSite(request);
-    if (!owner) {
-      return ownerAuthRequiredResponse('Owner authentication required');
-    }
+    const owner = await assertOwnerForSiteReset(request);
 
     const configured = Boolean(await loadSiteConfigFromDisk());
     const lookup = await getSiteResetTask(owner.accessToken, owner.companyId);

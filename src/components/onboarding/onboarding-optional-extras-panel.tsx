@@ -143,12 +143,22 @@ export function OnboardingOptionalExtrasPanel({
                   on
                     ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/40'
                     : 'border-[var(--border)] bg-[var(--background)]',
-                  !row.allowed && !on && 'border-dashed border-amber-400/80'
+                  !row.allowed &&
+                    !on &&
+                    'border-dashed border-amber-500/90 bg-amber-50/50 dark:border-amber-600 dark:bg-amber-950/25',
+                  !row.allowed && !on && 'opacity-100'
                 )}
               >
                 <p className="text-sm font-semibold text-[var(--foreground)]">{row.title}</p>
                 <p className="mt-1 text-xs text-[var(--muted)]">{row.description}</p>
-                <p className="mt-1 text-[10px] text-[var(--muted)]">{row.planNote}</p>
+                <p
+                  className={cn(
+                    'mt-1 text-[10px]',
+                    row.allowed ? 'text-[var(--muted)]' : 'text-amber-950/85 dark:text-amber-100/90'
+                  )}
+                >
+                  {row.planNote}
+                </p>
               </button>
             );
           })}

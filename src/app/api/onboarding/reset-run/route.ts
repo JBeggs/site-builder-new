@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { PublishAuthError } from '@/lib/server/publish-auth';
-import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { assertOwnerForSiteReset } from '@/lib/server/site-reset-owner-auth';
 import {
   getSiteResetTask,
   isSiteResetApproved,
@@ -30,21 +30,7 @@ function routeErrorFromThrown(err: unknown): { error: string; status: number } {
 
 export async function POST(request: Request) {
   try {
-    if (!(await loadSiteConfigFromDisk())) {
-      return NextResponse.json(
-        attachOnboardingResponseMeta(
-          { error: 'Site is not in a launched state.' },
-          { httpStatus: 400, code: 'site_not_launched' },
-          new Error('site_not_launched')
-        ),
-        { status: 400 }
-      );
-    }
-
-    const { owner } = await assertCanMutateSite(request);
-    if (!owner) {
-      return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
-    }
+    const owner = await assertOwnerForSiteReset(request);
 
     const lookup = await getSiteResetTask(owner.accessToken, owner.companyId);
     if (!lookup.ok) {

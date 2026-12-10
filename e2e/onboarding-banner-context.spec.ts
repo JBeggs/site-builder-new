@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
 import { copyFileSync } from 'fs';
 import path from 'path';
 
@@ -12,7 +13,7 @@ test.afterEach(() => {
 
 test('(B1) generate banner asks for context and sends notes to API', async ({ page }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
 
   const state = {
     phase: 'logo',
@@ -29,6 +30,21 @@ test('(B1) generate banner asks for context and sends notes to API', async ({ pa
     footerVariant: 'simple',
     brandColorsConfirmed: true,
     layoutConfirmed: true,
+    email: 'owner@test.co.za',
+    password: 'secret12',
+    addressLine: '1 Main Rd',
+    contactEmail: 'shop@test.co.za',
+    contactPhoneSkipped: true,
+    products: [],
+    contextSkipped: {
+      target_customers: true,
+      tone: true,
+      usp: true,
+      service_area: true,
+      hours: true,
+      social: true,
+      cta: true,
+    },
   };
 
   await page.request.put('/api/onboarding/progress', {
@@ -57,7 +73,7 @@ test('(B1) generate banner asks for context and sends notes to API', async ({ pa
 
   await page.getByRole('button', { name: /Generate banner with AI/i }).click();
   await expect(page.getByText(/homepage banner show or say/i)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Harbor Cafe/i)).toBeVisible();
+  await expect(page.getByText(/Harbor Cafe/i).first()).toBeVisible();
   await expect(page.getByText(/Suggested starting point/i)).toBeVisible();
 
   const brief = 'Harbor sunset, pastry table, headline Fresh roasts daily';

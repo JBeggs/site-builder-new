@@ -147,7 +147,7 @@ const en: Row = {
   paymentsNotedWithExtras:
     "{extras}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).",
   paymentsNoted:
-    "Noted — we'll help connect payments after launch. Reminder: create and verify your own Yoco/PayFast merchant account and add gateway keys when asked — until then checkout stays on WhatsApp/email.",
+    "Noted — we'll help connect payments after launch. Reminder: create and verify your own Yoco merchant account and add gateway keys when asked — until then checkout stays on WhatsApp/email.",
   reviewDomainAsk: 'What domain name do you want? (full hostname, including www if you use it)',
   reviewGatewayAsk: 'Which gateway would you like our team to set up first?',
   reviewPanelReady: 'Use the review panel on the right, then launch when ready.',
@@ -248,7 +248,7 @@ const af: Row = {
   paymentsNotedWithExtras:
     '{extras}\n\nGenoteer — ons open ’n opstellings taak vir ons span na lansering (geen handelaarsleutels hier nie).',
   paymentsNoted:
-    'Genoteer — ons help betalings na lansering koppel. Onthou: skep en verifieer jou eie Yoco/PayFast-handelaarsrekening en voeg sleutels by wanneer gevra — tot dan bly checkout op WhatsApp/e-pos.',
+    'Genoteer — ons help betalings na lansering koppel. Onthou: skep en verifieer jou eie Yoco-handelaarsrekening en voeg sleutels by wanneer gevra — tot dan bly checkout op WhatsApp/e-pos.',
   reviewDomainAsk: 'Watter domeinnaam wil jy hê? (volle adres, insluitend www indien jy dit gebruik)',
   reviewGatewayAsk: 'Watter gateway moet ons span eerste opstel?',
   reviewPanelReady: 'Gebruik die hersieningspaneel regs, dan lansering wanneer jy gereed is.',
@@ -349,7 +349,7 @@ const zu: Row = {
   paymentsNotedWithExtras:
     '{extras}\n\nKuqoshwe — sizovula umsebenzi wokusetha wethimba lethu ngemuva kokuphuma (awudingi izikhiye zomthengisi lapha).',
   paymentsNoted:
-    'Kuqoshwe — sizokusiza ukuxhuma izinkokhelo ngemuva kokuphuma. Khumbula: qamba i-akhawunti ye-Yoco/i-PayFast yakho bese wengeza izikhiye — kuze kube yilapho i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Kuqoshwe — sizokusiza ukuxhuma izinkokhelo ngemuva kokuphuma. Khumbula: qamba i-akhawunti ye-Yoco yakho bese wengeza izikhiye — kuze kube yilapho i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yisiphi isizinda osifunayo? (igama eliphelele lehost, kufaka phakathi i-www uma uyisebenzisa)',
   reviewGatewayAsk: 'Yiliphi ivenkile ethi yethimba lethu elingasethwa kuqala?',
   reviewPanelReady: 'Sebenzisa iphaneli yokubuyekeza kwesokudla, bese uyaphuma uma ulungile.',
@@ -451,7 +451,7 @@ const xh: Row = {
   paymentsNotedWithExtras:
     '{extras}\n\nKuqoshiwe — siza kuvula umsebenzi wokuseta weqela lethu emva kokupapasha (awudingi izitshixo zomthengisi apha).',
   paymentsNoted:
-    'Kuqoshiwe — siza kukunceda ukudibanisa iintlawulo emva kokupapasha. Khumbula: yenza i-akhawunti ye-Yoco/i-PayFast yakho uze wongeze izitshixo — de kube kuhle i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Kuqoshiwe — siza kukunceda ukudibanisa iintlawulo emva kokupapasha. Khumbula: yenza i-akhawunti ye-Yoco yakho uze wongeze izitshixo — de kube kuhle i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yiyiphi idilesi yesizinda oyifunayo? (igama elipheleleyo, kuquka i-www ukuba uyisebenzisa)',
   reviewGatewayAsk: 'Luphi unyango olufuna iqela lethu alungiselele kuqala?',
   reviewPanelReady: 'Sebenzisa ipaneli yophononongo kwesokunene, uze upapashe xa ulungile.',

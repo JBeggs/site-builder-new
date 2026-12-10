@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
 import { copyFileSync } from 'fs';
 import path from 'path';
 
@@ -47,7 +48,7 @@ test('(R1) mobile final review preview is a full-screen sheet; tabs stay reachab
   page,
 }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
 
   await page.request.put('/api/onboarding/progress', {
     data: { state: reviewState, messages: [], screen: 'review' },
@@ -77,7 +78,7 @@ test('(R1) mobile final review preview is a full-screen sheet; tabs stay reachab
   await page.getByTestId('onboarding-review-show-preview').click();
   const dialog = page.getByTestId('onboarding-review-preview-dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Sunrise Bakery')).toBeVisible();
+  await expect(dialog.getByText('Sunrise Bakery').first()).toBeVisible();
   await expect(dialog.getByText('Fresh from the oven')).toBeVisible();
   await expect(dialog.getByText('Sourdough')).toBeVisible();
 

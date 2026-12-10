@@ -8,6 +8,11 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
 import { loginUrlWithReturn } from '@/lib/auth-redirect';
 import { OwnerDashboard } from '@/components/owner/owner-dashboard';
+import { SiteResetControl } from '@/components/onboarding/site-reset-control';
+
+function SiteResetBridge({ language }: { language: string }) {
+  return <SiteResetControl chatLanguage={language} />;
+}
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import type { SiteConfig } from '@/lib/site-config';
 import {
@@ -58,6 +63,9 @@ export function OwnerPageClient({
   if (!config) {
     return (
       <OwnerShell>
+        <div className="mb-4">
+          <SiteResetBridge language={language} />
+        </div>
         <CardMessage
           title="Site not launched yet"
           body="Finish onboarding on the home page first. Once your site is live, return here to manage it."

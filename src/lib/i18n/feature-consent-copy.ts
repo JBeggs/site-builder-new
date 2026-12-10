@@ -30,7 +30,7 @@ const AF: Record<FeatureConsentId, Copy> = {
   },
   online_card_checkout: {
     title: 'Aanlyn kaartcheckout',
-    body: 'Kliënte betaal met kaart by checkout. Skep en verifieer eers jou eie Yoco- en/of PayFast-handelaarsrekening; ons span koppel dit dan vir jou — jy plak nooit geheime sleutels hier nie.',
+    body: 'Kliënte betaal met kaart by checkout. Skep en verifieer eers jou eie Yoco-handelaarsrekening; ons span koppel dit dan vir jou — jy plak nooit geheime sleutels hier nie.',
     planNote: 'Vereis Begin-plan of hoër.',
   },
   custom_domain: {
@@ -123,7 +123,7 @@ const ZU: Record<FeatureConsentId, Copy> = {
   },
   online_card_checkout: {
     title: 'Ukukhokha ngekhadi ku-inthanethi',
-    body: 'Amakhasimende akhokha ngekhadi e-checkout. Qala ngokuqamba nokuqinisekisa i-akhawunti yakho ye-Yoco no/ noma i-PayFast; ithimu lethu liyixhuma — awukaze unamathisele izikhiye eziyimfihlo lapha.',
+    body: 'Amakhasimende akhokha ngekhadi e-checkout. Qala ngokuqamba nokuqinisekisa i-akhawunti yakho ye-Yoco; ithimu lethu liyixhuma — awukaze unamathisele izikhiye eziyimfihlo lapha.',
     planNote: 'Idinga iplani ye-Start noma ephakeme.',
   },
   custom_domain: {
@@ -216,7 +216,7 @@ const XH: Record<FeatureConsentId, Copy> = {
   },
   online_card_checkout: {
     title: 'Uhlawulo lwekhadi ku-intanethi',
-    body: 'Abathengi bahlawula ngekhadi e-checkout. Qala ngokwenza nokuqinisekisa i-akhawunti yakho ye-Yoco ne/ okanye i-PayFast; iqela lethu liyidibanisa — awuyi kuncamathisela izitshixo zingafihliwe apha.',
+    body: 'Abathengi bahlawula ngekhadi e-checkout. Qala ngokwenza nokuqinisekisa i-akhawunti yakho ye-Yoco; iqela lethu liyidibanisa — awuyi kuncamathisela izitshixo zingafihliwe apha.',
     planNote: 'Ifuna iplani ye-Start okanye ephezulu.',
   },
   custom_domain: {

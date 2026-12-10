@@ -242,13 +242,6 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     xh: 'Qhubeka nokuxoxa',
   },
   Yoco: { en: 'Yoco', af: 'Yoco', zu: 'Yoco', xh: 'Yoco' },
-  PayFast: { en: 'PayFast', af: 'PayFast', zu: 'PayFast', xh: 'PayFast' },
-  'Both Yoco and PayFast': {
-    en: 'Both Yoco and PayFast',
-    af: 'Beide Yoco en PayFast',
-    zu: 'Yoco ne-PayFast bobabili',
-    xh: 'Yoco ne-PayFast zombini',
-  },
   'Decide later': {
     en: 'Decide later',
     af: 'Besluit later',

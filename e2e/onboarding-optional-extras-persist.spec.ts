@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
 import { copyFileSync } from 'fs';
 import path from 'path';
 
@@ -48,13 +49,17 @@ test.afterEach(() => {
 
 test('(E1) custom domain and Cal.com extras stay selected after reload', async ({ page }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
 
   const state = extrasState();
-  await page.request.put('/api/onboarding/progress', {
+  const putRes = await page.request.put('/api/onboarding/progress', {
     data: { state, messages: [], screen: 'chat' },
   });
+  expect(putRes.ok()).toBeTruthy();
+  const afterPut = await page.request.get('/api/onboarding/progress');
+  expect((await afterPut.json()).draft?.state?.phase).toBe('optional_extras');
   await page.reload();
+  await page.getByTestId('onboarding-progress-hydrated').waitFor({ state: 'attached' });
 
   await expect(page.getByTestId('onboarding-optional-extras')).toBeVisible({ timeout: 30_000 });
 
@@ -70,7 +75,15 @@ test('(E1) custom domain and Cal.com extras stay selected after reload', async (
     'true'
   );
 
-  await page.waitForTimeout(500);
+  await expect
+    .poll(async () => {
+      const progress = await page.request.get('/api/onboarding/progress');
+      const body = (await progress.json()) as {
+        draft?: { state?: { featureConsent?: Record<string, boolean> } };
+      };
+      return body.draft?.state?.featureConsent?.custom_domain === true;
+    })
+    .toBe(true);
 
   await page.reload();
   await expect(page.getByTestId('onboarding-optional-extras')).toBeVisible({ timeout: 30_000 });
@@ -93,7 +106,7 @@ test('(E1) custom domain and Cal.com extras stay selected after reload', async (
 
 test('(E2) domain and Cal.com links persist in draft after chat entry', async ({ page }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
 
   const state = extrasState({
     phase: 'custom_domain_name',
@@ -102,12 +115,16 @@ test('(E2) domain and Cal.com links persist in draft after chat entry', async ({
     optionalExtrasSelectedIds: ['custom_domain', 'calcom_bookings'],
   });
 
-  await page.request.put('/api/onboarding/progress', {
+  const putRes = await page.request.put('/api/onboarding/progress', {
     data: { state, messages: [], screen: 'chat' },
   });
+  expect(putRes.ok()).toBeTruthy();
   await page.reload();
+  await page.getByTestId('onboarding-progress-hydrated').waitFor({ state: 'attached' });
 
-  await expect(page.getByText(/custom domain/i)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/what domain name should we use/i)).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByPlaceholder(/yourbusiness\.co\.za/i).fill('shop.harborcafe.co.za');
   await page.getByRole('button', { name: /Send message/i }).click();
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
 import { copyFileSync } from 'fs';
 import path from 'path';
 
@@ -23,11 +24,18 @@ function domainStepState() {
     billingPlanId: 'grow',
     companyName: 'Harbor Cafe',
     whatYouSell: 'Coffee',
+    email: 'owner@test.co.za',
+    password: 'secret12',
+    addressLine: '1 Main Rd',
+    contactEmail: 'shop@test.co.za',
+    contactPhoneSkipped: true,
+    brandColor: '#0d9488',
     brandColorsConfirmed: true,
     layout: 'modern',
     layoutConfirmed: true,
     contextSkipped: { ...contextSkipped },
     siteMode: 'commerce',
+    products: [{ localId: '1', name: 'Latte', price: '35', description: 'Hot', confirmed: true }],
     optionalExtrasCompleted: true,
     featureConsent: { custom_domain: true },
   };
@@ -39,7 +47,7 @@ test.afterEach(() => {
 
 test('(D1) unsupported domain TLD shows supported price list', async ({ page }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
 
   await page.request.put('/api/onboarding/progress', {
     data: { state: domainStepState(), messages: [], screen: 'chat' },
@@ -61,7 +69,7 @@ test('(D1) unsupported domain TLD shows supported price list', async ({ page }) 
 
 test('(D2) Start plan card lists yearly domain registration prices', async ({ page }) => {
   copyFileSync(unlaunched, rootConfig);
-  await page.goto('/');
+  await gotoOnboardingHome(page);
 
   const state = {
     phase: 'choose_plan',

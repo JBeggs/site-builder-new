@@ -81,12 +81,12 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
   },
   {
     id: 'online_card_checkout',
-    label: 'Online card checkout (Yoco & PayFast)',
+    label: 'Online card checkout (Yoco)',
     description:
-      'Customers pay by card at checkout. Set up and verify your own Yoco and/or PayFast merchant account; our team connects it for you — you never paste secret keys in this dashboard.',
+      'Customers pay by card at checkout. Set up and verify your own Yoco merchant account; our team connects it for you — you never paste secret keys in this dashboard.',
     onboardingPlanNote: 'Requires Start plan or higher.',
     setupHint: {
-      text: 'Create and verify your own Yoco and/or PayFast merchant account, then enable the providers under Commerce & payments (or ask our team to connect keys).',
+      text: 'Create and verify your own Yoco merchant account, then enable Yoco under Commerce & payments (or ask our team to connect keys).',
       ownerHref: OWNER_FEATURE_CONSENT_LINKS.settingsCommerce,
       ownerLinkLabel: 'Commerce & payments',
     },

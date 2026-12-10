@@ -685,7 +685,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewPreviewDialogTitle: 'Site preview',
   reviewTabListLabel: 'Review sections',
   reviewLaunchPaymentsChecklist:
-    'Online payments ({providers}): create and verify your own Yoco/PayFast merchant account and add gateway keys after launch. Until keys are set, customers checkout via WhatsApp or email — not card.',
+    'Online payments ({providers}): create and verify your own Yoco merchant account and add gateway keys after launch. Until keys are set, customers checkout via WhatsApp or email — not card.',
   reviewApplySuggestion: 'Apply suggestion',
   reviewPageTitle: 'Page title',
   reviewHeroHeading: 'Header',
@@ -953,7 +953,7 @@ const af: Record<UiKey, string> = {
   reviewPreviewDialogTitle: 'Werfvoorskou',
   reviewTabListLabel: 'Hersiening-afdelings',
   reviewLaunchPaymentsChecklist:
-    'Aanlyn betalings ({providers}): skep en verifieer jou eie Yoco/PayFast-handelaarsrekening en voeg sleutels na lansering by. Tot dan checkout via WhatsApp of e-pos.',
+    'Aanlyn betalings ({providers}): skep en verifieer jou eie Yoco-handelaarsrekening en voeg sleutels na lansering by. Tot dan checkout via WhatsApp of e-pos.',
   reviewApplySuggestion: 'Pas voorstel toe',
   reviewPageTitle: 'Bladtitel',
   reviewHeroHeading: 'Opskrif',
@@ -1219,7 +1219,7 @@ const zu: Record<UiKey, string> = {
   reviewPreviewDialogTitle: 'Ukubuka kwesayithi',
   reviewTabListLabel: 'Izingxenye zokubuyekeza',
   reviewLaunchPaymentsChecklist:
-    'Izinkokhelo za ku-intanethi ({providers}): qamba i-akhawunti ye-Yoco/i-PayFast bese wengeza izikhiye ngemuva kokuphuma. Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Izinkokhelo za ku-intanethi ({providers}): qamba i-akhawunti ye-Yoco bese wengeza izikhiye ngemuva kokuphuma. Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewApplySuggestion: 'Sebenzisa isiphakamiso',
   reviewPageTitle: 'Isihloko sekhasi',
   reviewHeroHeading: 'Isihloko',

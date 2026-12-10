@@ -223,7 +223,7 @@ export const xh: Record<UiKey, string> = {
   reviewPreviewDialogTitle: 'Umboniso wesayithi',
   reviewTabListLabel: 'Icandelo lophononongo',
   reviewLaunchPaymentsChecklist:
-    'Iintlawulo eku-intanethi ({providers}): yenza i-akhawunti ye-Yoco/i-PayFast yakho uze wongeze izitshixo emva kokupapasha. De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Iintlawulo eku-intanethi ({providers}): yenza i-akhawunti ye-Yoco yakho uze wongeze izitshixo emva kokupapasha. De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewApplySuggestion: 'Sebenzisa ingcebiso',
   reviewPageTitle: 'Isihloko sephepha',
   reviewHeroHeading: 'Isihloko',

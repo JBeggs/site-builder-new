@@ -35,9 +35,14 @@ export function OnboardingSelectablePlanCards({
   const [internalInterval, setInternalInterval] = useState<BillingInterval>(
     billingInterval ?? 'monthly'
   );
-  const interval = internalInterval;
-  const setInterval = (next: BillingInterval) => {
-    setInternalInterval(next);
+  const interval =
+    billingInterval !== undefined && onBillingIntervalChange
+      ? billingInterval
+      : internalInterval;
+  const handleIntervalChange = (next: BillingInterval) => {
+    if (billingInterval === undefined || !onBillingIntervalChange) {
+      setInternalInterval(next);
+    }
     onBillingIntervalChange?.(next);
   };
   const built = useMemo(
@@ -58,7 +63,7 @@ export function OnboardingSelectablePlanCards({
         <p className="text-xs font-medium leading-snug text-indigo-900/90 dark:text-indigo-100/90">
           {lead}
         </p>
-        <PlanBillingIntervalToggle value={interval} onChange={setInterval} />
+        <PlanBillingIntervalToggle value={interval} onChange={handleIntervalChange} />
       </div>
       <ul className="space-y-2" role="list">
         {plans.map((plan) => {

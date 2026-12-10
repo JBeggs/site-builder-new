@@ -209,6 +209,7 @@ function bootstrapFromLocal() {
 export function OnboardingApp() {
   useOnboardingVisualViewport(true);
   const [clientReady, setClientReady] = useState(false);
+  const [progressHydrated, setProgressHydrated] = useState(() => progressDemoActive());
   const [screen, setScreen] = useState<Screen>(() =>
     progressDemoActive() ? 'progress' : 'chat'
   );
@@ -864,6 +865,7 @@ export function OnboardingApp() {
     if (!clientReady || progressDemoActive() || hydratedServer.current) return;
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('e2e') === '1') {
       hydratedServer.current = true;
+      setProgressHydrated(true);
       return;
     }
     hydratedServer.current = true;
@@ -958,10 +960,12 @@ export function OnboardingApp() {
         });
       } catch {
         // local progress only
+      } finally {
+        setProgressHydrated(true);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [clientReady]);
 
   useEffect(() => {
     if (progressDemoActive()) return;
@@ -1246,7 +1250,7 @@ export function OnboardingApp() {
 
   if (!clientReady && !progressDemoActive()) {
     return (
-      <OnboardingShell>
+      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
         <div className="mx-auto min-h-0 w-full max-w-6xl flex-1 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)] max-[400px]:rounded-none max-[400px]:border-x-0" />
       </OnboardingShell>
     );
@@ -1254,7 +1258,7 @@ export function OnboardingApp() {
 
   if (screen === 'review') {
     return (
-      <OnboardingShell>
+      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
         <OnboardingReviewPanel
           lang={chatLang}
           state={state}
@@ -1300,7 +1304,7 @@ export function OnboardingApp() {
 
   if (screen === 'progress') {
     return (
-      <OnboardingShell>
+      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
         <Card className="mx-auto max-w-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1390,7 +1394,7 @@ export function OnboardingApp() {
   }
 
   return (
-    <OnboardingShell>
+    <OnboardingShell progressHydrated={clientReady && progressHydrated}>
       <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden sm:max-w-6xl">
         {siteLaunched && (
           <div className="mb-4 shrink-0 max-[400px]:mb-0 max-[400px]:px-3 max-[400px]:pt-3">
@@ -1823,10 +1827,17 @@ function StepDot({ state }: { state: string }) {
   return <span className="h-2.5 w-2.5 rounded-full bg-[var(--border)]" />;
 }
 
-function OnboardingShell({ children }: { children: React.ReactNode }) {
+function OnboardingShell({
+  children,
+  progressHydrated,
+}: {
+  children: React.ReactNode;
+  progressHydrated?: boolean;
+}) {
   return (
     <main
       id="onboarding-main"
+      data-testid={progressHydrated ? 'onboarding-progress-hydrated' : undefined}
       className={cn(
         'onboarding-viewport-shell flex min-h-0 w-full min-w-0 max-w-full flex-col overflow-x-hidden overflow-y-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
         'px-3 py-3 sm:px-4 sm:py-4 max-[400px]:p-0'

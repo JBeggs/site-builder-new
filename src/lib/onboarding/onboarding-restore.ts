@@ -21,6 +21,7 @@ import {
   isOwnerEmailMyAccountIntent,
 } from './onboarding-registration-tokens';
 import { resolvePhaseFromAnswers } from './phase-resume';
+import { buildOnboardingSelectablePlanCards } from './onboarding-pricing-plans';
 import {
   ONBOARDING_CHANGE_PLAN_TOKEN,
   parseOnboardingPlanToken,
@@ -97,6 +98,12 @@ export function pickNewestOnboardingSnapshot(
   if (!server?.state) return local;
   const lt = snapshotTimestampMs(local);
   const st = snapshotTimestampMs(server);
+  if (server?.state && local?.state) {
+    const serverIdx = phaseIndex(server.state.phase);
+    const localIdx = phaseIndex(local.state.phase);
+    if (serverIdx > localIdx) return server;
+    if (localIdx > serverIdx) return local;
+  }
   if (st > lt) return server;
   if (lt > st) return local;
   const lr = local.revision ?? 0;
@@ -243,6 +250,28 @@ export function repairOnboardingRestore(input: {
       brandImageCursorJob: state.phase === 'logo' ? state.brandImageCursorJob : undefined,
       imageGenerationError: state.phase === 'logo' ? state.imageGenerationError : undefined,
     };
+    repaired = true;
+  }
+
+  if (
+    state.phase === 'choose_plan' &&
+    state.chatLanguage &&
+    !messages.some((m) => m.embedPricingPlans && m.pricingPlansSelectable)
+  ) {
+    const built = buildOnboardingSelectablePlanCards(state.chatLanguage);
+    messages = [
+      ...messages,
+      {
+        id: `restore-choose-plan-${Date.now()}`,
+        role: 'assistant',
+        content: uiString(state.chatLanguage, 'choosePlanPrompt'),
+        createdAt: Date.now(),
+        embedPricingPlans: true,
+        pricingPlansSelectable: true,
+        pricingPlansLead: built.lead,
+        selectedBillingPlanId: state.billingPlanId,
+      },
+    ];
     repaired = true;
   }
 
