@@ -21,6 +21,7 @@ import { ownerAuthHeaders, ownerFetch } from '@/lib/owner/owner-fetch';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
+import { OwnerBillingReturnBanner } from '@/components/owner/owner-billing-return-banner';
 import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
 import { StorefrontOwnerNav } from '@/components/storefront/storefront-owner-nav';
 import { OwnerSignOutButton } from '@/components/storefront/owner-sign-out-button';
@@ -122,6 +123,9 @@ export function OwnerDashboard({
         className="mx-auto max-w-7xl space-y-6 px-4 py-6 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
       >
           <PaymentProviderSetupNotice />
+          <Suspense fallback={null}>
+            <OwnerBillingReturnBanner />
+          </Suspense>
           {nav === 'overview' && (
             <>
               {loadError && (

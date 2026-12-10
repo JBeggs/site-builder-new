@@ -36,7 +36,7 @@ function exhaustedStatus(companyId: string) {
   });
 }
 
-async function ownerFetch(
+export async function ownerFetch(
   path: string,
   auth: OwnerAiAuth,
   init: RequestInit = {}
@@ -212,25 +212,17 @@ export async function backendAiCreditsCheckout(
   return data as BillingCheckoutPayload;
 }
 
+/** @deprecated Site plans use POST /v1/billing/plan-checkout/ — not ai-plan checkout. */
 export async function backendAiPlanCheckout(
-  auth: OwnerAiAuth,
-  body: {
+  _auth: OwnerAiAuth,
+  _body: {
     planId: 'start' | 'grow' | 'business';
     provider: 'yoco' | 'payfast';
     successUrl?: string;
     cancelUrl?: string;
   }
 ): Promise<BillingCheckoutPayload> {
-  const res = await ownerFetch('/v1/billing/ai-plan/checkout/', auth, {
-    method: 'POST',
-    body: JSON.stringify({
-      plan_id: body.planId,
-      provider: body.provider,
-      success_url: body.successUrl,
-      cancel_url: body.cancelUrl,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw parseBackendErrorResponse(res.status, data);
-  return data as BillingCheckoutPayload;
+  throw new Error(
+    'Site plan checkout must use POST /v1/billing/plan-checkout/, not /v1/billing/ai-plan/checkout/.'
+  );
 }

@@ -8,7 +8,14 @@ import type {
   StoreOrder,
 } from '@/lib/store/cart-types';
 import type { CompanyAiUsage } from './ai-usage-types';
-import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
+import { DEFAULT_AI_PLAN_ID, type AiPlanId } from '@/config/ai-allowances';
+import type { BillingInterval } from '@/config/billing-checkout';
+import { DOMAIN_SUPPLIER_PRICES_ZAR_PER_YEAR } from '@/config/domain-pricing';
+import type {
+  BillingPlanSnapshot,
+  PlanCheckoutFailure,
+  PlanCheckoutSuccess,
+} from './billing-plan-backend';
 
 const mockCompany = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -86,6 +93,40 @@ function mockSetCartForToken(token: string, cart: StoreCart) {
 let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
 let mockAiUsage: Record<string, CompanyAiUsage> = {};
+const mockBillingPlanByCompany = new Map<string, BillingPlanSnapshot>();
+
+function defaultBillingPlan(): BillingPlanSnapshot {
+  return {
+    plan_id: null,
+    interval: null,
+    paid_until: null,
+    pending_checkout: null,
+  };
+}
+
+function mockBillingGet(companyId: string): BillingPlanSnapshot {
+  return mockBillingPlanByCompany.get(companyId) ?? defaultBillingPlan();
+}
+
+function mockBillingApplyPending(companyId: string) {
+  const state = mockBillingGet(companyId);
+  const pending = state.pending_checkout;
+  if (!pending) return;
+  const paidUntil = new Date();
+  if (pending.interval === 'annual') {
+    paidUntil.setUTCFullYear(paidUntil.getUTCFullYear() + 1);
+  } else {
+    paidUntil.setUTCMonth(paidUntil.getUTCMonth() + 1);
+  }
+  const next: BillingPlanSnapshot = {
+    plan_id: pending.plan_id,
+    interval: pending.interval,
+    paid_until: paidUntil.toISOString(),
+    pending_checkout: null,
+  };
+  mockBillingPlanByCompany.set(companyId, next);
+  mockBackend.aiUsageSeed(companyId, { planId: pending.plan_id });
+}
 const mockSiteSettingsByCompany = new Map<
   string,
   { id: string; key: string; value: string; type: string }[]
@@ -354,6 +395,7 @@ export const mockBackend = {
     mockOrders = [];
     mockLeads = [];
     mockAiUsage = {};
+    mockBillingPlanByCompany.clear();
   },
 
   aiUsageStore() {
@@ -755,6 +797,46 @@ export const mockBackend = {
 
   listSiteSettings(companyId: string, key: string) {
     return (mockSiteSettingsByCompany.get(companyId) || []).filter((row) => row.key === key);
+  },
+
+  billingPlanGet(companyId: string, checkoutId?: string): BillingPlanSnapshot {
+    if (
+      checkoutId &&
+      mockBillingGet(companyId).pending_checkout?.checkout_id === checkoutId
+    ) {
+      mockBillingApplyPending(companyId);
+    }
+    return { ...mockBillingGet(companyId) };
+  },
+
+  billingPlanCheckout(
+    companyId: string,
+    body: {
+      plan_id: AiPlanId;
+      interval: BillingInterval;
+      domain?: { domain: string; tld: string };
+    }
+  ): PlanCheckoutSuccess | PlanCheckoutFailure {
+    if (body.domain?.tld && !(body.domain.tld in DOMAIN_SUPPLIER_PRICES_ZAR_PER_YEAR)) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Unsupported domain TLD ".${body.domain.tld}".`,
+      };
+    }
+    const checkout_id = randomUUID();
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3010';
+    const redirect_url = `${origin}/owner?billing_return=1&checkout_id=${encodeURIComponent(checkout_id)}`;
+    const prev = mockBillingGet(companyId);
+    mockBillingPlanByCompany.set(companyId, {
+      ...prev,
+      pending_checkout: {
+        plan_id: body.plan_id,
+        interval: body.interval,
+        checkout_id,
+      },
+    });
+    return { ok: true, redirect_url, checkout_id };
   },
 
   upsertSiteSettingJson(companyId: string, key: string, value: unknown) {
