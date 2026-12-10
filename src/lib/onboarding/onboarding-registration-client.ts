@@ -70,7 +70,8 @@ export async function onboardingStateAfterRegistrationCheck(
     };
   }
 
-  if (state.phase === 'contact' && state.contactCollectField === 'phone') {
+  if (state.phase === 'contact') {
+    if (parseEmailInput(outbound).ok) return { state };
     const parsed = parseSaPhoneInput(outbound);
     if (!parsed.ok) return { state };
     const res = await fetchOnboardingRegistrationAvailability('phone', parsed.value, sessionToken);

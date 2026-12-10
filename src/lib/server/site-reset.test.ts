@@ -10,7 +10,7 @@ import {
   isSiteResetPending,
   isSiteResetApproved,
 } from './site-reset-tasks';
-import { executeApprovedSiteReset } from './execute-site-reset';
+import { runSiteResetWorkflow } from './run-site-reset-workflow';
 
 const ROOT = process.cwd();
 const CONFIG_PATH = path.join(ROOT, 'site-config.json');
@@ -68,7 +68,7 @@ describe('paid site reset', () => {
     assert.equal(mockSiteResetTasksForTests().length, 1);
   });
 
-  it('approved task executes reset once (idempotent)', async () => {
+  it('approved task runs workflow once (idempotent claim)', async () => {
     const { task } = await requestSiteResetTask({
       accessToken: 'tok',
       companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
@@ -82,12 +82,12 @@ describe('paid site reset', () => {
 
     const approved = mockSiteResetTasksForTests().find((t) => t.id === task!.id)!;
 
-    const outcome1 = await executeApprovedSiteReset({
+    const outcome1 = await runSiteResetWorkflow({
       accessToken: 'tok',
       companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       task: { ...approved },
     });
-    assert.equal(outcome1, 'executed');
+    assert.equal(outcome1, 'complete');
 
     const raw = await readFile(CONFIG_PATH, 'utf8');
     const parsed = JSON.parse(raw) as { configured: boolean };
@@ -96,11 +96,14 @@ describe('paid site reset', () => {
     const after = mockSiteResetTasksForTests().find((t) => t.id === task!.id)!;
     assert.equal(after.metadata.reset_applied, true);
 
-    const outcome2 = await executeApprovedSiteReset({
+    const outcome2 = await runSiteResetWorkflow({
       accessToken: 'tok',
       companyId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       task: after,
     });
-    assert.equal(outcome2, 'already_done');
+    assert.equal(outcome2, 'complete');
+    const raw2 = await readFile(CONFIG_PATH, 'utf8');
+    const parsed2 = JSON.parse(raw2) as { configured: boolean };
+    assert.equal(parsed2.configured, false);
   });
 });

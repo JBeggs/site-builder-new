@@ -1,7 +1,7 @@
 # Verification test report
 
 **Branch:** `cursor/plan-product-limits-scroll-9e87`  
-**Integration:** merged to `JBeggs/site-builder-testing` `main` (after push)  
+**Integration:** `JBeggs/site-builder-testing` `main` @ `157128a78dae92f6a79d12d43e2773918274f524` (merge of `cursor/plan-product-limits-scroll-9e87` @ `3b8687a`)  
 **Real backend API:** `https://3pillars.pythonanywhere.com/api`  
 **Production URL (testing):** `https://site-builder-testing.vercel.app`
 
@@ -35,6 +35,12 @@
 | `npm run test:ai-usage` | AI usage HTTP client + refund + news assist metering |
 | `npm run test:e2e:real-backend` | Real-backend smoke (`E2E_REAL_BACKEND_VERIFY=1`) |
 | `npm run verify:vercel-production` | `MOCK_API=false`, `AI_USAGE_BACKEND=true` curl matrix |
+
+## Production (Vercel)
+
+- **GitHub status (157128a):** `success` — “Deployment has completed” (Vercel context).
+- **Curl after deploy:** `GET /` → **200**; `POST /api/owner/seo/suggest` (no auth) → **401**.
+- Build log lines were not available from this agent environment; local `npm run build` for this tree had **0** `Warning:` lines.
 
 ## Blocked / follow-up
 

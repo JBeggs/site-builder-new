@@ -15,6 +15,7 @@ export type SiteMode = 'commerce' | 'news';
 
 export type OnboardingPhase =
   | 'language'
+  | 'choose_plan'
   | 'account_email'
   | 'account_password'
   | 'company_name'
@@ -25,6 +26,7 @@ export type OnboardingPhase =
   | 'news_editors'
   | 'payments_providers'
   | 'custom_domain_name'
+  | 'calcom_booking_link'
   | 'address'
   | 'contact'
   | 'social'
@@ -147,6 +149,16 @@ export interface OnboardingState {
   paymentProviderChoice?: 'yoco' | 'payfast' | 'both' | 'undecided';
   /** FQDN for custom_domain_dns admin task (Start plan). */
   requestedCustomDomain?: string;
+  /** Parsed TLD from {@link requestedCustomDomain} (supported list only). */
+  customDomainTld?: string;
+  customDomainSupplierPriceZar?: number;
+  customDomainMarkup?: number;
+  /** Customer-facing yearly registration price (ZAR). */
+  customDomainPriceZar?: number;
+  /** Cal.com public booking link (embed URL) when calcom_bookings is enabled. */
+  calcomBookingUrl?: string;
+  /** In-progress optional extras multi-select (persisted before Continue). */
+  optionalExtrasSelectedIds?: import('@/lib/commerce/feature-consent').FeatureConsentId[];
   addressLine?: string;
   addressParts?: OnboardingAddressParts;
   addressCollectField?: AddressCollectField;
@@ -166,9 +178,14 @@ export interface OnboardingState {
     | 'logo_describe'
     | 'logo_pick'
     | 'banner_intro'
+    | 'banner_describe'
     | 'banner_pick';
   /** English logo ideas for AI generation (sanitized, max 300 chars). */
   logoGenerationNotes?: string;
+  /** English banner brief for AI generation (sanitized, max 300 chars). */
+  bannerGenerationNotes?: string;
+  /** While on banner_describe after Regenerate — Skip uses suggested brief. */
+  bannerDescribeRegenerate?: boolean;
   /** While on logo_describe after Regenerate — Skip keeps existing notes. */
   logoDescribeRegenerate?: boolean;
   /** Signed API thumbnail URLs — not inline base64. */
@@ -210,6 +227,9 @@ export interface OnboardingState {
   pageContent?: SitePageContent;
   pageContentCollect?: PageContentKey;
   pageContentSkipped?: Partial<Record<PageContentKey, boolean>>;
+  /** When set, the next chat line is optional notes before rule-based page copy. */
+  pageContentWriteAwaitingKey?: PageContentKey;
+  pageContentWriteNotes?: Partial<Record<PageContentKey, string>>;
   logoDataUrl?: string;
   layout?: StoreLayoutId;
   headerVariant?: HeaderVariantId;
@@ -232,6 +252,8 @@ export interface OnboardingState {
   /** Set after the multi-select optional extras step (replaces one-by-one feature_consent). */
   optionalExtrasCompleted?: boolean;
   billingPlanId?: AiPlanId;
+  billingPlanInterval?: import('@/config/billing-checkout').BillingInterval;
+  billingPlanCheckoutCompleted?: boolean;
   answerReview?: import('./onboarding-answer-review-types').AnswerReviewState;
 }
 
@@ -259,6 +281,9 @@ export interface ChatMessage {
   imageAttachmentKind?: OnboardingChatImageKind;
   /** Rich plan breakdown shown under this assistant bubble (after language pick). */
   embedPricingPlans?: boolean;
+  /** When true, plan cards are selectable (first onboarding step). */
+  pricingPlansSelectable?: boolean;
   pricingPlans?: OnboardingPricingPlanCardPayload[];
   pricingPlansLead?: string;
+  selectedBillingPlanId?: AiPlanId;
 }

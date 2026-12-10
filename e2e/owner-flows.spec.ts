@@ -162,7 +162,10 @@ test.describe.serial('owner mock E2E flows', () => {
     expect(approve.ok()).toBeTruthy();
 
     await page.goto('/owner');
-    await page.waitForURL('**/', { timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: /Resetting your site/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.waitForURL('**/', { timeout: 120_000 });
     await expect(page.getByText(/Which language would you like/i)).toBeVisible({
       timeout: 60_000,
     });

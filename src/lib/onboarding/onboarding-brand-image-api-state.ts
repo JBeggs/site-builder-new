@@ -10,6 +10,7 @@ export type BrandImageStartApiState = {
   brandColor?: string;
   secondaryColor?: string;
   logoGenerationNotes?: string;
+  bannerGenerationNotes?: string;
   chatLanguage?: string;
   brandingStep?: OnboardingState['brandingStep'];
 };
@@ -35,6 +36,7 @@ export function stateForBrandImageStartRequest(state: OnboardingState): BrandIma
     brandColor: state.brandColor,
     secondaryColor: state.secondaryColor,
     logoGenerationNotes: trimNotes(state.logoGenerationNotes),
+    bannerGenerationNotes: trimNotes(state.bannerGenerationNotes),
     chatLanguage: state.chatLanguage,
     brandingStep: state.brandingStep,
   };

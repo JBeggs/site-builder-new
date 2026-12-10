@@ -6,6 +6,7 @@ import { readBackendErrorMessage } from './backend-http';
 import { fetchFailureMessage } from './fetch-error-message';
 
 const OWNER_SITE_RESET_TASKS_PATH = '/v1/admin/tasks/owner/?kind=site_reset';
+export const OWNER_SITE_RESET_APPLIED_PATH = '/v1/admin/tasks/owner/site-reset/applied/';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -188,4 +189,105 @@ export function isSiteResetPending(task: SiteResetTask | null): boolean {
   if (!task) return false;
   if (task.metadata.reset_applied) return false;
   return task.status === 'open' || task.status === 'in_progress';
+}
+
+export type MarkSiteResetAppliedResult =
+  | { ok: true; task: SiteResetTask; alreadyApplied: boolean }
+  | { ok: false; status: number; error: string; cause?: unknown };
+
+function latestApprovedSiteResetMock(companyId: string): MockRow | undefined {
+  return [...mockSiteResetTasks]
+    .reverse()
+    .find(
+      (t) =>
+        t.companyId === companyId &&
+        t.kind === 'site_reset' &&
+        t.status === 'done' &&
+        t.metadata.approved === true
+    );
+}
+
+/** Persist reset_applied on the backend (claim) — idempotent when already applied. */
+export async function markSiteResetApplied(
+  accessToken: string,
+  companyId: string
+): Promise<MarkSiteResetAppliedResult> {
+  if (mockApiEnabled()) {
+    const row = latestApprovedSiteResetMock(companyId);
+    if (!row) {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          'Backend returned 409 for /v1/admin/tasks/owner/site-reset/applied/: Site reset is not approved yet.',
+      };
+    }
+    const alreadyApplied = Boolean(row.metadata.reset_applied);
+    if (!alreadyApplied) {
+      row.metadata.reset_applied = true;
+    }
+    return { ok: true, task: { ...row }, alreadyApplied };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${OWNER_SITE_RESET_APPLIED_PATH}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'X-Company-Id': companyId,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+      cache: 'no-store',
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      status: 502,
+      error: fetchFailureMessage(err, `Backend request failed for ${OWNER_SITE_RESET_APPLIED_PATH}`),
+      cause: err,
+    };
+  }
+
+  if (res.status === 409) {
+    const error = await readBackendErrorMessage(res, OWNER_SITE_RESET_APPLIED_PATH);
+    return { ok: false, status: 409, error };
+  }
+
+  if (!res.ok) {
+    const error = await readBackendErrorMessage(res, OWNER_SITE_RESET_APPLIED_PATH);
+    return { ok: false, status: res.status, error };
+  }
+
+  const data = (await res.json().catch(() => null)) as
+    | { task?: SiteResetTask }
+    | SiteResetTask
+    | null;
+  const task =
+    data && typeof data === 'object' && 'task' in data && data.task
+      ? data.task
+      : data && typeof data === 'object' && 'id' in data
+        ? (data as SiteResetTask)
+        : null;
+  if (!task) {
+    const lookup = await fetchOwnerSiteResetTask(accessToken, companyId);
+    if (!lookup.ok || !lookup.task) {
+      return {
+        ok: false,
+        status: 502,
+        error: `Backend returned invalid response for ${OWNER_SITE_RESET_APPLIED_PATH}.`,
+      };
+    }
+    return {
+      ok: true,
+      task: lookup.task,
+      alreadyApplied: Boolean(lookup.task.metadata.reset_applied),
+    };
+  }
+  return {
+    ok: true,
+    task,
+    alreadyApplied: Boolean(task.metadata.reset_applied),
+  };
 }

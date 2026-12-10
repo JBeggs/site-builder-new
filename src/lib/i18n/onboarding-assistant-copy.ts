@@ -42,6 +42,8 @@ export type AssistantMessageKey =
   | 'productsAllSetWithExtras'
   | 'answerReviewGate'
   | 'customDomainAsk'
+  | 'calcomBookingAsk'
+  | 'calcomBookingInvalid'
   | 'featureChoicesSaved'
   | 'domainAfterPartialSave'
   | 'domainAfterSave'
@@ -49,6 +51,8 @@ export type AssistantMessageKey =
   | 'skippedLastFeature'
   | 'featureConsentSavedPrefix'
   | 'customDomainTypePrompt'
+  | 'customDomainUnsupportedTld'
+  | 'customDomainInvalidHost'
   | 'dnsAfterLaunch'
   | 'dnsAfterLaunchWithExtras'
   | 'paymentsNotedWithExtras'
@@ -120,6 +124,10 @@ const en: Row = {
   answerReviewGate:
     'Open **Check my answers** on screen to review suggested fixes, then continue to the final review panel.',
   customDomainAsk: 'You chose a custom domain — what domain name should we use?',
+  calcomBookingAsk:
+    'You chose Cal.com bookings — paste your public Cal.com booking link (https://cal.com/yourname/...) so we can embed it on your contact page.',
+  calcomBookingInvalid:
+    'That does not look like a valid booking link. Paste a full https:// URL from Cal.com.',
   featureChoicesSaved: 'Thanks — your feature choices are saved.',
   domainAfterPartialSave: 'Got it — saved your choices so far. What domain name should we use?',
   domainAfterSave: 'Saved. What domain name should we use for your custom domain?',
@@ -127,13 +135,19 @@ const en: Row = {
   skippedLastFeature: 'No problem — skipped the last feature question.',
   featureConsentSavedPrefix: 'Saved.',
   customDomainTypePrompt:
-    'Type the domain you want on Start (your own .co.za or other domain — no https://).',
-  dnsAfterLaunch: "We'll request DNS setup for **{domain}** after launch.",
-  dnsAfterLaunchWithExtras: "{extras}\n\nWe'll request DNS setup for **{domain}** after launch.",
+    'Type the domain you want (example www.yourbrand.co.za — no https://). Yearly registration on top of your plan: {priceList}.',
+  customDomainUnsupportedTld:
+    'That domain ending is not supported yet. We can register: {priceList}. Try again with one of these endings.',
+  customDomainInvalidHost:
+    'Enter a full domain name like www.yourshop.co.za (letters, numbers, dots only — no paths). Supported endings: {priceList}.',
+  dnsAfterLaunch:
+    '**{domain}** (.{tld}) — **{priceYear}/year** registration. We will request DNS setup after launch.',
+  dnsAfterLaunchWithExtras:
+    '{extras}\n\n**{domain}** (.{tld}) — **{priceYear}/year** registration. We will request DNS setup after launch.',
   paymentsNotedWithExtras:
     "{extras}\n\nNoted — we'll open a setup task for our team after launch (no merchant keys needed here).",
   paymentsNoted:
-    "Noted — we'll help connect payments after launch. Reminder: create and verify your own Yoco/PayFast merchant account and add gateway keys when asked — until then checkout stays on WhatsApp/email.",
+    "Noted — we'll help connect payments after launch. Reminder: create and verify your own Yoco merchant account and add gateway keys when asked — until then checkout stays on WhatsApp/email.",
   reviewDomainAsk: 'What domain name do you want? (full hostname, including www if you use it)',
   reviewGatewayAsk: 'Which gateway would you like our team to set up first?',
   reviewPanelReady: 'Use the review panel on the right, then launch when ready.',
@@ -148,9 +162,9 @@ const en: Row = {
   answerReviewNextStep:
     "Next we'll **check your answers** for typos and mistakes before the final review.",
   paymentsProviderPrompt:
-    '**Yoco** suits in-person + online card payments with a simple SA dashboard. **PayFast** is a well-known SA gateway many shoppers already trust. ' +
-    'Start (R99/month) includes **both** — pick Yoco, PayFast, or both to tell our team what to prioritise. ' +
-    '**Before online payments work:** you must create and verify your **own** Yoco or PayFast merchant account and add its keys later (never in this chat). Until keys are set, customers checkout via WhatsApp or email.',
+    '**Yoco** powers in-person and online **Yoco card checkout** with a simple SA dashboard. ' +
+    'Pick **Yoco** now (or **Decide later**) so our team knows what to prioritise after launch. ' +
+    '**Before online payments work:** create and verify your **own** Yoco merchant account and add its keys later (never in this chat). Until keys are set, customers checkout via WhatsApp or email.',
   productLimitBase:
     'Your {planLabel} plan includes up to {limit} products ({current} in your catalog).',
   productLimitNoUpgrade: '{base} Remove a product or contact support if you need more capacity.',
@@ -212,6 +226,9 @@ const af: Row = {
   answerReviewGate:
     'Open **Gaan jou antwoorde na** op die skerm om voorgestelde regstellings te sien, dan gaan voort na die finale hersiening.',
   customDomainAsk: 'Jy het ’n pasgemaakte domein gekies — watter domeinnaam moet ons gebruik?',
+  calcomBookingAsk:
+    'Jy het Cal.com-besprekings gekies — plak jou openbare Cal.com-beskoppeling (https://cal.com/jou-naam/...).',
+  calcomBookingInvalid: 'Dit lyk nie soos ’n geldige beskoppeling nie. Plak ’n volledige https://-URL van Cal.com.',
   featureChoicesSaved: 'Dankie — jou kenmerk-keuses is gestoor.',
   domainAfterPartialSave: 'Goed — keuses tot dusver gestoor. Watter domeinnaam moet ons gebruik?',
   domainAfterSave: 'Gestoor. Watter domeinnaam vir jou pasgemaakte domein?',
@@ -219,13 +236,19 @@ const af: Row = {
   skippedLastFeature: 'Geen probleem — laaste kenmerkvraag oorgeslaan.',
   featureConsentSavedPrefix: 'Gestoor.',
   customDomainTypePrompt:
-    'Tik die domein wat jy op Begin wil hê (jou eie .co.za of ander domein — geen https:// nie).',
-  dnsAfterLaunch: 'Ons sal DNS-opstelling vir **{domain}** na lansering aanvra.',
-  dnsAfterLaunchWithExtras: '{extras}\n\nOns sal DNS-opstelling vir **{domain}** na lansering aanvra.',
+    'Tik die domein wat jy wil hê (bv. www.jouhandel.co.za — geen https:// nie). Jaarlikse registrasie bo-op jou plan: {priceList}.',
+  customDomainUnsupportedTld:
+    'Daardie domein-einde word nog nie ondersteun nie. Ons kan registreer: {priceList}. Probeer weer met een van hierdie.',
+  customDomainInvalidHost:
+    'Tik ’n volledige domein soos www.jouhandel.co.za (geen paaie nie). Ondersteunde eindings: {priceList}.',
+  dnsAfterLaunch:
+    '**{domain}** (.{tld}) — **{priceYear}/jaar** registrasie. Ons vra DNS-opstelling na lansering aan.',
+  dnsAfterLaunchWithExtras:
+    '{extras}\n\n**{domain}** (.{tld}) — **{priceYear}/jaar** registrasie. Ons vra DNS-opstelling na lansering aan.',
   paymentsNotedWithExtras:
     '{extras}\n\nGenoteer — ons open ’n opstellings taak vir ons span na lansering (geen handelaarsleutels hier nie).',
   paymentsNoted:
-    'Genoteer — ons help betalings na lansering koppel. Onthou: skep en verifieer jou eie Yoco/PayFast-handelaarsrekening en voeg sleutels by wanneer gevra — tot dan bly checkout op WhatsApp/e-pos.',
+    'Genoteer — ons help betalings na lansering koppel. Onthou: skep en verifieer jou eie Yoco-handelaarsrekening en voeg sleutels by wanneer gevra — tot dan bly checkout op WhatsApp/e-pos.',
   reviewDomainAsk: 'Watter domeinnaam wil jy hê? (volle adres, insluitend www indien jy dit gebruik)',
   reviewGatewayAsk: 'Watter gateway moet ons span eerste opstel?',
   reviewPanelReady: 'Gebruik die hersieningspaneel regs, dan lansering wanneer jy gereed is.',
@@ -240,9 +263,9 @@ const af: Row = {
   answerReviewNextStep:
     'Volgende **gaan ons jou antwoorde na** vir tikfoute en foute voor die finale hersiening.',
   paymentsProviderPrompt:
-    '**Yoco** pas by persoonlik + aanlyn kaartbetalings met ’n eenvoudige SA-dashboard. **PayFast** is ’n bekende SA-gateway. ' +
-    'Begin (R99/maand) sluit **beide** in — kies Yoco, PayFast, of beide sodat ons span weet wat om te prioritiseer. ' +
-    '**Voor aanlyn betalings werk:** skep en verifieer jou **eie** Yoco- of PayFast-handelaarsrekening en voeg sleutels later by (nooit in hierdie klets). Tot sleutels daar is, checkout WhatsApp/e-pos.',
+    '**Yoco** dryf persoonlike en aanlyn **Yoco-kaartcheckout** met ’n eenvoudige SA-dashboard. ' +
+    'Kies **Yoco** nou (of **Besluit later**) sodat ons span weet wat om na lansering te prioritiseer. ' +
+    '**Voor aanlyn betalings werk:** skep en verifieer jou **eie** Yoco-handelaarsrekening en voeg sleutels later by (nooit in hierdie klets). Tot sleutels daar is, checkout WhatsApp/e-pos.',
   productLimitBase: 'Jou {planLabel}-plan sluit tot {limit} produkte in ({current} in jou katalogus).',
   productLimitNoUpgrade: '{base} Verwyder ’n produk of kontak ondersteuning as jy meer nodig het.',
   productLimitUpgrade:
@@ -303,6 +326,10 @@ const zu: Row = {
   answerReviewGate:
     'Vula **Hlola izimpendulo zami** esikrinini ukubona ukulungiswa okuphakanyisiwe, bese uqhubeka nokubuyekeza kokugcina.',
   customDomainAsk: 'Ukhethe isizinda sakho — sisiphi isizinda esifanele ukusisebenzisa?',
+  calcomBookingAsk:
+    'Ukhethe ukubhuka nge-Cal.com — unamathisele isixhumanisi sakho esidombeni (https://cal.com/igama-lakho/...).',
+  calcomBookingInvalid:
+    'Akubonakali njengesixhumanisi esivumelekile. Namathisa i-URL ephelele ethi https:// evela ku-Cal.com.',
   featureChoicesSaved: 'Siyabonga — izinketho zakho zezici zigcinwe.',
   domainAfterPartialSave: 'Kuyaqondakala — izinketho ezaze zigcinwe. Sisiphi isizinda?',
   domainAfterSave: 'Kugcinwe. Sisiphi isizinda sakho esikhethekile?',
@@ -310,13 +337,19 @@ const zu: Row = {
   skippedLastFeature: 'Akuningi — weqe umbuzo wokugcina wezici.',
   featureConsentSavedPrefix: 'Kugcinwe.',
   customDomainTypePrompt:
-    'Thayipha isizinda osifuna ku-Start (isizinda sakho .co.za noma esinye — hhayi https://).',
-  dnsAfterLaunch: 'Sizocela ukusethwa kwe-DNS ye-**{domain}** ngemuva kokuphuma.',
-  dnsAfterLaunchWithExtras: '{extras}\n\nSizocela ukusethwa kwe-DNS ye-**{domain}** ngemuva kokuphuma.',
+    'Thayipha isizinda osifunayo (isb. www.ibhizinisi.co.za — hhayi https://). Ukubhaliswa kwanyaka ngaphezu kohlelo: {priceList}.',
+  customDomainUnsupportedTld:
+    'Lokho kuphelelwa kwesizinda asikasekelwe. Sisekela: {priceList}. Zama futhi ngokuphelelwa okweminwe.',
+  customDomainInvalidHost:
+    'Faka isizinda esiphelele njengoba www.ishishini.co.za (kungezinye izindlela). Okwesekelwayo: {priceList}.',
+  dnsAfterLaunch:
+    '**{domain}** (.{tld}) — **{priceYear}/unyaka** ukubhaliswa. Sizocela i-DNS ngemuva kokuphuma.',
+  dnsAfterLaunchWithExtras:
+    '{extras}\n\n**{domain}** (.{tld}) — **{priceYear}/unyaka** ukubhaliswa. Sizocela i-DNS ngemuva kokuphuma.',
   paymentsNotedWithExtras:
     '{extras}\n\nKuqoshwe — sizovula umsebenzi wokusetha wethimba lethu ngemuva kokuphuma (awudingi izikhiye zomthengisi lapha).',
   paymentsNoted:
-    'Kuqoshwe — sizokusiza ukuxhuma izinkokhelo ngemuva kokuphuma. Khumbula: qamba i-akhawunti ye-Yoco/i-PayFast yakho bese wengeza izikhiye — kuze kube yilapho i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Kuqoshwe — sizokusiza ukuxhuma izinkokhelo ngemuva kokuphuma. Khumbula: qamba i-akhawunti ye-Yoco yakho bese wengeza izikhiye — kuze kube yilapho i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yisiphi isizinda osifunayo? (igama eliphelele lehost, kufaka phakathi i-www uma uyisebenzisa)',
   reviewGatewayAsk: 'Yiliphi ivenkile ethi yethimba lethu elingasethwa kuqala?',
   reviewPanelReady: 'Sebenzisa iphaneli yokubuyekeza kwesokudla, bese uyaphuma uma ulungile.',
@@ -331,9 +364,9 @@ const zu: Row = {
   answerReviewNextStep:
     'Okulandelayo **sizohlola izimpendulo zakho** ngamaphutha nokuphazamiseka ngaphambi kokubuyekeza kokugcina.',
   paymentsProviderPrompt:
-    'I-**Yoco** ifanele izinkokhelo zekhadi endaweni naku-inthanethi. I-**PayFast** iyivenkile evamile eNingizimu Afrika. ' +
-    'I-Start (R99/inyanga) ibandakanya **kokubili** — khetha i-Yoco, i-PayFast, noma kokubili. ' +
-    '**Ngaphambi kokuba izinkokhelo zisebenze:** qamba futhi uqinisekise i-akhawunti yakho ye-Yoco noma i-PayFast bese ungeza izikhiye kamuva (hhayi kule chat). Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'I-**Yoco** inikeza **Yoco card checkout** sendaweni naku-inthanethi ngedeshibhodi elula e-Ningizimu Afrika. ' +
+    'Khetha **i-Yoco** manje (noma **Nquma kamuva**) ukuze ithimba lethu lazi okuzokhethwa ngemuva kokuphuma. ' +
+    '**Ngaphambi kokuba izinkokhelo zisebenze:** qamba futhi uqinisekise i-akhawunti yakho ye-Yoco bese ungeza izikhiye kamuva (hhayi kule chat). Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   productLimitBase: 'Uhlelo lwakho lwe-{planLabel} luhlanganisa imikhiqizo engafika ku-{limit} ({current} ekatalogi yakho).',
   productLimitNoUpgrade: '{base} Susa umkhiqizo noma uxhumane nosizo uma udinga okwengeziwe.',
   productLimitUpgrade:
@@ -395,6 +428,10 @@ const xh: Row = {
   answerReviewGate:
     'Vula **Jonga iimpendulo zam** kwiskrini ukuze ubone ukulungiswa okucetyiswayo, uze uqhubele kwiphononongo lokugqibela.',
   customDomainAsk: 'Ukhethe isizinda esikhethekileyo — sisiphi isizinda esimele sisisebenzise?',
+  calcomBookingAsk:
+    'Ukhethe ukubhukisha nge-Cal.com — ncamathisela ilinki yakho yokubhukisha (https://cal.com/igama-lakho/...).',
+  calcomBookingInvalid:
+    'Ayibonakali njengelinki efanelekileyo. Ncamathisela i-URL epheleleyo ethi https:// evela ku-Cal.com.',
   featureChoicesSaved: 'Enkosi — ukhetho lwakho lwempawu lugciniwe.',
   domainAfterPartialSave: 'Kuqondile — ukhetho olugciniwe kuza koko. Sisiphi isizinda?',
   domainAfterSave: 'Lugciniwe. Sisiphi isizinda sakho esikhethekileyo?',
@@ -402,13 +439,19 @@ const xh: Row = {
   skippedLastFeature: 'Akunaxhala — yeqiwe imibuzo yokugqibela yempawu.',
   featureConsentSavedPrefix: 'Lugciniwe.',
   customDomainTypePrompt:
-    'Chwetheza isizinda osifunayo kwi-Start (esakho .co.za okanye esinye — hayi https://).',
-  dnsAfterLaunch: 'Siza kucela ukusetywa kwe-DNS ye-**{domain}** emva kokupapasha.',
-  dnsAfterLaunchWithExtras: '{extras}\n\nSiza kucela ukusetywa kwe-DNS ye-**{domain}** emva kokupapasha.',
+    'Chwetheza isizinda osifunayo (umz. www.ishishini.co.za — hayi https://). Ubhaliso lonyaka ngaphezu yeplani: {priceList}.',
+  customDomainUnsupportedTld:
+    'Loo mphelo lwesizinda asikasekelwa okwangoku. Sisekela: {priceList}. Zama kwakhona ngemphelo enye yezi.',
+  customDomainInvalidHost:
+    'Ngenisa isizinda esipheleleyo esifana no-www.ishishini.co.za (akukho ndlela yendlela). Okusekelwayo: {priceList}.',
+  dnsAfterLaunch:
+    '**{domain}** (.{tld}) — **{priceYear}/unyaka** ubhaliso. Siza kucela ukusetywa kwe-DNS emva kokupapasha.',
+  dnsAfterLaunchWithExtras:
+    '{extras}\n\n**{domain}** (.{tld}) — **{priceYear}/unyaka** ubhaliso. Siza kucela ukusetywa kwe-DNS emva kokupapasha.',
   paymentsNotedWithExtras:
     '{extras}\n\nKuqoshiwe — siza kuvula umsebenzi wokuseta weqela lethu emva kokupapasha (awudingi izitshixo zomthengisi apha).',
   paymentsNoted:
-    'Kuqoshiwe — siza kukunceda ukudibanisa iintlawulo emva kokupapasha. Khumbula: yenza i-akhawunti ye-Yoco/i-PayFast yakho uze wongeze izitshixo — de kube kuhle i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Kuqoshiwe — siza kukunceda ukudibanisa iintlawulo emva kokupapasha. Khumbula: yenza i-akhawunti ye-Yoco yakho uze wongeze izitshixo — de kube kuhle i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yiyiphi idilesi yesizinda oyifunayo? (igama elipheleleyo, kuquka i-www ukuba uyisebenzisa)',
   reviewGatewayAsk: 'Luphi unyango olufuna iqela lethu alungiselele kuqala?',
   reviewPanelReady: 'Sebenzisa ipaneli yophononongo kwesokunene, uze upapashe xa ulungile.',
@@ -423,9 +466,9 @@ const xh: Row = {
   answerReviewNextStep:
     'Okulandelayo **siza kujonga iimpendulo zakho** iimpazamo ngaphambi kokuphononongo lokugqibela.',
   paymentsProviderPrompt:
-    'I-**Yoco** ilungele iintlawulo zekhadi endaweni naku-intanethi. I-**PayFast** liyivenkile elaziwayo eMzantsi Afrika. ' +
-    'I-Start (R99/inyanga) ibandakanya **zombini** — khetha i-Yoco, i-PayFast, okanye zombini. ' +
-    '**Ngaphambi kokuba iintlawulo zisebenze:** yenza kwaye uqinisekise i-akhawunti yakho ye-Yoco okanye i-PayFast uze ungeze izitshixo kamva (hayi kule ncoko). De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'I-**Yoco** ibonelela nge **Yoco card checkout** endaweni naku-intanethi ngedeshibhodi elula eMzantsi Afrika. ' +
+    'Khetha **i-Yoco** ngoku (okanye **Gqiba kamva**) ukuze ithimba lethu lazi okuzokhethwa emva kokupapasha. ' +
+    '**Ngaphambi kokuba iintlawulo zisebenze:** yenza kwaye uqinisekise i-akhawunti yakho ye-Yoco uze ungeze izitshixo kamva (hayi kule ncoko). De kube kuhle, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   productLimitBase: 'Iplani yakho ye-{planLabel} ibandakanya imveliso ezimele {limit} ({current} kwikhathalogu yakho).',
   productLimitNoUpgrade: '{base} Susa imveliso okanye uqhagamshelane nenkxaso xa ufuna okungaphezulu.',
   productLimitUpgrade:

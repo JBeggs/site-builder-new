@@ -6,7 +6,11 @@ import { ownerFetch } from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AiPlanId } from '@/config/ai-allowances';
-import { submitPayfastCheckout } from '@/lib/client/payfast-submit';
+import { planPublicLabel, formatPlanPriceLine } from '@/config/plan-display';
+import { type BillingInterval, planCheckoutEligible } from '@/config/billing-checkout';
+import { PlanBillingIntervalToggle } from '@/components/billing/plan-billing-interval-toggle';
+import { startOwnerPlanCheckout } from '@/lib/client/plan-checkout-client';
+import { fetchOwnerBillingPlan, type OwnerBillingPlan } from '@/lib/client/billing-plan-client';
 
 type UsageResponse = {
   planId: AiPlanId;
@@ -25,7 +29,10 @@ type UsageResponse = {
 export function AiUsageWidget() {
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
+  const [upgrading, setUpgrading] = useState<AiPlanId | null>(null);
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>('monthly');
   const [message, setMessage] = useState<string | null>(null);
+  const [siteBilling, setSiteBilling] = useState<OwnerBillingPlan | null>(null);
 
   const refresh = useCallback(() => {
     void ownerFetch('/api/owner/ai-usage')
@@ -43,20 +50,40 @@ export function AiUsageWidget() {
         setUsage(null);
       })
       .catch(() => setUsage(null));
+    void fetchOwnerBillingPlan()
+      .then((b) => setSiteBilling(b))
+      .catch(() => setSiteBilling(null));
   }, []);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  async function buyPack(packId: string, provider: 'yoco' | 'payfast' = 'yoco') {
+  async function upgradePlan(planId: AiPlanId) {
+    if (!planCheckoutEligible(planId)) return;
+    setUpgrading(planId);
+    setMessage(null);
+    try {
+      const { redirect_url } = await startOwnerPlanCheckout({
+        planId,
+        interval: billingInterval,
+      });
+      window.location.href = redirect_url;
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Plan checkout failed');
+    } finally {
+      setUpgrading(null);
+    }
+  }
+
+  async function buyPack(packId: string) {
     setBuying(packId);
     setMessage(null);
     try {
       const res = await ownerFetch('/api/owner/ai-credits/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ packId, provider }),
+        body: JSON.stringify({ packId, provider: 'yoco' }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Purchase failed');
@@ -69,11 +96,7 @@ export function AiUsageWidget() {
         window.location.href = data.checkout_url;
         return;
       }
-      if (data.provider === 'payfast' && data.action_url && data.fields) {
-        submitPayfastCheckout(data.action_url, data.fields);
-        return;
-      }
-      setMessage('Checkout started — complete payment in the provider window.');
+      setMessage('Checkout started — complete payment in Yoco.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Purchase failed');
     } finally {
@@ -93,10 +116,23 @@ export function AiUsageWidget() {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-          AI edits — {usage.planLabel}
+          Site plan — {planPublicLabel(usage.planId)}
         </CardTitle>
+        <p className="text-xs font-normal text-[var(--muted)]">
+          Your site plan sets your monthly AI edit allowance. Credit packs are optional add-ons.
+        </p>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
+        {siteBilling?.pending_checkout ? (
+          <p
+            data-testid="owner-site-plan-pending"
+            className="text-xs text-indigo-800 dark:text-indigo-200"
+          >
+            Payment pending for {planPublicLabel(siteBilling.pending_checkout.plan_id)} (
+            {siteBilling.pending_checkout.interval}) — complete Yoco checkout or wait for
+            confirmation.
+          </p>
+        ) : null}
         <div className="grid grid-cols-3 gap-2 text-center">
           <UsageStat label="Used this month" value={`${usage.monthlyUsed} / ${usage.monthlyLimit}`} />
           <UsageStat label="Monthly left" value={String(usage.monthlyRemaining)} />
@@ -108,7 +144,31 @@ export function AiUsageWidget() {
             editing with Gemini.
           </p>
         )}
-        <PlanLine plans={usage.plans} current={usage.planId} />
+        <div data-testid="owner-plan-upgrade-section">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--foreground)]">Upgrade plan (Yoco)</p>
+            <PlanBillingIntervalToggle
+              value={billingInterval}
+              onChange={setBillingInterval}
+            />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2" data-testid="owner-plan-upgrade-buttons">
+            {usage.plans
+              .filter((p) => planCheckoutEligible(p.id) && p.id !== usage.planId)
+              .map((p) => (
+                <Button
+                  key={p.id}
+                  size="sm"
+                  variant="secondary"
+                  disabled={upgrading !== null}
+                  data-testid={`owner-upgrade-plan-${p.id}`}
+                  onClick={() => void upgradePlan(p.id)}
+                >
+                  {planPublicLabel(p.id)} — {formatPlanPriceLine(p.id, billingInterval, 'en').split(', ')[1]}
+                </Button>
+              ))}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           {usage.creditPacks.map((pack) => (
             <Button
@@ -116,7 +176,7 @@ export function AiUsageWidget() {
               size="sm"
               variant="outline"
               disabled={buying === pack.id}
-              onClick={() => void buyPack(pack.id, 'yoco')}
+              onClick={() => void buyPack(pack.id)}
               className="gap-1"
             >
               <Zap className="h-3 w-3" />
@@ -136,26 +196,5 @@ function UsageStat({ label, value }: { label: string; value: string }) {
       <p className="text-lg font-semibold text-[var(--foreground)]">{value}</p>
       <p className="text-xs text-[var(--muted)]">{label}</p>
     </div>
-  );
-}
-
-function PlanLine({
-  plans,
-  current,
-}: {
-  plans: { id: AiPlanId; label: string; monthlyEdits: number; priceZar: number }[];
-  current: AiPlanId;
-}) {
-  return (
-    <p className="text-xs text-[var(--muted)]">
-      Plans:{' '}
-      {plans
-        .map((p) =>
-          p.id === current
-            ? `${p.label} (current)`
-            : `${p.label} R${p.priceZar} (${p.monthlyEdits}/mo)`
-        )
-        .join(' · ')}
-    </p>
   );
 }

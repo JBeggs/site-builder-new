@@ -3,6 +3,7 @@
  * PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 node scripts/check-onboarding-brand-image-stale-job.mjs
  */
 import { chromium, devices } from 'playwright';
+import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
@@ -40,6 +41,7 @@ function seed() {
 }
 
 async function main() {
+  await withUnlaunchedSiteConfig(async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({
     ...devices['iPhone 6'],
@@ -130,6 +132,7 @@ async function main() {
   }
   console.log('ok stale brand image job cleared and fresh start fired');
   await browser.close();
+  });
 }
 
 main().catch((err) => {

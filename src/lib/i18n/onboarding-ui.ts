@@ -49,9 +49,22 @@ export type UiKey =
   | 'placeholderProductPhoto'
   | 'placeholderPageContent'
   | 'placeholderCustomDomain'
+  | 'placeholderCalcomBookingUrl'
   | 'placeholderNewsFreeText'
   | 'placeholderBrandHex'
   | 'moreLanguagesNeedAi'
+  | 'choosePlanPrompt'
+  | 'choosePlanInvalid'
+  | 'planChangedMessage'
+  | 'planUpgradeNeeded'
+  | 'planSwitchTo'
+  | 'planUpgradeStay'
+  | 'planCheckoutTitle'
+  | 'planCheckoutYocoHint'
+  | 'planCheckoutPayButton'
+  | 'planCheckoutNeedAccount'
+  | 'planUpgradeProductHint'
+  | 'changePlanButton'
   | 'accountEmailPrompt'
   | 'accountPasswordPrompt'
   | 'passwordFieldPlaceholder'
@@ -79,6 +92,12 @@ export type UiKey =
   | 'logoDescribeSkipOption'
   | 'logoDescribeBusinessNameOption'
   | 'logoDescribeExistingNotesPrefix'
+  | 'bannerDescribePrompt'
+  | 'bannerDescribeAsk'
+  | 'bannerDescribeUseSuggestionOption'
+  | 'bannerDescribeSkipOption'
+  | 'bannerDescribeSuggestionPrefix'
+  | 'bannerDescribeExistingNotesPrefix'
   | 'typeYourAnswer'
   | 'quickOptionsHint'
   | 'addressIntroPrompt'
@@ -145,6 +164,7 @@ export type UiKey =
   | 'brandImageProgressHint'
   | 'brandImageProgressStillWorking'
   | 'brandImageChatWorking'
+  | 'imageUploadInvalidType'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
   | 'reviewSectionBrand'
@@ -165,7 +185,10 @@ export type UiKey =
   | 'reviewSaved'
   | 'reviewShowPreview'
   | 'reviewHidePreview'
+  | 'reviewClosePreview'
   | 'reviewLivePreview'
+  | 'reviewPreviewDialogTitle'
+  | 'reviewTabListLabel'
   | 'reviewLaunchPaymentsChecklist'
   | 'reviewApplySuggestion'
   | 'reviewPageTitle'
@@ -257,9 +280,22 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'placeholderProductPhoto',
   'placeholderPageContent',
   'placeholderCustomDomain',
+  'placeholderCalcomBookingUrl',
   'placeholderNewsFreeText',
   'placeholderBrandHex',
   'moreLanguagesNeedAi',
+  'choosePlanPrompt',
+  'choosePlanInvalid',
+  'planChangedMessage',
+  'planUpgradeNeeded',
+  'planSwitchTo',
+  'planUpgradeStay',
+  'planCheckoutTitle',
+  'planCheckoutYocoHint',
+  'planCheckoutPayButton',
+  'planCheckoutNeedAccount',
+  'planUpgradeProductHint',
+  'changePlanButton',
   'accountEmailPrompt',
   'accountPasswordPrompt',
   'passwordFieldPlaceholder',
@@ -287,6 +323,12 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'logoDescribeSkipOption',
   'logoDescribeBusinessNameOption',
   'logoDescribeExistingNotesPrefix',
+  'bannerDescribePrompt',
+  'bannerDescribeAsk',
+  'bannerDescribeUseSuggestionOption',
+  'bannerDescribeSkipOption',
+  'bannerDescribeSuggestionPrefix',
+  'bannerDescribeExistingNotesPrefix',
   'typeYourAnswer',
   'quickOptionsHint',
   'addressIntroPrompt',
@@ -353,6 +395,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandImageProgressHint',
   'brandImageProgressStillWorking',
   'brandImageChatWorking',
+  'imageUploadInvalidType',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
   'reviewSectionBrand',
@@ -373,7 +416,10 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewSaved',
   'reviewShowPreview',
   'reviewHidePreview',
+  'reviewClosePreview',
   'reviewLivePreview',
+  'reviewPreviewDialogTitle',
+  'reviewTabListLabel',
   'reviewLaunchPaymentsChecklist',
   'reviewApplySuggestion',
   'reviewPageTitle',
@@ -470,6 +516,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   placeholderProductPhoto: 'Paste image URL or skip below',
   placeholderPageContent: 'Heading | intro | call to action',
   placeholderCustomDomain: 'www.yourbusiness.co.za',
+  placeholderCalcomBookingUrl: 'https://cal.com/yourname/30min',
   placeholderNewsFreeText: 'Your answer…',
   placeholderBrandHex: '#4F46E5',
   quickOptionsHint: 'Tap an option or type below',
@@ -499,6 +546,13 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   logoDescribeSkipOption: 'Skip, surprise me',
   logoDescribeBusinessNameOption: 'Just use my business name',
   logoDescribeExistingNotesPrefix: 'Your last notes:',
+  bannerDescribePrompt: 'What should your homepage banner show?',
+  bannerDescribeAsk:
+    'What should your homepage banner show or say? Describe the mood, imagery, and any headline or offer (a short phrase is fine).',
+  bannerDescribeUseSuggestionOption: 'Use suggested brief',
+  bannerDescribeSkipOption: 'Use suggestion only',
+  bannerDescribeSuggestionPrefix: 'Suggested starting point:',
+  bannerDescribeExistingNotesPrefix: 'Your last brief:',
   typeYourAnswer: 'Type your answer below.',
   addressIntroPrompt:
     'Where are you based? Type your street, suburb, city, and postal code in one message — or tap Online only if you have no street address.',
@@ -539,6 +593,21 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   productsUseDraftDescription: 'Use this description',
   moreLanguagesNeedAi:
     'More languages work fully when AI_API_KEY is set (e.g. free Google Gemini). Continuing in English for now.',
+  choosePlanPrompt: 'First, pick the plan that fits you today.',
+  choosePlanInvalid: 'Tap one of the plan cards above to continue.',
+  planChangedMessage: 'Plan updated to {plan}.',
+  planUpgradeNeeded:
+    '{feature} needs the {requiredPlan} plan. You are on {currentPlan} right now.',
+  planSwitchTo: 'Switch to {plan}',
+  planUpgradeStay: 'Keep my current plan',
+  planCheckoutTitle: 'Pay for {plan} with Yoco card checkout',
+  planCheckoutYocoHint:
+    'You will complete payment on Yoco’s secure checkout. When payment succeeds we apply {plan} to your account.',
+  planCheckoutPayButton: 'Pay with Yoco',
+  planCheckoutNeedAccount:
+    'Save your owner email and password in the Account tab before paying.',
+  planUpgradeProductHint: 'Upgrade your plan to add more products, or finish adding products later.',
+  changePlanButton: 'Change plan',
   accountEmailPrompt: 'What email should we use for your owner account?',
   accountPasswordPrompt: 'Choose a password below — it never appears in the chat history.',
   passwordFieldPlaceholder: 'Create a strong password',
@@ -580,6 +649,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandImageProgressHint: 'Keep this tab open while we work.',
   brandImageProgressStillWorking: 'Still working — almost there…',
   brandImageChatWorking: 'Generating images…',
+  imageUploadInvalidType: 'Please choose a JPEG, PNG, GIF, or WebP image.',
   imageErrorSkipLogo: 'Skip logo for now',
   imageErrorSkipBanner: 'Skip banner for now',
   imageErrorUploadLogo: 'Upload my logo',
@@ -610,9 +680,12 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewSaved: 'Saved',
   reviewShowPreview: 'Show preview',
   reviewHidePreview: 'Hide preview',
+  reviewClosePreview: 'Close preview',
   reviewLivePreview: 'Live preview',
+  reviewPreviewDialogTitle: 'Site preview',
+  reviewTabListLabel: 'Review sections',
   reviewLaunchPaymentsChecklist:
-    'Online payments ({providers}): create and verify your own Yoco/PayFast merchant account and add gateway keys after launch. Until keys are set, customers checkout via WhatsApp or email — not card.',
+    'Online payments ({providers}): create and verify your own Yoco merchant account and add gateway keys after launch. Until keys are set, customers checkout via WhatsApp or email — not card.',
   reviewApplySuggestion: 'Apply suggestion',
   reviewPageTitle: 'Page title',
   reviewHeroHeading: 'Header',
@@ -710,8 +783,25 @@ const af: Record<UiKey, string> = {
   placeholderProductPhoto: 'Plak beeld-URL of slaan hieronder oor',
   placeholderPageContent: 'Opskrif | inleiding | oproep tot aksie',
   placeholderCustomDomain: 'www.joubesigheid.co.za',
+  placeholderCalcomBookingUrl: 'https://cal.com/jounaam/30min',
   placeholderNewsFreeText: 'Jou antwoord…',
   placeholderBrandHex: '#4F46E5',
+  choosePlanPrompt: 'Kies eers die plan wat vir jou vandag pas.',
+  choosePlanInvalid: 'Tik op een van die plan-kaarte hierbo om voort te gaan.',
+  planChangedMessage: 'Plan opgedateer na {plan}.',
+  planUpgradeNeeded:
+    '{feature} benodig die {requiredPlan}-plan. Jy is tans op {currentPlan}.',
+  planSwitchTo: 'Wissel na {plan}',
+  planUpgradeStay: 'Behou my huidige plan',
+  planCheckoutTitle: 'Betaal vir {plan} met Yoco-kaartcheckout',
+  planCheckoutYocoHint:
+    'Jy voltooi betaling op Yoco se veilige checkout. By sukses pas ons {plan} op jou rekening toe.',
+  planCheckoutPayButton: 'Betaal met Yoco',
+  planCheckoutNeedAccount:
+    'Stoor eers jou eienaars-e-pos en wagwoord op die Rekening-oortjie voor betaling.',
+  planUpgradeProductHint:
+    'Gradeer jou plan op om meer produkte by te voeg, of maak later klaar met produkte.',
+  changePlanButton: 'Verander plan',
   accountEmailPrompt: 'Watter e-pos vir jou eienaarsrekening?',
   accountPasswordPrompt: 'Kies \'n wagwoord hieronder — dit verskyn nie in die kletsgeskiedenis nie.',
   passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
@@ -744,6 +834,13 @@ const af: Record<UiKey, string> = {
   logoDescribeSkipOption: 'Slaan oor, verras my',
   logoDescribeBusinessNameOption: 'Gebruik net my besigheidsnaam',
   logoDescribeExistingNotesPrefix: 'Jou vorige notas:',
+  bannerDescribePrompt: 'Wat moet jou tuisblad-banier wys?',
+  bannerDescribeAsk:
+    'Wat moet jou tuisblad-banier wys of sê? Beskryf die bui, beelde en enige opskrif of aanbod.',
+  bannerDescribeUseSuggestionOption: 'Gebruik voorgestelde brief',
+  bannerDescribeSkipOption: 'Gebruik net voorstel',
+  bannerDescribeSuggestionPrefix: 'Voorgestelde vertrekpunt:',
+  bannerDescribeExistingNotesPrefix: 'Jou vorige brief:',
   typeYourAnswer: 'Tik jou antwoord hieronder.',
   addressIntroPrompt:
     'Waar is jy geleë? Tik straat, voorstad, stad en poskode in een boodskap — of tik Slegs aanlyn as jy geen straatadres het nie.',
@@ -820,6 +917,7 @@ const af: Record<UiKey, string> = {
   brandImageProgressHint: 'Hou hierdie oortjie oop terwyl ons werk.',
   brandImageProgressStillWorking: 'Nog besig — amper klaar…',
   brandImageChatWorking: 'Genereer beelde…',
+  imageUploadInvalidType: "Kies 'n JPEG-, PNG-, GIF- of WebP-beeld.",
   imageErrorSkipLogo: 'Slaan logo vir eers oor',
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
   imageErrorUploadLogo: 'Laai my logo op',
@@ -850,9 +948,12 @@ const af: Record<UiKey, string> = {
   reviewSaved: 'Gestoor',
   reviewShowPreview: 'Wys voorskou',
   reviewHidePreview: 'Versteek voorskou',
+  reviewClosePreview: 'Maak voorskou toe',
   reviewLivePreview: 'Lewendige voorskou',
+  reviewPreviewDialogTitle: 'Werfvoorskou',
+  reviewTabListLabel: 'Hersiening-afdelings',
   reviewLaunchPaymentsChecklist:
-    'Aanlyn betalings ({providers}): skep en verifieer jou eie Yoco/PayFast-handelaarsrekening en voeg sleutels na lansering by. Tot dan checkout via WhatsApp of e-pos.',
+    'Aanlyn betalings ({providers}): skep en verifieer jou eie Yoco-handelaarsrekening en voeg sleutels na lansering by. Tot dan checkout via WhatsApp of e-pos.',
   reviewApplySuggestion: 'Pas voorstel toe',
   reviewPageTitle: 'Bladtitel',
   reviewHeroHeading: 'Opskrif',
@@ -948,8 +1049,25 @@ const zu: Record<UiKey, string> = {
   placeholderProductPhoto: 'Namathisela i-URL yesithombe noma yeqa ngezansi',
   placeholderPageContent: 'Isihloko | isingeniso | isimemo',
   placeholderCustomDomain: 'www.ibhizinisi.co.za',
+  placeholderCalcomBookingUrl: 'https://cal.com/igama-lakho/30min',
   placeholderNewsFreeText: 'Impendulo yakho…',
   placeholderBrandHex: '#4F46E5',
+  choosePlanPrompt: 'Khetha kuqala uhlelo olukufanelekile namuhla.',
+  choosePlanInvalid: 'Thepha ikhadi lehlelo elilodwa ngenhla ukuze uqhubeke.',
+  planChangedMessage: 'Uhlelo lubuyekeziwe libe ngu-{plan}.',
+  planUpgradeNeeded:
+    '{feature} idinga uhlelo lwe-{requiredPlan}. Okwamanje useku-{currentPlan}.',
+  planSwitchTo: 'Shintshela ku-{plan}',
+  planUpgradeStay: 'Gcina uhlelo lwami lwamanje',
+  planCheckoutTitle: 'Khokha i-{plan} nge-Yoco card checkout',
+  planCheckoutYocoHint:
+    'Uzokhokha ku-Yoco checkout evikelekile. Uma inkokhelo iphumelela sisebenzisa i-{plan} ku-akhawunti yakho.',
+  planCheckoutPayButton: 'Khokha nge-Yoco',
+  planCheckoutNeedAccount:
+    'Gcina i-imeyili nephasiwedi yomnikazi ku-Account tab ngaphambi kokukhokha.',
+  planUpgradeProductHint:
+    'Thuthukisa uhlelo lwakho ukuze wengeze imikhiqizo eminingi, noma qeda kamuva.',
+  changePlanButton: 'Shintsha uhlelo',
   accountEmailPrompt: 'Iliphi i-imeyili yomninimboni?',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezansi — ayibonakali kumlolongo wencoko.',
   passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',
@@ -982,6 +1100,13 @@ const zu: Record<UiKey, string> = {
   logoDescribeSkipOption: 'Yeqa, ngimangele',
   logoDescribeBusinessNameOption: 'Sebenzisa igama lebhizinisi lami kuphela',
   logoDescribeExistingNotesPrefix: 'Amanothi akho okokugcina:',
+  bannerDescribePrompt: 'Ibhanera lekhasi eliyinhloko kufanele ibonise ini?',
+  bannerDescribeAsk:
+    'Ibhanera lekhasi eliyinhloko kufanele libonise ini noma lithini? Chaza umoya, izithombe, noma isihloko esifushane.',
+  bannerDescribeUseSuggestionOption: 'Sebenzisa isiphakamiso',
+  bannerDescribeSkipOption: 'Sebenzisa kuphela isiphakamiso',
+  bannerDescribeSuggestionPrefix: 'Isiphakamiso sokuqala:',
+  bannerDescribeExistingNotesPrefix: 'Incazelo yakho yokugcina:',
   typeYourAnswer: 'Thayipha impendulo yakho ngezansi.',
   addressIntroPrompt:
     'Uhlala kuphi? Thayipha umgwaqo, isigodi, idolophu nekhodi yeposi kwisinye umlayezo — noma thayipha Ku-inthanethi kuphela uma ungenayo ikheli lomgwaqo.',
@@ -1058,6 +1183,7 @@ const zu: Record<UiKey, string> = {
   brandImageProgressHint: 'Gcina leli thebhu livuliwe ngesikhathi sisebenza.',
   brandImageProgressStillWorking: 'Sisasebenza — cishe silile…',
   brandImageChatWorking: 'Sikhiqiza izithombe…',
+  imageUploadInvalidType: 'Khetha isithombe se-JPEG, PNG, GIF, noma WebP.',
   imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
   imageErrorUploadLogo: 'Layisha ilogo yami',
@@ -1088,9 +1214,12 @@ const zu: Record<UiKey, string> = {
   reviewSaved: 'Kulondoloziwe',
   reviewShowPreview: 'Bonisa ukubuka kuqala',
   reviewHidePreview: 'Fihla ukubuka kuqala',
+  reviewClosePreview: 'Vala ukubuka kuqala',
   reviewLivePreview: 'Ukubuka kuqala bukhoma',
+  reviewPreviewDialogTitle: 'Ukubuka kwesayithi',
+  reviewTabListLabel: 'Izingxenye zokubuyekeza',
   reviewLaunchPaymentsChecklist:
-    'Izinkokhelo za ku-intanethi ({providers}): qamba i-akhawunti ye-Yoco/i-PayFast bese wengeza izikhiye ngemuva kokuphuma. Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
+    'Izinkokhelo za ku-intanethi ({providers}): qamba i-akhawunti ye-Yoco bese wengeza izikhiye ngemuva kokuphuma. Kuze kube yilapho, i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewApplySuggestion: 'Sebenzisa isiphakamiso',
   reviewPageTitle: 'Isihloko sekhasi',
   reviewHeroHeading: 'Isihloko',

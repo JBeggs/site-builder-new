@@ -1,5 +1,8 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
-import { buildOnboardingPricingPlanCards } from '@/lib/onboarding/onboarding-pricing-plans';
+import {
+  buildOnboardingPricingPlanCards,
+  buildOnboardingSelectablePlanCards,
+} from '@/lib/onboarding/onboarding-pricing-plans';
 import { isScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { translateUserFacingLines } from '@/lib/i18n/onboarding-ui-translate';
 
@@ -9,14 +12,18 @@ export async function localizeScriptedTurnResult<
     quickReplies?: string[];
     state: OnboardingState;
     embedPricingPlans?: boolean;
+    pricingPlansSelectable?: boolean;
     pricingPlans?: { id: string; title: string; lines: string[] }[];
     pricingPlansLead?: string;
+    selectedBillingPlanId?: string;
   },
 >(result: T): Promise<T> {
   let pricingPlans = result.pricingPlans;
   let pricingPlansLead = result.pricingPlansLead;
   if (result.embedPricingPlans) {
-    const built = buildOnboardingPricingPlanCards(result.state.chatLanguage);
+    const built = result.pricingPlansSelectable
+      ? buildOnboardingSelectablePlanCards(result.state.chatLanguage)
+      : buildOnboardingPricingPlanCards(result.state.chatLanguage);
     pricingPlansLead = pricingPlansLead ?? built.lead;
     pricingPlans = pricingPlans ?? built.plans;
   }

@@ -25,6 +25,12 @@ import {
   REGEN_LOGO_TOKEN,
 } from './onboarding-logo-generation-turn';
 import {
+  BANNER_NOTES_SKIP_TOKEN,
+  BANNER_NOTES_USE_SUGGESTION_TOKEN,
+  REGEN_BANNER_TOKEN,
+} from './onboarding-banner-generation-turn';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+import {
   ONBOARDING_USE_BANNER_TOKEN,
   ONBOARDING_USE_LOGO_TOKEN,
 } from './onboarding-image-upload-turn';
@@ -180,6 +186,22 @@ export function interpretQuickReply(
     }
     if (t === '__gen_banner__' || t === 'Generate banner with AI') {
       return { kind: 'value', value: '__gen_banner__' };
+    }
+    if (t === REGEN_BANNER_TOKEN) {
+      return { kind: 'value', value: REGEN_BANNER_TOKEN };
+    }
+    if (
+      t === BANNER_NOTES_USE_SUGGESTION_TOKEN ||
+      t === uiString(lang, 'bannerDescribeUseSuggestionOption')
+    ) {
+      return { kind: 'value', value: BANNER_NOTES_USE_SUGGESTION_TOKEN };
+    }
+    if (
+      t === BANNER_NOTES_SKIP_TOKEN ||
+      t === uiString(lang, 'bannerDescribeSkipOption') ||
+      (state.brandingStep === 'banner_describe' && isOnboardingSkipIntent(label, lang))
+    ) {
+      return { kind: 'value', value: BANNER_NOTES_SKIP_TOKEN };
     }
     if (t === ONBOARDING_USE_LOGO_TOKEN || t === 'Use this logo') {
       return { kind: 'value', value: ONBOARDING_USE_LOGO_TOKEN };

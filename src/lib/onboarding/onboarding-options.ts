@@ -39,6 +39,12 @@ import {
   REGEN_LOGO_TOKEN,
 } from '@/lib/onboarding/onboarding-logo-generation-turn';
 import {
+  bannerDescribeQuickReplyLabels,
+  BANNER_NOTES_SKIP_TOKEN,
+  BANNER_NOTES_USE_SUGGESTION_TOKEN,
+  REGEN_BANNER_TOKEN,
+} from '@/lib/onboarding/onboarding-banner-generation-turn';
+import {
   ONBOARDING_USE_BANNER_TOKEN,
   ONBOARDING_USE_LOGO_TOKEN,
 } from '@/lib/onboarding/onboarding-image-upload-turn';
@@ -200,6 +206,14 @@ export function onboardingOptionsForPhase(
           variant: 'chips',
         };
       }
+      if (step === 'banner_describe') {
+        const describeOptions = bannerDescribeQuickReplyLabels(state.chatLanguage);
+        return {
+          hint: phaseQuickOptionsHint(state, describeOptions),
+          options: describeOptions,
+          variant: 'chips',
+        };
+      }
       if (step === 'banner_pick' && onboardingBannerAlreadySaved(state)) {
         options.push(uiString(state.chatLanguage, 'useUploadedBanner'));
         options.push('Upload my banner');
@@ -310,6 +324,17 @@ export function normalizeOnboardingQuickReply(
   if (t === 'Regenerate logo options' || t === 'Regenerate options') return REGEN_LOGO_TOKEN;
   if (t === REGEN_LOGO_TOKEN) return REGEN_LOGO_TOKEN;
   if (t === 'Generate banner with AI') return '__gen_banner__';
+  if (t === uiString(chatLanguage, 'bannerDescribeUseSuggestionOption')) {
+    return BANNER_NOTES_USE_SUGGESTION_TOKEN;
+  }
+  if (
+    t === uiString(chatLanguage, 'bannerDescribeSkipOption') ||
+    t === 'Use suggestion only'
+  ) {
+    return BANNER_NOTES_SKIP_TOKEN;
+  }
+  if (t === 'Regenerate banner options') return REGEN_BANNER_TOKEN;
+  if (t === REGEN_BANNER_TOKEN) return REGEN_BANNER_TOKEN;
   if (t === 'Upload my logo') return '__upload_logo__';
   if (t === 'Upload my banner') return '__upload_banner__';
   if (t === 'Use this logo') return ONBOARDING_USE_LOGO_TOKEN;

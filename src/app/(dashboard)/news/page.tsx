@@ -90,7 +90,7 @@ export default function NewsDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">AI writing assist</CardTitle>
+            <CardTitle className="text-base">Writing helper</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Textarea
@@ -100,7 +100,7 @@ export default function NewsDashboardPage() {
               rows={4}
             />
             <Button type="button" onClick={runAssist} disabled={loading}>
-              Draft with AI
+              Use templates
             </Button>
           </CardContent>
         </Card>

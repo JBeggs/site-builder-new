@@ -10,6 +10,15 @@ export type LayoutThumbnailColors = {
   accent: string;
 };
 
+export type LayoutThumbnailOwnerContent = {
+  companyName: string;
+  logoDataUrl?: string;
+  heroHeading?: string;
+  heroIntro?: string;
+  primaryCta?: string;
+  products?: { name: string; price?: string }[];
+};
+
 /** Mini full-page homepage wireframes for the layout picker (matches storefront layout families). */
 export type LayoutThumbnailChrome = {
   headerVariant?: HeaderVariantId;
@@ -21,10 +30,12 @@ export function OnboardingLayoutThumbnail({
   colors,
   headerVariant = 'balanced',
   footerVariant = 'standard',
+  ownerContent,
   className,
 }: {
   layoutId: StoreLayoutId;
   colors: LayoutThumbnailColors;
+  ownerContent?: LayoutThumbnailOwnerContent;
   className?: string;
 } & LayoutThumbnailChrome) {
   const miniProps: MiniProps = {
@@ -32,6 +43,7 @@ export function OnboardingLayoutThumbnail({
     accent: colors.accent,
     headerVariant,
     footerVariant,
+    ownerContent,
   };
   return (
     <div
@@ -51,54 +63,168 @@ export function OnboardingLayoutThumbnail({
   );
 }
 
-type MiniProps = LayoutThumbnailColors & Required<LayoutThumbnailChrome>;
+type MiniProps = LayoutThumbnailColors &
+  Required<LayoutThumbnailChrome> & { ownerContent?: LayoutThumbnailOwnerContent };
 
 function LayoutChromeShell({
   colors,
   headerVariant,
   footerVariant,
+  ownerContent,
   children,
-}: Required<LayoutThumbnailChrome> & { colors: LayoutThumbnailColors; children: ReactNode }) {
+}: Required<LayoutThumbnailChrome> & {
+  colors: LayoutThumbnailColors;
+  ownerContent?: LayoutThumbnailOwnerContent;
+  children: ReactNode;
+}) {
   return (
     <>
-      <StoreChromeHeader variant={headerVariant} colors={colors} />
+      <StoreChromeHeader
+        variant={headerVariant}
+        colors={colors}
+        siteName={ownerContent?.companyName}
+        logoSrc={ownerContent?.logoDataUrl}
+      />
       {children}
       <StoreChromeFooter variant={footerVariant} />
     </>
   );
 }
 
-function ModernMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+function OwnerHeroBlock({
+  ownerContent,
+  className,
+  onGradient,
+}: {
+  ownerContent?: LayoutThumbnailOwnerContent;
+  className?: string;
+  onGradient?: boolean;
+}) {
+  const heading = ownerContent?.heroHeading;
+  const intro = ownerContent?.heroIntro;
+  if (!heading && !intro) {
+    return (
+      <div className={cn('space-y-0.5 text-center', className)}>
+        <span className="mx-auto block h-1 w-2/3 rounded bg-[var(--foreground)]/25" />
+        <span className="mx-auto block h-0.5 w-1/2 rounded bg-[var(--muted)]/40" />
+      </div>
+    );
+  }
+  const textCls = onGradient
+    ? 'text-[var(--surface)]'
+    : 'text-[var(--foreground)]';
+  const mutedCls = onGradient ? 'text-[var(--surface)]/85' : 'text-[var(--muted)]';
+  return (
+    <div className={cn('space-y-0.5 px-1 text-center', className)}>
+      {heading ? (
+        <p className={cn('text-[7px] font-semibold leading-tight line-clamp-2', textCls)}>
+          {heading}
+        </p>
+      ) : null}
+      {intro ? (
+        <p className={cn('text-[6px] leading-snug line-clamp-3', mutedCls)}>{intro}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function OwnerCtaButton({ label, color }: { label?: string; color: string }) {
+  if (!label) return <MiniCta color={color} />;
+  return (
+    <span
+      className="mx-auto block max-w-[90%] truncate rounded-full px-2 py-0.5 text-center text-[6px] font-semibold text-white"
+      style={{ backgroundColor: color }}
+    >
+      {label}
+    </span>
+  );
+}
+
+function OwnerProductTiles({
+  ownerContent,
+  primary,
+  accent,
+  count = 4,
+}: {
+  ownerContent?: LayoutThumbnailOwnerContent;
+  primary: string;
+  accent: string;
+  count?: number;
+}) {
+  const products = ownerContent?.products;
+  const tiles = products?.length
+    ? products.slice(0, count)
+    : Array.from({ length: count }, (_, i) => ({ name: `Item ${i + 1}`, price: undefined }));
+
+  return (
+    <>
+      {tiles.map((p, i) => (
+        <div
+          key={`${p.name}-${i}`}
+          className="flex flex-col gap-0.5 rounded-lg border border-[var(--border)] p-1 shadow-sm"
+          style={{ backgroundColor: `${accent}14` }}
+        >
+          <div
+            className="aspect-[4/3] rounded-md"
+            style={{
+              background: `linear-gradient(145deg, ${primary}22, ${accent}33)`,
+            }}
+          />
+          <span className="truncate text-[6px] font-medium text-[var(--foreground)]">
+            {p.name}
+          </span>
+          {p.price ? (
+            <span className="text-[6px] text-[var(--muted)]">R{p.price}</span>
+          ) : (
+            <span className="h-0.5 w-2/3 rounded bg-[var(--foreground)]/15" />
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ModernMini({
+  primary,
+  accent,
+  headerVariant,
+  footerVariant,
+  ownerContent,
+}: MiniProps) {
   const colors = { primary, accent };
   return (
-    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
+    <LayoutChromeShell
+      colors={colors}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerContent}
+    >
       <ShellMain className="flex flex-1 flex-col gap-1.5 p-1.5">
-        <div className="space-y-0.5 text-center">
-          <span className="mx-auto block h-1 w-2/3 rounded bg-[var(--foreground)]/25" />
-          <span className="mx-auto block h-0.5 w-1/2 rounded bg-[var(--muted)]/40" />
-        </div>
-        <MiniCta color={primary} />
+        <OwnerHeroBlock ownerContent={ownerContent} />
+        <OwnerCtaButton label={ownerContent?.primaryCta} color={primary} />
         <div className="grid flex-1 grid-cols-2 gap-1">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-0.5 rounded-lg border border-[var(--border)] p-1 shadow-sm"
-              style={{ backgroundColor: `${accent}14` }}
-            >
-              <div className="aspect-[4/3] rounded-md bg-[var(--muted)]/20" />
-              <span className="h-0.5 w-2/3 rounded bg-[var(--foreground)]/20" />
-            </div>
-          ))}
+          <OwnerProductTiles ownerContent={ownerContent} primary={primary} accent={accent} />
         </div>
       </ShellMain>
     </LayoutChromeShell>
   );
 }
 
-function BoldMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+function BoldMini({
+  primary,
+  accent,
+  headerVariant,
+  footerVariant,
+  ownerContent,
+}: MiniProps) {
   const colors = { primary, accent };
   return (
-    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
+    <LayoutChromeShell
+      colors={colors}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerContent}
+    >
       <ShellMain className="flex flex-1 flex-col">
         <div
           className="flex flex-[1.1] flex-col justify-end gap-1 px-2 pb-2 pt-3 shadow-inner"
@@ -106,33 +232,32 @@ function BoldMini({ primary, accent, headerVariant, footerVariant }: MiniProps) 
             background: `linear-gradient(135deg, ${primary} 0%, ${accent}99 100%)`,
           }}
         >
-          <span className="h-1.5 w-4/5 rounded bg-[var(--surface)]/90" />
-          <span className="h-1 w-3/5 rounded bg-[var(--surface)]/70" />
-          <span
-            className="mt-0.5 inline-block h-1.5 w-8 rounded-full bg-[var(--surface)] px-1 text-[0px]"
-            title="CTA"
-          />
+          <OwnerHeroBlock ownerContent={ownerContent} onGradient />
+          <OwnerCtaButton label={ownerContent?.primaryCta} color={primary} />
         </div>
         <div className="grid flex-1 grid-cols-2 gap-1 p-1.5">
-          {[0, 1].map((i) => (
-            <div
-              key={i}
-              className="rounded-xl p-1 shadow-md"
-              style={{ backgroundColor: `${accent}22` }}
-            >
-              <div className="aspect-square rounded-lg bg-[var(--muted)]/25" />
-            </div>
-          ))}
+          <OwnerProductTiles count={2} ownerContent={ownerContent} primary={primary} accent={accent} />
         </div>
       </ShellMain>
     </LayoutChromeShell>
   );
 }
 
-function MinimalMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+function MinimalMini({
+  primary,
+  accent,
+  headerVariant,
+  footerVariant,
+  ownerContent,
+}: MiniProps) {
   const colors = { primary, accent };
   return (
-    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
+    <LayoutChromeShell
+      colors={colors}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerContent}
+    >
       <ShellMain className="flex flex-1 flex-col gap-2 px-2 py-3">
         <span className="h-0.5 w-1/4 rounded bg-[var(--foreground)]/30" />
         <span className="h-1 w-3/5 rounded bg-[var(--foreground)]/20" />
@@ -156,10 +281,21 @@ function MinimalMini({ primary, accent, headerVariant, footerVariant }: MiniProp
   );
 }
 
-function ClassicMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+function ClassicMini({
+  primary,
+  accent,
+  headerVariant,
+  footerVariant,
+  ownerContent,
+}: MiniProps) {
   const colors = { primary, accent };
   return (
-    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
+    <LayoutChromeShell
+      colors={colors}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerContent}
+    >
       <ShellMain className="flex flex-1 flex-col gap-1 p-1">
         <span className="h-0.5 w-1/3 rounded bg-[var(--muted)]/40" />
         <ImgGrid
@@ -176,7 +312,13 @@ function ClassicMini({ primary, accent, headerVariant, footerVariant }: MiniProp
   );
 }
 
-function GridMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+function GridMini({
+  primary,
+  accent,
+  headerVariant,
+  footerVariant,
+  ownerContent,
+}: MiniProps) {
   const colors = { primary, accent };
   const tiles = [
     { h: 'h-6', col: 0 },
@@ -187,9 +329,18 @@ function GridMini({ primary, accent, headerVariant, footerVariant }: MiniProps) 
     { h: 'h-5', col: 2 },
   ];
   return (
-    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
+    <LayoutChromeShell
+      colors={colors}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerContent}
+    >
       <ShellMain className="flex flex-1 flex-col gap-1 p-1">
-        <SplitHeroMini primary={primary} accent={accent} />
+        {ownerContent?.heroHeading ? (
+          <OwnerHeroBlock ownerContent={ownerContent} className="py-0.5" />
+        ) : (
+          <SplitHeroMini primary={primary} accent={accent} />
+        )}
         <div className="grid flex-1 grid-cols-3 gap-0.5">
           {[0, 1, 2].map((col) => (
             <div key={col} className="flex flex-col gap-0.5">
@@ -210,10 +361,21 @@ function GridMini({ primary, accent, headerVariant, footerVariant }: MiniProps) 
   );
 }
 
-function StoryMini({ primary, accent, headerVariant, footerVariant }: MiniProps) {
+function StoryMini({
+  primary,
+  accent,
+  headerVariant,
+  footerVariant,
+  ownerContent,
+}: MiniProps) {
   const colors = { primary, accent };
   return (
-    <LayoutChromeShell colors={colors} headerVariant={headerVariant} footerVariant={footerVariant}>
+    <LayoutChromeShell
+      colors={colors}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerContent}
+    >
       <ShellMain className="flex flex-1 flex-col gap-1 p-1">
         {[0, 1, 2].map((i) => (
           <div

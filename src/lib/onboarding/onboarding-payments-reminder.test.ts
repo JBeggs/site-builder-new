@@ -9,7 +9,7 @@ describe('onboarding payment provider reminders', () => {
     it(`${lang}: mentions own merchant account before keys`, () => {
       const text = paymentsProviderPromptLocalized(lang).toLowerCase();
       assert.ok(text.includes('yoco'));
-      assert.ok(text.includes('payfast'));
+      assert.ok(!text.includes('payfast'));
       assert.ok(/merchant|handelaar|akhawunti/i.test(text));
       assert.ok(/whatsapp|e-?pos|imeyili/i.test(text));
     });

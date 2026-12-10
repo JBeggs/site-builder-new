@@ -251,6 +251,9 @@ export function nextFeatureConsentPrompt(state: OnboardingState): FeatureConsent
 
 export function isFeatureConsentPhaseComplete(state: OnboardingState): boolean {
   if (state.optionalExtrasCompleted === true) return true;
+  if (state.phase === 'optional_extras' || state.phase === 'feature_consent') {
+    return false;
+  }
   return nextFeatureConsentPrompt(state) === null;
 }
 

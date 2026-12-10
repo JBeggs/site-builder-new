@@ -7,6 +7,7 @@ import {
 import type { OnboardingState } from './types';
 import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { customDomainYearlyPricesPlanLine } from '@/lib/i18n/custom-domain-pricing-copy';
 import type { AiPlanId } from '@/config/ai-allowances';
 
 export type OptionalExtraRow = {
@@ -25,28 +26,69 @@ export function offeredOptionalExtras(state: OnboardingState): OptionalExtraRow[
   return FEATURE_CONSENT_CATALOG.filter((f) => offered.has(f.id)).map((meta) => {
     const copy = featureConsentExplanation(lang, meta.id);
     const allowed = planMeetsFeature(meta.minPlan, planId);
+    const planNote =
+      meta.id === 'custom_domain'
+        ? `${copy.planNote} ${customDomainYearlyPricesPlanLine(lang)}`
+        : copy.planNote;
     return {
       id: meta.id,
       title: copy.title,
       description: copy.body,
-      planNote: copy.planNote,
+      planNote,
       allowed,
     };
   });
+}
+
+export function selectedOptionalExtraIds(state: OnboardingState): FeatureConsentId[] {
+  if (state.optionalExtrasSelectedIds?.length) {
+    return [...state.optionalExtrasSelectedIds];
+  }
+  return offeredOptionalExtras(state)
+    .filter((row) => state.featureConsent?.[row.id] === true)
+    .map((row) => row.id);
+}
+
+export function syncOptionalExtrasSelectionDraft(
+  state: OnboardingState,
+  selected: FeatureConsentId[]
+): OnboardingState {
+  const planId = (state.billingPlanId || 'free') as AiPlanId;
+  const offered = new Set(featuresOfferedInOnboarding(state));
+  const selectedSet = new Set(selected);
+  const consent = { ...(state.featureConsent || {}) };
+  for (const meta of FEATURE_CONSENT_CATALOG) {
+    if (!offered.has(meta.id)) continue;
+    const picked = selectedSet.has(meta.id);
+  if (picked && planMeetsFeature(meta.minPlan, planId)) {
+      consent[meta.id] = true;
+    } else if (!picked) {
+      consent[meta.id] = false;
+    }
+  }
+  return {
+    ...state,
+    optionalExtrasSelectedIds: [...selected],
+    featureConsent: consent,
+  };
 }
 
 export function applyOptionalExtrasSelection(
   state: OnboardingState,
   selected: FeatureConsentId[]
 ): OnboardingState {
-  const offered = offeredOptionalExtras(state);
+  const planId = (state.billingPlanId || 'free') as AiPlanId;
+  const offered = new Set(featuresOfferedInOnboarding(state));
   const selectedSet = new Set(selected);
   const consent = { ...(state.featureConsent || {}) };
-  for (const row of offered) {
-    consent[row.id] = row.allowed && selectedSet.has(row.id);
+  for (const meta of FEATURE_CONSENT_CATALOG) {
+    if (!offered.has(meta.id)) continue;
+    consent[meta.id] =
+      selectedSet.has(meta.id) && planMeetsFeature(meta.minPlan, planId);
   }
   return {
     ...state,
+    optionalExtrasSelectedIds: [...selected],
     featureConsent: consent,
     optionalExtrasCompleted: true,
   };

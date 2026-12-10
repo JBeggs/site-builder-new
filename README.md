@@ -13,6 +13,8 @@ Self-updating company website on **Next.js App Router + TypeScript + Tailwind**,
 
 Owners can sign in at `/owner` for the **AI chat editor** (preview → Apply → API + GitHub publish) or the full setup wizard.
 
+**One site per company account:** each owner/company gets a single published site in this product today. Multi-site agency workflows are not supported yet — plan limits and billing assume one storefront or news site per account.
+
 **Free plan hosting:** Launched Free sites are served from the linked Vercel project's deployment URL (for example `your-site.vercel.app`). There is no optional “Powered by 3Pillars” footer or builder branding toggle. **Start** and higher plans can add a **custom domain** (via owner consent and admin DNS task) that replaces that default address.
 
 ### Free AI setup (Google Gemini)
@@ -55,8 +57,8 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
 | `MOCK_API` | No | Default `false`. Set `true` for mock 3pillars backend (local QA) |
 | `NEXT_PUBLIC_MOCK_API` | No | Default `false`. Set `true` to mock public product lists in the browser |
-| `NEXT_PUBLIC_SITE_URL` | Yes (commerce) | Canonical URL for sitemap, PayFast return URLs |
-| `PAYFAST_*` | No | Server-only PayFast redirect + ITN signature check |
+| `NEXT_PUBLIC_SITE_URL` | Yes (commerce) | Canonical URL for sitemap and Yoco return URLs |
+| `PAYFAST_*` | No | Dormant when `PAYFAST_GATEWAY_ENABLED` is false (UI is Yoco-only) |
 | `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics |
 | `BREVO_*` / `MAILCHIMP_*` | No | Newsletter providers (owner picks in `/owner`) |

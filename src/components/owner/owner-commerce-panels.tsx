@@ -31,10 +31,9 @@ import {
   type FeatureConsentMeta,
 } from '@/lib/commerce/feature-consent';
 import type { AiPlanId } from '@/config/ai-allowances';
-import {
-  PAYFAST_SIGNUP_URL,
-  YOCO_SIGNUP_URL,
-} from '@/lib/commerce/payment-provider-signup';
+import { YOCO_SIGNUP_URL } from '@/lib/commerce/payment-provider-signup';
+import { PAYFAST_GATEWAY_ENABLED } from '@/config/billing-checkout';
+import { OwnerCustomDomainStatusCard } from '@/components/owner/owner-custom-domain-status';
 const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
 export function OwnerOrdersPanel() {
@@ -394,6 +393,8 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
+      {featureConsent.custom_domain ? <OwnerCustomDomainStatusCard /> : null}
+
       <Card id="owner-settings-commerce">
         <CardHeader>
           <CardTitle>Commerce & payments</CardTitle>
@@ -413,21 +414,14 @@ export function OwnerSettingsPanel() {
             >
               Yoco
             </a>{' '}
-            and/or{' '}
-            <a
-              href={PAYFAST_SIGNUP_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[var(--accent)] underline"
-            >
-              PayFast
-            </a>{' '}
             merchant account, then add its keys here or ask our team to connect them. Until keys are
             set, customers use WhatsApp or email checkout.
           </p>
           {pendingPayments.length > 0 && (
             <ul className="space-y-1 rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50">
-              {pendingPayments.map((row) => (
+              {pendingPayments
+                .filter((row) => PAYFAST_GATEWAY_ENABLED || row.provider !== 'payfast')
+                .map((row) => (
                 <li key={row.provider}>
                   <a
                     href={row.signupUrl}
@@ -441,7 +435,10 @@ export function OwnerSettingsPanel() {
               ))}
             </ul>
           )}
-          {['cash', 'yoco', 'payfast'].map((p) => (
+          {(PAYFAST_GATEWAY_ENABLED
+            ? (['cash', 'yoco', 'payfast'] as const)
+            : (['cash', 'yoco'] as const)
+          ).map((p) => (
             <label key={p} className="flex items-center gap-2 capitalize">
               <input
                 type="checkbox"

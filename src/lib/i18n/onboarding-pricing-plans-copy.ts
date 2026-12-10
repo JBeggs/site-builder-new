@@ -2,6 +2,9 @@ import type { AiPlanId } from '@/config/ai-allowances';
 import type { PlanFeatureSet } from '@/config/plan-features';
 import { AI_PLANS } from '@/config/ai-allowances';
 import type { ScriptedChatLang } from './scripted-chat-lang';
+import { customDomainYearlyPricesPlanLine } from './custom-domain-pricing-copy';
+import { formatPlanPriceLine } from '@/config/plan-display';
+import type { BillingInterval } from '@/config/billing-checkout';
 
 function priceLabel(zar: number, lang: ScriptedChatLang): string {
   if (zar === 0) {
@@ -23,6 +26,16 @@ function priceLabel(zar: number, lang: ScriptedChatLang): string {
   return perMo[lang];
 }
 
+export function pricingPlansChooseLead(lang: ScriptedChatLang): string {
+  const leads: Record<ScriptedChatLang, string> = {
+    en: 'Choose the plan you want to start on. You can change it later in setup.',
+    af: 'Kies die plan waarmee jy wil begin. Jy kan dit later in opstelling verander.',
+    zu: 'Khetha uhlelo ofuna ukuqala ngalo. Ungalushintsha kamuva ngesikhathi sokusetha.',
+    xh: 'Khetha iplani onqala nayo. Ungayitshintsha kamva ngexesha lokuseta.',
+  };
+  return leads[lang];
+}
+
 export function pricingPlansLead(lang: ScriptedChatLang): string {
   const leads: Record<ScriptedChatLang, string> = {
     en: 'Free to build and launch — compare plans anytime. No pressure to upgrade.',
@@ -37,17 +50,12 @@ export function pricingPlanTitle(
   lang: ScriptedChatLang,
   id: AiPlanId,
   priceZarMonthly: number,
-  label: string
+  label: string,
+  interval: BillingInterval = 'monthly'
 ): string {
-  const price = priceLabel(priceZarMonthly, lang);
-  const newsLabel: Record<ScriptedChatLang, string> = {
-    en: 'News / newspaper',
-    af: 'Nuus / koerant',
-    zu: 'Izindaba / iphephandaba',
-    xh: 'Iindaba / iphephandaba',
-  };
-  const displayLabel = id === 'news' ? newsLabel[lang] : label;
-  return `${displayLabel}, ${price}`;
+  void priceZarMonthly;
+  void label;
+  return formatPlanPriceLine(id, interval, lang);
 }
 
 export function pricingPlanCardLines(
@@ -94,28 +102,32 @@ export function pricingPlanCardLines(
     start: {
       en: [
         'Custom domain replaces the free .vercel.app address',
-        'Yoco + PayFast card checkout',
+        customDomainYearlyPricesPlanLine('en'),
+        'Yoco card checkout',
         `${f.maxProducts} products`,
         'Newsletter sign-up (opt-in at setup)',
         `${monthlyEdits} AI-assisted edits/month`,
       ],
       af: [
         'Pasgemaakte domein vervang die gratis .vercel.app-adres',
-        'Yoco + PayFast kaart-checkout',
+        customDomainYearlyPricesPlanLine('af'),
+        'Yoco-kaart-checkout',
         `${f.maxProducts} produkte`,
         'Nuusbrief-intekening (opt-in by opstelling)',
         `${monthlyEdits} KI-redigeringe/maand`,
       ],
       zu: [
         'Isizinda sakho sithatha indawo yekheli lemahhala le-.vercel.app',
-        'Yoco + PayFast ukukhokha ngekhadi',
+        customDomainYearlyPricesPlanLine('zu'),
+        'Yoco ukukhokha ngekhadi',
         `${f.maxProducts} imikhiqizo`,
         'Ukubhalisela incwadi yezindaba (ukukhetha ekusethweni)',
         `${monthlyEdits} ukulungisa nge-AI/inyanga`,
       ],
       xh: [
         'Isizinda sakho sikhethekileyo sithatha indawo yedilesi yasimahla ye-.vercel.app',
-        'Yoco + PayFast urhokho lwekhadi',
+        customDomainYearlyPricesPlanLine('xh'),
+        'Yoco-urhokho lwekhadi',
         `${f.maxProducts} imikhiqizo`,
         'Ukubhalisela incwadi yezindaba (ukhetho ekusetyweni)',
         `${monthlyEdits} ukulungiswa nge-AI/inyanga`,
@@ -171,25 +183,25 @@ export function pricingPlanCardLines(
     },
     news: {
       en: [
-        `Full news site (Riverside Herald style)`,
+        `Full news publisher site (Beta)`,
         `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} AI edits for writing, images, and social`,
         'Sections, editors, and magazine layout',
         'Our most complete option for publishers',
       ],
       af: [
-        'Volledige nuuswerf (soos Riverside Herald)',
+        'Volledige nuusuitgewer-werf (Beta)',
         `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} KI-redigeringe vir skryf, beelde en sosiaal`,
         'Afdelings, redakteurs en koerant-uitleg',
         'Ons mees volledige opsie vir uitgewers',
       ],
       zu: [
-        'Isayithi yezindaba ephelele (isitayela se-Riverside Herald)',
+        'Isayithi sombhikishi wezindaba (Beta)',
         `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} ukulungisa nge-AI kokubhala, izithombe nezokuxhumana`,
         'Izigaba, abahleli kunethayiphi yemagazini',
         'Inketho yethu ephelele kakhulu kubashicileli',
       ],
       xh: [
-        'Isayithi yezindaba epheleleyo (umzekelo Riverside Herald)',
+        'Isayithi sephephandaba eligcweleyo (Beta)',
         `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} ukulungiswa nge-AI kobhaliso, imifanekiso nezentlalo`,
         'Iimmeko, abahleli kunembonakalo yemagazini',
         'Inketho yethu epheleleyo kakhulu kwabapapashayo',

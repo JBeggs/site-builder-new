@@ -7,6 +7,7 @@ import {
   REGEN_LOGO_TOKEN,
   assistantLogoDescribeMessage,
 } from './onboarding-logo-generation-turn';
+import { assistantBannerDescribeMessage } from './onboarding-banner-generation-turn';
 import {
   ONBOARDING_USE_BANNER_TOKEN,
   ONBOARDING_USE_LOGO_TOKEN,
@@ -20,11 +21,18 @@ import {
   isOwnerEmailMyAccountIntent,
 } from './onboarding-registration-tokens';
 import { resolvePhaseFromAnswers } from './phase-resume';
+import { buildOnboardingSelectablePlanCards } from './onboarding-pricing-plans';
+import {
+  ONBOARDING_CHANGE_PLAN_TOKEN,
+  parseOnboardingPlanToken,
+  planDisplayTitle,
+} from './onboarding-plan-selection';
 import type { OnboardingPersisted, OnboardingScreen } from './onboarding-persist';
 import { brandImageCursorJobIsStale } from './brand-image-job-client';
 
 const PHASE_PIPELINE: OnboardingPhase[] = [
   'language',
+  'choose_plan',
   'account_email',
   'account_password',
   'company_name',
@@ -45,6 +53,7 @@ const PHASE_PIPELINE: OnboardingPhase[] = [
   'optional_extras',
   'payments_providers',
   'custom_domain_name',
+  'calcom_booking_link',
   'answer_review',
   'review',
   'open_chat',
@@ -89,6 +98,12 @@ export function pickNewestOnboardingSnapshot(
   if (!server?.state) return local;
   const lt = snapshotTimestampMs(local);
   const st = snapshotTimestampMs(server);
+  if (server?.state && local?.state) {
+    const serverIdx = phaseIndex(server.state.phase);
+    const localIdx = phaseIndex(local.state.phase);
+    if (serverIdx > localIdx) return server;
+    if (localIdx > serverIdx) return local;
+  }
   if (st > lt) return server;
   if (lt > st) return local;
   const lr = local.revision ?? 0;
@@ -148,6 +163,12 @@ function currentStepAssistantMessage(state: OnboardingState): string {
         return assistantLogoDescribeMessage(lang, {
           regenerate: state.logoDescribeRegenerate,
           existingNotes: state.logoGenerationNotes,
+        });
+      }
+      if (step === 'banner_describe') {
+        return assistantBannerDescribeMessage(state, {
+          regenerate: state.bannerDescribeRegenerate,
+          existingNotes: state.bannerGenerationNotes,
         });
       }
       if (step === 'logo_pick' && (state.generatedLogoCandidates?.length ?? 0) > 0) {
@@ -232,6 +253,28 @@ export function repairOnboardingRestore(input: {
     repaired = true;
   }
 
+  if (
+    state.phase === 'choose_plan' &&
+    state.chatLanguage &&
+    !messages.some((m) => m.embedPricingPlans && m.pricingPlansSelectable)
+  ) {
+    const built = buildOnboardingSelectablePlanCards(state.chatLanguage);
+    messages = [
+      ...messages,
+      {
+        id: `restore-choose-plan-${Date.now()}`,
+        role: 'assistant',
+        content: uiString(state.chatLanguage, 'choosePlanPrompt'),
+        createdAt: Date.now(),
+        embedPricingPlans: true,
+        pricingPlansSelectable: true,
+        pricingPlansLead: built.lead,
+        selectedBillingPlanId: state.billingPlanId,
+      },
+    ];
+    repaired = true;
+  }
+
   const opts = onboardingOptionsForPhase(state.phase, state);
   const quickReplies =
     repaired || !input.quickReplies?.length ? opts.options : input.quickReplies;
@@ -296,11 +339,16 @@ export function prepareOutboundChatMessage(
   if (!isQuickReplyAllowedForState(outbound, state)) {
     return { ok: false, reason: 'stale_quick_reply' };
   }
+  const pickedPlan = parseOnboardingPlanToken(outbound) || parseOnboardingPlanToken(trimmed);
   let display = trimmed;
-  if (isInternalQuickReplyToken(trimmed)) {
+  if (pickedPlan) {
+    display = planDisplayTitle(state.chatLanguage, pickedPlan);
+  } else if (trimmed === ONBOARDING_CHANGE_PLAN_TOKEN || outbound === ONBOARDING_CHANGE_PLAN_TOKEN) {
+    display = displayInternalQuickReplyToken(ONBOARDING_CHANGE_PLAN_TOKEN, state.chatLanguage);
+  } else if (isInternalQuickReplyToken(trimmed)) {
     display = displayInternalQuickReplyToken(trimmed, state.chatLanguage);
   } else if (isInternalQuickReplyToken(outbound)) {
     display = displayInternalQuickReplyToken(outbound, state.chatLanguage);
   }
-  return { ok: true, outbound, display };
+  return { ok: true, outbound: pickedPlan ? trimmed : outbound, display };
 }

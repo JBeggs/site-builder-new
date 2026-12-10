@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Loader2, Rocket, Save } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Loader2, Rocket, Save, X } from 'lucide-react';
+import { onboardingOwnerPreviewContent } from '@/lib/onboarding/onboarding-owner-preview-content';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -51,6 +52,7 @@ import {
   contactPhoneRegistrationStamp,
   ownerEmailRegistrationStamp,
 } from '@/lib/onboarding/onboarding-registration-tokens';
+import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -113,7 +115,24 @@ export function OnboardingReviewPanel({
     (t) => state.siteMode !== 'news' || (t !== 'products' && t !== 'pages')
   );
   const [tab, setTab] = useState<ReviewTabId>(visibleTabs[0]);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const mobilePreviewCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setPreviewOpen(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const isNarrow = window.matchMedia('(max-width: 1023px)').matches;
+    if (!isNarrow) return;
+    const t = window.setTimeout(() => mobilePreviewCloseRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [previewOpen]);
 
   useEffect(() => {
     if (!reviewFocus) return;
@@ -136,6 +155,21 @@ export function OnboardingReviewPanel({
   const layout = (previewLayout || state.layout || 'modern') as StoreLayoutId;
   const primary = previewPrimary || state.brandColor || '#4F46E5';
   const accent = previewAccent || state.secondaryColor;
+  const ownerPreview = useMemo(() => onboardingOwnerPreviewContent(state), [state]);
+  const headerVariant = state.headerVariant || 'balanced';
+  const footerVariant = state.footerVariant || 'standard';
+
+  const previewNode = (
+    <OnboardingSidebarPreview
+      layout={layout}
+      primary={primary}
+      accent={accent}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerPreview}
+      lang={lang}
+    />
+  );
 
   const acceptProposal = (p: AnswerFixProposal) => {
     const next = applySingleAnswerFix(state, p);
@@ -151,7 +185,10 @@ export function OnboardingReviewPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--background)]">
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--background)]"
+      data-testid="onboarding-review-panel"
+    >
       <header className="shrink-0 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{uiString(lang, 'reviewTitle')}</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">{uiString(lang, 'reviewSubtitle')}</p>
@@ -159,16 +196,19 @@ export function OnboardingReviewPanel({
 
       <AutomaticMobilePreviewToggle
         open={previewOpen}
-        onToggle={() => setPreviewOpen((o) => !o)}
+        onOpen={() => setPreviewOpen(true)}
         lang={lang}
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="flex min-h-0 flex-1 flex-col">
-          <div
-            className="flex gap-1 overflow-x-auto border-b border-[var(--border)] px-2 py-2 sm:px-4"
-            role="tablist"
-          >
+          <div className="relative shrink-0 border-b border-[var(--border)]">
+            <div
+              className="flex gap-1 overflow-x-auto overscroll-x-contain px-2 py-2 [-ms-overflow-style:auto] [scrollbar-width:thin] sm:px-4"
+              role="tablist"
+              aria-label={uiString(lang, 'reviewTabListLabel')}
+              data-testid="onboarding-review-tabs"
+            >
             {visibleTabs.map((id) => (
               <button
                 key={id}
@@ -176,6 +216,7 @@ export function OnboardingReviewPanel({
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
+                data-testid={`onboarding-review-tab-${id}`}
                 className={cn(
                   'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                   tab === id
@@ -195,9 +236,14 @@ export function OnboardingReviewPanel({
                 )}
               </button>
             ))}
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--background)] to-transparent lg:hidden"
+            />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-28 sm:p-6 sm:pb-28">
             {tab === 'business' && (
               <BusinessTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
             )}
@@ -233,19 +279,66 @@ export function OnboardingReviewPanel({
             {tab === 'features' && (
               <FeaturesTab lang={lang} state={state} scripted={scripted} proposals={proposals} onAccept={acceptProposal} />
             )}
-            {tab === 'plan' && <PlanTab lang={lang} state={state} />}
+            {tab === 'plan' && (
+              <PlanTab lang={lang} state={state} onChange={onChange} />
+            )}
           </div>
         </div>
 
         {previewOpen && (
-          <aside className="w-full shrink-0 border-t border-[var(--border)] p-4 lg:w-[min(100%,320px)] lg:border-l lg:border-t-0">
-            <p className="mb-2 hidden text-xs font-medium text-[var(--muted)] lg:block">
+          <aside className="hidden min-h-0 w-[min(100%,360px)] shrink-0 overflow-y-auto border-l border-[var(--border)] p-4 lg:block">
+            <p className="mb-2 text-xs font-medium text-[var(--muted)]">
               {uiString(lang, 'reviewLivePreview')}
             </p>
-            <OnboardingSidebarPreview layout={layout} primary={primary} accent={accent} />
+            {previewNode}
           </aside>
         )}
       </div>
+
+      {previewOpen && (
+        <h1 className="sr-only" id="onboarding-review-preview-title">
+          {uiString(lang, 'reviewPreviewDialogTitle')}
+        </h1>
+      )}
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col bg-[var(--background)] lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="onboarding-review-preview-title"
+          data-testid="onboarding-review-preview-dialog"
+        >
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
+              {uiString(lang, 'reviewPreviewDialogTitle')}
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              data-testid="onboarding-review-close-preview"
+              ref={mobilePreviewCloseRef}
+              onClick={() => setPreviewOpen(false)}
+            >
+              <X className="h-4 w-4" aria-hidden />
+              {uiString(lang, 'reviewClosePreview')}
+            </Button>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-6">
+            <OnboardingSidebarPreview
+              layout={layout}
+              primary={primary}
+              accent={accent}
+              headerVariant={headerVariant}
+              footerVariant={footerVariant}
+              ownerContent={ownerPreview}
+              lang={lang}
+              compactTitle
+            />
+          </div>
+        </div>
+      )}
 
       {launchPaymentsChecklistVisible(state) && (
         <div className="mx-4 mb-2 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50 sm:mx-6">
@@ -293,18 +386,26 @@ export function OnboardingReviewPanel({
 
 function AutomaticMobilePreviewToggle({
   open,
-  onToggle,
+  onOpen,
   lang,
 }: {
   open: boolean;
-  onToggle: () => void;
+  onOpen: () => void;
   lang: string;
 }) {
+  if (open) return null;
   return (
     <div className="flex justify-end border-b border-[var(--border)] px-4 py-2 lg:hidden">
-      <Button type="button" variant="ghost" size="sm" onClick={onToggle} className="gap-1">
-        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        {open ? uiString(lang, 'reviewHidePreview') : uiString(lang, 'reviewShowPreview')}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onOpen}
+        className="gap-1"
+        data-testid="onboarding-review-show-preview"
+      >
+        <ChevronDown className="h-4 w-4" aria-hidden />
+        {uiString(lang, 'reviewShowPreview')}
       </Button>
     </div>
   );
@@ -748,12 +849,21 @@ function AccountTab({
 function PlanTab({
   lang,
   state,
+  onChange,
 }: {
   lang: string;
   state: OnboardingState;
+  onChange: (state: OnboardingState) => void;
 }) {
   return (
     <div className="space-y-3">
+      <OnboardingPlanCheckoutCta
+        lang={lang}
+        state={state}
+        onIntervalChange={(interval) =>
+          onChange({ ...state, billingPlanInterval: interval })
+        }
+      />
       {formatPaidExtrasSummary(state) && (
         <div className="whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-100">
           {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}

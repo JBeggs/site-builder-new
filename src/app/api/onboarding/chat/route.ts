@@ -41,8 +41,10 @@ export async function POST(request: Request) {
         ...result,
         assistantMessage,
         embedPricingPlans: result.embedPricingPlans,
+        pricingPlansSelectable: result.pricingPlansSelectable,
         pricingPlans: result.pricingPlans,
         pricingPlansLead: result.pricingPlansLead,
+        selectedBillingPlanId: result.selectedBillingPlanId,
       })
     );
   } catch (err) {

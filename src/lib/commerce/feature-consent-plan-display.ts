@@ -1,4 +1,5 @@
 import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
+import { planPublicLabel } from '@/config/plan-display';
 import { PLAN_FEATURES, planFeatures } from '@/config/plan-features';
 import { OWNER_FEATURE_CONSENT_LINKS } from './feature-consent-catalog';
 
@@ -51,7 +52,7 @@ export function featureConsentPlanSectionHeading(
 
   return {
     planId,
-    label: aiPlan.label,
+    label: planPublicLabel(planId),
     priceZarMonthly,
     priceFormatted: formatPlanPrice(priceZarMonthly),
     keyLimitSummary,
@@ -64,7 +65,7 @@ export const FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY =
   'The News plan turns your site into a full local news publisher with articles, categories, and search — not an add-on to a shop.';
 
 export function featureConsentNewsUpgradeLinkLabel(): string {
-  return `Upgrade to ${AI_PLANS.news.label}`;
+  return `Upgrade to ${planPublicLabel('news')}`;
 }
 
 export const FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY =

@@ -30,6 +30,7 @@ describe('news homepage newsletter', () => {
         React.createElement(NewsHomeView, {
           config: {
             ...newsDemoConfig,
+            siteMode: 'commerce',
             billingPlanId: 'free',
             featureConsent: { newsletter_signup: true },
           },

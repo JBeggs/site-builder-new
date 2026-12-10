@@ -54,8 +54,10 @@ export async function runOnboardingAiTurn(params: {
   state: OnboardingState;
   quickReplies?: string[];
   embedPricingPlans?: boolean;
+  pricingPlansSelectable?: boolean;
   pricingPlans?: { id: string; title: string; lines: string[] }[];
   pricingPlansLead?: string;
+  selectedBillingPlanId?: OnboardingState['billingPlanId'];
 }> {
   const resolved = resolvePhaseFromAnswers(params.state);
 
