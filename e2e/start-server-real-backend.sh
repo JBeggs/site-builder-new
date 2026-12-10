@@ -2,7 +2,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-cp "$ROOT/e2e/fixtures/site-config.json" "$ROOT/site-config.json"
+FIXTURE_REL="${E2E_SITE_CONFIG_FIXTURE:-e2e/fixtures/site-config.json}"
+cp "$ROOT/$FIXTURE_REL" "$ROOT/site-config.json"
 export NODE_ENV=production
 export VERCEL=1
 export MOCK_API=false
@@ -12,7 +13,7 @@ export SHOW_DEBUG_ERRORS=true
 export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
 export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:59247/unreachable}"
 export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://3pillars.pythonanywhere.com/api}"
-export PORT=3011
+export PORT="${PORT:-3011}"
 if [[ ! -d "$ROOT/.next" ]]; then
   npm run build
 fi
