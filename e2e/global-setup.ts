@@ -7,7 +7,7 @@ const target = path.join(root, 'site-config.json');
 
 export default function globalSetup() {
   copyFileSync(fixture, target);
-  const artifacts = '/opt/cursor/artifacts';
+  const artifacts = process.env.E2E_ARTIFACTS_DIR || '/opt/cursor/artifacts';
   if (!existsSync(artifacts)) mkdirSync(artifacts, { recursive: true });
   if (!existsSync(path.join(artifacts, 'e2e-screenshots'))) {
     mkdirSync(path.join(artifacts, 'e2e-screenshots'), { recursive: true });
