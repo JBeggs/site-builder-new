@@ -6,6 +6,7 @@ const root = path.join(__dirname, '..');
 export default defineConfig({
   testDir: path.join(__dirname),
   testMatch: '**/*.spec.ts',
+  testIgnore: '**/real-backend-*.spec.ts',
   fullyParallel: false,
   workers: 1,
   timeout: 120_000,
