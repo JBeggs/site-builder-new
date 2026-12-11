@@ -3,6 +3,7 @@ import {
   serverCheckRegistrationEmail,
   serverCreateCategory,
   serverGetCompany,
+  serverLaunchTenantCompany,
   serverListCategories,
   serverLogin,
   serverRegister,
@@ -74,20 +75,56 @@ function ownerFromRegister(
   }));
 }
 
+async function ownerFromSuperuserTenantLaunch(
+  accessToken: string,
+  state: OnboardingState
+): Promise<AuthenticatedOwner> {
+  if (!siteBuilderRegistrationConfigured()) {
+    throwSiteBuilderProvisionMisconfigured();
+  }
+  const email = state.email?.trim() || '';
+  const launched = await serverLaunchTenantCompany(accessToken, {
+    companyName: state.companyName || 'My Company',
+    companyEmail: state.contactEmail || email,
+  });
+  if (!launched.tenant_launched || !launched.company?.id) {
+    throw new BackendApiError({
+      status: 502,
+      code: 'tenant_launch_failed',
+      userMessage: 'Could not create your business on the server. Try again or contact support.',
+      data: launched,
+      launchStep: LAUNCH_STEP,
+    });
+  }
+  const companyId = launched.company.id;
+  const company = await serverGetCompany(accessToken, companyId);
+  return {
+    accessToken,
+    companyId,
+    company,
+    resumed: false,
+    emailVerificationPending: false,
+  };
+}
+
 async function loginOwnerWithPassword(
   email: string,
-  password: string
+  password: string,
+  state: OnboardingState
 ): Promise<AuthenticatedOwner> {
   const login = await serverLogin(email, password);
   const companyId = login.company?.id;
   if (!companyId) {
-    throw new BackendApiError({
-      status: 400,
-      code: 'company_context_required',
-      userMessage:
-        'Login succeeded but no company was returned. Finish launch with a new business registration, or contact support.',
-      launchStep: LAUNCH_STEP,
-    });
+    if (!login.user?.is_superuser) {
+      throw new BackendApiError({
+        status: 400,
+        code: 'company_context_required',
+        userMessage:
+          'Login succeeded but no company was returned. Contact support if you already launched a site.',
+        launchStep: LAUNCH_STEP,
+      });
+    }
+    return ownerFromSuperuserTenantLaunch(login.access, state);
   }
   const company = await serverGetCompany(login.access, companyId);
   return {
@@ -147,7 +184,7 @@ export async function authenticateOnboardingOwner(
   }
 
   try {
-    return await loginOwnerWithPassword(email, password);
+    return await loginOwnerWithPassword(email, password, state);
   } catch (err) {
     if (!(err instanceof BackendApiError)) {
       throw err;

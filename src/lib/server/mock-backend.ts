@@ -214,6 +214,9 @@ export function isMockSuperuserEmail(email: string): boolean {
   return email.trim().toLowerCase() === MOCK_SUPERUSER_EMAIL;
 }
 
+/** Set when POST /v1/companies/launch/ succeeds for the platform superuser (mock). */
+let mockSuperuserTenantLaunched = false;
+
 export const mockBackend = {
   async register(input?: { email?: string }) {
     const email = input?.email || 'owner@example.com';
@@ -250,21 +253,10 @@ export const mockBackend = {
     }
     registeredEmails.add(email);
     const autoApprove = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
-    const platformSuperuser = isMockSuperuserEmail(email);
-    const access = autoApprove
-      ? platformSuperuser
-        ? 'mock-superuser'
-        : 'mock-access'
-      : undefined;
+    const access = autoApprove ? 'mock-access' : undefined;
     return {
       message: 'Registered (mock)',
-      user: {
-        id: platformSuperuser ? 2 : 1,
-        email,
-        is_owner: true,
-        is_superuser: platformSuperuser || undefined,
-        is_staff: platformSuperuser || undefined,
-      },
+      user: { id: 1, email, is_owner: true },
       company: mockCompany,
       email_verification_required: !autoApprove,
       pending_approval: false,
@@ -274,6 +266,9 @@ export const mockBackend = {
     };
   },
   checkRegistrationEmail(email: string) {
+    if (isMockSuperuserEmail(email)) {
+      return { registered: true, status: 'existing' };
+    }
     if (
       registeredEmails.has(email) ||
       scenario() === 'wrong_password_existing' ||
@@ -285,12 +280,11 @@ export const mockBackend = {
   },
   async login(email: string) {
     if (isMockSuperuserEmail(email)) {
-      const hasLaunchedCompany = registeredEmails.has(email);
       return {
         access: 'mock-superuser',
         refresh: 'mock-refresh',
         user: { id: 2, email, is_superuser: true, is_staff: true },
-        ...(hasLaunchedCompany
+        ...(mockSuperuserTenantLaunched
           ? { company: { id: mockCompany.id, slug: mockCompany.slug } }
           : {}),
       };
@@ -318,6 +312,52 @@ export const mockBackend = {
       refresh: 'mock-refresh',
       user: { id: 1, email, is_owner: true },
       company: { id: mockCompany.id, slug: mockCompany.slug },
+    };
+  },
+  launchTenant(
+    accessToken: string,
+    body: { company_name: string; company_email: string },
+    siteBuilderSecret: string | undefined
+  ) {
+    const expected = process.env.SITE_BUILDER_REGISTRATION_SECRET?.trim();
+    if (!expected || siteBuilderSecret?.trim() !== expected) {
+      throw new BackendApiError({
+        status: 403,
+        code: 'forbidden',
+        userMessage: 'Site builder secret required',
+      });
+    }
+    if (accessToken !== 'mock-superuser') {
+      throw new BackendApiError({
+        status: 403,
+        code: 'forbidden',
+        userMessage: 'Only platform superusers can launch tenants',
+      });
+    }
+    mockCompany.name = body.company_name.trim() || mockCompany.name;
+    mockCompany.email = body.company_email.trim() || mockCompany.email;
+    mockSuperuserTenantLaunched = true;
+    return {
+      message: 'Tenant launched (mock)',
+      account_created: false,
+      account_linked: false,
+      tenant_launched: true,
+      user: {
+        id: 2,
+        email: MOCK_SUPERUSER_EMAIL,
+        is_superuser: true,
+        is_staff: true,
+      },
+      company: {
+        id: mockCompany.id,
+        name: mockCompany.name,
+        slug: mockCompany.slug,
+        email: mockCompany.email,
+        phone: mockCompany.phone,
+        logo: mockCompany.logo_url,
+        status: 'active' as const,
+        is_owner: false,
+      },
     };
   },
   companyCurrent(accessToken: string, companyId?: string | null) {
@@ -515,6 +555,7 @@ export const mockBackend = {
   resetForTests() {
     mockProducts = [];
     registeredEmails.clear();
+    mockSuperuserTenantLaunched = false;
     this.articles = [];
     mockCart = { lines: [], subtotal: '0.00', shipping: '0.00', total: '0.00', currency: 'ZAR' };
     mockGuestCarts.clear();

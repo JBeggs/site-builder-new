@@ -73,7 +73,7 @@ test('(M2a) unlaunched site launches via confirm with mock publish', async ({ pa
   expect(cfg.name).toBe('Sunrise Bakery');
 });
 
-test('(M2c) superuser with no JWT company launches via register, then manages owner', async ({
+test('(M2c) superuser with no JWT company launches via companies/launch, then manages owner', async ({
   page,
 }) => {
   test.setTimeout(180_000);
