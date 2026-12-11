@@ -78,15 +78,19 @@ export default async function ProductDetailPage({
             <li className="text-[var(--foreground)]">{product.name}</li>
           </ol>
         </nav>
-        <div className="grid gap-8 md:grid-cols-2">
-          <ProductGallery
-            images={productGalleryImageUrls(product)}
-            name={product.name}
-            brandColor={config.brandColor}
-          />
-          <div>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 className="text-3xl font-bold text-[var(--foreground)]">{product.name}</h1>
+        <div className="grid min-w-0 gap-8 overflow-x-hidden md:grid-cols-2">
+          <div className="min-w-0 max-w-full">
+            <ProductGallery
+              images={productGalleryImageUrls(product)}
+              name={product.name}
+              brandColor={config.brandColor}
+            />
+          </div>
+          <div className="min-w-0 max-w-full">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <h1 className="min-w-0 break-words text-3xl font-bold text-[var(--foreground)] [overflow-wrap:anywhere]">
+                {product.name}
+              </h1>
               <ManagerProductEditLink productId={product.id} />
             </div>
             <ProductBuyBox product={product} config={config} relatedProducts={related} />

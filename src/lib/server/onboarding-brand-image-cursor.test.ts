@@ -15,7 +15,7 @@ describe('onboarding brand image cursor artifacts', () => {
       { path: `artifacts/onboarding-brand/${stem}-logo-2.png` },
       { path: `artifacts/onboarding-brand/${stem}-logo-1.png` },
       { path: `onboarding-brand/${stem}-logo-3.png` },
-      { path: `other/${stem}-logo-1.png` },
+      { path: `chat-uploads/${stem}-logo-1.png` },
       { path: `artifacts/onboarding-brand/${stem}-banner-1.jpg` },
     ];
     const logos = pickBrandImageArtifactPaths(items, stem, 'logo');
@@ -24,6 +24,7 @@ describe('onboarding brand image cursor artifacts', () => {
       `artifacts/onboarding-brand/${stem}-logo-2.png`,
       `onboarding-brand/${stem}-logo-3.png`,
     ]);
+    assert.equal(pickBrandImageArtifactPaths(items, stem, 'logo').includes(`chat-uploads/${stem}-logo-1.png`), false);
     const banners = pickBrandImageArtifactPaths(items, stem, 'banner');
     assert.deepEqual(banners, [`artifacts/onboarding-brand/${stem}-banner-1.jpg`]);
   });
@@ -51,5 +52,7 @@ describe('onboarding brand image cursor artifacts', () => {
     }
     assert.ok(logo.includes(BRAND_IMAGE_AGENT_NO_GIT_LINE));
     assert.ok(banner.includes(BRAND_IMAGE_AGENT_NO_GIT_LINE));
+    assert.match(logo, /Mobile Shop|Shop/);
+    assert.match(logo, /readable lettering/i);
   });
 });

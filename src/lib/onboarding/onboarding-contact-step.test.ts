@@ -39,6 +39,13 @@ describe('onboarding contact step', () => {
     assert.ok(turn.quickReplies?.every((o) => !/hello@myshop|555\s*0100/i.test(o)));
   });
 
+  it('email, phone list prompts for phone number only', () => {
+    const state = { ...atContact(), contactCollectField: 'phone' as const };
+    const turn = runScriptedOnboardingTurn([userMsg('email, phone')], state);
+    assert.match(turn.assistantMessage, /phone/i);
+    assert.equal(turn.state.contactCollectField, 'phone');
+  });
+
   it('owner email intent then phone skip advances to brand colours', () => {
     const state = atContact();
     const afterOwner = runScriptedOnboardingTurn(

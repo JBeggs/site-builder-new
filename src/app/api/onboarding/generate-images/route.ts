@@ -20,13 +20,15 @@ import {
   httpStatusForImageGenerationFailurePayload,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
-import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { brandRepoCreateLogFields } from '@/lib/server/onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
 import { getBrandImageHealthReport } from '@/lib/server/onboarding-brand-image-health';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
-import { writeBrandImageJobCache } from '@/lib/server/brand-image-job-result-store';
+import {
+  clearBrandImageJobCache,
+  writeBrandImageJobCache,
+} from '@/lib/server/brand-image-job-result-store';
 import { logBrandImageFailure } from '@/lib/server/brand-image-debug';
 
 /** Start Cursor agent + reserve usage; full image work continues via status polling. */
@@ -65,33 +67,8 @@ export async function POST(request: Request) {
   };
 
   const inFlightJob = (body.state as OnboardingState | undefined)?.brandImageCursorJob;
-  if (
-    inFlightJob &&
-    !brandImageCursorJobIsStale(inFlightJob) &&
-    inFlightJob.kind === kind
-  ) {
-    logBrandImageFailure('start', {
-      kind,
-      jobId: brandImageJobLogId(inFlightJob),
-      runId: inFlightJob.runId,
-      code: 'brand_image_job_in_progress',
-      message: 'Active brandImageCursorJob on start request',
-    });
-    const blocked = attachOnboardingResponseMeta(
-      {
-        ok: false as const,
-        status: 'running' as const,
-        error: 'brand_image_job_in_progress',
-        state: mergeJobIntoState(state, inFlightJob),
-      },
-      {
-        step: 'start',
-        httpStatus: 409,
-        code: 'brand_image_job_in_progress',
-        message: 'Brand image job already in progress for this kind',
-      }
-    );
-    return NextResponse.json(blocked, { status: 409 });
+  if (inFlightJob && inFlightJob.kind === kind) {
+    await clearBrandImageJobCache(inFlightJob);
   }
   const businessName = state.companyName || 'My shop';
   const whatYouSell = state.whatYouSell || state.description || 'products and services';

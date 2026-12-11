@@ -1463,22 +1463,27 @@ export function OnboardingApp() {
                 onSelectPlan={handleSelectPlan}
               />
               {shouldShowBrandColorsUi(state) && !state.brandColorsConfirmed && (
-                <OnboardingColorPicker
-                  state={state}
-                  lang={chatLang}
-                  disabled={loading || launching}
-                  onLivePreview={handleColourPreview}
-                  onConfirm={({ message }) => {
-                    if (onboardingStateRef.current.phase !== 'brand_colors') return;
-                    void sendChat(message);
-                  }}
-                />
+                <div
+                  data-testid="onboarding-color-picker-panel"
+                  className="max-h-[min(50vh,28rem)] shrink-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
+                >
+                  <OnboardingColorPicker
+                    state={state}
+                    lang={chatLang}
+                    disabled={loading || launching}
+                    onLivePreview={handleColourPreview}
+                    onConfirm={({ message }) => {
+                      if (onboardingStateRef.current.phase !== 'brand_colors') return;
+                      void sendChat(message);
+                    }}
+                  />
+                </div>
               )}
               {shouldShowBrandColorsUi(state) && state.brandColorsConfirmed && (
                 <BrandColorsConfirmationBar
                   lang={chatLang}
-                  primary={state.brandColor || '#4F46E5'}
-                  accent={state.secondaryColor || '#818CF8'}
+                  primary={state.brandColor || '#64748B'}
+                  accent={state.secondaryColor || '#94A3B8'}
                   canUndo={Boolean(state.brandColorUndo)}
                   disabled={loading || launching}
                   onChange={() =>
@@ -1772,9 +1777,17 @@ export function OnboardingApp() {
             <OnboardingSidebarPreview
               layout={previewLayout || state.layout || 'modern'}
               primary={
-                previewColours?.primary || state.brandColor || '#4F46E5'
+                previewColours?.primary ||
+                (state.phase === 'brand_colors' || state.brandColorsConfirmed
+                  ? state.brandColor || '#64748B'
+                  : '#64748B')
               }
-              accent={previewColours?.accent || state.secondaryColor}
+              accent={
+                previewColours?.accent ||
+                (state.phase === 'brand_colors' || state.brandColorsConfirmed
+                  ? state.secondaryColor || '#94A3B8'
+                  : '#94A3B8')
+              }
               headerVariant={
                 previewHeaderVariant || state.headerVariant || 'balanced'
               }

@@ -258,8 +258,11 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
       return uiString(lang, svc ? 'productsNameServicesPrompt' : 'productsNamePrompt');
     case 'price':
       return uiString(lang, 'productsPricePrompt');
-    case 'description':
-      return uiString(lang, 'productsDescriptionPrompt');
+    case 'description': {
+      const draft = state.productDraft?.descriptionDraft?.trim();
+      const base = uiString(lang, 'productsDescriptionPrompt');
+      return draft ? `${base}\n\n${draft}` : base;
+    }
     case 'description_confirm': {
       const draft = state.productDraft?.descriptionDraft || '';
       return `${uiString(lang, 'productsDescriptionConfirmPrompt')}\n\n${draft}`;
@@ -276,8 +279,16 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
 }
 
 function syncAboutFromPageContent(state: OnboardingState): void {
-  const intro = state.pageContent?.about?.intro;
-  if (intro) state.aboutContent = intro;
+  const about = state.pageContent?.about;
+  if (about?.heading && state.pageContent) {
+    state.pageContent = {
+      ...state.pageContent,
+      about: {
+        ...about,
+        heading: about.heading.trim() || `About ${state.companyName || 'us'}`,
+      },
+    };
+  }
 }
 
 function afterLayoutContentPhase(
@@ -1128,12 +1139,11 @@ export function runScriptedOnboardingTurn(
 
       const patch = text ? applyBrandColorsFromMessage(text, next) : null;
       if (patch) {
-        next.brandColorUndo =
-          snapshotBrandColors(next) ?? {
-            primary: '#4F46E5',
-            accent: '#818CF8',
-            paletteId: 'indigo',
-          };
+        next.brandColorUndo = snapshotBrandColors(next) ?? {
+          primary: next.brandColor || '#64748B',
+          accent: next.secondaryColor || '#94A3B8',
+          paletteId: next.selectedPaletteId,
+        };
         Object.assign(next, patch);
         next.brandColorsConfirmed = true;
         return {
@@ -1593,18 +1603,22 @@ export function runScriptedOnboardingTurn(
             };
           }
           draft.price = price;
+          draft.descriptionDraft = buildDescriptionDraft(
+            next,
+            draft.name?.trim() || 'this item'
+          );
           next.productDraft = draft;
           next.productCollectStep = 'description';
           step = 'description';
         } else if (step === 'description' && rawInput.trim()) {
           draft.ownerDescriptionInput = rawInput.trim();
-          const base = buildDescriptionDraft(next, draft.name || 'Item');
-          draft.descriptionDraft = `${base}\n\nYou wrote: ${rawInput.trim()}`;
+          draft.descriptionDraft = rawInput.trim();
           next.productDraft = draft;
           next.productCollectStep = 'description_confirm';
           step = 'description_confirm';
         } else if (step === 'description_confirm' && rawInput.trim()) {
-          draft.description = rawInput.trim();
+          draft.description =
+            rawInput.trim() || draft.ownerDescriptionInput?.trim() || draft.descriptionDraft?.trim() || '';
           next.productDraft = draft;
           next.productCollectStep = 'photo';
           step = 'photo';

@@ -64,4 +64,25 @@ test.describe.serial('storefront mock E2E flows', () => {
     await expect(page).not.toHaveURL(/\/owner/);
     await screenshotStep(page, 'owner-sign-out');
   });
+
+  test('(6c) home shows category shelf copy and product cap link', async ({ page }) => {
+    restoreLaunchedFixture();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Shop', level: 2 })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole('link', { name: /Sourdough Loaf/i })).toBeVisible();
+    await screenshotStep(page, 'storefront-home-category-shelf');
+  });
+
+  test('(6j) checkout defaults to collection when shipping is zero', async ({ page }) => {
+    restoreLaunchedFixture();
+    await page.goto('/shop/sourdough-loaf');
+    await page.getByRole('button', { name: /Add to cart/i }).click();
+    await page.goto('/checkout');
+    await expect(page.getByRole('radio', { name: /Collection \(free\)/i })).toBeChecked({
+      timeout: 30_000,
+    });
+    await screenshotStep(page, 'storefront-checkout-collect-default');
+  });
 });

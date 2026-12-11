@@ -13,6 +13,13 @@
   "tagline": "Fresh every morning",
   "description": "Artisan bread daily.",
   "contact": { "email": "hello@sunrise.test" },
+  "commerce": {
+    "paymentProviders": ["cash"],
+    "flatRateShippingZar": 0,
+    "collectionEnabled": true,
+    "onlineCheckoutEnabled": false,
+    "whatsappEmailEnquiriesEnabled": true
+  },
   "productRefs": [],
   "featureConsent": {
     "storefront_cookie_notice": true,

@@ -59,6 +59,9 @@ export function buildSiteConfig(input: {
   social?: SiteConfig['social'];
   productRefs: { id: string; slug: string }[];
   categoryId?: string;
+  contactAddressLine?: string;
+  pageHeroes?: SiteConfig['pageHeroes'];
+  storefront?: SiteConfig['storefront'];
   deployId?: string;
   preferredLanguage?: string;
   preferredLanguageLabel?: string;
@@ -74,6 +77,19 @@ export function buildSiteConfig(input: {
     input.company.address_city,
     input.company.address_country,
   ].filter(Boolean);
+  const street = input.company.address_street?.trim();
+  const city = input.company.address_city?.trim();
+  const explicitContactLine = input.contactAddressLine?.trim();
+  let contactAddressLine = explicitContactLine || '';
+  if (!contactAddressLine) {
+    if (street && city && street.toLowerCase().includes(city.toLowerCase())) {
+      contactAddressLine = street;
+    } else if (street) {
+      contactAddressLine = addressParts.join(', ');
+    } else {
+      contactAddressLine = addressParts.join(', ');
+    }
+  }
 
   return {
     version: Date.now(),
@@ -100,8 +116,10 @@ export function buildSiteConfig(input: {
     contact: {
       email: input.company.email,
       phone: input.company.phone,
-      addressLine: addressParts.join(', '),
+      addressLine: contactAddressLine,
     },
+    pageHeroes: input.pageHeroes,
+    storefront: input.storefront,
     social: input.social,
     productRefs: input.productRefs,
     categoryId: input.categoryId,

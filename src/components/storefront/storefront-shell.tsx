@@ -216,18 +216,21 @@ export function StorefrontShell({
             </section>
           )}
 
-          {view === 'about' && (
-            <section className="prose mx-auto max-w-2xl dark:prose-invert">
-              <StorefrontPageHero
-                config={config}
-                hero={resolveStorefrontPageHero(config, 'about')}
-                variant="compact"
-              />
-              <p className="mt-4 whitespace-pre-wrap text-[var(--foreground)]">
-                {config.about || config.description}
-              </p>
-            </section>
-          )}
+          {view === 'about' && (() => {
+            const hero = resolveStorefrontPageHero(config, 'about');
+            const intro = hero.subline?.trim() || '';
+            const body = (config.about || config.description || '').trim();
+            const duplicateIntro = Boolean(intro && body && intro === body);
+            const heroForPage = duplicateIntro ? { ...hero, subline: undefined } : hero;
+            return (
+              <section className="prose mx-auto max-w-2xl dark:prose-invert">
+                <StorefrontPageHero config={config} hero={heroForPage} variant="compact" />
+                {body && !duplicateIntro ? (
+                  <p className="mt-4 whitespace-pre-wrap text-[var(--foreground)]">{body}</p>
+                ) : null}
+              </section>
+            );
+          })()}
 
           {view === 'contact' && (
             <ContactSection

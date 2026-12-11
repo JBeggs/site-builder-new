@@ -22,6 +22,7 @@ import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import {
   clearOnboardingDraft,
   loadOnboardingDraftFromDisk,
+  saveOnboardingDraft,
 } from '@/lib/server/onboarding-draft-store';
 import { mergeOnboardingStateForConfirm } from '@/lib/onboarding/onboarding-launch-confirm-state';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
@@ -189,7 +190,18 @@ export async function POST(request: Request) {
 
     let provisioned;
     try {
-      provisioned = await provisionBackendAfterAuth(state, owner);
+      provisioned = await provisionBackendAfterAuth(state, owner, {
+        afterEachProduct: async (progressState) => {
+          await saveOnboardingDraft({
+            sessionToken,
+            state: progressState,
+            messages: draft?.messages ?? [],
+            screen: 'review',
+            accessToken: progressState.accessToken,
+            companyId: progressState.backendCompanyId,
+          });
+        },
+      });
     } catch (provisionErr) {
       return launchStepErrorResponse(provisionErr, state, 'provision');
     }

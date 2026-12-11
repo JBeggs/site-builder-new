@@ -37,7 +37,7 @@ export function shouldAddChatMessageAfterBrandImageApi(
   data: GenerateImagesApiResponse
 ): boolean {
   if (data.ok === false || data.status === 'failed') {
-    return Boolean(data.showDebugErrors && brandImageFailureDebugChatLine(data));
+    return false;
   }
   return Boolean(data.ok && data.status === 'done' && brandImageResultCount(data) > 0);
 }

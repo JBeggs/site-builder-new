@@ -75,31 +75,33 @@ export function HouseHeader({
           </div>
         </Link>
 
-        <div className="hidden min-w-0 flex-1 items-center justify-end gap-2 md:flex lg:gap-3">
-          <nav className="flex shrink-0 items-center gap-4 lg:gap-5">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded',
-                  activeNav === item.id
-                    ? 'text-[var(--foreground)]'
-                    : 'text-[var(--muted)] hover:text-[var(--foreground)]'
-                )}
-                style={activeNav === item.id ? { color: navAccent } : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <StorefrontProductSearch className="hidden max-w-xs lg:flex xl:max-w-sm" />
-          <div className="flex min-w-0 items-center gap-2">
-            <StorefrontHeaderAuthLinks className="min-w-0" />
+        <div className="hidden min-w-0 flex-1 flex-col items-stretch gap-2 md:flex lg:items-end">
+          <div className="flex w-full min-w-0 items-center justify-end gap-2 lg:gap-3">
+            <nav className="flex shrink-0 items-center gap-4 lg:gap-5">
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    'text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded',
+                    activeNav === item.id
+                      ? 'text-[var(--foreground)]'
+                      : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+                  )}
+                  style={activeNav === item.id ? { color: navAccent } : undefined}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+            <StorefrontProductSearch className="min-w-0 max-w-xs flex-1 lg:max-w-sm xl:max-w-md" />
             <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
+            <ThemeToggle className="shrink-0" />
+            {cartOn && (
+              <CartButton brandColor={brandColor} itemCount={itemCount} onOpen={() => setCartOpen(true)} />
+            )}
           </div>
-          <ThemeToggle className="shrink-0" />
-          {cartOn && <CartButton brandColor={brandColor} itemCount={itemCount} onOpen={() => setCartOpen(true)} />}
+          <StorefrontHeaderAuthLinks className="w-full justify-end" />
         </div>
 
         <HouseMobileActions
