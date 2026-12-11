@@ -24,7 +24,8 @@
   "featureConsent": {
     "storefront_cookie_notice": true,
     "ai_assisted_edits": true,
-    "storefront_contact_form": true
+    "storefront_contact_form": true,
+    "whatsapp_email_enquiries": true
   },
   "preferredLanguage": "en"
 }

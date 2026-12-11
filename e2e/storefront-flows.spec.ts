@@ -75,14 +75,29 @@ test.describe.serial('storefront mock E2E flows', () => {
     await screenshotStep(page, 'storefront-home-category-shelf');
   });
 
-  test('(6j) checkout defaults to collection when shipping is zero', async ({ page }) => {
+  test('(6j) checkout defaults to collection when shipping is zero', async ({ page, request }) => {
     restoreLaunchedFixture();
-    await page.goto('/shop/sourdough-loaf');
-    await page.getByRole('button', { name: /Add to cart/i }).click();
-    await page.goto('/checkout');
-    await expect(page.getByRole('radio', { name: /Collection \(free\)/i })).toBeChecked({
-      timeout: 30_000,
+    const companyId = '00000000-0000-4000-8000-000000000101';
+    const productId = '00000000-0000-4000-8000-000000000301';
+    const session = await request.post('/api/store/cart/session');
+    expect(session.status()).toBe(201);
+    const { guest_cart_token: guestToken } = (await session.json()) as { guest_cart_token: string };
+    await page.addInitScript(
+      ({ token, id }) => {
+        localStorage.setItem(`store_guest_cart_token_${id}`, token);
+      },
+      { token: guestToken, id: companyId }
+    );
+    const add = await request.post('/api/store/cart/items', {
+      headers: { 'x-guest-cart-token': guestToken },
+      data: { product_id: productId, quantity: 1 },
     });
+    expect(add.status()).toBe(200);
+    await page.goto('/checkout');
+    await expect(page.getByText(/Sourdough Loaf/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: 'Delivery' })).toBeVisible({ timeout: 30_000 });
+    const collectRadio = page.locator('label:has-text("Collection (free)") input[type="radio"]');
+    await expect(collectRadio).toBeChecked({ timeout: 30_000 });
     await screenshotStep(page, 'storefront-checkout-collect-default');
   });
 });
