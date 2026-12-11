@@ -41,7 +41,8 @@ export function StorefrontAccountNav({
   const email = profile?.email || ownerUser?.email;
   const signupBg = ensurePrimaryContrastForWhiteText(brandColor).primary;
   const signupClass =
-    'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-center text-sm font-semibold text-white hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]';
+    'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-center text-sm font-semibold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]';
+  const signupStyle = { backgroundColor: signupBg, color: '#FFFFFF' as const };
 
   const signOut = () => {
     if (isAuthenticated) customerLogout();
@@ -134,7 +135,7 @@ export function StorefrontAccountNav({
           <Link
             href={BUILTIN_STOREFRONT_AUTH.customerSignup}
             className={signupClass}
-            style={{ backgroundColor: signupBg }}
+            style={signupStyle}
             onClick={onNavigate}
           >
             Sign up
@@ -165,7 +166,7 @@ export function StorefrontAccountNav({
           <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={cn(headerLinkClass, 'min-h-11')}>
             Sign in
           </Link>
-          <Link href={BUILTIN_STOREFRONT_AUTH.customerSignup} className={signupClass} style={{ backgroundColor: signupBg }}>
+          <Link href={BUILTIN_STOREFRONT_AUTH.customerSignup} className={signupClass} style={signupStyle}>
             Sign up
           </Link>
         </>

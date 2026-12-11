@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const ARTIFACTS = process.env.ONBOARDING_MOBILE_ARTIFACTS || '/opt/cursor/artifacts';
 const MIN_MSG_AREA_RATIO = 0.55;
 

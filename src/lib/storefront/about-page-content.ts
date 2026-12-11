@@ -28,10 +28,14 @@ export function aboutHeroIntroDistinct(heading: string, intro: string | undefine
   return i;
 }
 
-export function buildAboutPageSections(config: SiteConfig): {
+export function buildAboutPageSections(
+  config: SiteConfig,
+  extraImageUrls: string[] = []
+): {
   hero: ReturnType<typeof resolveStorefrontPageHero>;
   sections: AboutPageSection[];
   featureImageUrl?: string;
+  galleryImageUrls: string[];
 } {
   const hero = resolveStorefrontPageHero(config, 'about');
   const longAbout = norm(config.about);
@@ -77,11 +81,18 @@ export function buildAboutPageSections(config: SiteConfig): {
     });
   }
 
-  const featureImageUrl =
-    config.pageHeroes?.about?.imageUrl?.trim() ||
-    config.logoUrl?.trim() ||
-    config.heroImageUrl?.trim() ||
-    undefined;
+  const galleryImageUrls: string[] = [];
+  const pushImage = (url: string | undefined) => {
+    const u = norm(url);
+    if (!u || galleryImageUrls.includes(u)) return;
+    galleryImageUrls.push(u);
+  };
+  pushImage(config.pageHeroes?.about?.imageUrl);
+  pushImage(config.heroImageUrl);
+  pushImage(config.logoUrl);
+  for (const url of extraImageUrls) pushImage(url);
 
-  return { hero: heroDisplay, sections, featureImageUrl };
+  const featureImageUrl = galleryImageUrls[0];
+
+  return { hero: heroDisplay, sections, featureImageUrl, galleryImageUrls };
 }

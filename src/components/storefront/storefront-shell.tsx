@@ -219,7 +219,14 @@ export function StorefrontShell({
             </section>
           )}
 
-          {view === 'about' ? <HouseAboutPage config={config} /> : null}
+          {view === 'about' ? (
+            <HouseAboutPage
+              config={config}
+              galleryImageUrls={products
+                .map((p) => productGalleryImageUrls(p)[0] || primaryProductListImage(p))
+                .filter((u) => Boolean(u?.trim()))}
+            />
+          ) : null}
 
           {view === 'contact' && (
             <ContactSection
