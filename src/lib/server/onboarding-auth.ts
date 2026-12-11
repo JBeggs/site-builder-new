@@ -81,13 +81,11 @@ async function loginOwnerWithPassword(
   const login = await serverLogin(email, password);
   const companyId = login.company?.id;
   if (!companyId) {
-    const isSuperuser = Boolean(login.user?.is_superuser);
     throw new BackendApiError({
       status: 400,
       code: 'company_context_required',
-      userMessage: isSuperuser
-        ? 'This platform account has no business tied to it. Register a new company to launch a site, or sign in on an already launched deployment.'
-        : 'Login succeeded but no company was returned. Contact support.',
+      userMessage:
+        'Login succeeded but no company was returned. Finish launch with a new business registration, or contact support.',
       launchStep: LAUNCH_STEP,
     });
   }

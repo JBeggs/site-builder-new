@@ -250,10 +250,21 @@ export const mockBackend = {
     }
     registeredEmails.add(email);
     const autoApprove = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
-    const access = autoApprove ? 'mock-access' : undefined;
+    const platformSuperuser = isMockSuperuserEmail(email);
+    const access = autoApprove
+      ? platformSuperuser
+        ? 'mock-superuser'
+        : 'mock-access'
+      : undefined;
     return {
       message: 'Registered (mock)',
-      user: { id: 1, email, is_owner: true },
+      user: {
+        id: platformSuperuser ? 2 : 1,
+        email,
+        is_owner: true,
+        is_superuser: platformSuperuser || undefined,
+        is_staff: platformSuperuser || undefined,
+      },
       company: mockCompany,
       email_verification_required: !autoApprove,
       pending_approval: false,
@@ -263,9 +274,6 @@ export const mockBackend = {
     };
   },
   checkRegistrationEmail(email: string) {
-    if (isMockSuperuserEmail(email)) {
-      return { registered: true, status: 'existing' };
-    }
     if (
       registeredEmails.has(email) ||
       scenario() === 'wrong_password_existing' ||
@@ -277,10 +285,14 @@ export const mockBackend = {
   },
   async login(email: string) {
     if (isMockSuperuserEmail(email)) {
+      const hasLaunchedCompany = registeredEmails.has(email);
       return {
         access: 'mock-superuser',
         refresh: 'mock-refresh',
         user: { id: 2, email, is_superuser: true, is_staff: true },
+        ...(hasLaunchedCompany
+          ? { company: { id: mockCompany.id, slug: mockCompany.slug } }
+          : {}),
       };
     }
     const siteBuilderLaunch = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);

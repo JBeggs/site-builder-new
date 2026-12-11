@@ -24,20 +24,33 @@ describe('authenticateOnboardingOwner superuser without company', () => {
     else process.env.SITE_BUILDER_REGISTRATION_SECRET = prevSecret;
   });
 
-  it('rejects superuser login with no company on launch', async () => {
-    await assert.rejects(
-      () =>
-        authenticateOnboardingOwner({
-          ...emptyOnboardingState(),
-          email: MOCK_SUPERUSER_EMAIL,
-          password: 'SuperPass1!',
-          companyName: 'Should Not Launch',
-        }),
-      (err: unknown) => {
-        assert.ok(err && typeof err === 'object' && 'code' in err);
-        assert.equal((err as { code?: string }).code, 'company_context_required');
-        return true;
-      }
-    );
+  it('registers a new company on launch (same path as a new owner)', async () => {
+    const auth = await authenticateOnboardingOwner({
+      ...emptyOnboardingState(),
+      email: MOCK_SUPERUSER_EMAIL,
+      password: 'SuperPass1!',
+      companyName: 'Superuser Bakery',
+    });
+    assert.equal(auth.accessToken, 'mock-superuser');
+    assert.ok(auth.companyId);
+    assert.equal(auth.resumed, false);
+  });
+
+  it('resumes via login after company exists from registration', async () => {
+    await authenticateOnboardingOwner({
+      ...emptyOnboardingState(),
+      email: MOCK_SUPERUSER_EMAIL,
+      password: 'SuperPass1!',
+      companyName: 'Superuser Bakery',
+    });
+    const again = await authenticateOnboardingOwner({
+      ...emptyOnboardingState(),
+      email: MOCK_SUPERUSER_EMAIL,
+      password: 'SuperPass1!',
+      companyName: 'Superuser Bakery',
+    });
+    assert.equal(again.accessToken, 'mock-superuser');
+    assert.ok(again.companyId);
+    assert.equal(again.resumed, true);
   });
 });

@@ -10,6 +10,7 @@ export VERCEL=1
 export AI_USAGE_BACKEND=true
 export MOCK_API=true
 export NEXT_PUBLIC_MOCK_API=true
+export SITE_BUILDER_REGISTRATION_SECRET="${SITE_BUILDER_REGISTRATION_SECRET:-e2e-site-builder-registration-secret}"
 export SHOW_DEBUG_ERRORS=true
 export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
 export AI_MODEL="${AI_MODEL:-gemini-2.5-flash}"

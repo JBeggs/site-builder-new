@@ -4,8 +4,6 @@ import path from 'path';
 import {
   E2E_COMPANY_ID,
   E2E_OWNER_EMAIL,
-  E2E_SUPERUSER_EMAIL,
-  E2E_SUPERUSER_PASSWORD,
   loginAsOwner,
   loginAsSuperuser,
   screenshotStep,
@@ -197,27 +195,4 @@ test.describe.serial('owner mock E2E flows', () => {
     await screenshotStep(page, 'flow-2-reset-onboarding');
   });
 
-  test('(3b) onboarding launch rejects superuser without company', async ({ request }) => {
-    const unlaunched = path.join(__dirname, 'fixtures', 'site-config-unlaunched.json');
-    copyFileSync(unlaunched, rootConfig);
-    const res = await request.post('/api/onboarding/confirm', {
-      data: {
-        state: {
-          email: E2E_SUPERUSER_EMAIL,
-          password: E2E_SUPERUSER_PASSWORD,
-          companyName: 'Blocked Super Launch',
-          contactEmail: E2E_SUPERUSER_EMAIL,
-          preferredLanguage: 'en',
-          planId: 'free',
-          billingPlanId: 'free',
-          products: [],
-        },
-      },
-    });
-    expect(res.status()).toBe(400);
-    const body = (await res.json()) as { code?: string; error?: string };
-    expect(body.code).toBe('company_context_required');
-    expect(body.error).toMatch(/no business/i);
-    restoreLaunchedFixture();
-  });
 });
