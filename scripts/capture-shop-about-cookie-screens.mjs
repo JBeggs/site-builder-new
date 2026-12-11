@@ -25,7 +25,8 @@ async function main() {
     { path: '/shop', label: 'shop' },
     { path: '/about', label: 'about' },
   ]) {
-    for (const w of [320, 375, 1280]) {
+    const widths = route.label === 'about' ? [320, 375, 1024, 1280] : [320, 375, 1280];
+    for (const w of widths) {
       const context = await browser.newContext();
       const page = await context.newPage();
       await page.setViewportSize({ width: w, height: w < 400 ? 844 : 900 });

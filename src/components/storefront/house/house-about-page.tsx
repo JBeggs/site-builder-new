@@ -2,9 +2,24 @@ import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
 import { buildAboutPageSections } from '@/lib/storefront/about-page-content';
-import { StorefrontPageHero } from '@/components/storefront/house/storefront-page-hero';
 import { AppImage } from '@/components/ui/app-image';
 import { cn } from '@/lib/utils';
+
+function AboutGalleryThumb({ src }: { src: string }) {
+  return (
+    <div
+      className="relative aspect-[4/3] min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--border)] lg:max-w-[14rem] lg:flex-none"
+    >
+      <AppImage
+        src={src}
+        alt=""
+        fill
+        className="object-cover"
+        sizes="(max-width: 1024px) 33vw, 14rem"
+      />
+    </div>
+  );
+}
 
 export function HouseAboutPage({
   config,
@@ -13,34 +28,62 @@ export function HouseAboutPage({
   config: SiteConfig;
   galleryImageUrls?: string[];
 }) {
-  const { hero, sections, galleryImageUrls: images } = buildAboutPageSections(
+  const { hero, sections, featureImageUrl, galleryImageUrls: images } = buildAboutPageSections(
     config,
     galleryImageUrls
   );
   const brandColor = config.brandColor || '#3B82F6';
   const heroImages = images.slice(0, 3);
+  const featureSrc = featureImageUrl?.trim() || heroImages[0];
+  const desktopGalleryRow = featureSrc ? heroImages.filter((src) => src !== featureSrc) : heroImages;
 
   return (
     <article className="mx-auto w-full max-w-5xl space-y-8 sm:space-y-10">
+      <div className="space-y-4 lg:space-y-5">
       <div
         className={cn(
-          heroImages.length > 0 &&
-            'grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]'
+          featureSrc && 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] lg:items-start lg:gap-8'
         )}
       >
-        <StorefrontPageHero config={config} hero={hero} variant="compact" className="mb-0" />
-        {heroImages.length > 0 ? (
-          <div className="flex flex-row gap-2 lg:flex-col">
-            {heroImages.map((src, index) => (
-              <div
-                key={`${index}-${src.slice(0, 32)}`}
-                className="relative aspect-[4/3] min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--border)] lg:aspect-square lg:w-full"
-              >
-                <AppImage src={src} alt="" fill className="object-cover" sizes="(max-width: 1024px) 33vw, 14rem" />
-              </div>
-            ))}
+        <header className="space-y-4">
+          {hero.imageUrl?.trim() ? (
+            <div className="relative aspect-[21/9] max-h-56 w-full overflow-hidden rounded-2xl border border-[var(--border)] lg:hidden">
+              <AppImage
+                src={hero.imageUrl}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 720px"
+              />
+            </div>
+          ) : null}
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">{hero.heading}</h1>
+            {hero.subline ? (
+              <p className="mt-2 max-w-2xl text-base text-[var(--muted)]">{hero.subline}</p>
+            ) : null}
+          </div>
+          {heroImages.length > 0 ? (
+            <div className="flex flex-row gap-2 lg:hidden">
+              {heroImages.map((src, index) => (
+                <AboutGalleryThumb key={`${index}-${src.slice(0, 32)}`} src={src} />
+              ))}
+            </div>
+          ) : null}
+        </header>
+        {featureSrc ? (
+          <div className="relative hidden aspect-[4/3] min-h-0 overflow-hidden rounded-xl border border-[var(--border)] lg:block">
+            <AppImage src={featureSrc} alt="" fill className="object-cover" sizes="20rem" />
           </div>
         ) : null}
+      </div>
+      {desktopGalleryRow.length > 0 ? (
+        <div className="hidden flex-row gap-3 lg:flex">
+          {desktopGalleryRow.map((src, index) => (
+            <AboutGalleryThumb key={`lg-${index}-${src.slice(0, 32)}`} src={src} />
+          ))}
+        </div>
+      ) : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
