@@ -41,19 +41,26 @@ export function siteResetStepStatus(
   step: SiteResetProgressStep,
   active: SiteResetProgressStep,
   removeProducts: boolean,
-  opts?: { publishCommitSha?: string | null }
+  opts?: {
+    publishCommitSha?: string | null;
+    executedSteps?: SiteResetProgressStep[] | null;
+  }
 ): 'complete' | 'current' | 'upcoming' {
   const order = siteResetStepsForUi(removeProducts);
-  let activeIndex = order.indexOf(active);
-  if (activeIndex < 0 && active === 'failed') {
-    activeIndex = opts?.publishCommitSha
-      ? order.indexOf('waiting_vercel')
-      : order.indexOf('publishing');
-    if (activeIndex < 0) activeIndex = order.length;
+  const executed = opts?.executedSteps ?? [];
+
+  if (executed.includes(step)) return 'complete';
+  if (step === active && active !== 'failed' && active !== 'complete') return 'current';
+
+  if (active === 'failed' || active === 'complete') {
+    return 'upcoming';
   }
+
+  const activeIndex = order.indexOf(active);
   const stepIndex = order.indexOf(step);
-  if (stepIndex < 0) return 'upcoming';
-  if (stepIndex < activeIndex) return 'complete';
-  if (stepIndex === activeIndex) return 'current';
+  if (activeIndex < 0 || stepIndex < 0) return 'upcoming';
+  if (stepIndex < activeIndex && opts?.publishCommitSha && step === 'publishing') {
+    return 'complete';
+  }
   return 'upcoming';
 }

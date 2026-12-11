@@ -195,31 +195,27 @@ export type MarkSiteResetAppliedResult =
   | { ok: true; task: SiteResetTask; alreadyApplied: boolean }
   | { ok: false; status: number; error: string; cause?: unknown };
 
-function latestApprovedSiteResetMock(companyId: string): MockRow | undefined {
-  return [...mockSiteResetTasks]
-    .reverse()
-    .find(
+/** Persist reset_applied on the backend (claim) for one approved task id — idempotent when already applied on that task. */
+export async function markSiteResetApplied(
+  accessToken: string,
+  companyId: string,
+  taskId: string
+): Promise<MarkSiteResetAppliedResult> {
+  if (mockApiEnabled()) {
+    const row = mockSiteResetTasks.find(
       (t) =>
+        t.id === taskId &&
         t.companyId === companyId &&
         t.kind === 'site_reset' &&
         t.status === 'done' &&
         t.metadata.approved === true
     );
-}
-
-/** Persist reset_applied on the backend (claim) — idempotent when already applied. */
-export async function markSiteResetApplied(
-  accessToken: string,
-  companyId: string
-): Promise<MarkSiteResetAppliedResult> {
-  if (mockApiEnabled()) {
-    const row = latestApprovedSiteResetMock(companyId);
     if (!row) {
       return {
         ok: false,
         status: 409,
         error:
-          'Backend returned 409 for /v1/admin/tasks/owner/site-reset/applied/: Site reset is not approved yet.',
+          'Backend returned 409 for /v1/admin/tasks/owner/site-reset/applied/: Site reset is not approved for this task yet.',
       };
     }
     const alreadyApplied = Boolean(row.metadata.reset_applied);
@@ -238,7 +234,7 @@ export async function markSiteResetApplied(
         'X-Company-Id': companyId,
         'Content-Type': 'application/json',
       },
-      body: '{}',
+      body: JSON.stringify({ task_id: taskId }),
       cache: 'no-store',
     });
   } catch (err) {
@@ -272,7 +268,7 @@ export async function markSiteResetApplied(
         : null;
   if (!task) {
     const lookup = await fetchOwnerSiteResetTask(accessToken, companyId);
-    if (!lookup.ok || !lookup.task) {
+    if (!lookup.ok || !lookup.task || lookup.task.id !== taskId) {
       return {
         ok: false,
         status: 502,
@@ -283,6 +279,13 @@ export async function markSiteResetApplied(
       ok: true,
       task: lookup.task,
       alreadyApplied: Boolean(lookup.task.metadata.reset_applied),
+    };
+  }
+  if (task.id !== taskId) {
+    return {
+      ok: false,
+      status: 409,
+      error: `Backend returned 409 for ${OWNER_SITE_RESET_APPLIED_PATH}: Site reset task id does not match.`,
     };
   }
   return {

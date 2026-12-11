@@ -63,8 +63,11 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       outcome,
+      taskId: task.id,
       step: progress?.step ?? (outcome === 'complete' ? 'complete' : 'waiting_vercel'),
       removeProducts: Boolean(task.metadata.remove_products),
+      publishCommitSha: progress?.publishCommitSha,
+      executedSteps: progress?.executedSteps,
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {

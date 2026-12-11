@@ -15,6 +15,8 @@ export type SiteResetProgress = {
   taskId: string;
   step: SiteResetProgressStep;
   removeProducts: boolean;
+  /** Steps that finished in this reset run (used by the UI — no fake checkmarks). */
+  executedSteps?: SiteResetProgressStep[];
   error?: string;
   /** Set after GitHub publish succeeds — main-branch merge commit SHA. */
   publishCommitSha?: string;
@@ -58,14 +60,19 @@ export async function setSiteResetProgressStep(
     error?: string;
     publishCommitSha?: string;
     waitingVercelSince?: number;
+    executedSteps?: SiteResetProgressStep[];
   }
 ): Promise<void> {
   const prev = await readSiteResetProgress(companyId);
   const sameTask = prev && prev.taskId === patch.taskId;
+  const executedSteps =
+    patch.executedSteps ??
+    (sameTask && prev.executedSteps?.length ? prev.executedSteps : []);
   await writeSiteResetProgress(companyId, {
     taskId: patch.taskId,
     step: patch.step,
     removeProducts: patch.removeProducts,
+    executedSteps,
     error: patch.error,
     publishCommitSha:
       patch.publishCommitSha ?? (sameTask ? prev.publishCommitSha : undefined),

@@ -8,13 +8,31 @@ describe('site reset step copy', () => {
     assert.match(label, /abcd123/);
   });
 
-  it('marks publishing complete once waiting on Vercel with a commit SHA', () => {
+  it('marks only executed steps complete (not steps skipped by a stale run)', () => {
+    assert.equal(
+      siteResetStepStatus('claiming', 'waiting_vercel', false, {
+        executedSteps: ['claiming'],
+      }),
+      'complete'
+    );
     assert.equal(
       siteResetStepStatus('publishing', 'waiting_vercel', false, {
+        executedSteps: ['claiming'],
+      }),
+      'upcoming'
+    );
+    assert.equal(
+      siteResetStepStatus('publishing', 'waiting_vercel', false, {
+        executedSteps: ['claiming', 'clearing_setup', 'publishing'],
         publishCommitSha: 'sha1234',
       }),
       'complete'
     );
-    assert.equal(siteResetStepStatus('waiting_vercel', 'waiting_vercel', false), 'current');
+    assert.equal(
+      siteResetStepStatus('waiting_vercel', 'waiting_vercel', false, {
+        executedSteps: ['claiming', 'publishing'],
+      }),
+      'current'
+    );
   });
 });

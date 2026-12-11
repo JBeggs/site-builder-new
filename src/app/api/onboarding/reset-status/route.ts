@@ -50,7 +50,7 @@ function progressResponse(
   removeProducts: boolean,
   progress: NonNullable<Awaited<ReturnType<typeof readSiteResetProgress>>>
 ) {
-  const { step, error, publishCommitSha } = progress;
+  const { step, error, publishCommitSha, executedSteps } = progress;
   if (step === 'failed') {
     return NextResponse.json({
       phase: 'error' as const,
@@ -59,6 +59,7 @@ function progressResponse(
       step,
       removeProducts,
       publishCommitSha,
+      executedSteps,
     });
   }
   if (step === 'complete') {
@@ -68,6 +69,7 @@ function progressResponse(
       step,
       removeProducts,
       publishCommitSha,
+      executedSteps,
       message: 'Your site is ready for fresh setup.',
       redirectTo: '/',
     });
@@ -78,6 +80,7 @@ function progressResponse(
     step,
     removeProducts,
     publishCommitSha,
+    executedSteps,
   });
 }
 
@@ -188,11 +191,20 @@ export async function GET(request: Request) {
           updatedAt: Date.now(),
         });
       }
-      return progressResponse(task.id, removeProducts, {
+      if (progress?.taskId === task.id && progress.publishCommitSha) {
+        return progressResponse(task.id, removeProducts, progress);
+      }
+      console.error(
+        '[site-reset] reset_applied but live site still published with no publish commit',
+        { companyId: owner.companyId, taskId: task.id }
+      );
+      return NextResponse.json({
+        phase: 'error' as const,
         taskId: task.id,
-        step: 'waiting_vercel',
+        message:
+          'This reset is already marked on our servers, but your live site is still published. Contact support so we can finish the reset.',
+        step: 'failed' as const,
         removeProducts,
-        updatedAt: Date.now(),
       });
     }
 
