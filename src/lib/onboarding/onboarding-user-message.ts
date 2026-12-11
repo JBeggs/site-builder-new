@@ -158,7 +158,11 @@ export function userMessageDisplayText(
     return uiString(chatLanguage, 'continueToPages');
   }
 
-  if (phase === 'brand_colors') {
+  if (
+    phase === 'brand_colors' ||
+    /^brand_colors:apply:/i.test(trimmed) ||
+    /^palette:/i.test(trimmed)
+  ) {
     const colorPatch = applyBrandColorsFromMessage(trimmed, {
       phase: 'brand_colors',
       products: [],

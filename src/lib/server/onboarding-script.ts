@@ -153,6 +153,7 @@ import {
   planSwitchButtonLabel,
 } from '@/lib/onboarding/onboarding-plan-selection';
 import { assertCanAddProducts } from '@/lib/commerce/product-limits';
+import { parseZarPriceInput } from '@/lib/commerce/parse-zar-price';
 import {
   advanceToAnswerReviewBody,
   assistantMessage,
@@ -175,9 +176,10 @@ function lastUserMessage(messages: ChatMessage[]): string {
   return '';
 }
 
-function parsePrice(text: string): string | null {
-  const m = text.match(/(\d+(?:\.\d{1,2})?)/);
-  return m ? m[1] : null;
+function parsePrice(text: string): { price?: string; error?: string } {
+  const parsed = parseZarPriceInput(text);
+  if (!parsed.ok) return { error: parsed.message };
+  return { price: parsed.value };
 }
 
 function scriptedLang(state: OnboardingState): ScriptedChatLang {
@@ -267,6 +269,8 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
       const draft = state.productDraft?.descriptionDraft || '';
       return `${uiString(lang, 'productsDescriptionConfirmPrompt')}\n\n${draft}`;
     }
+    case 'category':
+      return uiString(lang, 'productsCategoryPrompt');
     case 'photo':
       return uiString(lang, 'productsPhotoPrompt');
     case 'stock':
@@ -730,7 +734,7 @@ export function runScriptedOnboardingTurn(
         );
       }
       return {
-        assistantMessage: uiString(langCode, 'accountPasswordPrompt'),
+        assistantMessage: '',
         quickReplies: [],
         state: next,
       };
@@ -980,6 +984,9 @@ export function runScriptedOnboardingTurn(
 
       if (rawInput && intent?.kind === 'value' && intent.value === '__use_owner_email__') {
         next.contactEmail = next.email;
+        next.contactCollectField = 'phone';
+      } else if (rawInput && intent?.kind === 'value' && intent.value === '__contact_email_and_phone__') {
+        if (!next.contactEmail && next.email) next.contactEmail = next.email;
         next.contactCollectField = 'phone';
       } else if (rawInput && intent?.kind === 'value' && intent.value === '__contact_skip__') {
         if (next.contactCollectField === 'phone') {
@@ -1593,8 +1600,8 @@ export function runScriptedOnboardingTurn(
         ) {
           draft.description = draft.descriptionDraft || draft.description;
           next.productDraft = draft;
-          next.productCollectStep = 'photo';
-          step = 'photo';
+          next.productCollectStep = 'category';
+          step = 'category';
         } else if (val === '__skip_optional__') {
           if (step === 'photo') {
             next.productCollectStep = 'stock';
@@ -1619,15 +1626,15 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = 'price';
           step = 'price';
         } else if (step === 'price') {
-          const price = parsePrice(rawInput);
-          if (!price) {
+          const parsedPrice = parsePrice(rawInput);
+          if (!parsedPrice.price) {
             return {
-              assistantMessage: uiString(langCode, 'productsPricePrompt'),
+              assistantMessage: parsedPrice.error || uiString(langCode, 'productsPriceInvalid'),
               quickReplies: [],
               state: next,
             };
           }
-          draft.price = price;
+          draft.price = parsedPrice.price;
           draft.descriptionDraft = buildDescriptionDraft(
             next,
             draft.name?.trim() || 'this item'
@@ -1645,6 +1652,15 @@ export function runScriptedOnboardingTurn(
           draft.description =
             rawInput.trim() || draft.ownerDescriptionInput?.trim() || draft.descriptionDraft?.trim() || '';
           next.productDraft = draft;
+          next.productCollectStep = 'category';
+          step = 'category';
+        } else if (step === 'category') {
+          if (val === '__skip_optional__') {
+            draft.categoryName = undefined;
+          } else if (rawInput.trim()) {
+            draft.categoryName = rawInput.trim();
+          }
+          next.productDraft = draft;
           next.productCollectStep = 'photo';
           step = 'photo';
         } else if (step === 'photo') {
@@ -1652,6 +1668,16 @@ export function runScriptedOnboardingTurn(
             draft.imageDataUrl = rawInput;
           } else if (rawInput === ONBOARDING_PRODUCT_IMAGE_TOKEN && next.productDraft?.imageDataUrl) {
             draft.imageDataUrl = next.productDraft.imageDataUrl;
+          } else if (rawInput.trim()) {
+            const url = parseHttpUrlInput(rawInput.trim());
+            if (!url.ok) {
+              return {
+                assistantMessage: url.message,
+                quickReplies: onboardingOptionsForPhase('products', next).options,
+                state: next,
+              };
+            }
+            draft.imageDataUrl = url.value;
           }
           next.productDraft = draft;
           next.productCollectStep = 'stock';

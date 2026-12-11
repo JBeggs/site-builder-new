@@ -81,7 +81,12 @@ export function saveOnboardingProgress(payload: {
     updatedAt: Date.now(),
     revision: revisionCounter,
     state: stripBrandImageFlightForLocalStorage(
-      stripBrandCandidatesForLocalStorage(state)
+      stripBrandCandidatesForLocalStorage({
+        ...state,
+        password: undefined,
+        accessToken: undefined,
+        refreshToken: undefined,
+      })
     ),
     messages,
     screen: payload.screen,

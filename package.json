@@ -31,7 +31,7 @@
     "test:auth-email": "npx tsx --test src/lib/auth/validate-email.test.ts",
     "test:admin-tasks": "npx tsx --test src/lib/server/admin-task-request.test.ts",
     "test:onboarding-reset": "npx tsx --test src/lib/onboarding/onboarding-reset.test.ts",
-    "test:site-reset": "npx tsx --test --test-concurrency=1 src/lib/server/site-reset.test.ts",
+    "test:site-reset": "npx tsx --test --test-concurrency=1 src/lib/server/site-reset.test.ts src/lib/server/site-reset-publish.test.ts src/lib/site-reset/site-reset-step-copy.test.ts",
     "test:chat-composer": "npx tsx --test src/lib/chat/chat-composer.test.ts",
     "test:onboarding-allowance": "npx tsx --test src/lib/onboarding/onboarding-chat-allowance.test.ts src/lib/onboarding/onboarding-user-message.test.ts src/lib/onboarding/onboarding-internal-tokens.test.ts src/lib/server/onboarding-ai-usage.test.ts src/lib/server/onboarding-brand-image-usage.test.ts src/lib/i18n/onboarding-image-allowance.test.ts",
     "test:ai-usage-ring": "npx tsx --test src/lib/ai/ai-usage-display.test.ts src/lib/ai/ai-usage-api.test.ts",

@@ -11,6 +11,7 @@ import {
   isSiteResetApproved,
 } from './site-reset-tasks';
 import { runSiteResetWorkflow } from './run-site-reset-workflow';
+import { readSiteResetProgress } from './site-reset-progress';
 
 const ROOT = process.cwd();
 const CONFIG_PATH = path.join(ROOT, 'site-config.json');

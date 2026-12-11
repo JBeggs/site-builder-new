@@ -15,11 +15,13 @@ export function SiteResetProgressScreen({
   removeProducts,
   error,
   debugDetail,
+  publishCommitSha,
 }: {
   activeStep: SiteResetProgressStep;
   removeProducts: boolean;
   error?: string | null;
   debugDetail?: string | null;
+  publishCommitSha?: string | null;
 }) {
   if (typeof document === 'undefined') return null;
 
@@ -64,8 +66,10 @@ export function SiteResetProgressScreen({
             aria-relevant="additions text"
           >
             {steps.map((step) => {
-              const status = siteResetStepStatus(step, activeStep, removeProducts);
-              const label = siteResetStepLabel(step);
+              const status = siteResetStepStatus(step, activeStep, removeProducts, {
+                publishCommitSha,
+              });
+              const label = siteResetStepLabel(step, { publishCommitSha });
               return (
                 <li
                   key={step}

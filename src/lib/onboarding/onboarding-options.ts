@@ -257,7 +257,7 @@ export function onboardingOptionsForPhase(
       if (step === 'description_confirm') {
         options.push(uiString(state.chatLanguage, 'productsUseDraftDescription'));
       }
-      if (step === 'photo' || step === 'stock') {
+      if (step === 'category' || step === 'photo' || step === 'stock') {
         options.push(uiString(state.chatLanguage, 'contactSkipOption'));
       }
       return {

@@ -25,17 +25,32 @@ const STEP_LABELS: Record<SiteResetProgressStep, string> = {
   failed: 'Reset failed',
 };
 
-export function siteResetStepLabel(step: SiteResetProgressStep): string {
-  return STEP_LABELS[step];
+export function siteResetStepLabel(
+  step: SiteResetProgressStep,
+  opts?: { publishCommitSha?: string | null }
+): string {
+  const base = STEP_LABELS[step];
+  if (step === 'publishing' && opts?.publishCommitSha?.trim()) {
+    const short = opts.publishCommitSha.trim().slice(0, 7);
+    return `${base} (${short})`;
+  }
+  return base;
 }
 
 export function siteResetStepStatus(
   step: SiteResetProgressStep,
   active: SiteResetProgressStep,
-  removeProducts: boolean
+  removeProducts: boolean,
+  opts?: { publishCommitSha?: string | null }
 ): 'complete' | 'current' | 'upcoming' {
   const order = siteResetStepsForUi(removeProducts);
-  const activeIndex = order.indexOf(active);
+  let activeIndex = order.indexOf(active);
+  if (activeIndex < 0 && active === 'failed') {
+    activeIndex = opts?.publishCommitSha
+      ? order.indexOf('waiting_vercel')
+      : order.indexOf('publishing');
+    if (activeIndex < 0) activeIndex = order.length;
+  }
   const stepIndex = order.indexOf(step);
   if (stepIndex < 0) return 'upcoming';
   if (stepIndex < activeIndex) return 'complete';

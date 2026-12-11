@@ -1,30 +1,31 @@
-import { writeFile } from 'fs/promises';
-import path from 'path';
 import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { clearOnboardingDraft } from './onboarding-draft-store';
-import {
-  isGithubRepoConfigured,
-  mockPublishFiles,
-  publishFilesToMainRepo,
-} from './github-single-repo';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { serverDeleteProduct, serverListProducts } from './backend-server';
 import { saveOwnerOverlayToBackend } from './backend-site-settings';
 import type { SiteResetTask } from './site-reset-tasks';
 import { mockMarkSiteResetApplied } from './site-reset-tasks';
+import { SiteResetExecutionError } from './site-reset-execution-error';
+import { publishSiteResetConfigToRepository } from './site-reset-publish';
 
+/**
+ * Legacy entry — paid reset uses {@link runSiteResetWorkflow} with progress UI.
+ * Throws on missing config or publish failure (no silent `skipped`).
+ */
 export async function executeApprovedSiteReset(params: {
   accessToken: string;
   companyId: string;
   task: SiteResetTask;
-}): Promise<'executed' | 'already_done' | 'skipped'> {
+}): Promise<'executed' | 'already_done'> {
   if (params.task.metadata.reset_applied) {
     return 'already_done';
   }
 
   const config = await loadBakedSiteConfigFromDisk();
   if (!config) {
-    return 'skipped';
+    throw new SiteResetExecutionError(
+      'Your site configuration is missing on the server, so the reset cannot run. Contact support.'
+    );
   }
 
   const stub = {
@@ -53,21 +54,7 @@ export async function executeApprovedSiteReset(params: {
     }
   }
 
-  if (!isGithubRepoConfigured()) {
-    console.error('[site-reset] GITHUB_REPO not configured — cannot commit reset site-config');
-    return 'skipped';
-  }
-
-  if (mockApiEnabled()) {
-    const configPath = path.join(process.cwd(), 'site-config.json');
-    await writeFile(configPath, configJson, 'utf8');
-    await mockPublishFiles();
-  } else {
-    await publishFilesToMainRepo({
-      message: 'chore: paid site reset — return to onboarding',
-      files: [{ path: 'site-config.json', content: configJson }],
-    });
-  }
+  await publishSiteResetConfigToRepository(configJson);
 
   await saveOwnerOverlayToBackend({
     accessToken: params.accessToken,
@@ -75,7 +62,6 @@ export async function executeApprovedSiteReset(params: {
     overlay: {},
   });
 
-  console.info('[site-reset] executed task', params.task.id);
   if (mockApiEnabled()) {
     mockMarkSiteResetApplied(params.task.id);
   }

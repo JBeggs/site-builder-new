@@ -49,6 +49,7 @@ export function finalizeDraftAsProduct(
     name: draft.name.trim(),
     price: draft.price.trim(),
     description: draft.description.trim(),
+    categoryName: draft.categoryName?.trim() || undefined,
     imageDataUrl: draft.imageDataUrl,
     stockNote: draft.stockNote,
     variantsNote: draft.variantsNote,

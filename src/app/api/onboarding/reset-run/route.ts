@@ -70,15 +70,23 @@ export async function POST(request: Request) {
     if (err instanceof PublishAuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
-    const { error, status } =
-      err instanceof SiteResetExecutionError
-        ? { error: err.message, status: 503 }
-        : routeErrorFromThrown(err);
+    let error: string;
+    let status: number;
+    let debugCause: unknown = err;
+    if (err instanceof SiteResetExecutionError) {
+      error = err.userMessage;
+      status = 503;
+      debugCause = err.debugMessage ? new Error(err.debugMessage) : err;
+    } else {
+      const routed = routeErrorFromThrown(err);
+      error = routed.error;
+      status = routed.status;
+    }
     return NextResponse.json(
       attachOnboardingResponseMeta(
         { error },
-        { httpStatus: status, code: 'site_reset_run_failed' },
-        err
+        { httpStatus: status, code: 'site_reset_run_failed', message: err instanceof SiteResetExecutionError ? err.debugMessage : undefined },
+        debugCause
       ),
       { status }
     );

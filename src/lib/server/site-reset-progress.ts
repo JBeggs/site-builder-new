@@ -16,6 +16,10 @@ export type SiteResetProgress = {
   step: SiteResetProgressStep;
   removeProducts: boolean;
   error?: string;
+  /** Set after GitHub publish succeeds — main-branch merge commit SHA. */
+  publishCommitSha?: string;
+  /** When we entered waiting_vercel (ms since epoch). */
+  waitingVercelSince?: number;
   updatedAt: number;
 };
 
@@ -52,15 +56,28 @@ export async function setSiteResetProgressStep(
   patch: Pick<SiteResetProgress, 'taskId' | 'removeProducts'> & {
     step: SiteResetProgressStep;
     error?: string;
+    publishCommitSha?: string;
+    waitingVercelSince?: number;
   }
 ): Promise<void> {
   const prev = await readSiteResetProgress(companyId);
+  const sameTask = prev && prev.taskId === patch.taskId;
   await writeSiteResetProgress(companyId, {
     taskId: patch.taskId,
     step: patch.step,
     removeProducts: patch.removeProducts,
     error: patch.error,
+    publishCommitSha:
+      patch.publishCommitSha ?? (sameTask ? prev.publishCommitSha : undefined),
+    waitingVercelSince:
+      patch.waitingVercelSince ??
+      (patch.step === 'waiting_vercel' && sameTask && prev.waitingVercelSince
+        ? prev.waitingVercelSince
+        : patch.step === 'waiting_vercel'
+          ? Date.now()
+          : sameTask
+            ? prev.waitingVercelSince
+            : undefined),
     updatedAt: Date.now(),
-    ...(prev && prev.taskId === patch.taskId ? {} : {}),
   });
 }

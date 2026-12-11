@@ -38,6 +38,7 @@ type StatusPayload = {
   error?: string;
   step?: SiteResetProgressStep;
   removeProducts?: boolean;
+  publishCommitSha?: string;
 } & ApiDebug;
 
 function debugDetailFrom(data: ApiDebug): string | null {
@@ -83,6 +84,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
   const [activeStep, setActiveStep] = useState<SiteResetProgressStep>('claiming');
   const [progressRemoveProducts, setProgressRemoveProducts] = useState(false);
   const [progressError, setProgressError] = useState<string | null>(null);
+  const [publishCommitSha, setPublishCommitSha] = useState<string | null>(null);
   const runStartedRef = useRef(false);
 
   const applyStatus = useCallback(
@@ -120,6 +122,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setDebugDetail(debugDetailFrom(data));
         setProgressError(data.message || data.error || null);
         setActiveStep((data.step as SiteResetProgressStep) || 'failed');
+        if (data.publishCommitSha) setPublishCommitSha(data.publishCommitSha);
         setProgressOpen(true);
         return;
       }
@@ -132,9 +135,16 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       if (data.phase === 'executing') {
         setPhase('executing');
         setProgressOpen(true);
-        setProgressError(null);
-        setDebugDetail(null);
+        if (data.step === 'failed') {
+          setPhase('error');
+          setProgressError(data.error || data.message || 'Site reset failed.');
+          setDebugDetail(debugDetailFrom(data));
+        } else {
+          setProgressError(null);
+          setDebugDetail(null);
+        }
         if (data.step) setActiveStep(data.step);
+        if (data.publishCommitSha) setPublishCommitSha(data.publishCommitSha);
         if (typeof data.removeProducts === 'boolean') {
           setProgressRemoveProducts(data.removeProducts);
         }
@@ -283,6 +293,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
           removeProducts={progressRemoveProducts}
           error={progressError}
           debugDetail={debugDetail}
+          publishCommitSha={publishCommitSha}
         />
       ) : null}
       <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-4 text-sm dark:border-amber-900 dark:bg-amber-950/30">

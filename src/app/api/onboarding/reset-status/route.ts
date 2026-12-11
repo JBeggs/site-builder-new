@@ -12,6 +12,10 @@ import { BackendApiError } from '@/lib/server/backend-api-error';
 import { backendHttpErrorMessage, httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { siteResetLookupErrorResponse } from '@/lib/server/onboarding-reset-route-errors';
+import {
+  siteResetVercelWaitTimedOut,
+  siteResetVercelWaitTimeoutUserMessage,
+} from '@/lib/server/site-reset-publish';
 
 function ownerAuthRequiredResponse(message?: string) {
   const expired =
@@ -44,9 +48,9 @@ function routeErrorFromThrown(err: unknown): { error: string; status: number } {
 function progressResponse(
   taskId: string,
   removeProducts: boolean,
-  step: NonNullable<Awaited<ReturnType<typeof readSiteResetProgress>>>['step'],
-  error?: string
+  progress: NonNullable<Awaited<ReturnType<typeof readSiteResetProgress>>>
 ) {
+  const { step, error, publishCommitSha } = progress;
   if (step === 'failed') {
     return NextResponse.json({
       phase: 'error' as const,
@@ -54,6 +58,7 @@ function progressResponse(
       message: error || 'Site reset failed.',
       step,
       removeProducts,
+      publishCommitSha,
     });
   }
   if (step === 'complete') {
@@ -62,6 +67,7 @@ function progressResponse(
       taskId,
       step,
       removeProducts,
+      publishCommitSha,
       message: 'Your site is ready for fresh setup.',
       redirectTo: '/',
     });
@@ -71,6 +77,7 @@ function progressResponse(
     taskId,
     step,
     removeProducts,
+    publishCommitSha,
   });
 }
 
@@ -90,16 +97,27 @@ export async function GET(request: Request) {
         const removeProducts = Boolean(task.metadata.remove_products);
         const progress = await readSiteResetProgress(owner.companyId);
         if (progress && progress.taskId === task.id && progress.step === 'failed') {
-          return progressResponse(task.id, removeProducts, 'failed', progress.error);
+          return progressResponse(task.id, removeProducts, progress);
         }
         if (
           (progress && progress.taskId === task.id && progress.step === 'complete') ||
           task.metadata.reset_applied
         ) {
-          return progressResponse(task.id, removeProducts, 'complete');
+          return progressResponse(
+            task.id,
+            removeProducts,
+            progress && progress.taskId === task.id
+              ? progress
+              : {
+                  taskId: task.id,
+                  step: 'complete',
+                  removeProducts,
+                  updatedAt: Date.now(),
+                }
+          );
         }
         if (progress && progress.taskId === task.id) {
-          return progressResponse(task.id, removeProducts, progress.step, progress.error);
+          return progressResponse(task.id, removeProducts, progress);
         }
       }
       return NextResponse.json({ phase: 'not_launched' });
@@ -114,10 +132,10 @@ export async function GET(request: Request) {
 
     if (progress && progress.taskId === task.id) {
       if (progress.step === 'failed') {
-        return progressResponse(task.id, removeProducts, 'failed', progress.error);
+        return progressResponse(task.id, removeProducts, progress);
       }
       if (progress.step === 'complete') {
-        return progressResponse(task.id, removeProducts, 'complete');
+        return progressResponse(task.id, removeProducts, progress);
       }
       if (progress.step === 'waiting_vercel') {
         const liveConfigured = Boolean(await loadSiteConfigFromDisk());
@@ -126,20 +144,56 @@ export async function GET(request: Request) {
             taskId: task.id,
             step: 'complete',
             removeProducts,
+            publishCommitSha: progress.publishCommitSha,
           });
-          return progressResponse(task.id, removeProducts, 'complete');
+          const done = await readSiteResetProgress(owner.companyId);
+          return progressResponse(
+            task.id,
+            removeProducts,
+            done ?? { ...progress, step: 'complete', updatedAt: Date.now() }
+          );
         }
-        return progressResponse(task.id, removeProducts, 'waiting_vercel');
+        if (siteResetVercelWaitTimedOut(progress)) {
+          await setSiteResetProgressStep(owner.companyId, {
+            taskId: task.id,
+            step: 'failed',
+            removeProducts,
+            error: siteResetVercelWaitTimeoutUserMessage(),
+            publishCommitSha: progress.publishCommitSha,
+          });
+          const failed = await readSiteResetProgress(owner.companyId);
+          return progressResponse(
+            task.id,
+            removeProducts,
+            failed ?? {
+              ...progress,
+              step: 'failed',
+              error: siteResetVercelWaitTimeoutUserMessage(),
+              updatedAt: Date.now(),
+            }
+          );
+        }
+        return progressResponse(task.id, removeProducts, progress);
       }
-      return progressResponse(task.id, removeProducts, progress.step);
+      return progressResponse(task.id, removeProducts, progress);
     }
 
     if (task.metadata.reset_applied) {
       const liveConfigured = Boolean(await loadSiteConfigFromDisk());
       if (!liveConfigured) {
-        return progressResponse(task.id, removeProducts, 'complete');
+        return progressResponse(task.id, removeProducts, {
+          taskId: task.id,
+          step: 'complete',
+          removeProducts,
+          updatedAt: Date.now(),
+        });
       }
-      return progressResponse(task.id, removeProducts, 'waiting_vercel');
+      return progressResponse(task.id, removeProducts, {
+        taskId: task.id,
+        step: 'waiting_vercel',
+        removeProducts,
+        updatedAt: Date.now(),
+      });
     }
 
     if (isSiteResetPending(task)) {

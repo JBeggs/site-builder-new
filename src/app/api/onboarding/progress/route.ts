@@ -7,7 +7,10 @@ import {
   OnboardingDraftSaveError,
   saveOnboardingDraft,
 } from '@/lib/server/onboarding-draft-store';
-import { mergeOnboardingStates } from '@/lib/onboarding/sanitize-draft';
+import {
+  mergeOnboardingStates,
+  sanitizeOnboardingStateForClient,
+} from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
 import type { ChatMessage } from '@/lib/onboarding/types';
@@ -75,7 +78,7 @@ export async function GET(request: Request) {
       ...onboardingClientMetaOnly(),
       configured: false,
       draft: {
-        state,
+        state: sanitizeOnboardingStateForClient(state),
         messages,
         screen,
         updatedAt: disk?.updatedAt,

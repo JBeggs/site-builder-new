@@ -40,7 +40,7 @@ function throwSiteBuilderProvisionMisconfigured(data?: unknown): never {
     status: 503,
     code: 'site_builder_secret_missing',
     userMessage:
-      'Launch cannot create owner accounts on 3Pillars until SITE_BUILDER_REGISTRATION_SECRET is configured on the site-builder host and matches the backend.',
+      'Launch cannot create your owner account yet because server setup is incomplete. Ask your host to enable automatic account approval, then try again.',
     data,
     launchStep: LAUNCH_STEP,
   });
@@ -59,7 +59,7 @@ function ownerFromRegister(
       status: 502,
       code: 'registration_failed',
       userMessage:
-        '3Pillars did not return session tokens after registration. Check SITE_BUILDER_REGISTRATION_SECRET matches the backend.',
+        'Registration did not finish — the server could not sign you in automatically. Try again, or sign in on the owner dashboard if you already have an account.',
       data: reg,
       launchStep: LAUNCH_STEP,
     });

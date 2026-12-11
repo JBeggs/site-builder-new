@@ -1,12 +1,5 @@
-import { writeFile } from 'fs/promises';
-import path from 'path';
 import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { clearOnboardingDraft } from './onboarding-draft-store';
-import {
-  isGithubRepoConfigured,
-  mockPublishFiles,
-  publishFilesToMainRepo,
-} from './github-single-repo';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { serverDeleteProduct, serverListProducts } from './backend-server';
 import { saveOwnerOverlayToBackend } from './backend-site-settings';
@@ -17,6 +10,7 @@ import {
   setSiteResetProgressStep,
   type SiteResetProgressStep,
 } from './site-reset-progress';
+import { publishSiteResetConfigToRepository } from './site-reset-publish';
 
 const SIDE_EFFECTS_DONE_STEPS: SiteResetProgressStep[] = [
   'publishing',
@@ -26,6 +20,22 @@ const SIDE_EFFECTS_DONE_STEPS: SiteResetProgressStep[] = [
 
 function sideEffectsRecorded(step: SiteResetProgressStep): boolean {
   return SIDE_EFFECTS_DONE_STEPS.includes(step);
+}
+
+async function failSiteReset(
+  companyId: string,
+  taskId: string,
+  removeProducts: boolean,
+  userMessage: string,
+  debugMessage?: string
+): Promise<never> {
+  await setSiteResetProgressStep(companyId, {
+    taskId,
+    step: 'failed',
+    removeProducts,
+    error: userMessage,
+  });
+  throw new SiteResetExecutionError(userMessage, debugMessage);
 }
 
 export async function runSiteResetWorkflow(params: {
@@ -43,13 +53,12 @@ export async function runSiteResetWorkflow(params: {
 
   const claim = await markSiteResetApplied(params.accessToken, params.companyId);
   if (!claim.ok) {
-    await setSiteResetProgressStep(params.companyId, {
-      taskId: params.task.id,
-      step: 'failed',
+    await failSiteReset(
+      params.companyId,
+      params.task.id,
       removeProducts,
-      error: claim.error,
-    });
-    throw new SiteResetExecutionError(claim.error);
+      claim.error
+    );
   }
 
   const task = claim.task;
@@ -65,14 +74,12 @@ export async function runSiteResetWorkflow(params: {
   if (!effectsAlreadyDone) {
     const config = await loadBakedSiteConfigFromDisk();
     if (!config) {
-      const message = 'Baked site-config is missing — cannot run paid site reset.';
-      await setSiteResetProgressStep(params.companyId, {
-        taskId: task.id,
-        step: 'failed',
+      await failSiteReset(
+        params.companyId,
+        task.id,
         removeProducts,
-        error: message,
-      });
-      throw new SiteResetExecutionError(message);
+        'Your site configuration is missing on the server, so the reset cannot run. Contact support.'
+      );
     }
 
     if (removeProducts) {
@@ -100,29 +107,17 @@ export async function runSiteResetWorkflow(params: {
     const stub = {
       version: 1,
       configured: false,
-      companyId: config.companyId,
-      companySlug: config.companySlug,
-      billingPlanId: config.billingPlanId ?? 'free',
-      name: config.name,
-      layout: config.layout,
-      brandColor: config.brandColor,
-      logoUrl: config.logoUrl,
-      description: config.description,
+      companyId: config!.companyId,
+      companySlug: config!.companySlug,
+      billingPlanId: config!.billingPlanId ?? 'free',
+      name: config!.name,
+      layout: config!.layout,
+      brandColor: config!.brandColor,
+      logoUrl: config!.logoUrl,
+      description: config!.description,
       productRefs: [],
     };
     const configJson = JSON.stringify(stub, null, 2) + '\n';
-
-    if (!isGithubRepoConfigured()) {
-      const message =
-        'GITHUB_REPO is not configured on this deployment — cannot publish reset site-config.';
-      await setSiteResetProgressStep(params.companyId, {
-        taskId: task.id,
-        step: 'failed',
-        removeProducts,
-        error: message,
-      });
-      throw new SiteResetExecutionError(message);
-    }
 
     await setSiteResetProgressStep(params.companyId, {
       taskId: task.id,
@@ -130,21 +125,49 @@ export async function runSiteResetWorkflow(params: {
       removeProducts,
     });
 
-    if (mockApiEnabled()) {
-      const configPath = path.join(process.cwd(), 'site-config.json');
-      await writeFile(configPath, configJson, 'utf8');
-      await mockPublishFiles();
-    } else {
-      await publishFilesToMainRepo({
-        message: 'chore: paid site reset — return to onboarding',
-        files: [{ path: 'site-config.json', content: configJson }],
-      });
+    let publishResult;
+    try {
+      publishResult = await publishSiteResetConfigToRepository(configJson);
+    } catch (err) {
+      if (err instanceof SiteResetExecutionError) {
+        await setSiteResetProgressStep(params.companyId, {
+          taskId: task.id,
+          step: 'failed',
+          removeProducts,
+          error: err.userMessage,
+        });
+        throw err;
+      }
+      const debug = err instanceof Error ? err.message : String(err);
+      await failSiteReset(
+        params.companyId,
+        task.id,
+        removeProducts,
+        'Publishing the reset failed. Try again in a few minutes.',
+        debug
+      );
     }
 
     await saveOwnerOverlayToBackend({
       accessToken: params.accessToken,
       companyId: params.companyId,
       overlay: {},
+    });
+
+    await setSiteResetProgressStep(params.companyId, {
+      taskId: task.id,
+      step: 'waiting_vercel',
+      removeProducts,
+      publishCommitSha: publishResult.mergedSha,
+      waitingVercelSince: Date.now(),
+    });
+  } else if (progress?.publishCommitSha) {
+    await setSiteResetProgressStep(params.companyId, {
+      taskId: task.id,
+      step: progress.step === 'complete' ? 'complete' : 'waiting_vercel',
+      removeProducts,
+      publishCommitSha: progress.publishCommitSha,
+      waitingVercelSince: progress.waitingVercelSince ?? Date.now(),
     });
   }
 
@@ -158,10 +181,5 @@ export async function runSiteResetWorkflow(params: {
     return 'complete';
   }
 
-  await setSiteResetProgressStep(params.companyId, {
-    taskId: task.id,
-    step: 'waiting_vercel',
-    removeProducts,
-  });
   return 'waiting_vercel';
 }
