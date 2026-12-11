@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import { ownerFetch } from '@/lib/owner/owner-fetch';
@@ -18,6 +18,9 @@ import {
   type OwnerSeoPageId,
   type PageSeoEntry,
 } from '@/lib/seo/page-seo';
+import { IMAGE_UPLOAD_ACCEPT_ATTR, validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
+import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
+import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
 
 const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -128,8 +131,18 @@ export function OwnerSeoPanel() {
     setPageSeo((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }));
   }
 
+  const seoImageLimitsId = useId();
+  const seoImageInputId = useId();
+  const [seoImageAlert, setSeoImageAlert] = useState<string | null>(null);
+
   function onImageFile(file: File | null) {
     if (!file || tab === 'defaults') return;
+    const checked = validateImageUploadFile(file);
+    if (!checked.ok) {
+      setSeoImageAlert(imageUploadRejectAlertMessage(file.name, checked.reason, file.size, 'en'));
+      return;
+    }
+    setSeoImageAlert(null);
     const reader = new FileReader();
     reader.onload = () => {
       const url = typeof reader.result === 'string' ? reader.result : '';
@@ -278,15 +291,26 @@ export function OwnerSeoPanel() {
                   ))}
                 </select>
               </label>
-              <label className="block text-xs text-[var(--muted)]">
+              <label htmlFor={seoImageInputId} className="block text-xs text-[var(--muted)]">
                 Upload image
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="mt-1 block w-full text-sm"
-                  onChange={(e) => onImageFile(e.target.files?.[0] ?? null)}
-                />
               </label>
+              <ImageUploadLimitsHint id={seoImageLimitsId} className="mt-1 text-xs text-[var(--muted)]" />
+              <input
+                id={seoImageInputId}
+                type="file"
+                accept={IMAGE_UPLOAD_ACCEPT_ATTR}
+                aria-describedby={seoImageLimitsId}
+                className="mt-1 block w-full text-sm text-[var(--foreground)]"
+                onChange={(e) => {
+                  onImageFile(e.target.files?.[0] ?? null);
+                  e.target.value = '';
+                }}
+              />
+              {seoImageAlert ? (
+                <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+                  {seoImageAlert}
+                </p>
+              ) : null}
               <label className="flex items-center gap-2 text-[var(--foreground)]">
                 <input
                   type="checkbox"

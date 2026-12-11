@@ -3,6 +3,11 @@ import { mockApiEnabled, mockBackend } from './mock-backend';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 import { billingPlanIdForOwnerCatalog, ownerProductCount } from './product-limit-context';
 import { normalizeApiList } from './normalize-api-list';
+import { validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
+import {
+  imageUploadServerSizeError,
+  imageUploadServerTypeError,
+} from '@/lib/i18n/image-upload-messages';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -186,6 +191,20 @@ export async function serverUploadMedia(
   filename: string,
   mimeType: string
 ) {
+  if (mimeType.startsWith('image/')) {
+    const checked = validateImageUploadFile({
+      name: filename,
+      type: mimeType,
+      size: fileBytes.byteLength,
+    });
+    if (!checked.ok) {
+      const err =
+        checked.reason === 'size'
+          ? imageUploadServerSizeError()
+          : imageUploadServerTypeError();
+      throw new Error(err);
+    }
+  }
   if (mockApiEnabled()) {
     return {
       id: 'mock-media-id',

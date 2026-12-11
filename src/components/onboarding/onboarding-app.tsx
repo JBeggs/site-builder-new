@@ -39,9 +39,13 @@ import {
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import {
+  ONBOARDING_IMAGE_UPLOAD_ACCEPT,
   isAllowedOnboardingImageDataUrl,
-  isAllowedOnboardingImageMime,
+  validateImageUploadFile,
 } from '@/lib/onboarding/onboarding-image-file-validation';
+import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
+import { isScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
   activeBrandImageGenerationKind,
@@ -722,6 +726,29 @@ export function OnboardingApp() {
     [chatLang, loading, messages, postChatTurn, screen, state]
   );
 
+  const imageUploadLang: ScriptedChatLang = isScriptedChatLang(chatLang) ? chatLang : 'en';
+
+  const processOnboardingImageFile = useCallback(
+    (file: File, kind: OnboardingImageUploadKind) => {
+      const checked = validateImageUploadFile(file);
+      if (!checked.ok) {
+        setError(imageUploadRejectAlertMessage(file.name, checked.reason, file.size, imageUploadLang));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (result && isAllowedOnboardingImageDataUrl(result)) {
+          void sendOnboardingImageUpload(result, kind);
+        } else {
+          setError(imageUploadRejectAlertMessage(file.name, 'type', file.size, imageUploadLang));
+        }
+      };
+      reader.readAsDataURL(file);
+    },
+    [imageUploadLang, sendOnboardingImageUpload]
+  );
+
   const sendChat = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
@@ -1369,7 +1396,10 @@ export function OnboardingApp() {
               </p>
             )}
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100"
+              >
                 <p className="whitespace-pre-wrap">{error}</p>
                 <OnboardingDebugErrorToggle
                   showDebugErrors={showDebugErrors}
@@ -1681,91 +1711,57 @@ export function OnboardingApp() {
                 void sendChat(label);
               }}
             />
+            <ImageUploadLimitsHint
+              id="onboarding-image-upload-limits"
+              lang={imageUploadLang}
+              className="px-3 pt-2 text-xs text-[var(--muted)]"
+            />
             <input
               ref={logoFileRef}
               type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
+              accept={ONBOARDING_IMAGE_UPLOAD_ACCEPT}
               className="hidden"
               aria-hidden
               tabIndex={-1}
+              aria-describedby="onboarding-image-upload-limits"
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
-                if (!file) return;
-                if (!isAllowedOnboardingImageMime(file.type)) {
-                  setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  e.target.value = '';
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result && isAllowedOnboardingImageDataUrl(result)) {
-                    void sendOnboardingImageUpload(result, 'logo');
-                  } else {
-                    setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  }
-                };
-                reader.readAsDataURL(file);
                 e.target.value = '';
+                if (!file) return;
+                processOnboardingImageFile(file, 'logo');
               }}
             />
             <input
               ref={productFileRef}
               type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
+              accept={ONBOARDING_IMAGE_UPLOAD_ACCEPT}
               className="hidden"
               aria-hidden
               tabIndex={-1}
+              aria-describedby="onboarding-image-upload-limits"
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
-                if (!file) return;
-                if (!isAllowedOnboardingImageMime(file.type)) {
-                  setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  e.target.value = '';
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result && isAllowedOnboardingImageDataUrl(result)) {
-                    void sendOnboardingImageUpload(result, 'product');
-                  } else {
-                    setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  }
-                };
-                reader.readAsDataURL(file);
                 e.target.value = '';
+                if (!file) return;
+                processOnboardingImageFile(file, 'product');
               }}
             />
             <input
               ref={bannerFileRef}
               type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
+              accept={ONBOARDING_IMAGE_UPLOAD_ACCEPT}
               className="hidden"
               aria-hidden
               tabIndex={-1}
+              aria-describedby="onboarding-image-upload-limits"
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
-                if (!file) return;
-                if (!isAllowedOnboardingImageMime(file.type)) {
-                  setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  e.target.value = '';
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result && isAllowedOnboardingImageDataUrl(result)) {
-                    void sendOnboardingImageUpload(result, 'banner');
-                  } else {
-                    setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  }
-                };
-                reader.readAsDataURL(file);
                 e.target.value = '';
+                if (!file) return;
+                processOnboardingImageFile(file, 'banner');
               }}
             />
             <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
@@ -1814,7 +1810,7 @@ export function OnboardingApp() {
               />
             </div>
             {error && (
-              <div className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">
+              <div role="alert" className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">
                 <p>{error}</p>
                 <OnboardingDebugErrorToggle
                   showDebugErrors={showDebugErrors}

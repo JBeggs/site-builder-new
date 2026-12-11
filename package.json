@@ -22,6 +22,7 @@
     "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts src/lib/products-csv.test.ts src/lib/products/bulk-product-row.test.ts",
     "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts src/lib/onboarding/onboarding-pricing-plans.test.ts",
     "test:brand-assets": "npx tsx --test src/lib/server/brand-assets-repo.test.ts",
+    "test:image-upload": "npx tsx --test src/lib/uploads/image-upload-policy.test.ts src/lib/uploads/parse-image-upload-error.test.ts",
     "test:onboarding-news": "npx tsx --test src/lib/onboarding/onboarding-news.test.ts src/components/news/news-home.test.ts",
     "test:plan-features": "npx tsx --test src/config/plan-features.test.ts",
     "test:product-limits": "npx tsx --test src/lib/commerce/product-limits.test.ts src/lib/onboarding/onboarding-product-limits.test.ts src/lib/server/product-limit-enforcement.test.ts",

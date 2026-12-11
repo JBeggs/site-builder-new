@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,10 @@ import {
 } from '@/lib/owner/owner-api-response';
 import { isOwnerSessionExpiredError, ownerFetch } from '@/lib/owner/owner-fetch';
 import { cn } from '@/lib/utils';
+import { IMAGE_UPLOAD_ACCEPT_ATTR, validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
+import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
+import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
+import { imageUploadInlineErrorMessage } from '@/lib/uploads/parse-image-upload-error';
 
 const LAYOUTS: StoreLayoutId[] = ['modern', 'classic', 'minimal', 'bold', 'grid', 'story'];
 
@@ -132,9 +136,35 @@ export function OwnerEditorDirectControls({
     }
   };
 
+  const logoLimitsId = useId();
+  const heroLimitsId = useId();
+  const logoInputId = useId();
+  const heroInputId = useId();
+  const [logoUploadAlert, setLogoUploadAlert] = useState<string | null>(null);
+  const [heroUploadAlert, setHeroUploadAlert] = useState<string | null>(null);
+
   const uploadImage = async (file: File): Promise<string> => {
     const row = await productImages.upload(file);
     return row.url;
+  };
+
+  const runImageUpload = async (
+    file: File,
+    setAlert: (msg: string | null) => void,
+    onUrl: (url: string) => void | Promise<void>
+  ) => {
+    const checked = validateImageUploadFile(file);
+    if (!checked.ok) {
+      setAlert(imageUploadRejectAlertMessage(file.name, checked.reason, file.size, 'en'));
+      return;
+    }
+    setAlert(null);
+    try {
+      const url = await uploadImage(file);
+      await onUrl(url);
+    } catch (err) {
+      onError(imageUploadInlineErrorMessage(err, '/v1/products/images/upload/'));
+    }
   };
 
   if (loading || !state) {
@@ -191,27 +221,31 @@ export function OwnerEditorDirectControls({
             ) : (
               <p className="mt-2 text-sm text-[var(--muted)]">No logo yet.</p>
             )}
-            <label className="mt-3 block text-sm text-[var(--muted)]">
+            <label htmlFor={logoInputId} className="mt-3 block text-sm text-[var(--muted)]">
               <span className="font-medium text-[var(--foreground)]">Upload or replace</span>
-              <input
-                type="file"
-                accept="image/*"
-                className="mt-1 block w-full text-sm"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  void (async () => {
-                    try {
-                      const url = await uploadImage(file);
-                      setState((s) => (s ? { ...s, logoUrl: url } : s));
-                      await patchOverlay({ brand: { logoUrl: url } });
-                    } catch (err) {
-                      onError(err instanceof Error ? err.message : 'Upload failed');
-                    }
-                  })();
-                }}
-              />
             </label>
+            <ImageUploadLimitsHint id={logoLimitsId} className="mt-1 text-xs text-[var(--muted)]" />
+            <input
+              id={logoInputId}
+              type="file"
+              accept={IMAGE_UPLOAD_ACCEPT_ATTR}
+              aria-describedby={logoLimitsId}
+              className="mt-1 block w-full text-sm text-[var(--foreground)]"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                void runImageUpload(file, setLogoUploadAlert, async (url) => {
+                  setState((s) => (s ? { ...s, logoUrl: url } : s));
+                  await patchOverlay({ brand: { logoUrl: url } });
+                });
+              }}
+            />
+            {logoUploadAlert ? (
+              <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {logoUploadAlert}
+              </p>
+            ) : null}
             <p className="mt-2 text-xs text-[var(--muted)]">
               Logo updates apply immediately on your site. Favicon files are regenerated on your
               next publish — until then the browser may keep showing the previous icon.
@@ -299,26 +333,30 @@ export function OwnerEditorDirectControls({
               />
             </>
           ) : null}
-          <label className="block text-sm text-[var(--muted)]">
+          <label htmlFor={heroInputId} className="block text-sm text-[var(--muted)]">
             <span className="font-medium text-[var(--foreground)]">Hero image (optional)</span>
-            <input
-              type="file"
-              accept="image/*"
-              className="mt-1 block w-full text-sm"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                void (async () => {
-                  try {
-                    const url = await uploadImage(file);
-                    setHeroField({ imageUrl: url });
-                  } catch (err) {
-                    onError(err instanceof Error ? err.message : 'Upload failed');
-                  }
-                })();
-              }}
-            />
           </label>
+          <ImageUploadLimitsHint id={heroLimitsId} className="mt-1 text-xs text-[var(--muted)]" />
+          <input
+            id={heroInputId}
+            type="file"
+            accept={IMAGE_UPLOAD_ACCEPT_ATTR}
+            aria-describedby={heroLimitsId}
+            className="mt-1 block w-full text-sm text-[var(--foreground)]"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              void runImageUpload(file, setHeroUploadAlert, async (url) => {
+                setHeroField({ imageUrl: url });
+              });
+            }}
+          />
+          {heroUploadAlert ? (
+            <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+              {heroUploadAlert}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"

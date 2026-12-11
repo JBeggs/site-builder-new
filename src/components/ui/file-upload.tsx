@@ -1,9 +1,18 @@
 'use client';
 
-import { useCallback, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useCallback, useId, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AppImage } from '@/components/ui/app-image';
+import {
+  IMAGE_UPLOAD_ACCEPT_ATTR,
+  IMAGE_UPLOAD_MAX_BYTES,
+  partitionImageUploadFiles,
+  validateImageUploadFile,
+} from '@/lib/uploads/image-upload-policy';
+import { imageUploadRejectAlerts } from '@/lib/i18n/image-upload-messages';
+import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 interface FileUploadProps {
   onFileSelect: (file: File) => void;
@@ -15,33 +24,62 @@ interface FileUploadProps {
   error?: string;
   className?: string;
   disabled?: boolean;
+  lang?: ScriptedChatLang;
+  limitsHintId?: string;
 }
 
 export function FileUpload({
   onFileSelect,
-  accept = 'image/*',
-  maxSize = 5 * 1024 * 1024,
+  accept = IMAGE_UPLOAD_ACCEPT_ATTR,
+  maxSize = IMAGE_UPLOAD_MAX_BYTES,
   label = 'Upload file',
   preview,
   onRemove,
   error,
   className,
   disabled,
+  lang = 'en',
+  limitsHintId: limitsHintIdProp,
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const autoLimitsId = useId();
+  const limitsHintId = limitsHintIdProp ?? autoLimitsId;
+  const inputId = useId();
 
   const handleFile = useCallback(
     (file: File) => {
       if (disabled) return;
       setLocalError(null);
+      const checked = validateImageUploadFile(file);
+      if (!checked.ok) {
+        const [msg] = imageUploadRejectAlerts([{ file, reason: checked.reason }], lang);
+        setLocalError(msg);
+        return;
+      }
       if (maxSize && file.size > maxSize) {
-        setLocalError(`File size must be less than ${Math.round(maxSize / 1024 / 1024)}MB`);
+        const [msg] = imageUploadRejectAlerts([{ file, reason: 'size' }], lang);
+        setLocalError(msg);
         return;
       }
       onFileSelect(file);
     },
-    [disabled, maxSize, onFileSelect]
+    [disabled, lang, maxSize, onFileSelect]
+  );
+
+  const handleFiles = useCallback(
+    (files: FileList | File[]) => {
+      const list = Array.from(files);
+      if (!list.length) return;
+      const { accepted, rejected } = partitionImageUploadFiles(list);
+      if (rejected.length) {
+        setLocalError(imageUploadRejectAlerts(rejected, lang).join(' '));
+      } else {
+        setLocalError(null);
+      }
+      if (accepted[0]) handleFile(accepted[0]);
+    },
+    [handleFile, lang]
   );
 
   const handleDrop = useCallback(
@@ -49,17 +87,18 @@ export function FileUpload({
       e.preventDefault();
       setIsDragging(false);
       const file = e.dataTransfer.files[0];
-      if (file) handleFile(file);
+      if (file) handleFiles(e.dataTransfer.files);
     },
-    [handleFile]
+    [handleFiles]
   );
 
   const handleChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) handleFile(file);
+      const files = e.target.files;
+      if (files?.length) handleFiles(files);
+      e.target.value = '';
     },
-    [handleFile]
+    [handleFiles]
   );
 
   const displayError = error || localError;
@@ -67,7 +106,15 @@ export function FileUpload({
   if (preview) {
     return (
       <div className={cn('relative', className)}>
-        {label && <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{label}</label>}
+        {label && (
+          <label
+            htmlFor={inputId}
+            className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
+          >
+            {label}
+          </label>
+        )}
+        <ImageUploadLimitsHint id={limitsHintId} lang={lang} className="mb-2 text-xs text-[var(--muted)]" />
         <div className="relative h-48 overflow-hidden rounded-lg border border-[var(--border)]">
           <AppImage src={preview} alt="Preview" fill className="object-cover" />
           {onRemove && !disabled && (
@@ -86,7 +133,12 @@ export function FileUpload({
 
   return (
     <div className={className}>
-      {label && <label className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">{label}</label>}
+      {label && (
+        <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
+          {label}
+        </label>
+      )}
+      <ImageUploadLimitsHint id={limitsHintId} lang={lang} className="mb-2 text-xs text-[var(--muted)]" />
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -96,41 +148,49 @@ export function FileUpload({
         onDrop={handleDrop}
         className={cn(
           'relative flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors',
-          isDragging ? 'border-blue-500 bg-blue-50' : 'border-[var(--border)] bg-[var(--accent-soft)]',
-          displayError && 'border-red-300 bg-red-50'
+          isDragging ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--accent-soft)]',
+          displayError && 'border-[var(--ring)] bg-[var(--surface)]'
         )}
       >
         <div className="flex flex-col items-center text-center">
           <div
             className={cn(
               'mb-3 flex h-12 w-12 items-center justify-center rounded-full',
-              isDragging ? 'bg-blue-100' : 'bg-[var(--accent-soft)]'
+              isDragging ? 'bg-[var(--accent-soft)]' : 'bg-[var(--surface)]'
             )}
           >
             {accept.includes('image') ? (
-              <ImageIcon className={cn('h-6 w-6', isDragging ? 'text-blue-600' : 'text-[var(--muted)]')} />
+              <ImageIcon
+                className={cn('h-6 w-6', isDragging ? 'text-[var(--accent)]' : 'text-[var(--muted)]')}
+              />
             ) : (
-              <Upload className={cn('h-6 w-6', isDragging ? 'text-blue-600' : 'text-[var(--muted)]')} />
+              <Upload
+                className={cn('h-6 w-6', isDragging ? 'text-[var(--accent)]' : 'text-[var(--muted)]')}
+              />
             )}
           </div>
           <p className="mb-1 text-sm font-medium text-[var(--foreground)]">
             Drag and drop or{' '}
-            <label className="cursor-pointer text-blue-600 hover:text-blue-700">
+            <label className="cursor-pointer text-[var(--accent)] hover:underline">
               browse
               <input
+                id={inputId}
                 type="file"
                 accept={accept}
+                aria-describedby={limitsHintId}
                 onChange={handleChange}
                 className="sr-only"
+                disabled={disabled}
               />
             </label>
           </p>
-          <p className="text-xs text-[var(--muted)]">
-            {accept.includes('image') ? 'PNG, JPG, GIF' : 'Any file'} up to {Math.round(maxSize / 1024 / 1024)}MB
-          </p>
         </div>
       </div>
-      {displayError && <p className="mt-1 text-sm text-red-600">{displayError}</p>}
+      {displayError ? (
+        <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+          {displayError}
+        </p>
+      ) : null}
     </div>
   );
 }

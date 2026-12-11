@@ -137,18 +137,32 @@ const mockSiteSettingsByCompany = new Map<
 
 function ensureMockStorefrontCatalog() {
   if (!mockApiEnabled() || mockProducts.length > 0) return;
-  mockProducts.push({
-    id: '00000000-0000-4000-8000-000000000301',
-    slug: 'sourdough-loaf',
-    name: 'Sourdough Loaf',
-    description: 'Fresh daily loaf.',
-    price: '45.00',
-    image: 'https://placehold.co/600x600/png?text=Bread',
-    category: 'shop',
-    status: 'active',
-    in_stock: true,
-    featured: false,
-  });
+  mockProducts.push(
+    {
+      id: '00000000-0000-4000-8000-000000000301',
+      slug: 'sourdough-loaf',
+      name: 'Sourdough Loaf',
+      description: 'Fresh daily loaf.',
+      price: '45.00',
+      image: 'https://placehold.co/600x600/1f2633/a9b6c8/png?text=Sourdough',
+      category: 'shop',
+      status: 'active',
+      in_stock: true,
+      featured: true,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000302',
+      slug: 'butter-croissant',
+      name: 'Butter Croissant',
+      description: 'Flaky, buttery classic.',
+      price: '28.00',
+      image: 'https://placehold.co/600x600/1f2633/a9b6c8/png?text=Croissant',
+      category: 'shop',
+      status: 'active',
+      in_stock: true,
+      featured: false,
+    }
+  );
 }
 
 type MockCustomer = {

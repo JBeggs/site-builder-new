@@ -60,7 +60,9 @@ test.describe.serial('owner mock E2E flows', () => {
       mimeType: 'image/png',
       buffer: png,
     }));
-    await page.locator('input[type="file"][accept="image/*"]').setInputFiles(files);
+    await page
+      .locator('input[type="file"][accept="image/jpeg,image/png,image/webp,image/svg+xml"]')
+      .setInputFiles(files);
     await expect(page.getByText('5 / 5')).toBeVisible({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Add product' }).click();
     await expect(page.getByText('E2E Five Gallery')).toBeVisible({ timeout: 30_000 });

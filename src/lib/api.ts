@@ -27,8 +27,22 @@ import {
   builtinStorefrontDemoProductsNoImages,
 } from '@/lib/storefront/builtin-storefront-products';
 import { normalizeApiList } from '@/lib/server/normalize-api-list';
+import { validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
+import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+
+function assertClientImageUploadAllowed(file: File, endpoint: string): void {
+  const checked = validateImageUploadFile(file);
+  if (checked.ok) return;
+  const status = checked.reason === 'size' ? 413 : 415;
+  const code = checked.reason === 'size' ? 'FILE_TOO_LARGE' : 'INVALID_IMAGE_FORMAT';
+  const message = imageUploadRejectAlertMessage(file.name, checked.reason, file.size, 'en');
+  throw new ApiError(`Backend returned ${status} for ${endpoint}.`, status, {
+    success: false,
+    error: { code, message },
+  }, endpoint);
+}
 
 export class ApiError extends Error {
   status: number;
@@ -438,6 +452,8 @@ export const products = {
 
 export const productImages = {
   async upload(file: File): Promise<ProductImageUpload> {
+    const uploadPath = '/v1/products/images/upload/';
+    assertClientImageUploadAllowed(file, uploadPath);
     if (
       mockPublicEnabled() &&
       typeof window !== 'undefined' &&
@@ -456,10 +472,12 @@ export const productImages = {
         body: formData,
       });
       if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
         throw new ApiError(
           `Backend returned ${response.status} for /api/test/e2e/product-image-upload.`,
           response.status,
-          {}
+          data,
+          '/api/test/e2e/product-image-upload'
         );
       }
       return (await response.json()) as ProductImageUpload;
@@ -484,7 +502,6 @@ export const productImages = {
       body: formData,
     });
 
-    const uploadPath = '/v1/products/images/upload/';
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       throw new ApiError(
@@ -529,6 +546,10 @@ function inferMediaType(file: File): Media['media_type'] {
 
 export const media = {
   async upload(file: File): Promise<Media> {
+    const mediaPath = '/news/media/';
+    if (inferMediaType(file) === 'image') {
+      assertClientImageUploadAllowed(file, mediaPath);
+    }
     const tokens = getStoredTokens();
     const companyId = getStoredCompanyId();
     
@@ -553,18 +574,12 @@ export const media = {
 
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      const fieldErrors =
-        data.error && typeof data.error === 'object'
-          ? (data.error as Record<string, unknown>)
-          : data;
-      const firstFieldMessage = Object.values(fieldErrors).find(
-        (v) => Array.isArray(v) && v.length > 0
-      ) as string[] | undefined;
-      const message =
-        (typeof data.detail === 'string' ? data.detail : null) ||
-        (firstFieldMessage ? firstFieldMessage[0] : null) ||
-        'Upload failed';
-      throw new ApiError(message, response.status, data);
+      throw new ApiError(
+        `Backend returned ${response.status} for ${mediaPath}.`,
+        response.status,
+        data,
+        mediaPath
+      );
     }
 
     return response.json();

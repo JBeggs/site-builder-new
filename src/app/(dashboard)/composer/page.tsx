@@ -242,7 +242,7 @@ export default function ComposerPage() {
 
               <FileUpload
                 label="Image (optional)"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/svg+xml"
                 onFileSelect={handleImageSelect}
                 preview={imagePreview}
                 onRemove={handleImageRemove}
