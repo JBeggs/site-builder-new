@@ -1022,7 +1022,7 @@ export function OnboardingApp() {
     const res = await fetch(`/api/site-version?version=${version}`);
     const data = (await res.json()) as { live?: boolean };
     if (data.live) {
-      window.location.reload();
+      window.location.assign('/owner');
       return true;
     }
     const friendly = 'Your site is still deploying. Refresh this page in a minute to continue.';
@@ -1162,6 +1162,7 @@ export function OnboardingApp() {
         if (data.code === 'wrong_account_signed_in') {
           message = uiString(chatLang, 'launchWrongAccount');
         }
+        const resumeScreen: Screen = data.resume ? 'review' : 'progress';
         if (data.state) {
           const merged = { ...launchState, ...data.state };
           persistOwnerSession(merged);
@@ -1169,10 +1170,10 @@ export function OnboardingApp() {
           saveOnboardingProgress({
             state: merged,
             messages,
-            screen: 'progress',
+            screen: resumeScreen,
           });
         } else {
-          saveOnboardingProgress({ state: launchState, messages, screen: 'progress' });
+          saveOnboardingProgress({ state: launchState, messages, screen: resumeScreen });
         }
         setError(message);
         const launchDebug = onboardingFailureDebug(
@@ -1193,6 +1194,7 @@ export function OnboardingApp() {
             { label: 'Commit site config', state: 'pending' },
             { label: 'Vercel deploy', state: 'pending' },
           ]);
+          setScreen('review');
           return;
         }
         setScreen('review');

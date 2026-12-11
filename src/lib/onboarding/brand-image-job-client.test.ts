@@ -34,7 +34,7 @@ describe('brand image job client', () => {
       })
     );
     assert.ok(shouldClearBrandImageJobBeforeStart('logo', { ...job, kind: 'banner' }));
-    assert.ok(!shouldClearBrandImageJobBeforeStart('logo', { ...job, startedAt: Date.now() }));
+    assert.ok(shouldClearBrandImageJobBeforeStart('logo', { ...job, startedAt: Date.now() }));
   });
 
   it('does not block new start when job is stale', () => {

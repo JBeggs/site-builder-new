@@ -105,7 +105,7 @@ Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour: ${params.brandColor}
 ${notesLine ? `${notesLine}\n` : ''}
-Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No tiny unreadable text; no stock watermarks.
+Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No words, letters, brand name text, or lettering in the image — photography or illustration only. No stock watermarks.
 
 Save exactly three PNG files as Cursor run artifacts:
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-1.png

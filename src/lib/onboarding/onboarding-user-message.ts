@@ -36,6 +36,10 @@ import {
 } from './onboarding-image-upload-turn';
 import { ONBOARDING_CHANGE_PLAN_TOKEN } from './onboarding-plan-selection';
 import {
+  OWNER_EMAIL_DIFFERENT_TOKEN,
+  OWNER_EMAIL_MY_ACCOUNT_TOKEN,
+} from './onboarding-registration-tokens';
+import {
   BANNER_NOTES_SKIP_TOKEN,
   BANNER_NOTES_USE_SUGGESTION_TOKEN,
   REGEN_BANNER_TOKEN,
@@ -109,6 +113,8 @@ const OUTBOUND_LABELS: Record<string, string> = {
   [BANNER_NOTES_USE_SUGGESTION_TOKEN]: 'Use suggested brief',
   [BANNER_NOTES_SKIP_TOKEN]: 'Use suggestion only',
   [REGEN_BANNER_TOKEN]: 'Regenerate banner options',
+  [OWNER_EMAIL_MY_ACCOUNT_TOKEN]: 'Use my existing account',
+  [OWNER_EMAIL_DIFFERENT_TOKEN]: 'Use a different email',
   skip: 'Skip',
   [ONBOARDING_LOGO_IMAGE_TOKEN]: 'Logo uploaded',
   [ONBOARDING_BANNER_IMAGE_TOKEN]: 'Banner uploaded',
@@ -152,16 +158,18 @@ export function userMessageDisplayText(
     return uiString(chatLanguage, 'continueToPages');
   }
 
-  const colorPatch = applyBrandColorsFromMessage(trimmed, {
-    phase: 'brand_colors',
-    products: [],
-  });
-  if (colorPatch?.brandColor) {
-    return formatBrandColorsChatLabel(
-      colorPatch.brandColor,
-      colorPatch.secondaryColor || '#818CF8',
-      colorPatch.selectedPaletteId
-    );
+  if (phase === 'brand_colors') {
+    const colorPatch = applyBrandColorsFromMessage(trimmed, {
+      phase: 'brand_colors',
+      products: [],
+    });
+    if (colorPatch?.brandColor) {
+      return formatBrandColorsChatLabel(
+        colorPatch.brandColor,
+        colorPatch.secondaryColor || '#818CF8',
+        colorPatch.selectedPaletteId
+      );
+    }
   }
 
   if (/^layout:[a-z]+/i.test(trimmed)) {

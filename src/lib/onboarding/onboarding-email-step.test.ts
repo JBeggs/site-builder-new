@@ -52,7 +52,7 @@ describe('onboarding email step quick replies', () => {
     assert.ok(!turn.assistantMessage.includes('What can I do here'));
   });
 
-  it('valid typed email advances to password step', () => {
+  it('valid typed email advances to owner name step', () => {
     const messages: ChatMessage[] = [
       ...seedOpeningMessages(),
       userMsg('English'),
@@ -67,6 +67,28 @@ describe('onboarding email step quick replies', () => {
     };
     const turn = runScriptedOnboardingTurn(messages, state);
     assert.equal(turn.state.email, 'jody.owner@gmail.com');
+    assert.equal(turn.state.phase, 'account_names');
+  });
+
+  it('owner names advance to password step', () => {
+    const messages: ChatMessage[] = [
+      ...seedOpeningMessages(),
+      userMsg('English'),
+      userMsg('Use a Gmail I check daily'),
+      userMsg('jody.owner@gmail.com'),
+      userMsg('Jody Owner'),
+    ];
+    let state: OnboardingState = stateAfterEnglishAndPlan(emailPhaseState());
+    state = runScriptedOnboardingTurn(messages.slice(0, 3), state).state;
+    state = {
+      ...state,
+      ownerEmailRegistration: ownerEmailRegistrationStamp('jody.owner@gmail.com', true),
+      email: 'jody.owner@gmail.com',
+      phase: 'account_names',
+    };
+    const turn = runScriptedOnboardingTurn(messages, state);
+    assert.equal(turn.state.firstName, 'Jody');
+    assert.equal(turn.state.lastName, 'Owner');
     assert.equal(turn.state.phase, 'account_password');
   });
 

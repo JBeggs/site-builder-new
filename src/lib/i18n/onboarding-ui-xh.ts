@@ -147,6 +147,8 @@ export const xh: Record<UiKey, string> = {
     'Thuthukisa iplani yakho ukuze wongeze imikhiqizo emininzi, okanye gqiba kamva.',
   changePlanButton: 'Tshintsha iplani',
   accountEmailPrompt: 'Yeyiphi i-imeyile esiyisebenzisele i-akhawunti yakho yomnini?',
+  accountNamesPrompt: 'Yintoni igama lakho lokuqala nesibongo? (umz. Alex Johnson)',
+  accountNamesInvalid: 'Faka igama lokuqala nesibongo, lihlukaniswe lusithuba.',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezantsi — ayizukubonakala kwimbali yencoko.',
   passwordFieldPlaceholder: 'Yenza iphasiwedi eqinile',
   savePassword: 'Gcina iphasiwedi',

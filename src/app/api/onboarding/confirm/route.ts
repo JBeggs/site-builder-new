@@ -57,7 +57,21 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
   );
 }
 
+function mergeLaunchResumeState(
+  err: unknown,
+  state: OnboardingState
+): OnboardingState {
+  if (err instanceof BackendApiError && err.data && typeof err.data === 'object') {
+    const refs = (err.data as { productRefs?: { id: string; slug: string }[] }).productRefs;
+    if (refs?.length) {
+      return { ...state, productRefs: refs };
+    }
+  }
+  return state;
+}
+
 function launchStepErrorResponse(err: unknown, state: OnboardingState, step: string) {
+  state = mergeLaunchResumeState(err, state);
   if (err instanceof BackendApiError) {
     return authErrorResponse(err, state);
   }
@@ -298,13 +312,19 @@ export async function PATCH(request: Request) {
       throwIfCannotAddProducts(planId, count, publishProducts.length);
     }
     for (const p of publishProducts) {
-      const created = await serverCreateProduct(owner.accessToken, owner.companyId, {
+      const productBody: Parameters<typeof serverCreateProduct>[2] = {
         name: p.name,
         description: p.description,
         price: p.price,
-        image: company.logo_url || '',
         category: category.id,
-      });
+      };
+      const logo = company.logo_url?.trim();
+      if (logo) productBody.image = logo;
+      const created = await serverCreateProduct(
+        owner.accessToken,
+        owner.companyId,
+        productBody
+      );
       productRefs.push({ id: created.id, slug: created.slug });
     }
 

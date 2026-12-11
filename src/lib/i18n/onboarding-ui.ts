@@ -66,6 +66,8 @@ export type UiKey =
   | 'planUpgradeProductHint'
   | 'changePlanButton'
   | 'accountEmailPrompt'
+  | 'accountNamesPrompt'
+  | 'accountNamesInvalid'
   | 'accountPasswordPrompt'
   | 'passwordFieldPlaceholder'
   | 'savePassword'
@@ -297,6 +299,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'planUpgradeProductHint',
   'changePlanButton',
   'accountEmailPrompt',
+  'accountNamesPrompt',
+  'accountNamesInvalid',
   'accountPasswordPrompt',
   'passwordFieldPlaceholder',
   'savePassword',
@@ -609,6 +613,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   planUpgradeProductHint: 'Upgrade your plan to add more products, or finish adding products later.',
   changePlanButton: 'Change plan',
   accountEmailPrompt: 'What email should we use for your owner account?',
+  accountNamesPrompt: 'What is your first and last name? (e.g. Alex Johnson)',
+  accountNamesInvalid: 'Enter your first and last name separated by a space.',
   accountPasswordPrompt: 'Choose a password below — it never appears in the chat history.',
   passwordFieldPlaceholder: 'Create a strong password',
   savePassword: 'Save password',
@@ -803,6 +809,8 @@ const af: Record<UiKey, string> = {
     'Gradeer jou plan op om meer produkte by te voeg, of maak later klaar met produkte.',
   changePlanButton: 'Verander plan',
   accountEmailPrompt: 'Watter e-pos vir jou eienaarsrekening?',
+  accountNamesPrompt: 'Wat is jou voor- en van? (bv. Alex Johnson)',
+  accountNamesInvalid: 'Voer jou voor- en van in, geskei deur ’n spasie.',
   accountPasswordPrompt: 'Kies \'n wagwoord hieronder — dit verskyn nie in die kletsgeskiedenis nie.',
   passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
   savePassword: 'Stoor wagwoord',
@@ -1069,6 +1077,8 @@ const zu: Record<UiKey, string> = {
     'Thuthukisa uhlelo lwakho ukuze wengeze imikhiqizo eminingi, noma qeda kamuva.',
   changePlanButton: 'Shintsha uhlelo',
   accountEmailPrompt: 'Iliphi i-imeyili yomninimboni?',
+  accountNamesPrompt: 'Yini igama lakho lokuqala nesibongo? (isb. Alex Johnson)',
+  accountNamesInvalid: 'Faka igama lokuqala nesibongo, uhluke ngesikhala.',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezansi — ayibonakali kumlolongo wencoko.',
   passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',
   savePassword: 'Londoloza iphasiwedi',

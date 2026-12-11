@@ -20,9 +20,11 @@ function optionalExtrasProgress() {
     version: 1,
     screen: 'chat',
     state: {
-      phase: 'optional_extras',
+      phase: 'feature_consent',
       chatLanguage: 'en',
       email: 'owner@test.co.za',
+      firstName: 'Owner',
+      lastName: 'Test',
       password: 'secretpass12',
       companyName: 'Sunrise Bakery',
       whatYouSell: 'Fresh bread',

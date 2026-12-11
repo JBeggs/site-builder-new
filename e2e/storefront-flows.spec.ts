@@ -14,7 +14,7 @@ test.describe.serial('storefront mock E2E flows', () => {
   test('(S1) home and product page load', async ({ page }) => {
     restoreLaunchedFixture();
     await page.goto('/');
-    await expect(page.locator('h1').first()).toContainText(/Sunrise Bakery/i);
+    await expect(page.locator('h1').first()).toContainText(/Fresh every morning/i);
     await page.goto('/shop/sourdough-loaf');
     await expect(page.locator('h1').first()).toContainText(/Sourdough Loaf/i);
     await screenshotStep(page, 'storefront-home-product');

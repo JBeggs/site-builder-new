@@ -518,7 +518,7 @@ export const categories = {
     return unwrapList<Category>(response);
   },
 
-  async create(data: { name: string; description?: string }): Promise<Category> {
+  async create(data: { name: string; description?: string; slug?: string }): Promise<Category> {
     const response = await fetchApi<unknown>('/v1/categories/', {
       method: 'POST',
       body: JSON.stringify(data),

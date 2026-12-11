@@ -29,6 +29,27 @@ export function aiConfigured(): boolean {
   return Boolean(process.env.AI_API_KEY);
 }
 
+/** Single path: AI_MODEL must be set explicitly (no fallback model name). */
+export function resolvedAiModel(): string {
+  const model = process.env.AI_MODEL?.trim();
+  if (!model) {
+    throw new Error('AI_MODEL is not set');
+  }
+  return model;
+}
+
+let loggedResolvedAiModel = false;
+
+export function logResolvedAiModelOnce(): void {
+  if (loggedResolvedAiModel || !aiConfigured()) return;
+  try {
+    console.info('[ai] resolved model:', resolvedAiModel());
+    loggedResolvedAiModel = true;
+  } catch {
+    // AI not fully configured
+  }
+}
+
 export async function chatCompletion(params: {
   system: string;
   messages: { role: 'user' | 'assistant' | 'system'; content: string }[];
@@ -38,7 +59,8 @@ export async function chatCompletion(params: {
   const key = process.env.AI_API_KEY;
   if (!key) throw new Error('AI not configured');
   const baseUrl = process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL;
-  const model = process.env.AI_MODEL || 'gemini-2.5-flash';
+  logResolvedAiModelOnce();
+  const model = resolvedAiModel();
 
   const body: Record<string, unknown> = {
     model,

@@ -74,6 +74,16 @@ export default function CheckoutPage() {
   }, [commerce, visiblePaymentProviders.join(',')]);
 
   useEffect(() => {
+    if (!commerce) return;
+    if (commerce.collectionEnabled && commerce.flatRateShippingZar === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- owner commerce defaults
+      setForm((f) =>
+        f.deliveryMethod === 'standard' ? { ...f, deliveryMethod: 'collect' } : f
+      );
+    }
+  }, [commerce]);
+
+  useEffect(() => {
     if (!profile) return;
     setForm((f) => ({
       ...f,

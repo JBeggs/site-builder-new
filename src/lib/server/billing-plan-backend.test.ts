@@ -33,7 +33,7 @@ describe('mock billing plan checkout', () => {
       plan_id: 'grow',
       interval: 'annual',
       success_url: 'https://tenant.test/owner?billing_return=1',
-      cancel_url: 'https://tenant.test/owner?billing_return=0',
+      cancel_url: 'https://tenant.test/owner#owner-plan-upgrade',
     });
     assert.match(started.ok ? started.redirect_url : '', /billing_return=1/);
     assert.equal(started.ok, true);

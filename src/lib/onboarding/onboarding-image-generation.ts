@@ -68,5 +68,5 @@ export function assistantMessageAfterImageGeneration(
   const code =
     data.errorCode ||
     (data.allowanceExceeded ? 'image_allowance_exceeded' : 'image_provider_error');
-  return onboardingImageErrorMessage(chatLanguage, code);
+  return onboardingImageErrorMessage(chatLanguage, code, kind);
 }

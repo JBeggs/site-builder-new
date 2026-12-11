@@ -18,6 +18,8 @@ export type ProductCsvRow = {
   status: string;
 };
 
+export type ProductCsvParseError = { message: string };
+
 export function productCsvTemplate(): string {
   const header = PRODUCT_CSV_HEADERS.join(',');
   const example =
@@ -47,26 +49,45 @@ function parseCsvLine(line: string): string[] {
   return result;
 }
 
-export function parseProductCsv(text: string): ProductCsvRow[] {
+function headerIndexMap(headerLine: string): Map<string, number> | ProductCsvParseError {
+  const cols = parseCsvLine(headerLine).map((c) => c.trim().toLowerCase());
+  const map = new Map<string, number>();
+  cols.forEach((name, i) => {
+    if (name) map.set(name, i);
+  });
+  for (const required of PRODUCT_CSV_HEADERS) {
+    if (!map.has(required)) {
+      return { message: `CSV header row must include column "${required}".` };
+    }
+  }
+  return map;
+}
+
+export function parseProductCsv(text: string): ProductCsvRow[] | ProductCsvParseError {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
   if (lines.length < 2) return [];
 
-  const rows: ProductCsvRow[] = [];
-  const startIdx = lines[0].toLowerCase().startsWith('name') ? 1 : 0;
+  const headerMap = headerIndexMap(lines[0]!);
+  if ('message' in headerMap) return headerMap;
 
-  for (let i = startIdx; i < lines.length; i += 1) {
-    const cols = parseCsvLine(lines[i]);
+  const rows: ProductCsvRow[] = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const cols = parseCsvLine(lines[i]!);
+    const pick = (key: (typeof PRODUCT_CSV_HEADERS)[number]) => {
+      const idx = headerMap.get(key);
+      return idx == null ? '' : cols[idx] || '';
+    };
     rows.push({
-      name: cols[0] || '',
-      price: cols[1] || '',
-      description: cols[2] || '',
-      category_slug: cols[3] || '',
-      stock_quantity: cols[4] || '',
-      sku: cols[5] || '',
-      status: cols[6] || 'active',
+      name: pick('name'),
+      price: pick('price'),
+      description: pick('description'),
+      category_slug: pick('category_slug'),
+      stock_quantity: pick('stock_quantity'),
+      sku: pick('sku'),
+      status: pick('status') || 'active',
     });
   }
   return rows;

@@ -126,7 +126,7 @@ export async function provisionBackendAfterAuth(
     throwIfCannotAddProducts(planId, productRefs.length, adding);
     for (let i = productRefs.length; i < products.length; i += 1) {
       const draft = products[i];
-      let imageUrl = company.logo_url || '';
+      let imageUrl: string | undefined;
       if (draft.imageDataUrl?.startsWith('data:image')) {
         const parsed = dataUrlToBuffer(draft.imageDataUrl);
         if (parsed) {
@@ -139,15 +139,31 @@ export async function provisionBackendAfterAuth(
           );
           imageUrl = media.file_url;
         }
+      } else if (company.logo_url?.trim()) {
+        imageUrl = company.logo_url.trim();
       }
-      const created = await serverCreateProduct(accessToken, companyId, {
+      const productBody: Parameters<typeof serverCreateProduct>[2] = {
         name: draft.name,
         description: draft.description,
         price: draft.price,
-        image: imageUrl,
         category: categoryId,
-      });
-      productRefs.push({ id: created.id, slug: created.slug });
+      };
+      if (imageUrl) productBody.image = imageUrl;
+      try {
+        const created = await serverCreateProduct(accessToken, companyId, productBody);
+        productRefs.push({ id: created.id, slug: created.slug });
+      } catch (err) {
+        throw new BackendApiError({
+          status: err instanceof BackendApiError ? err.status : 502,
+          code: err instanceof BackendApiError ? err.code : 'product_create_failed',
+          userMessage:
+            err instanceof BackendApiError
+              ? err.userMessage
+              : 'Could not create a product during launch.',
+          data: { productRefs: [...productRefs] },
+          upstream: err instanceof BackendApiError ? err.upstream : undefined,
+        });
+      }
     }
   }
 

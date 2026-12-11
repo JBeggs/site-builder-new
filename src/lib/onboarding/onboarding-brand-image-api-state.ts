@@ -19,7 +19,7 @@ export type BrandImageStatusApiState = {
   brandImageCursorJob?: OnboardingState['brandImageCursorJob'];
 };
 
-const MAX_NOTES_LEN = 320;
+const MAX_NOTES_LEN = 600;
 
 function trimNotes(notes?: string): string | undefined {
   if (!notes?.trim()) return undefined;

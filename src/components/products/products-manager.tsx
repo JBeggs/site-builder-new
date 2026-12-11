@@ -25,6 +25,7 @@ import { parseApiFieldErrors } from '@/lib/api-errors';
 import {
   parseProductCsv,
   productCsvTemplate,
+  type ProductCsvRow,
 } from '@/lib/products-csv';
 import {
   bulkRowFromCsv,
@@ -423,13 +424,42 @@ export function ProductsManager({
   const importCsv = async (file: File) => {
     const text = await file.text();
     const rows = parseProductCsv(text);
+    if (!Array.isArray(rows)) {
+      setBulkResult(rows.message);
+      return;
+    }
     if (rows.length === 0) {
       setBulkResult('No product rows found in CSV.');
       return;
     }
-    setBulkRows(rows.map((row) => bulkRowFromCsv(row, cats)));
+    setBulkResult('Loading CSV and creating any new categories…');
+    const mapped = await ensureCategoriesFromCsv(rows);
+    setBulkRows(mapped);
     setBulkResult(`Loaded ${rows.length} rows from CSV. Review and click “Create all”.`);
     setTab('bulk');
+  };
+
+  const ensureCategoriesFromCsv = async (sourceRows: ProductCsvRow[]) => {
+    let list = [...cats];
+    const slugs = [
+      ...new Set(
+        sourceRows
+          .map((r) => r.category_slug?.trim().toLowerCase())
+          .filter((s): s is string => Boolean(s))
+      ),
+    ];
+    for (const slug of slugs) {
+      if (list.some((c) => c.slug === slug)) continue;
+      const title = slug
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      const created = await categoryApi.create({ name: title || slug, slug });
+      list = [...list, created];
+    }
+    setCats(list);
+    return sourceRows.map((row) => bulkRowFromCsv(row, list));
   };
 
   const runBulkCreate = async (rows: BulkProductRow[]) => {
@@ -462,7 +492,6 @@ export function ProductsManager({
           description: row.description.trim() || row.name.trim(),
           price: row.price.trim() || '0',
           category: categoryId,
-          image: 'https://placehold.co/600x600?text=Product',
           status: row.status === 'draft' ? 'draft' : 'active',
           in_stock: true,
           sku: row.sku.trim() || undefined,
@@ -490,10 +519,13 @@ export function ProductsManager({
     }
 
     setBulkResult(
-      `Created ${ok} product(s). ${failed} failed.${errors.length ? ` ${errors.slice(0, 3).join(' ')}` : ''}`
+      ok > 0
+        ? `Created ${ok} product(s). ${failed > 0 ? `${failed} failed.` : ''}${errors.length ? ` ${errors.slice(0, 3).join(' ')}` : ''}`
+        : `Created 0 product(s). ${failed} failed.${errors.length ? ` ${errors.slice(0, 3).join(' ')}` : ''}`
     );
     setBulkSaving(false);
     await loadAll();
+    if (ok > 0) setTab('list');
   };
 
   const tabs: { id: TabId; label: string; icon: React.ElementType }[] = [

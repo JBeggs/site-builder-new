@@ -25,6 +25,7 @@ import {
   parsePageContentTriple,
 } from '@/lib/onboarding/onboarding-page-content';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
+import { parseOwnerAccountNames } from '@/lib/onboarding/owner-account-names';
 import {
   languageQuickReplyLabels,
   ONBOARDING_LANGUAGE_PROMPT,
@@ -581,7 +582,7 @@ export function runScriptedOnboardingTurn(
               available: false,
               checkedAt: Date.now(),
             };
-            return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+            return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
           }
         }
         if (isOwnerEmailDifferentIntent(rawInput, next.chatLanguage)) {
@@ -652,13 +653,40 @@ export function runScriptedOnboardingTurn(
           next.email = parsed.value;
           next.pendingOwnerEmail = undefined;
           next.ownerEmailUseExistingAccount = false;
-          return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+          return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
         }
       }
       const opts = onboardingOptionsForPhase('account_email', next);
       return {
         assistantMessage: uiString(langCode, 'accountEmailPrompt'),
         quickReplies: opts.options,
+        state: next,
+      };
+    }
+    case 'account_names': {
+      const langCode = scriptedLang(next);
+      if (next.ownerEmailUseExistingAccount) {
+        return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      }
+      if (rawInput?.trim()) {
+        const parsed = parseOwnerAccountNames(rawInput);
+        if (!parsed) {
+          return {
+            assistantMessage: uiString(langCode, 'accountNamesInvalid'),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        next.firstName = parsed.firstName;
+        next.lastName = parsed.lastName;
+        return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      }
+      if (next.firstName?.trim() && next.lastName?.trim()) {
+        return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      }
+      return {
+        assistantMessage: uiString(langCode, 'accountNamesPrompt'),
+        quickReplies: [],
         state: next,
       };
     }
@@ -908,6 +936,15 @@ export function runScriptedOnboardingTurn(
     }
     case 'contact': {
       const langCode = scriptedLang(next);
+      if (rawInput && /email\s*,\s*phone|phone\s*,\s*email/i.test(rawInput.trim())) {
+        next.contactCollectField = 'phone';
+        const opts = onboardingOptionsForPhase('contact', next);
+        return {
+          assistantMessage: uiString(langCode, 'contactPhonePrompt'),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
       const intent = rawInput ? interpretQuickReply(rawInput, 'contact', next) : null;
 
       if (rawInput && intent?.kind === 'value' && intent.value === '__use_owner_email__') {

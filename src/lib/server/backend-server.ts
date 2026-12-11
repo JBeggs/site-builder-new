@@ -217,15 +217,47 @@ export async function serverListCategories(accessToken: string, companyId: strin
 export async function serverCreateCategory(
   accessToken: string,
   companyId: string,
-  name: string
+  name: string,
+  slug?: string
 ) {
-  if (mockApiEnabled()) return mockBackend.createCategory(name);
+  if (mockApiEnabled()) return mockBackend.createCategory(name, slug);
+  const body: Record<string, string> = {
+    name,
+    description: `${name} products`,
+  };
+  if (slug?.trim()) body.slug = slug.trim();
   return apiFetch<{ id: string; slug: string; name: string }>('/v1/categories/', {
     method: 'POST',
     accessToken,
     companyId,
-    body: JSON.stringify({ name, description: `${name} products` }),
+    body: JSON.stringify(body),
   });
+}
+
+/** POST /v1/categories/ — duplicate slug for company returns existing row (HTTP 200). */
+export async function serverGetOrCreateCategoryBySlug(
+  accessToken: string,
+  companyId: string,
+  slug: string,
+  displayName?: string
+): Promise<{ id: string; slug: string; name: string }> {
+  const normalized = slug.trim().toLowerCase();
+  const name = displayName?.trim() || slugToCategoryTitle(normalized);
+  if (mockApiEnabled()) return mockBackend.getOrCreateCategoryBySlug(normalized, name);
+  return apiFetch<{ id: string; slug: string; name: string }>('/v1/categories/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({ name, slug: normalized, description: `${name} products` }),
+  });
+}
+
+function slugToCategoryTitle(slug: string): string {
+  return slug
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 }
 
 export async function serverCreateProduct(
@@ -235,7 +267,7 @@ export async function serverCreateProduct(
     name: string;
     description: string;
     price: string;
-    image: string;
+    image?: string;
     images?: string[];
     category: string;
     status?: 'active' | 'draft';
@@ -252,17 +284,27 @@ export async function serverCreateProduct(
     throwIfCannotAddProducts(planId, count, 1);
   }
   if (mockApiEnabled()) return mockBackend.createProduct(payload);
+  const body: Record<string, unknown> = {
+    name: payload.name,
+    description: payload.description,
+    price: payload.price,
+    category: payload.category,
+    status: payload.status === 'draft' ? 'draft' : 'active',
+    in_stock: payload.in_stock !== false,
+  };
+  if (payload.stock_quantity != null) body.stock_quantity = payload.stock_quantity;
+  if (payload.track_inventory != null) body.track_inventory = payload.track_inventory;
+  if (payload.sku) body.sku = payload.sku;
+  const primaryImage = (payload.images?.[0] || payload.image || '').trim();
+  if (primaryImage) {
+    body.image = primaryImage;
+    body.images = payload.images?.length ? payload.images : [primaryImage];
+  }
   return apiFetch<{ id: string; slug: string }>('/v1/products/', {
     method: 'POST',
     accessToken,
     companyId,
-    body: JSON.stringify({
-      ...payload,
-      image: payload.images?.[0] || payload.image,
-      images: payload.images?.length ? payload.images : [payload.image],
-      status: payload.status === 'draft' ? 'draft' : 'active',
-      in_stock: payload.in_stock !== false,
-    }),
+    body: JSON.stringify(body),
   });
 }
 

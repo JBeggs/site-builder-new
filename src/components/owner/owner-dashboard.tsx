@@ -133,7 +133,14 @@ export function OwnerDashboard({
               )}
               <OverviewCards overview={overview} config={config} />
               <AiUsageRingLive language={language} size="lg" ownerHeaders={headers} className="mb-2" />
-              <SiteResetControl chatLanguage={language} />
+              <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <summary className="cursor-pointer text-sm font-medium text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+                  Advanced
+                </summary>
+                <div className="mt-4">
+                  <SiteResetControl chatLanguage={language} />
+                </div>
+              </details>
               <AiUsageWidget />
               <OwnerStatsCard />
             </>

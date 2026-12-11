@@ -153,6 +153,7 @@ test.describe.serial('owner mock E2E flows', () => {
     restoreLaunchedFixture();
     await loginAsOwner(page, '/owner');
     page.once('dialog', (d) => d.accept());
+    await page.locator('details').filter({ hasText: 'Advanced' }).locator('summary').click();
     await page.getByRole('button', { name: /Reset my site|reset my site/i }).click();
     await expect(page.getByText(/Reset requested|confirm payment/i)).toBeVisible({ timeout: 30_000 });
 

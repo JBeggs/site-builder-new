@@ -764,8 +764,6 @@ export function useOnboardingBrandImageGeneration({
   ]);
 
   const regenerateBrandImages = useCallback((kind: 'logo' | 'banner') => {
-    const job = onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
-    if (job && !brandImageCursorJobIsStale(job)) return;
     pendingStartTokenRef.current = null;
     clearBrandImageCursorJobStorage();
     setState((prev) => {

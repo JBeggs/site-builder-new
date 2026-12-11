@@ -6,6 +6,8 @@ export function onboardingInputPlaceholder(state: OnboardingState): string {
   const lang = state.chatLanguage || 'en';
 
   switch (state.phase) {
+    case 'account_names':
+      return uiString(state.chatLanguage, 'accountNamesPrompt');
     case 'account_email':
       return uiString(lang, 'placeholderOwnerEmail');
     case 'company_name':
