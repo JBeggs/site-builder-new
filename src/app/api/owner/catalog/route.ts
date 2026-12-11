@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { serverListProducts } from '@/lib/server/backend-server';
+import { serverListCategories, serverListProducts } from '@/lib/server/backend-server';
 import { mockApiEnabled, mockBackend } from '@/lib/server/mock-backend';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
@@ -12,7 +12,9 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
     }
   const products = await serverListProducts(owner.accessToken, owner.companyId);
-    const categories = mockApiEnabled() ? mockBackend.listOwnerCategories() : [];
+    const categories = mockApiEnabled()
+      ? mockBackend.listOwnerCategories()
+      : await serverListCategories(owner.accessToken, owner.companyId);
     return NextResponse.json({ products, categories });
   } catch (err) {
     if (err instanceof PublishAuthError) {

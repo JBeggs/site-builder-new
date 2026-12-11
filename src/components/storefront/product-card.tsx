@@ -80,7 +80,12 @@ export function ProductCard({
         <ManagerProductEditLink productId={product.id} />
       </div>
       <Link href={`/shop/${product.slug}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-xl">
-        <div className={cn('media-placeholder relative aspect-square overflow-hidden bg-[var(--accent-soft)]', imageClassName)}>
+        <div
+          className={cn(
+            'media-placeholder relative overflow-hidden bg-[var(--accent-soft)]',
+            imageClassName || 'aspect-square rounded-xl'
+          )}
+        >
           {primary ? (
             <>
               <AppImage
@@ -125,7 +130,7 @@ export function ProductCard({
             <button
               type="button"
               aria-label={`Quick add ${product.name}`}
-              className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] opacity-0 shadow-sm transition group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              className="absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] opacity-100 shadow-sm transition sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               onClick={quickAdd}
               disabled={adding}
             >

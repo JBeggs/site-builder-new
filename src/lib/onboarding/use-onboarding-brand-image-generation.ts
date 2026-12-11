@@ -39,6 +39,7 @@ import { stripBrandCandidatesForLocalStorage } from './onboarding-brand-image-ca
 import { mergeBrandImageDoneIntoState } from './onboarding-brand-image-done-client';
 import {
   brandImageCursorJobIsStale,
+  brandImageJobBlocksNewStart,
   shouldClearBrandImageJobBeforeStart,
 } from './brand-image-job-client';
 
@@ -477,13 +478,12 @@ export function useOnboardingBrandImageGeneration({
 
     const existingJob =
       state.brandImageCursorJob ?? readBrandImageCursorJob();
-    if (existingJob && !shouldClearBrandImageJobBeforeStart(pending, existingJob)) {
+    if (existingJob && brandImageJobBlocksNewStart(pending, existingJob)) {
       pendingStartTokenRef.current = null;
       if (!state.brandImageCursorJob) {
         setState((prev) => ({
           ...prev,
           brandImageCursorJob: existingJob,
-          pendingImageGeneration: undefined,
           brandImageGenerationStartedAt: existingJob.startedAt,
         }));
       }
@@ -764,8 +764,6 @@ export function useOnboardingBrandImageGeneration({
   ]);
 
   const regenerateBrandImages = useCallback((kind: 'logo' | 'banner') => {
-    const job = onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
-    if (job && !brandImageCursorJobIsStale(job)) return;
     pendingStartTokenRef.current = null;
     clearBrandImageCursorJobStorage();
     setState((prev) => {

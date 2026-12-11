@@ -17,12 +17,12 @@ describe('onboarding user message display', () => {
     assert.equal(userMessageDisplayText('skip', 'logo'), 'Skip');
   });
 
-  it('formats palette protocol as brand colours in chat (no raw palette: tokens)', () => {
+  it('formats palette protocol as brand colours only on brand_colors phase', () => {
     const onLogo = userMessageDisplayText('palette:rose', 'logo');
-    assert.match(onLogo, /^Brand colours:/);
-    assert.doesNotMatch(onLogo, /palette:rose/);
+    assert.equal(onLogo, 'palette:rose');
     const onColors = userMessageDisplayText('palette:rose', 'brand_colors');
     assert.match(onColors, /^Brand colours:/);
+    assert.doesNotMatch(onColors, /palette:rose/);
   });
 
   it('logo allowance message is friendly and mentions upload/skip', () => {

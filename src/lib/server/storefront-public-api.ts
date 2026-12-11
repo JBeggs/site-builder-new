@@ -90,13 +90,20 @@ function mapCartPayload(raw: unknown): StoreCart {
 
   const lines: CartLine[] = (data?.items || []).map((item) => {
     const productId = item.product_id || item.product?.id || '';
-    const price = item.unit_price || item.product?.price || '0';
+    const unitPrice = item.unit_price;
+    if (unitPrice == null || String(unitPrice).trim() === '') {
+      throw new Error('Storefront cart item missing unit_price');
+    }
+    const lineName =
+      (item as { product_name?: string }).product_name?.trim() ||
+      item.product?.name?.trim() ||
+      'Product';
     return {
       productId,
       slug: item.product?.slug || productId,
-      name: item.product?.name || 'Product',
+      name: lineName,
       image: item.product?.image,
-      price: String(price),
+      price: String(unitPrice),
       quantity: item.quantity ?? 1,
     };
   });

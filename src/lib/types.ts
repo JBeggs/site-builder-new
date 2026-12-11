@@ -133,7 +133,7 @@ export interface ProductCreatePayload {
   name: string;
   description: string;
   price: string;
-  image: string;
+  image?: string;
   /** Up to 5 gallery URLs; first should match `image` (main photo). */
   images?: string[];
   category: string;

@@ -23,6 +23,7 @@ import {
   readOwnerRefreshTokens,
 } from '@/lib/owner/owner-auth-tokens';
 import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
+import { normalizeApiList } from '@/lib/server/normalize-api-list';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -167,14 +168,21 @@ async function fetchApi<T>(
   return response.json() as Promise<T>;
 }
 
-function unwrapList<T>(payload: unknown): T[] {
-  if (Array.isArray(payload)) return payload;
-  if (payload && typeof payload === 'object') {
-    const obj = payload as { data?: T[]; results?: T[] };
-    if (Array.isArray(obj.data)) return obj.data;
-    if (Array.isArray(obj.results)) return obj.results;
+async function loadOwnerCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
+  const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+  const res = await ownerFetch('/api/owner/catalog');
+  const payload = (await res.json()) as {
+    products?: Product[];
+    categories?: Category[];
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new ApiError(payload.error || 'Could not load catalog', res.status, payload);
   }
-  return [];
+  return {
+    products: payload.products ?? [],
+    categories: payload.categories ?? [],
+  };
 }
 
 function unwrapData<T>(payload: unknown): T {
@@ -348,35 +356,22 @@ export const companies = {
 
 export const products = {
   async list(params?: { category?: string; status?: string; search?: string }): Promise<Product[]> {
-    if (mockPublicEnabled() && typeof window !== 'undefined') {
-      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
-      const res = await ownerFetch('/api/owner/catalog');
-      const payload = (await res.json()) as { products?: Product[]; error?: string };
-      if (!res.ok) {
-        throw new ApiError(payload.error || 'Could not load products', res.status, payload);
-      }
-      let rows = payload.products ?? [];
-      if (params?.status) rows = rows.filter((p) => p.status === params.status);
-      if (params?.category) rows = rows.filter((p) => p.category === params.category);
-      if (params?.search) {
-        const q = params.search.toLowerCase();
-        rows = rows.filter((p) => p.name.toLowerCase().includes(q));
-      }
-      return rows;
+    if (typeof window === 'undefined') {
+      throw new ApiError('products.list is only available in the browser', 500);
     }
-    const searchParams = new URLSearchParams();
-    if (params?.category) searchParams.set('category', params.category);
-    if (params?.status) searchParams.set('status', params.status);
-    if (params?.search) searchParams.set('search', params.search);
-    const query = searchParams.toString();
-    const response = await fetchApi<unknown>(`/v1/products/${query ? `?${query}` : ''}`);
-    return unwrapList<Product>(response);
+    let rows = (await loadOwnerCatalog()).products;
+    if (params?.status) rows = rows.filter((p) => p.status === params.status);
+    if (params?.category) rows = rows.filter((p) => p.category === params.category);
+    if (params?.search) {
+      const q = params.search.toLowerCase();
+      rows = rows.filter((p) => p.name.toLowerCase().includes(q));
+    }
+    return rows;
   },
 
   async get(id: string): Promise<Product> {
-    if (mockPublicEnabled() && typeof window !== 'undefined') {
-      const list = await products.list();
-      const found = list.find((p) => p.id === id);
+    if (typeof window !== 'undefined') {
+      const found = (await products.list()).find((p) => p.id === id);
       if (!found) throw new ApiError('Product not found', 404);
       return found;
     }
@@ -505,20 +500,13 @@ export const productImages = {
 
 export const categories = {
   async list(): Promise<Category[]> {
-    if (mockPublicEnabled() && typeof window !== 'undefined') {
-      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
-      const res = await ownerFetch('/api/owner/catalog');
-      const payload = (await res.json()) as { categories?: Category[]; error?: string };
-      if (!res.ok) {
-        throw new ApiError(payload.error || 'Could not load categories', res.status, payload);
-      }
-      return payload.categories ?? [];
+    if (typeof window === 'undefined') {
+      throw new ApiError('categories.list is only available in the browser', 500);
     }
-    const response = await fetchApi<unknown>('/v1/categories/');
-    return unwrapList<Category>(response);
+    return (await loadOwnerCatalog()).categories;
   },
 
-  async create(data: { name: string; description?: string }): Promise<Category> {
+  async create(data: { name: string; description?: string; slug?: string }): Promise<Category> {
     const response = await fetchApi<unknown>('/v1/categories/', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -597,12 +585,12 @@ export const publicApi = {
   async getProducts(slug: string): Promise<Product[]> {
     if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
     const response = await fetchApi<unknown>(`/v1/public/${slug}/products/`, {}, false);
-    return unwrapList<Product>(response);
+    return normalizeApiList<Product>(response);
   },
 
   async getCategories(slug: string): Promise<Category[]> {
     if (mockPublicEnabled()) return [{ id: 'shop', slug: 'shop', name: 'Shop' }];
     const response = await fetchApi<unknown>(`/v1/public/${slug}/categories/`, {}, false);
-    return unwrapList<Category>(response);
+    return normalizeApiList<Category>(response);
   },
 };

@@ -25,6 +25,16 @@ test.describe.serial('owner mock E2E flows', () => {
     await screenshotStep(page, 'flow-1-owner-dashboard');
   });
 
+  test('(4b) products list tab loads owner catalog from API route', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/products?tab=list');
+    await expect(page.getByTestId('storefront-product-search')).toHaveCount(0);
+    await expect(page.getByText(/Products \(\d+\)/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/Products \(0\)/)).not.toBeVisible();
+    await expect(page.getByText(/Sourdough/i)).toBeVisible();
+    await screenshotStep(page, 'owner-products-list-tab');
+  });
+
   test('(4) quick-add product with 5 images; edit shows 5/5', async ({ page }) => {
     test.setTimeout(180_000);
     restoreLaunchedFixture();
@@ -153,6 +163,7 @@ test.describe.serial('owner mock E2E flows', () => {
     restoreLaunchedFixture();
     await loginAsOwner(page, '/owner');
     page.once('dialog', (d) => d.accept());
+    await page.locator('details').filter({ hasText: 'Advanced' }).locator('summary').click();
     await page.getByRole('button', { name: /Reset my site|reset my site/i }).click();
     await expect(page.getByText(/Reset requested|confirm payment/i)).toBeVisible({ timeout: 30_000 });
 

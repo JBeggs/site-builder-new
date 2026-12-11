@@ -42,7 +42,7 @@ export function OnboardingImageGenerationError({
       data-testid="onboarding-brand-image-error"
       className="mx-4 mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100"
     >
-      <p>{onboardingImageErrorMessage(language, code)}</p>
+      <p>{onboardingImageErrorMessage(language, code, kind)}</p>
       <OnboardingDebugErrorToggle showDebugErrors={showDebugErrors} debug={debug} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="primary" disabled={disabled} onClick={onRetry}>

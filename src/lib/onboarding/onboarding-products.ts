@@ -18,9 +18,9 @@ export function isServiceOffering(state: OnboardingState): boolean {
 export function buildDescriptionDraft(state: OnboardingState, productName: string): string {
   const topic = state.whatYouSell?.trim() || 'what you offer';
   if (isServiceOffering(state)) {
-    return `Draft — edit before saving: ${productName} (${topic}). Describe what's included, duration, and how customers book.`;
+    return `Optional starting point for ${productName}: what's included, duration, and how customers book (${topic}).`;
   }
-  return `Draft — edit before saving: ${productName} (${topic}). Add materials, sizing, or what's in the box.`;
+  return `Optional starting point for ${productName}: materials, sizing, or what is in the box (${topic}).`;
 }
 
 export function isProductsPhaseComplete(state: OnboardingState): boolean {

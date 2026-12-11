@@ -14,7 +14,12 @@ export function storefrontSettings(config: SiteConfig): StorefrontSiteSettings {
 
 export function announcementTextForSite(config: SiteConfig): string {
   const custom = storefrontSettings(config).announcementText?.trim();
-  return custom || DEFAULT_ANNOUNCEMENT_TEXT;
+  if (custom) return custom;
+  const commerce = config.commerce;
+  const collectionOnly =
+    Boolean(commerce?.collectionEnabled) && (commerce?.flatRateShippingZar ?? 0) === 0;
+  if (collectionOnly) return '';
+  return DEFAULT_ANNOUNCEMENT_TEXT;
 }
 
 export function trustNotesForSite(config: SiteConfig): string[] {

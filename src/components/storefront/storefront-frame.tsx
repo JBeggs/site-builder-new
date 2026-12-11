@@ -43,7 +43,7 @@ export function StorefrontFrame({
   const isNews = config.siteMode === 'news';
 
   return (
-    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)]">
+    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)] pb-[var(--storefront-cookie-pad,0px)]">
       {isNews ? (
         <HouseNewsHeader config={config} activeNav={activeNav} />
       ) : (

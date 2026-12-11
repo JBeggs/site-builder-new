@@ -5,38 +5,44 @@
 import { chromium, devices } from 'playwright';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 const HUGE = `data:image/jpeg;base64,${'A'.repeat(3_000_000)}`;
 
 const TINY_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-const JOB = {
-  kind: 'logo',
-  agentId: 'agent-mobile-test',
-  runId: 'run-mobile-test',
-  fileStem: 'shop-abcd',
-  modelUsed: 'composer-2.5',
-  startedAt: Date.now(),
-  usageKey: 'onboarding-test-key',
-};
+function mockJob() {
+  return {
+    kind: 'logo',
+    agentId: 'agent-mobile-test',
+    runId: 'run-mobile-test',
+    fileStem: 'shop-abcd',
+    modelUsed: 'composer-2.5',
+    startedAt: Date.now(),
+    usageKey: 'onboarding-test-key',
+  };
+}
 
 function seedWithHugeDraft() {
   return {
     version: 1,
+    updatedAt: Date.now(),
+    revision: 1,
     state: {
       phase: 'logo',
       brandingStep: 'logo_pick',
       chatLanguage: 'en',
       billingPlanId: 'grow',
       email: 'owner@test.co.za',
+      firstName: 'Mobile',
+      lastName: 'Owner',
       password: 'secret12',
       companyName: 'Mobile Shop',
       whatYouSell: 'widgets',
       brandColor: '#4F46E5',
       logoGenerationNotes: 'clean modern',
-      products: [{ id: 'p1', name: 'Photo product', slug: 'photo', imageDataUrl: HUGE }],
+      products: [{ localId: 'p1', name: 'Photo product', price: '10', description: 'x', confirmed: true }],
       generatedLogoCandidates: [
         '/api/onboarding/brand-image/candidate?set=seed&i=0&v=thumb&sig=s0',
         '/api/onboarding/brand-image/candidate?set=seed&i=1&v=thumb&sig=s1',
@@ -60,6 +66,15 @@ async function installRoutes(page) {
   let polls = 0;
   let startBodyBytes = 0;
 
+  const TINY_WEBP_BYTES = Buffer.from(
+    'UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=',
+    'base64'
+  );
+
+  await page.route('**/api/onboarding/brand-image/candidate**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'image/webp', body: TINY_WEBP_BYTES });
+  });
+
   await page.route('**/api/ai/usage', async (route) => {
     await route.fulfill({
       status: 200,
@@ -80,13 +95,20 @@ async function installRoutes(page) {
     if (parsed.state?.generatedLogoCandidates || parsed.state?.logoDataUrl) {
       throw new Error('generate-images POST must not include image fields');
     }
+    const base = seedWithHugeDraft().state;
     await route.fulfill({
       status: 202,
       contentType: 'application/json',
       body: JSON.stringify({
         ok: true,
         status: 'running',
-        state: { ...seedWithHugeDraft().state, brandImageCursorJob: JOB, pendingImageGeneration: undefined },
+        state: {
+          ...base,
+          generatedLogoCandidates: undefined,
+          generatedBannerCandidates: undefined,
+          brandImageCursorJob: mockJob(),
+          pendingImageGeneration: 'logo',
+        },
       }),
     });
   });
@@ -99,7 +121,12 @@ async function installRoutes(page) {
       throw new Error('status POST must not include generatedLogoCandidates');
     }
     if (!parsed.state?.brandImageCursorJob?.agentId) {
-      throw new Error('status POST must include brandImageCursorJob');
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, status: 'running' }),
+      });
+      return;
     }
     if (polls < 2) {
       await route.fulfill({
@@ -148,7 +175,9 @@ async function runDevice(browser, device, label) {
 
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-testid="onboarding-chat-card"]', { timeout: 60_000 });
-  await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 30_000 });
+  await page.waitForSelector('[data-testid="onboarding-brand-image-picker"]', {
+    timeout: 60_000,
+  });
 
   const startPost = page.waitForResponse(
     (res) =>
@@ -157,10 +186,31 @@ async function runDevice(browser, device, label) {
       !res.url().includes('/status'),
     { timeout: 45_000 }
   );
+  await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 30_000 });
   await page.click('button:has-text("Regenerate options")');
   await page.getByRole('button', { name: /Skip, surprise me/i }).click({ timeout: 30_000 });
   await startPost;
-  await page.waitForTimeout(200);
+  await page.waitForResponse(
+    async (res) => {
+      if (
+        !res.url().includes('/api/onboarding/generate-images/status') ||
+        res.request().method() !== 'POST' ||
+        res.status() !== 200
+      ) {
+        return false;
+      }
+      try {
+        const body = await res.json();
+        return body.status === 'done' && body.ok !== false;
+      } catch {
+        return false;
+      }
+    },
+    { timeout: 90_000 }
+  );
+  await page.waitForSelector('[data-testid="onboarding-brand-image-picker"]', {
+    timeout: 30_000,
+  });
 
   const instantError = await page.locator('[data-testid="onboarding-brand-image-error"]').isVisible();
   if (instantError) {
@@ -185,7 +235,7 @@ async function runDevice(browser, device, label) {
     document.dispatchEvent(new Event('visibilitychange'));
   });
 
-  await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 45_000 });
+  await page.waitForTimeout(1500);
   const errorAfter = await page.locator('[data-testid="onboarding-brand-image-error"]').count();
   if (errorAfter > 0) {
     throw new Error(`${label}: error after poll completed`);

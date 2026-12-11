@@ -40,6 +40,7 @@ import {
 } from './admin-task-request';
 import { buildPolicyPagesForConfig } from '@/lib/storefront/build-policy-pages';
 import { billingPlanIdForLaunch } from '@/lib/onboarding/billing-plan-launch';
+import { storefrontSettingsForPublish } from '@/lib/storefront/publish-storefront-copy';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -70,9 +71,12 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   return provisionBackendAfterAuth(state, auth);
 }
 
+export type AfterLaunchProductPersist = (state: OnboardingState) => Promise<void>;
+
 export async function provisionBackendAfterAuth(
   state: OnboardingState,
-  auth: Awaited<ReturnType<typeof authenticateOnboardingOwner>>
+  auth: Awaited<ReturnType<typeof authenticateOnboardingOwner>>,
+  hooks?: { afterEachProduct?: AfterLaunchProductPersist }
 ): Promise<{
   accessToken: string;
   companyId: string;
@@ -92,10 +96,6 @@ export async function provisionBackendAfterAuth(
     address_street: state.addressLine,
     address_country: 'ZA',
   };
-  if (state.addressLine?.includes(',')) {
-    const [, city] = state.addressLine.split(',').map((s) => s.trim());
-    if (city) patch.address_city = city;
-  }
 
   // Logo is committed to the site repo under public/images/brand/ at publish time.
   await serverPatchCompany(accessToken, companyId, patch);
@@ -126,7 +126,7 @@ export async function provisionBackendAfterAuth(
     throwIfCannotAddProducts(planId, productRefs.length, adding);
     for (let i = productRefs.length; i < products.length; i += 1) {
       const draft = products[i];
-      let imageUrl = company.logo_url || '';
+      let imageUrl: string | undefined;
       if (draft.imageDataUrl?.startsWith('data:image')) {
         const parsed = dataUrlToBuffer(draft.imageDataUrl);
         if (parsed) {
@@ -139,15 +139,41 @@ export async function provisionBackendAfterAuth(
           );
           imageUrl = media.file_url;
         }
+      } else if (company.logo_url?.trim()) {
+        imageUrl = company.logo_url.trim();
       }
-      const created = await serverCreateProduct(accessToken, companyId, {
+      const productBody: Parameters<typeof serverCreateProduct>[2] = {
         name: draft.name,
         description: draft.description,
         price: draft.price,
-        image: imageUrl,
         category: categoryId,
-      });
-      productRefs.push({ id: created.id, slug: created.slug });
+      };
+      if (imageUrl) productBody.image = imageUrl;
+      try {
+        const created = await serverCreateProduct(accessToken, companyId, productBody);
+        productRefs.push({ id: created.id, slug: created.slug });
+        const progressState: OnboardingState = {
+          ...state,
+          productRefs: [...productRefs],
+          categoryId,
+          accessToken,
+          backendCompanyId: companyId,
+        };
+        if (hooks?.afterEachProduct) {
+          await hooks.afterEachProduct(progressState);
+        }
+      } catch (err) {
+        throw new BackendApiError({
+          status: err instanceof BackendApiError ? err.status : 502,
+          code: err instanceof BackendApiError ? err.code : 'product_create_failed',
+          userMessage:
+            err instanceof BackendApiError
+              ? err.userMessage
+              : 'Could not create a product during launch.',
+          data: { productRefs: [...productRefs] },
+          upstream: err instanceof BackendApiError ? err.upstream : undefined,
+        });
+      }
     }
   }
 
@@ -259,6 +285,24 @@ export async function commitSiteConfigToRepo(params: {
         }
       : existingConfig?.siteIcons;
 
+  const commerce = commerceSettingsForBillingPlan(
+    billingPlanId,
+    existingConfig?.commerce,
+    resolvedFeatureConsent,
+    siteMode
+  );
+  const bannerPath = brandAssets.bannerPublicPath || existingConfig?.heroImageUrl;
+  const pageHeroes =
+    bannerPath && !isNewsSite(params.state)
+      ? {
+          ...existingConfig?.pageHeroes,
+          home: {
+            ...existingConfig?.pageHeroes?.home,
+            imageUrl: bannerPath,
+          },
+        }
+      : existingConfig?.pageHeroes;
+
   const config = buildSiteConfig({
     company: companyForSite,
     billingPlanId,
@@ -269,24 +313,28 @@ export async function commitSiteConfigToRepo(params: {
     footerVariant: params.state.footerVariant,
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,
-    heroImageUrl: brandAssets.bannerPublicPath || existingConfig?.heroImageUrl,
+    heroImageUrl: bannerPath,
     pageContent: params.state.pageContent,
+    pageHeroes,
+    storefront: {
+      ...existingConfig?.storefront,
+      ...storefrontSettingsForPublish({
+        companyName: params.state.companyName || params.company.name,
+        commerce,
+      }),
+    },
     tagline: params.state.tagline,
     about: params.state.aboutContent || params.state.description,
     social: params.state.social,
     policyPages,
     productRefs: params.productRefs,
     categoryId: params.categoryId,
+    contactAddressLine: params.state.addressLine,
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
     featureConsent: resolvedFeatureConsent,
-    commerce: commerceSettingsForBillingPlan(
-      billingPlanId,
-      existingConfig?.commerce,
-      resolvedFeatureConsent,
-      siteMode
-    ),
+    commerce,
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
       ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),

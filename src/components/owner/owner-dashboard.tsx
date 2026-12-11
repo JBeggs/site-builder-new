@@ -79,7 +79,7 @@ export function OwnerDashboard({
   }, [headers]);
 
   return (
-    <div className="min-h-screen bg-[var(--background)]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--background)]">
       <a
         href="#owner-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--foreground)] focus:shadow focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]"
@@ -133,7 +133,14 @@ export function OwnerDashboard({
               )}
               <OverviewCards overview={overview} config={config} />
               <AiUsageRingLive language={language} size="lg" ownerHeaders={headers} className="mb-2" />
-              <SiteResetControl chatLanguage={language} />
+              <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <summary className="cursor-pointer text-sm font-medium text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+                  Advanced
+                </summary>
+                <div className="mt-4">
+                  <SiteResetControl chatLanguage={language} />
+                </div>
+              </details>
               <AiUsageWidget />
               <OwnerStatsCard />
             </>

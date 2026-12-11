@@ -1,7 +1,7 @@
-export const LOGO_GENERATION_NOTES_MAX_LENGTH = 300;
+export const LOGO_GENERATION_NOTES_MAX_LENGTH = 600;
 
 /** At or above this length, show a warning colour on the logo-notes counter. */
-export const LOGO_GENERATION_NOTES_WARN_AT = 260;
+export const LOGO_GENERATION_NOTES_WARN_AT = 540;
 
 export type LogoGenerationNotesCountTone = 'default' | 'warning' | 'limit';
 
@@ -52,6 +52,6 @@ export function suggestedBannerGenerationNotes(state: {
     state.whatYouSell?.trim() || state.description?.trim() || 'what you offer';
   const color = state.brandColor?.trim() || '#4F46E5';
   return sanitizeLogoGenerationNotes(
-    `Welcoming wide hero for ${name}: ${offer}. Professional, inviting mood; accent colour ${color}. Optional short headline with the business name — keep text large and readable.`
+    `Welcoming wide hero for ${name}: ${offer}. Professional, inviting mood; accent colour ${color}. Photography or illustration only — no text in the image.`
   );
 }

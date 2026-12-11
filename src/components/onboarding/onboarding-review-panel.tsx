@@ -153,7 +153,11 @@ export function OnboardingReviewPanel({
   }, [reviewFocus, visibleTabs, onReviewFocusHandled]);
 
   const layout = (previewLayout || state.layout || 'modern') as StoreLayoutId;
-  const primary = previewPrimary || state.brandColor || '#4F46E5';
+  const primary =
+    previewPrimary ||
+    (state.brandColorsConfirmed || state.phase === 'brand_colors'
+      ? state.brandColor || '#64748B'
+      : '#64748B');
   const accent = previewAccent || state.secondaryColor;
   const ownerPreview = useMemo(() => onboardingOwnerPreviewContent(state), [state]);
   const headerVariant = state.headerVariant || 'balanced';

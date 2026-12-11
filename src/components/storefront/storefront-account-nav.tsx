@@ -7,6 +7,7 @@ import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
+import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
 
 type StorefrontAccountNavProps = {
   brandColor: string;
@@ -38,6 +39,10 @@ export function StorefrontAccountNav({
   const [accountOpen, setAccountOpen] = useState(false);
 
   const email = profile?.email || ownerUser?.email;
+  const signupBg = ensurePrimaryContrastForWhiteText(brandColor).primary;
+  const signupClass =
+    'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-center text-sm font-semibold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]';
+  const signupStyle = { backgroundColor: signupBg, color: '#FFFFFF' as const };
 
   const signOut = () => {
     if (isAuthenticated) customerLogout();
@@ -129,8 +134,8 @@ export function StorefrontAccountNav({
           </Link>
           <Link
             href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-            className="rounded-lg px-3 py-2 text-center text-sm font-semibold text-[var(--surface)]"
-            style={{ backgroundColor: brandColor }}
+            className={signupClass}
+            style={signupStyle}
             onClick={onNavigate}
           >
             Sign up
@@ -158,14 +163,10 @@ export function StorefrontAccountNav({
     <div className={cn('flex shrink-0 items-center gap-2', className)}>
       {!showAccountNav ? (
         <>
-          <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={headerLinkClass}>
+          <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={cn(headerLinkClass, 'min-h-11')}>
             Sign in
           </Link>
-          <Link
-            href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-            className="rounded-lg px-3 py-2 text-sm font-semibold text-[var(--surface)] hover:opacity-95"
-            style={{ backgroundColor: brandColor }}
-          >
+          <Link href={BUILTIN_STOREFRONT_AUTH.customerSignup} className={signupClass} style={signupStyle}>
             Sign up
           </Link>
         </>

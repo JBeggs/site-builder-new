@@ -20,7 +20,10 @@ export function OnboardingBrandImagePicker({
 }: Props) {
   if (!images.length) return null;
   return (
-    <div className="space-y-3 border-t border-[var(--border)] px-4 py-3">
+    <div
+      data-testid="onboarding-brand-image-picker"
+      className="space-y-3 border-t border-[var(--border)] px-4 py-3"
+    >
       <p className="text-sm font-medium">{title}</p>
       <div className="grid grid-cols-3 gap-2">
         {images.map((src, i) => {

@@ -16,6 +16,7 @@ import type {
   PlanCheckoutFailure,
   PlanCheckoutSuccess,
 } from './billing-plan-backend';
+import { mockPlanCheckoutRedirectUrl } from '@/lib/billing/plan-checkout-return-urls';
 
 const mockCompany = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -43,6 +44,8 @@ let mockProducts: {
   in_stock: boolean;
   featured: boolean;
 }[] = [];
+
+const mockCategories: { id: string; slug: string; name: string }[] = [];
 
 let categoryId = '00000000-0000-4000-8000-000000000201';
 const registeredEmails = new Set<string>();
@@ -275,9 +278,23 @@ export const mockBackend = {
     Object.assign(mockCompany, patch);
     return mockCompany;
   },
-  async createCategory(name: string) {
+  async createCategory(name: string, slug?: string) {
     categoryId = randomUUID();
-    return { id: categoryId, slug: name.toLowerCase().replace(/\s+/g, '-'), name };
+    const normalizedSlug = (slug || name).toLowerCase().replace(/\s+/g, '-');
+    return { id: categoryId, slug: normalizedSlug, name };
+  },
+  async getOrCreateCategoryBySlug(slug: string, name: string) {
+    const normalized = slug.toLowerCase();
+    const existing = mockCategories.find((c) => c.slug === normalized);
+    if (existing) return existing;
+    const created = {
+      id: randomUUID(),
+      slug: normalized,
+      name: name.trim() || normalized,
+    };
+    mockCategories.push(created);
+    categoryId = created.id;
+    return created;
   },
   async patchProduct(
     productId: string,
@@ -292,19 +309,20 @@ export const mockBackend = {
     name: string;
     description: string;
     price: string;
-    image: string;
+    image?: string;
     images?: string[];
     category: string;
   }) {
     const id = randomUUID();
-    const images = data.images?.length ? data.images : [data.image];
+    const primary = (data.image || data.images?.[0] || '').trim();
+    const images = data.images?.length ? data.images : primary ? [primary] : [];
     const product = {
       id,
       slug: data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name: data.name,
       description: data.description,
       price: data.price,
-      image: data.image || images[0] || 'https://placehold.co/600x600/png?text=Product',
+      image: primary || '',
       images,
       category: data.category,
       status: 'active' as const,
@@ -815,6 +833,8 @@ export const mockBackend = {
       plan_id: AiPlanId;
       interval: BillingInterval;
       domain?: { domain: string; tld: string };
+      success_url?: string;
+      cancel_url?: string;
     }
   ): PlanCheckoutSuccess | PlanCheckoutFailure {
     if (body.domain?.tld && !(body.domain.tld in DOMAIN_SUPPLIER_PRICES_ZAR_PER_YEAR)) {
@@ -825,8 +845,10 @@ export const mockBackend = {
       };
     }
     const checkout_id = randomUUID();
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3010';
-    const redirect_url = `${origin}/owner?billing_return=1&checkout_id=${encodeURIComponent(checkout_id)}`;
+    const template =
+      body.success_url?.trim() ||
+      `${process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3010'}/owner?billing_return=1&checkout_id={CHECKOUT_ID}`;
+    const withCheckout = mockPlanCheckoutRedirectUrl(template, checkout_id);
     const prev = mockBillingGet(companyId);
     mockBillingPlanByCompany.set(companyId, {
       ...prev,
@@ -836,7 +858,7 @@ export const mockBackend = {
         checkout_id,
       },
     });
-    return { ok: true, redirect_url, checkout_id };
+    return { ok: true, redirect_url: withCheckout, checkout_id };
   },
 
   upsertSiteSettingJson(companyId: string, key: string, value: unknown) {

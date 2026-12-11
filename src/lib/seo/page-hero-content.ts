@@ -41,14 +41,29 @@ export function defaultStorefrontPageHero(
   pageId: StorefrontPageHeroId
 ): ResolvedPageHero {
   const title = defaultTitleForPage(config, pageId);
-  const heading =
+  let heading =
     pageId === 'home'
       ? homeHeroDefaultHeading(config)
       : title.replace(/\s*\|\s*[^|]+$/, '').trim() || title;
-  const subline =
+  let subline =
     pageId === 'home'
       ? homeHeroDefaultSubline(config)
       : defaultDescriptionForPage(config, pageId);
+  if (pageId === 'home') {
+    const ownerHeading = config.pageHeroes?.home?.heading?.trim();
+    if (ownerHeading) {
+      heading = ownerHeading;
+    } else if (config.tagline?.trim()) {
+      heading = config.tagline.trim();
+      const blurb = config.description?.trim();
+      subline =
+        blurb && blurb.length > 20
+          ? blurb.length > 180
+            ? `${blurb.slice(0, 177)}…`
+            : blurb
+          : homeHeroDefaultSubline({ ...config, tagline: undefined });
+    }
+  }
   return { heading, subline };
 }
 

@@ -10,6 +10,7 @@ export MOCK_API=true
 export NEXT_PUBLIC_MOCK_API=true
 export SHOW_DEBUG_ERRORS=true
 export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
+export AI_MODEL="${AI_MODEL:-gemini-2.5-flash}"
 export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:59247/unreachable}"
 export E2E_TEST_HELPERS=true
 export NEXT_PUBLIC_E2E_TEST_HELPERS=true

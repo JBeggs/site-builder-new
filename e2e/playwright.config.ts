@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: `bash ${path.join(__dirname, 'start-server.sh')}`,
     url: 'http://127.0.0.1:3010',
-    reuseExistingServer: false,
+    reuseExistingServer: !!process.env.PLAYWRIGHT_REUSE_SERVER,
     timeout: 600_000,
     stdout: 'pipe',
     stderr: 'pipe',

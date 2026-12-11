@@ -82,8 +82,9 @@ export function CartProvider({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Cart update failed');
       setCart(data.cart);
+      await refresh();
     },
-    [cartEnabled]
+    [cartEnabled, refresh]
   );
 
   const updateQuantity = useCallback(async (productId: string, quantity: number) => {

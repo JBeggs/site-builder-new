@@ -82,18 +82,20 @@ export function HouseCategoryShelves({
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--foreground)] md:text-3xl">{shelf.name}</h2>
-                <p className="mt-1 text-sm text-[var(--muted)]">Products in this category</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">Our products</p>
               </div>
-              <Link
-                href={`/shop?category=${encodeURIComponent(shelf.slug)}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-              >
-                <Package className="h-4 w-4" aria-hidden />
-                View all
-              </Link>
+              {shelf.products.length > 8 ? (
+                <Link
+                  href={`/shop?category=${encodeURIComponent(shelf.slug)}`}
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                >
+                  <Package className="h-4 w-4" aria-hidden />
+                  View all ({shelf.products.length})
+                </Link>
+              ) : null}
             </div>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {shelf.products.slice(0, 8).map((product) => (
+              {shelf.products.slice(0, 12).map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}

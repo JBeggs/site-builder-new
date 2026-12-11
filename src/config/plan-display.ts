@@ -20,8 +20,13 @@ export function formatPlanPriceLine(
   const label = planPublicLabel(planId);
   const zar = planPriceZarForInterval(planId, interval);
   if (planId === 'free') {
-    const free = { en: 'Free', af: 'Gratis', zu: 'Mahhala', xh: 'Simahla' };
-    return `${label}, ${free[lang]}`;
+    const phrase = {
+      en: 'Free plan — R0',
+      af: 'Gratis-plan — R0',
+      zu: 'Uhlelo lwamahhala — R0',
+      xh: 'Iplani yasimahla — R0',
+    };
+    return phrase[lang];
   }
   const formatted = `R${zar.toLocaleString('en-US')}`;
   if (interval === 'annual') {

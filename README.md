@@ -25,7 +25,7 @@ Owners can sign in at `/owner` for the **AI chat editor** (preview → Apply →
 ```bash
 AI_API_KEY=your_gemini_key
 AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-AI_MODEL=gemini-2.0-flash
+AI_MODEL=gemini-2.5-flash
 ```
 
 Without `AI_API_KEY`, onboarding uses a **scripted** flow in English, Afrikaans, and isiZulu (other chat languages need the key). The owner editor uses form-like commands in that case.
@@ -52,7 +52,7 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `GITHUB_REPO` | Yes | `JBeggs/site-builder-new` |
 | `AI_API_KEY` | No | OpenAI-compatible key for onboarding chat, bilingual translation (UI language → English storage), and `/owner` AI editor |
 | `AI_BASE_URL` | No | Default Gemini OpenAI-compatible `https://generativelanguage.googleapis.com/v1beta/openai/` — must match `AI_MODEL` |
-| `AI_MODEL` | No | Default `gemini-2.0-flash`. OpenAI: set **both** `AI_BASE_URL=https://api.openai.com/v1` and `AI_MODEL=gpt-4o-mini` |
+| `AI_MODEL` | Yes when `AI_API_KEY` is set | e.g. `gemini-2.5-flash` (no runtime fallback). OpenAI: set **both** `AI_BASE_URL=https://api.openai.com/v1` and `AI_MODEL=gpt-4o-mini` |
 | `ONBOARDING_SECRET` | No | Optional bypass secret when owner auth fails on **republish** only (first-time launch never requires it) |
 | `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
 | `MOCK_API` | No | Default `false`. Set `true` for mock 3pillars backend (local QA) |

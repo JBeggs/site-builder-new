@@ -23,8 +23,9 @@ import { NewsArticlesLoadError } from '@/components/news/news-articles-load-erro
 import { primaryProductListImage, productGalleryImageUrls } from '@/lib/products/product-gallery-urls';
 import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
 import { StorefrontPageHero } from '@/components/storefront/house/storefront-page-hero';
-import { ProductCard } from '@/components/storefront/product-card';
-import { productGridColumnClass, STOREFRONT_MAIN_CLASS } from '@/lib/storefront/storefront-layout';
+import { HouseAboutPage } from '@/components/storefront/house/house-about-page';
+import { HouseShopCatalog } from '@/components/storefront/house/house-shop-catalog';
+import { STOREFRONT_MAIN_CLASS } from '@/lib/storefront/storefront-layout';
 import { storefrontSettings } from '@/lib/storefront/storefront-settings';
 import { mailtoOrderHref, whatsappOrderHref } from '@/lib/store/order-enquiry-message';
 import { cn } from '@/lib/utils';
@@ -207,27 +208,25 @@ export function StorefrontShell({
                   <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" aria-hidden />
                 </div>
               ) : (
-                <ShopProductGrid
+                <HouseShopCatalog
                   products={filtered}
+                  categories={categories}
                   brandColor={brandColor}
                   cartEnabled={cartEnabled}
+                  groupByCategory={!searchQuery && !selectedCategory}
                 />
               )}
             </section>
           )}
 
-          {view === 'about' && (
-            <section className="prose mx-auto max-w-2xl dark:prose-invert">
-              <StorefrontPageHero
-                config={config}
-                hero={resolveStorefrontPageHero(config, 'about')}
-                variant="compact"
-              />
-              <p className="mt-4 whitespace-pre-wrap text-[var(--foreground)]">
-                {config.about || config.description}
-              </p>
-            </section>
-          )}
+          {view === 'about' ? (
+            <HouseAboutPage
+              config={config}
+              galleryImageUrls={products
+                .map((p) => productGalleryImageUrls(p)[0] || primaryProductListImage(p))
+                .filter((u) => Boolean(u?.trim()))}
+            />
+          ) : null}
 
           {view === 'contact' && (
             <ContactSection
@@ -271,36 +270,6 @@ function CategoryChip({
     >
       {children}
     </button>
-  );
-}
-
-function ShopProductGrid({
-  products,
-  brandColor,
-  cartEnabled,
-}: {
-  products: Product[];
-  brandColor: string;
-  cartEnabled: boolean;
-}) {
-  if (products.length === 0) {
-    return (
-      <p className="text-center text-[var(--muted)]">
-        No products match your filters yet.
-      </p>
-    );
-  }
-  return (
-    <div className={productGridColumnClass(products.length)}>
-      {products.map((product) => (
-        <ProductCard
-          key={product.id}
-          product={product}
-          brandColor={brandColor}
-          cartEnabled={cartEnabled}
-        />
-      ))}
-    </div>
   );
 }
 

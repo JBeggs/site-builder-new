@@ -37,7 +37,7 @@ export function shouldAddChatMessageAfterBrandImageApi(
   data: GenerateImagesApiResponse
 ): boolean {
   if (data.ok === false || data.status === 'failed') {
-    return Boolean(data.showDebugErrors && brandImageFailureDebugChatLine(data));
+    return false;
   }
   return Boolean(data.ok && data.status === 'done' && brandImageResultCount(data) > 0);
 }
@@ -68,5 +68,5 @@ export function assistantMessageAfterImageGeneration(
   const code =
     data.errorCode ||
     (data.allowanceExceeded ? 'image_allowance_exceeded' : 'image_provider_error');
-  return onboardingImageErrorMessage(chatLanguage, code);
+  return onboardingImageErrorMessage(chatLanguage, code, kind);
 }

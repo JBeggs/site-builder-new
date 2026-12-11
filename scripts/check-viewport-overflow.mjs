@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const MOBILE = { width: 390, height: 844 };
 const cfgPath = path.join(process.cwd(), 'site-config.json');
 const backup = readFileSync(cfgPath, 'utf8');

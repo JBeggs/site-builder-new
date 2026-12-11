@@ -5,7 +5,7 @@
 import { chromium, devices } from 'playwright';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 const SESSION_KEY = 'sitebuilder_onboarding_brand_image_job_v1';
 

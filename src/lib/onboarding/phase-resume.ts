@@ -11,6 +11,7 @@ const PHASE_ORDER: OnboardingPhase[] = [
   'language',
   'choose_plan',
   'account_email',
+  'account_names',
   'account_password',
   'company_name',
   'what_you_sell',
@@ -67,6 +68,12 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
   if (!next.email) {
     jump('account_email');
     return { ...next, phase };
+  }
+  if (!next.firstName?.trim() || !next.lastName?.trim()) {
+    if (!next.ownerEmailUseExistingAccount && atOrBeforePhase(phase, 'account_names')) {
+      jump('account_names');
+      return { ...next, phase };
+    }
   }
   if (!next.password) {
     if (atOrBeforePhase(phase, 'account_password')) {

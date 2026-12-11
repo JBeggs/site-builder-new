@@ -137,12 +137,15 @@ function MessageBubble({
             {/* eslint-disable-next-line @next/next/no-img-element -- local data URL thumbnail */}
             <img
               src={attachmentSrc}
-              alt=""
+              alt={
+                paragraphs[0] ||
+                (message.imageAttachmentKind
+                  ? imageUploadChatLabel(chatLanguage, message.imageAttachmentKind)
+                  : 'Uploaded image')
+              }
               className="h-14 w-14 shrink-0 rounded-md border border-[var(--border)] object-cover"
             />
-            <p className="min-w-0 font-medium break-words text-[var(--foreground)]">
-              {paragraphs[0]}
-            </p>
+            <span className="sr-only">{paragraphs[0]}</span>
           </div>
         ) : (
           paragraphs.map((p, i) => (

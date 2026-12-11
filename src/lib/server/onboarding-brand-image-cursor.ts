@@ -78,7 +78,7 @@ Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour (use as accent): ${params.brandColor}
 ${notesLine ? `${notesLine}\n` : ''}
-Create **three distinct** simple flat logo options (square ~512×512, PNG). Each should work on light backgrounds with no watermark text unrelated to the business.
+Create **three distinct** simple flat logo options (square ~512×512, PNG). Each must include or clearly show the business name "${params.businessName}" (readable lettering is required for logos). Each should work on light backgrounds with no unrelated watermarks.
 
 Save exactly three PNG files so they are registered as **Cursor run artifacts** (required path prefix):
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-1.png
@@ -105,7 +105,7 @@ Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour: ${params.brandColor}
 ${notesLine ? `${notesLine}\n` : ''}
-Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No tiny unreadable text; no stock watermarks.
+Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No words, letters, brand name text, or lettering in the image — photography or illustration only. No stock watermarks.
 
 Save exactly three PNG files as Cursor run artifacts:
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-1.png
@@ -124,9 +124,11 @@ function brandImageArtifactPathMatches(
   const prefix = `${fileStem}-${kind}-`;
   if (!base.toLowerCase().startsWith(prefix)) return false;
   if (!/\.(png|jpg|jpeg|webp)$/i.test(base)) return false;
-  if (normalizedPath.includes(`${BRAND_IMAGE_ARTIFACT_DIR}/`)) return true;
-  if (normalizedPath.startsWith('artifacts/')) return true;
-  return false;
+  return (
+    normalizedPath.startsWith(`${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/`) ||
+    normalizedPath.startsWith(`${BRAND_IMAGE_ARTIFACT_DIR}/`) ||
+    normalizedPath.includes(`/${BRAND_IMAGE_ARTIFACT_DIR}/`)
+  );
 }
 
 export function pickBrandImageArtifactPaths(

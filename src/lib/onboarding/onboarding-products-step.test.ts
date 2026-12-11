@@ -25,6 +25,14 @@ describe('onboarding products — no suggested defaults', () => {
     assert.equal(turn.state.phase, 'optional_extras');
   });
 
+  it('price step offers optional description starter template', () => {
+    let state = stateAtProductsPhase();
+    state = runScriptedOnboardingTurn([userMsg('Mug')], state).state;
+    const afterPrice = runScriptedOnboardingTurn([userMsg('99')], state);
+    assert.match(afterPrice.assistantMessage, /Optional starting point/i);
+    assert.ok(afterPrice.state.productDraft?.descriptionDraft?.includes('Mug'));
+  });
+
   it('owner-entered product is stored only after full guided input', () => {
     let state = stateAtProductsPhase();
     const steps = [

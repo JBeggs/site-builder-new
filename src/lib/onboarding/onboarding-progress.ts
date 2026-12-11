@@ -23,7 +23,7 @@ const BASE_SECTIONS: OnboardingProgressSection[] = [
   {
     id: 'account',
     label: 'Account',
-    phases: ['language', 'choose_plan', 'account_email', 'account_password'],
+    phases: ['language', 'choose_plan', 'account_email', 'account_names', 'account_password'],
   },
   {
     id: 'business',

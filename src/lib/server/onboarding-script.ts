@@ -25,6 +25,7 @@ import {
   parsePageContentTriple,
 } from '@/lib/onboarding/onboarding-page-content';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
+import { parseOwnerAccountNames } from '@/lib/onboarding/owner-account-names';
 import {
   languageQuickReplyLabels,
   ONBOARDING_LANGUAGE_PROMPT,
@@ -257,8 +258,11 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
       return uiString(lang, svc ? 'productsNameServicesPrompt' : 'productsNamePrompt');
     case 'price':
       return uiString(lang, 'productsPricePrompt');
-    case 'description':
-      return uiString(lang, 'productsDescriptionPrompt');
+    case 'description': {
+      const draft = state.productDraft?.descriptionDraft?.trim();
+      const base = uiString(lang, 'productsDescriptionPrompt');
+      return draft ? `${base}\n\n${draft}` : base;
+    }
     case 'description_confirm': {
       const draft = state.productDraft?.descriptionDraft || '';
       return `${uiString(lang, 'productsDescriptionConfirmPrompt')}\n\n${draft}`;
@@ -274,9 +278,37 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
   }
 }
 
+function applyContactFieldsFromText(state: OnboardingState, text: string): boolean {
+  const segments = text.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+  const parts = segments.length > 1 ? segments : [text];
+  let applied = false;
+  for (const part of parts) {
+    const emailParsed = parseEmailInput(part);
+    if (emailParsed.ok && !state.contactEmail) {
+      state.contactEmail = emailParsed.value;
+      applied = true;
+    }
+    const phoneParsed = parseSaPhoneInput(part);
+    if (phoneParsed.ok) {
+      state.contactPhone = phoneParsed.value;
+      state.contactPhoneRegistration = contactPhoneRegistrationStamp(phoneParsed.value, true);
+      applied = true;
+    }
+  }
+  return applied;
+}
+
 function syncAboutFromPageContent(state: OnboardingState): void {
-  const intro = state.pageContent?.about?.intro;
-  if (intro) state.aboutContent = intro;
+  const about = state.pageContent?.about;
+  if (about?.heading && state.pageContent) {
+    state.pageContent = {
+      ...state.pageContent,
+      about: {
+        ...about,
+        heading: about.heading.trim() || `About ${state.companyName || 'us'}`,
+      },
+    };
+  }
 }
 
 function afterLayoutContentPhase(
@@ -581,7 +613,7 @@ export function runScriptedOnboardingTurn(
               available: false,
               checkedAt: Date.now(),
             };
-            return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+            return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
           }
         }
         if (isOwnerEmailDifferentIntent(rawInput, next.chatLanguage)) {
@@ -652,13 +684,40 @@ export function runScriptedOnboardingTurn(
           next.email = parsed.value;
           next.pendingOwnerEmail = undefined;
           next.ownerEmailUseExistingAccount = false;
-          return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+          return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
         }
       }
       const opts = onboardingOptionsForPhase('account_email', next);
       return {
         assistantMessage: uiString(langCode, 'accountEmailPrompt'),
         quickReplies: opts.options,
+        state: next,
+      };
+    }
+    case 'account_names': {
+      const langCode = scriptedLang(next);
+      if (next.ownerEmailUseExistingAccount) {
+        return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      }
+      if (rawInput?.trim()) {
+        const parsed = parseOwnerAccountNames(rawInput);
+        if (!parsed) {
+          return {
+            assistantMessage: uiString(langCode, 'accountNamesInvalid'),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        next.firstName = parsed.firstName;
+        next.lastName = parsed.lastName;
+        return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      }
+      if (next.firstName?.trim() && next.lastName?.trim()) {
+        return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
+      }
+      return {
+        assistantMessage: uiString(langCode, 'accountNamesPrompt'),
+        quickReplies: [],
         state: next,
       };
     }
@@ -908,6 +967,15 @@ export function runScriptedOnboardingTurn(
     }
     case 'contact': {
       const langCode = scriptedLang(next);
+      if (rawInput && /email\s*,\s*phone|phone\s*,\s*email/i.test(rawInput.trim())) {
+        next.contactCollectField = 'phone';
+        const opts = onboardingOptionsForPhase('contact', next);
+        return {
+          assistantMessage: uiString(langCode, 'contactPhonePrompt'),
+          quickReplies: opts.options,
+          state: next,
+        };
+      }
       const intent = rawInput ? interpretQuickReply(rawInput, 'contact', next) : null;
 
       if (rawInput && intent?.kind === 'value' && intent.value === '__use_owner_email__') {
@@ -922,7 +990,9 @@ export function runScriptedOnboardingTurn(
         }
       } else if (rawInput) {
         const text = (normalizedInput || rawInput).trim();
-        if (intent?.kind === 'invalid') {
+        if (applyContactFieldsFromText(next, text)) {
+          // comma-separated email + phone in one message
+        } else if (intent?.kind === 'invalid') {
           const field = next.contactCollectField === 'phone' ? 'phone' : 'email';
           return {
             assistantMessage: messageForQuickReplyIntent(
@@ -1091,12 +1161,11 @@ export function runScriptedOnboardingTurn(
 
       const patch = text ? applyBrandColorsFromMessage(text, next) : null;
       if (patch) {
-        next.brandColorUndo =
-          snapshotBrandColors(next) ?? {
-            primary: '#4F46E5',
-            accent: '#818CF8',
-            paletteId: 'indigo',
-          };
+        next.brandColorUndo = snapshotBrandColors(next) ?? {
+          primary: next.brandColor || '#64748B',
+          accent: next.secondaryColor || '#94A3B8',
+          paletteId: next.selectedPaletteId,
+        };
         Object.assign(next, patch);
         next.brandColorsConfirmed = true;
         return {
@@ -1419,9 +1488,12 @@ export function runScriptedOnboardingTurn(
         const awaiting = next.pageContentWriteAwaitingKey;
         const text = (slotInput || rawInput).trim();
         const langPage = next.chatLanguage;
-        const notes = isPageContentSkipIntent(text, langPage) || isOnboardingSkipIntent(rawInput || '', langPage)
-          ? undefined
-          : text || undefined;
+        const notes =
+          isPageContentSkipIntent(text, langPage) ||
+          isOnboardingSkipIntent(rawInput || '', langPage) ||
+          isPageContentWriteIntent(text, langPage)
+            ? undefined
+            : text || undefined;
         next = applyPageHeroDraft(next, awaiting, notes);
         next.pageContentWriteAwaitingKey = undefined;
         next.pageContentCollect = nextPageContentKey(next) || undefined;
@@ -1556,18 +1628,22 @@ export function runScriptedOnboardingTurn(
             };
           }
           draft.price = price;
+          draft.descriptionDraft = buildDescriptionDraft(
+            next,
+            draft.name?.trim() || 'this item'
+          );
           next.productDraft = draft;
           next.productCollectStep = 'description';
           step = 'description';
         } else if (step === 'description' && rawInput.trim()) {
           draft.ownerDescriptionInput = rawInput.trim();
-          const base = buildDescriptionDraft(next, draft.name || 'Item');
-          draft.descriptionDraft = `${base}\n\nYou wrote: ${rawInput.trim()}`;
+          draft.descriptionDraft = rawInput.trim();
           next.productDraft = draft;
           next.productCollectStep = 'description_confirm';
           step = 'description_confirm';
         } else if (step === 'description_confirm' && rawInput.trim()) {
-          draft.description = rawInput.trim();
+          draft.description =
+            rawInput.trim() || draft.ownerDescriptionInput?.trim() || draft.descriptionDraft?.trim() || '';
           next.productDraft = draft;
           next.productCollectStep = 'photo';
           step = 'photo';
