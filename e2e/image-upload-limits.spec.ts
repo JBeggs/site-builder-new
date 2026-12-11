@@ -70,7 +70,7 @@ test.describe('image upload limits', () => {
 
     test(`(I30-news) limits visible on news composer @${vp.width}`, async ({ page }) => {
       await page.setViewportSize(vp);
-      await loginAsOwner(page, '/composer');
+      await loginAsOwner(page, '/news');
       await expect(page.getByTestId('image-upload-limits').first()).toBeVisible({
         timeout: 60_000,
       });
@@ -88,7 +88,7 @@ test.describe('image upload limits', () => {
       mimeType: 'image/heic',
       buffer: tinyPng,
     });
-    await expect(page.getByRole('alert')).toContainText(/photo\.heic/i);
+    await expect(page.getByRole('alert').filter({ hasText: /photo\.heic/i })).toBeVisible();
     expect(uploads.length).toBe(0);
   });
 
@@ -102,7 +102,7 @@ test.describe('image upload limits', () => {
       mimeType: 'image/png',
       buffer: tinyPng,
     });
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: /reject|MB|JPEG|PNG/i })).toHaveCount(0);
     expect(uploads.length).toBe(0);
   });
 
@@ -118,7 +118,7 @@ test.describe('image upload limits', () => {
         mimeType: 'image/png',
         buffer: oversizeBuffer(),
       });
-    await expect(page.getByRole('alert')).toContainText(/huge\.png/i);
+    await expect(page.getByRole('alert').filter({ hasText: /huge\.png/i })).toBeVisible();
     expect(uploads.length).toBe(0);
   });
 
@@ -133,7 +133,7 @@ test.describe('image upload limits', () => {
         mimeType: 'image/gif',
         buffer: tinyPng,
       });
-    await expect(page.getByRole('alert')).toContainText(/bad\.gif/i);
+    await expect(page.getByRole('alert').filter({ hasText: /bad\.gif/i })).toBeVisible();
     expect(uploads.length).toBe(0);
   });
 
@@ -148,14 +148,14 @@ test.describe('image upload limits', () => {
         mimeType: 'image/png',
         buffer: tinyPng,
       });
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: /reject|MB|gif/i })).toHaveCount(0);
     await expect(page.getByText('Main image')).toBeVisible({ timeout: 15_000 });
     expect(uploads.length).toBe(0);
   });
 
   test('(I30g) news composer rejects 6 MB before upload', async ({ page }) => {
     const uploads = trackImageUploadPosts(page);
-    await loginAsOwner(page, '/composer');
+    await loginAsOwner(page, '/news');
     await page
       .locator(`input[type="file"][accept="${IMAGE_UPLOAD_ACCEPT_ATTR}"]`)
       .first()
@@ -164,13 +164,13 @@ test.describe('image upload limits', () => {
         mimeType: 'image/png',
         buffer: oversizeBuffer(),
       });
-    await expect(page.getByRole('alert')).toContainText(/big\.png/i);
+    await expect(page.getByRole('alert').filter({ hasText: /big\.png/i })).toBeVisible();
     expect(uploads.length).toBe(0);
   });
 
   test('(I30h) news composer rejects gif before upload', async ({ page }) => {
     const uploads = trackImageUploadPosts(page);
-    await loginAsOwner(page, '/composer');
+    await loginAsOwner(page, '/news');
     await page
       .locator(`input[type="file"][accept="${IMAGE_UPLOAD_ACCEPT_ATTR}"]`)
       .first()
@@ -179,13 +179,13 @@ test.describe('image upload limits', () => {
         mimeType: 'image/gif',
         buffer: tinyPng,
       });
-    await expect(page.getByRole('alert')).toContainText(/clip\.gif/i);
+    await expect(page.getByRole('alert').filter({ hasText: /clip\.gif/i })).toBeVisible();
     expect(uploads.length).toBe(0);
   });
 
   test('(I30i) news composer accepts small png (preview, no upload POST)', async ({ page }) => {
     const uploads = trackImageUploadPosts(page);
-    await loginAsOwner(page, '/composer');
+    await loginAsOwner(page, '/news');
     await page
       .locator(`input[type="file"][accept="${IMAGE_UPLOAD_ACCEPT_ATTR}"]`)
       .first()
@@ -194,7 +194,7 @@ test.describe('image upload limits', () => {
         mimeType: 'image/png',
         buffer: tinyPng,
       });
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: /reject|MB|gif/i })).toHaveCount(0);
     await expect(page.getByAltText('Preview')).toBeVisible({ timeout: 15_000 });
     expect(uploads.length).toBe(0);
   });

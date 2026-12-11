@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { NewsArticle } from '@/lib/news/article-types';
 import { ownerFetch } from '@/lib/owner/owner-fetch';
+import { FileUpload } from '@/components/ui/file-upload';
 
 export default function NewsDashboardPage() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -18,6 +19,7 @@ export default function NewsDashboardPage() {
   const [status, setStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
   const [scheduledAt, setScheduledAt] = useState('');
   const [composerUrl, setComposerUrl] = useState<string | null>(null);
+  const [heroPreview, setHeroPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -115,6 +117,17 @@ export default function NewsDashboardPage() {
               onChange={(e) => setContent(e.target.value)}
               placeholder="Story body (HTML ok)"
               rows={10}
+            />
+            <FileUpload
+              label="Hero image (optional)"
+              accept="image/jpeg,image/png,image/webp,image/svg+xml"
+              preview={heroPreview}
+              onFileSelect={(file) => {
+                setHeroPreview(URL.createObjectURL(file));
+              }}
+              onRemove={() => {
+                setHeroPreview(null);
+              }}
             />
             <div className="flex flex-wrap gap-2">
               <select
