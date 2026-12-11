@@ -37,4 +37,29 @@ describe('resolveOwnerApiCredentials', () => {
     assert.equal(creds.access, 'legacy-jwt');
     assert.equal(creds.companyId, 'legacy-company');
   });
+
+  it('uses deployed site tenant when login returned no company', () => {
+    const creds = resolveOwnerApiCredentials({
+      customerTokens: { access: 'su-jwt', refresh: 'su-ref' },
+      customerSession: {
+        access: 'su-jwt',
+        refresh: 'su-ref',
+        companyId: '',
+        companySlug: '',
+        profile: {
+          email: 'super@test.com',
+          firstName: '',
+          lastName: '',
+          phone: '',
+          isStoreOwner: true,
+          canManageSite: true,
+        },
+      },
+      authTokens: null,
+      legacyCompanyId: null,
+      deployedSiteTenant: { companyId: 'deployed-co', companySlug: 'deployed-slug' },
+    });
+    assert.equal(creds.companyId, 'deployed-co');
+    assert.equal(creds.companySlug, 'deployed-slug');
+  });
 });

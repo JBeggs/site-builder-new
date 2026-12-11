@@ -7,6 +7,7 @@ import {
 } from '@/lib/customer-auth/storage';
 import { loadOwnerLaunchSession, saveOwnerLaunchSession } from '@/lib/onboarding/onboarding-owner-launch-session';
 import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
+import { readDeployedSiteTenantFromDom } from '@/lib/owner/deployed-site-tenant';
 import type { AuthTokens } from '@/lib/types';
 
 const LEGACY_TOKENS_KEY = 'auth_tokens';
@@ -53,6 +54,7 @@ export function readOwnerApiCredentials(): { access: string | null; companyId: s
     customerSession: getCustomerSession(),
     authTokens: readLegacyAuthTokens(),
     legacyCompanyId: localStorage.getItem(LEGACY_COMPANY_KEY),
+    deployedSiteTenant: readDeployedSiteTenantFromDom(),
   });
   if (resolved.access && resolved.companyId) {
     return resolved;

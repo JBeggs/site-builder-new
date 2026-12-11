@@ -4,6 +4,8 @@ import path from 'path';
 import {
   E2E_COMPANY_ID,
   E2E_OWNER_EMAIL,
+  E2E_SUPERUSER_EMAIL,
+  E2E_SUPERUSER_PASSWORD,
   loginAsOwner,
   loginAsSuperuser,
   screenshotStep,
@@ -101,6 +103,16 @@ test.describe.serial('owner mock E2E flows', () => {
     await screenshotStep(page, 'flow-6-debug-error-boom');
   });
 
+  test('(3a) superuser login has no JWT company; session uses deployed tenant', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsSuperuser(page, '/owner');
+    const session = await page.evaluate(() => {
+      const raw = localStorage.getItem('store_customer_session');
+      return raw ? (JSON.parse(raw) as { companyId?: string }) : null;
+    });
+    expect(session?.companyId).toBe(E2E_COMPANY_ID);
+  });
+
   test('(3) superuser start over DELETE progress succeeds', async ({ page }) => {
     restoreLaunchedFixture();
     await loginAsSuperuser(page, '/owner');
@@ -183,5 +195,29 @@ test.describe.serial('owner mock E2E flows', () => {
       timeout: 60_000,
     });
     await screenshotStep(page, 'flow-2-reset-onboarding');
+  });
+
+  test('(3b) onboarding launch rejects superuser without company', async ({ request }) => {
+    const unlaunched = path.join(__dirname, 'fixtures', 'site-config-unlaunched.json');
+    copyFileSync(unlaunched, rootConfig);
+    const res = await request.post('/api/onboarding/confirm', {
+      data: {
+        state: {
+          email: E2E_SUPERUSER_EMAIL,
+          password: E2E_SUPERUSER_PASSWORD,
+          companyName: 'Blocked Super Launch',
+          contactEmail: E2E_SUPERUSER_EMAIL,
+          preferredLanguage: 'en',
+          planId: 'free',
+          billingPlanId: 'free',
+          products: [],
+        },
+      },
+    });
+    expect(res.status()).toBe(400);
+    const body = (await res.json()) as { code?: string; error?: string };
+    expect(body.code).toBe('company_context_required');
+    expect(body.error).toMatch(/no business/i);
+    restoreLaunchedFixture();
   });
 });

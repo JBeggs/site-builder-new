@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { auth, companies, persistOwnerLoginSession } from './api';
+import { auth, companies, getOwnerApiCredentials, persistOwnerLoginSession } from './api';
 import { AUTH_SESSION_EXPIRED_EVENT } from './auth-events';
 import type { User, Company, LoginProfile, LoginResponse, RegisterData, RegisterResponse } from './types';
 import { clearAuthSessionMeta, getAuthSessionMeta, storeAuthSessionMeta } from './auth-session';
@@ -16,6 +16,7 @@ import {
 import { refreshStorefrontRoleFromApi } from '@/lib/storefront/refresh-storefront-role';
 import { customerSessionRoleIsKnown } from '@/lib/storefront/storefront-session-sync';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
+import { readDeployedSiteTenantFromDom } from '@/lib/owner/deployed-site-tenant';
 import { setCustomerSession } from '@/lib/customer-auth/storage';
 
 interface AuthContextValue {
@@ -81,7 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applyOwnerLoginResponse = useCallback(
     (response: LoginResponse) => {
       try {
-        const customerSession = ownerLoginResponseToCustomerSession(response);
+        const customerSession = ownerLoginResponseToCustomerSession(
+          response,
+          readDeployedSiteTenantFromDom()
+        );
         setCustomerSession(customerSession);
       } catch {
         persistOwnerLoginSession(response);
@@ -92,12 +96,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshCompany = useCallback(async () => {
-    try {
-      const currentCompany = await companies.getCurrent();
-      setCompany(currentCompany);
-    } catch {
-      // Company fetch failed, might not have one yet
+    const creds = getOwnerApiCredentials();
+    if (!creds.companyId) {
+      setCompany(null);
+      return;
     }
+    const currentCompany = await companies.getCurrent();
+    setCompany(currentCompany);
   }, []);
 
   const hydrateStorefrontCustomerSession = useCallback(async (): Promise<boolean> => {
@@ -183,8 +188,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await refreshCompany();
         } catch {
-          auth.logout();
-          clearAuthSessionMeta();
+          if (getOwnerApiCredentials().companyId) {
+            auth.logout();
+            clearAuthSessionMeta();
+          }
         }
       } finally {
         setIsLoading(false);

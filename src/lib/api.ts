@@ -16,6 +16,7 @@ import { notifyAuthSessionExpired } from './auth-events';
 import { storeAuthSessionMeta, clearAuthSessionMeta } from './auth-session';
 import { getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
 import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
+import { readDeployedSiteTenantFromDom } from '@/lib/owner/deployed-site-tenant';
 import {
   clearOwnerAuthSession,
   persistOwnerAuthTokens,
@@ -79,6 +80,7 @@ function getStoredCompanyId(): string | null {
       customerSession: getCustomerSession(),
       authTokens: readLegacyAuthTokens(),
       legacyCompanyId: localStorage.getItem('company_id'),
+      deployedSiteTenant: readDeployedSiteTenantFromDom(),
     }).companyId ?? null
   );
 }
@@ -93,6 +95,7 @@ export function getOwnerApiCredentials(): { access: string | null; companyId: st
     customerSession: getCustomerSession(),
     authTokens: readLegacyAuthTokens(),
     legacyCompanyId: localStorage.getItem('company_id'),
+    deployedSiteTenant: readDeployedSiteTenantFromDom(),
   });
 }
 
@@ -341,13 +344,31 @@ export const companies = {
 
   async getCurrent(): Promise<Company> {
     if (mockPublicEnabled()) {
+      const { companyId } = getOwnerApiCredentials();
+      if (!companyId) {
+        throw new ApiError(
+          'Backend returned 400 for /v1/companies/me/.',
+          400,
+          { code: 'COMPANY_CONTEXT_REQUIRED' },
+          '/v1/companies/me/'
+        );
+      }
       return {
-        id: '00000000-0000-4000-8000-000000000101',
+        id: companyId,
         slug: 'demo-bakery',
         name: 'Sunrise Bakery',
         email: 'hello@sunrisebakery.test',
         is_owner: true,
       } as Company;
+    }
+    const companyId = getStoredCompanyId();
+    if (!companyId) {
+      throw new ApiError(
+        'Backend returned 400 for /v1/companies/me/.',
+        400,
+        { code: 'COMPANY_CONTEXT_REQUIRED' },
+        '/v1/companies/me/'
+      );
     }
     const response = await fetchApi<
       Company | { success?: boolean; data?: Company }

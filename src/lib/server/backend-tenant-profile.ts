@@ -8,6 +8,8 @@ import {
   readBackendErrorMessage,
   unwrapBackendData,
 } from './backend-http';
+import { mockApiEnabled, mockBackend } from './mock-backend';
+import { BackendApiError } from './backend-api-error';
 
 export type BackendCompanyCurrent = {
   email?: string;
@@ -122,9 +124,22 @@ export async function fetchBackendCompanyCurrent(
   accessToken: string,
   companyId?: string | null
 ): Promise<BackendCompanyCurrent | null> {
+  if (mockApiEnabled()) {
+  try {
+      return mockBackend.companyCurrent(accessToken, companyId);
+    } catch (err) {
+      if (err instanceof BackendApiError && err.status === 400) return null;
+      if (err instanceof BackendApiError && (err.status === 401 || err.status === 403)) {
+        return null;
+      }
+      throw err;
+    }
+  }
+
   const res = await backendAuthedFetch(BACKEND_COMPANY_CURRENT_PATH, accessToken, companyId, {
     method: 'GET',
   });
+  if (res.status === 400) return null;
   if (res.status === 401 || res.status === 403) return null;
   if (res.status === 404) {
     throw new Error(backendHttpErrorMessage(404, BACKEND_COMPANY_CURRENT_PATH));

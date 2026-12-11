@@ -24,6 +24,7 @@ import { storeAuthSessionMeta } from '@/lib/auth-session';
 import { mirrorCustomerSessionToOwnerStorage } from '@/lib/storefront/storefront-session-sync';
 import type { LoginResponse } from '@/lib/types';
 import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
+import { readDeployedSiteTenantFromDom } from '@/lib/owner/deployed-site-tenant';
 import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
 import { resolveStorefrontRoleFromStoredSession } from '@/lib/storefront/refresh-storefront-role';
 
@@ -88,7 +89,10 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       if (!owner?.access) {
         throw new Error('Sign-in returned an invalid manager response');
       }
-      const customerSession = ownerLoginResponseToCustomerSession(owner);
+      const customerSession = ownerLoginResponseToCustomerSession(
+        owner,
+        readDeployedSiteTenantFromDom()
+      );
       setCustomerSession(customerSession);
       setSession(customerSession);
       mirrorCustomerSessionToOwnerStorage(customerSession);

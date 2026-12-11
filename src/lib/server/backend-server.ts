@@ -163,6 +163,7 @@ export async function serverLogin(email: string, password: string) {
     access: string;
     refresh: string;
     company?: { id: string; slug: string };
+    user?: { is_superuser?: boolean; is_staff?: boolean };
   }>('/auth/login/', {
     method: 'POST',
     headers: siteBuilderRegistrationHeaders(),
@@ -335,7 +336,7 @@ export async function serverGetCompany(
   accessToken: string,
   companyId: string
 ) {
-  if (mockApiEnabled()) return mockBackend.getCompany();
+  if (mockApiEnabled()) return mockBackend.getCompany(companyId);
   return apiFetch<{
     id: string;
     slug: string;

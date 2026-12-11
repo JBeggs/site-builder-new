@@ -208,6 +208,12 @@ function scenario(): string {
   return process.env.MOCK_AUTH_SCENARIO || 'happy';
 }
 
+export const MOCK_SUPERUSER_EMAIL = 'superuser@sunrise.test';
+
+export function isMockSuperuserEmail(email: string): boolean {
+  return email.trim().toLowerCase() === MOCK_SUPERUSER_EMAIL;
+}
+
 export const mockBackend = {
   async register(input?: { email?: string }) {
     const email = input?.email || 'owner@example.com';
@@ -257,6 +263,9 @@ export const mockBackend = {
     };
   },
   checkRegistrationEmail(email: string) {
+    if (isMockSuperuserEmail(email)) {
+      return { registered: true, status: 'existing' };
+    }
     if (
       registeredEmails.has(email) ||
       scenario() === 'wrong_password_existing' ||
@@ -267,6 +276,13 @@ export const mockBackend = {
     return { registered: false, status: 'available' };
   },
   async login(email: string) {
+    if (isMockSuperuserEmail(email)) {
+      return {
+        access: 'mock-superuser',
+        refresh: 'mock-refresh',
+        user: { id: 2, email, is_superuser: true, is_staff: true },
+      };
+    }
     const siteBuilderLaunch = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
     if (
       !siteBuilderLaunch &&
@@ -292,7 +308,68 @@ export const mockBackend = {
       company: { id: mockCompany.id, slug: mockCompany.slug },
     };
   },
-  async getCompany() {
+  companyCurrent(accessToken: string, companyId?: string | null) {
+    const tenantId = companyId?.trim();
+    if (!tenantId) {
+      throw new BackendApiError({
+        status: 400,
+        code: 'COMPANY_CONTEXT_REQUIRED',
+        userMessage: 'Company context is required',
+      });
+    }
+    if (accessToken === 'mock-superuser') {
+      return {
+        email: MOCK_SUPERUSER_EMAIL,
+        user: {
+          email: MOCK_SUPERUSER_EMAIL,
+          is_superuser: true,
+          is_staff: true,
+        },
+      };
+    }
+    if (accessToken === 'mock-access') {
+      if (tenantId !== mockCompany.id) {
+        throw new BackendApiError({
+          status: 404,
+          code: 'not_found',
+          userMessage: 'Company not found',
+        });
+      }
+      return {
+        email: mockCompany.email,
+        is_owner: true,
+        user: {
+          email: mockCompany.email,
+          is_superuser: false,
+          is_staff: false,
+          is_owner: true,
+        },
+      };
+    }
+    throw new BackendApiError({
+      status: 401,
+      code: 'unauthorized',
+      userMessage: 'Unauthorized',
+    });
+  },
+  listCompanies(accessToken: string) {
+    if (accessToken !== 'mock-superuser') {
+      throw new BackendApiError({
+        status: 403,
+        code: 'forbidden',
+        userMessage: 'Forbidden',
+      });
+    }
+    return { results: [mockCompany] };
+  },
+  async getCompany(companyId?: string) {
+    if (companyId && companyId !== mockCompany.id) {
+      throw new BackendApiError({
+        status: 404,
+        code: 'not_found',
+        userMessage: 'Company not found',
+      });
+    }
     return mockCompany;
   },
   async patchCompany(patch: Record<string, unknown>) {
