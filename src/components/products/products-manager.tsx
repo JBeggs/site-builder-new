@@ -586,7 +586,7 @@ export function ProductsManager({
       )}
 
       {compact && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:thin]">
           {tabs.map((t) => (
             <Button
               key={t.id}

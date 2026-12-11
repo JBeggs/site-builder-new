@@ -144,10 +144,12 @@ export function HouseHeader({
               </Link>
             ))}
             <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-3">
-              <StorefrontHeaderAuthLinks
-                linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                onNavigate={() => setMenuOpen(false)}
-              />
+              {canManage ? (
+                <StorefrontHeaderAuthLinks
+                  linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                  onNavigate={() => setMenuOpen(false)}
+                />
+              ) : null}
               <StorefrontAccountNav
                 brandColor={brandColor}
                 inline
@@ -248,7 +250,7 @@ function HouseMobileActions({
         <button
           type="button"
           aria-label="Open cart"
-          className="relative rounded-lg p-2 text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           onClick={() => setCartOpen(true)}
         >
           <ShoppingBag className="h-5 w-5" style={{ color: brandColor }} />
@@ -265,7 +267,7 @@ function HouseMobileActions({
       <button
         type="button"
         aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-        className="rounded-lg p-2 text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         onClick={() => setMenuOpen(!menuOpen)}
       >
         {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}

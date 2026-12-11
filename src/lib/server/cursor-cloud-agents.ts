@@ -9,7 +9,6 @@ export type CursorAgentCreateResult = {
   prUrl?: string;
   status?: string;
   modelUsed: string;
-  modelFallback?: string;
 };
 
 export function cursorApiConfigured(): boolean {
@@ -41,12 +40,15 @@ function cursorAgentCreateTimeoutMs(): number {
   return Math.max(5_000, Math.min(n, 55_000));
 }
 
+/** Single Cursor agent model — composer-2.5 unless CURSOR_MODEL_ID is set. */
+export function resolveCursorAgentModelId(): string {
+  const id = (process.env.CURSOR_MODEL_ID || 'composer-2.5').trim();
+  return id || 'composer-2.5';
+}
+
+/** @deprecated use resolveCursorAgentModelId */
 export function defaultCursorAgentModelIds(): string[] {
-  const preferred = (process.env.CURSOR_MODEL_ID || 'composer-2.5').trim();
-  const models = [preferred, 'composer-2.5', 'composer-2'].filter(
-    (m, i, arr) => m && arr.indexOf(m) === i
-  );
-  return models.length ? models : ['composer-2.5'];
+  return [resolveCursorAgentModelId()];
 }
 
 export async function createCursorCloudAgent(params: {
@@ -57,65 +59,60 @@ export async function createCursorCloudAgent(params: {
   autoCreatePR?: boolean;
 }): Promise<CursorAgentCreateResult> {
   const apiKey = cursorApiKey();
-  const modelIds = params.modelIds?.length ? params.modelIds : defaultCursorAgentModelIds();
-  let lastError = '';
+  const modelId =
+    params.modelIds?.[0]?.trim() || resolveCursorAgentModelId();
 
-  for (const modelId of modelIds) {
-    const res = await fetch(`${CURSOR_API_BASE}/agents`, {
-      method: 'POST',
-      headers: {
-        Authorization: authHeader(apiKey),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        prompt: { text: params.prompt },
-        model: { id: modelId },
-        repos: [{ url: params.repoUrl, startingRef: params.startingRef || 'main' }],
-        autoCreatePR: params.autoCreatePR ?? false,
-        workOnCurrentBranch: false,
-      }),
-      signal: AbortSignal.timeout(cursorAgentCreateTimeoutMs()),
-    });
+  const res = await fetch(`${CURSOR_API_BASE}/agents`, {
+    method: 'POST',
+    headers: {
+      Authorization: authHeader(apiKey),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt: { text: params.prompt },
+      model: { id: modelId },
+      repos: [{ url: params.repoUrl, startingRef: params.startingRef || 'main' }],
+      autoCreatePR: params.autoCreatePR ?? false,
+      workOnCurrentBranch: false,
+    }),
+    signal: AbortSignal.timeout(cursorAgentCreateTimeoutMs()),
+  });
 
-    if (res.ok) {
-      const data = (await res.json()) as {
-        id?: string;
-        latestRunId?: string;
-        latest_run_id?: string;
-        agent?: { id?: string; url?: string; status?: string; latestRunId?: string; latest_run_id?: string };
-        run?: { id?: string };
-        runs?: { id?: string }[];
-        pullRequestUrl?: string;
-        prUrl?: string;
-      };
-      const agentId = data.agent?.id || data.id || '';
-      const runId =
-        data.run?.id ||
-        data.agent?.latestRunId ||
-        data.agent?.latest_run_id ||
-        data.latestRunId ||
-        data.latest_run_id ||
-        data.runs?.[0]?.id;
-      return {
-        agentId,
-        runId,
-        agentUrl: data.agent?.url || (agentId ? `https://cursor.com/agents/${agentId}` : undefined),
-        prUrl: data.pullRequestUrl || data.prUrl,
-        status: data.agent?.status || 'queued',
-        modelUsed: modelId,
-        modelFallback: modelId !== modelIds[0] ? modelIds[0] : undefined,
-      };
-    }
-
+  if (!res.ok) {
     const text = await res.text();
-    lastError = text.slice(0, 500);
+    const snippet = text.slice(0, 500) || `Cursor agent create failed (${res.status})`;
     if (res.status === 429 || res.status === 402 || res.status === 403) {
       throw classifyImageProviderFailure(res.status, text);
     }
-    if (res.status !== 400 && res.status !== 422) break;
+    throw classifyImageProviderFailure(res.status >= 500 ? res.status : 502, snippet);
   }
 
-  throw classifyImageProviderFailure(502, lastError || 'Cursor agent create failed');
+  const data = (await res.json()) as {
+    id?: string;
+    latestRunId?: string;
+    latest_run_id?: string;
+    agent?: { id?: string; url?: string; status?: string; latestRunId?: string; latest_run_id?: string };
+    run?: { id?: string };
+    runs?: { id?: string }[];
+    pullRequestUrl?: string;
+    prUrl?: string;
+  };
+  const agentId = data.agent?.id || data.id || '';
+  const runId =
+    data.run?.id ||
+    data.agent?.latestRunId ||
+    data.agent?.latest_run_id ||
+    data.latestRunId ||
+    data.latest_run_id ||
+    data.runs?.[0]?.id;
+  return {
+    agentId,
+    runId,
+    agentUrl: data.agent?.url || (agentId ? `https://cursor.com/agents/${agentId}` : undefined),
+    prUrl: data.pullRequestUrl || data.prUrl,
+    status: data.agent?.status || 'queued',
+    modelUsed: modelId,
+  };
 }
 
 export async function fetchCursorAgentStatus(agentId: string): Promise<{

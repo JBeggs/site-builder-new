@@ -3,8 +3,10 @@ import { describe, it } from 'node:test';
 import {
   cursorRunFinishedOk,
   cursorRunStillRunning,
+  defaultCursorAgentModelIds,
   listCursorArtifactItems,
   normalizeCursorRunPayload,
+  resolveCursorAgentModelId,
 } from './cursor-cloud-agents';
 
 describe('cursor cloud agents parsing', () => {
@@ -44,5 +46,16 @@ describe('cursor cloud agents parsing', () => {
     assert.ok(cursorRunFinishedOk('FINISHED'));
     assert.ok(cursorRunFinishedOk('SUCCEEDED'));
     assert.ok(!cursorRunFinishedOk('ERROR'));
+  });
+
+  it('uses a single composer-2.5 model path', () => {
+    const prev = process.env.CURSOR_MODEL_ID;
+    delete process.env.CURSOR_MODEL_ID;
+    assert.equal(resolveCursorAgentModelId(), 'composer-2.5');
+    assert.deepEqual(defaultCursorAgentModelIds(), ['composer-2.5']);
+    process.env.CURSOR_MODEL_ID = 'custom-model';
+    assert.equal(resolveCursorAgentModelId(), 'custom-model');
+    if (prev === undefined) delete process.env.CURSOR_MODEL_ID;
+    else process.env.CURSOR_MODEL_ID = prev;
   });
 });

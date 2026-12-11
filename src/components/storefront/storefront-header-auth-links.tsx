@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 import { STOREFRONT_OWNER_HEADER_AUTH_LINKS } from '@/lib/storefront/storefront-owner-account-menu';
 import { useCanManageStorefront } from '@/lib/storefront/use-can-manage-storefront';
 import { cn } from '@/lib/utils';
@@ -89,15 +88,5 @@ export function StorefrontHeaderAuthLinks({
     );
   }
 
-  return (
-    <div className={cn('flex items-center gap-3', className)}>
-      <Link
-        href={BUILTIN_STOREFRONT_AUTH.customerLogin}
-        className={base}
-        onClick={onNavigate}
-      >
-        Sign in
-      </Link>
-    </div>
-  );
+  return null;
 }
