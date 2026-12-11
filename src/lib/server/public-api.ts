@@ -47,6 +47,9 @@ export async function fetchPublicProducts(slug: string): Promise<Product[]> {
     throw new Error(e2eSitemapProductsThrowMessage);
   }
   if (mockApiEnabled()) {
+    if (process.env.E2E_PLACEHOLDER_SITE === '1') {
+      return builtinStorefrontDemoProductsNoImages();
+    }
     const cfg = await loadSiteConfigFromDisk();
     if (cfg?.demoStorefrontNoImages) {
       return builtinStorefrontDemoProductsNoImages();

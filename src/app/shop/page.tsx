@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { Suspense } from 'react';
 import { StorefrontPage } from '@/components/storefront/with-storefront';
 import { generateStorefrontStaticPageMetadata } from '@/lib/seo/generate-storefront-page-metadata';

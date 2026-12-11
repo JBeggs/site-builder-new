@@ -21,7 +21,7 @@ export default defineConfig({
     {
       command: `bash ${path.join(__dirname, 'start-server.sh')}`,
       url: 'http://127.0.0.1:3010',
-      reuseExistingServer: !isCI,
+      reuseExistingServer: false,
       timeout: 600_000,
       stdout: 'pipe',
       stderr: 'pipe',
@@ -29,7 +29,7 @@ export default defineConfig({
     {
       command: `bash ${path.join(__dirname, 'start-server-placeholders.sh')}`,
       url: 'http://127.0.0.1:3014',
-      reuseExistingServer: !isCI,
+      reuseExistingServer: false,
       timeout: 600_000,
       stdout: 'pipe',
       stderr: 'pipe',
@@ -37,17 +37,17 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: 'chromium',
-      testIgnore: ['**/real-backend-*.spec.ts', '**/storefront-image-placeholders.spec.ts'],
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
       name: 'placeholders',
       testMatch: '**/storefront-image-placeholders.spec.ts',
       use: {
         baseURL: 'http://127.0.0.1:3014',
         ...devices['Desktop Chrome'],
       },
+    },
+    {
+      name: 'chromium',
+      testIgnore: ['**/real-backend-*.spec.ts', '**/storefront-image-placeholders.spec.ts'],
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
 });

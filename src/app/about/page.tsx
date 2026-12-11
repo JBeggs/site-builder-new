@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { notFound } from 'next/navigation';
 import { generateStorefrontStaticPageMetadata } from '@/lib/seo/generate-storefront-page-metadata';
 
