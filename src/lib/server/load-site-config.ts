@@ -5,12 +5,17 @@ import { parseSiteConfig } from '@/lib/site-config-schema';
 import { mergeOwnerOverlayIntoSiteConfig } from '@/lib/site-config-owner-overlay';
 import { loadOwnerOverlayFromBackend } from './backend-site-settings';
 
+const BAKED_SITE_CONFIG_PATH = path.join(process.cwd(), 'site-config.json');
+const E2E_PLACEHOLDER_SITE_CONFIG_PATH = path.join(
+  process.cwd(),
+  'e2e/fixtures/site-config-no-images.json'
+);
+
 function siteConfigPathOnDisk(): string {
-  const override = process.env.SITE_CONFIG_PATH?.trim();
-  if (override) {
-    return path.isAbsolute(override) ? override : path.join(process.cwd(), override);
+  if (process.env.E2E_PLACEHOLDER_SITE === '1') {
+    return E2E_PLACEHOLDER_SITE_CONFIG_PATH;
   }
-  return path.join(process.cwd(), 'site-config.json');
+  return BAKED_SITE_CONFIG_PATH;
 }
 
 /** Baked tenant config committed at publish (read-only on Vercel). */

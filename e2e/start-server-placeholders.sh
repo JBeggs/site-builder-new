@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-export SITE_CONFIG_PATH="$ROOT/e2e/fixtures/site-config-no-images.json"
+export E2E_PLACEHOLDER_SITE=1
 export NODE_ENV=production
 export VERCEL=1
 export AI_USAGE_BACKEND=true

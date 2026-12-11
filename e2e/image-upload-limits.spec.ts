@@ -68,7 +68,7 @@ test.describe('image upload limits', () => {
       await expect(page.getByTestId('image-upload-limits').first()).toContainText(/5 MB/i);
     });
 
-    test(`(I30-news) limits visible on news composer @${vp.width}`, async ({ page }) => {
+    test(`(I30-news) limits visible on news hero image @${vp.width}`, async ({ page }) => {
       await page.setViewportSize(vp);
       await loginAsOwner(page, '/news');
       await expect(page.getByTestId('image-upload-limits').first()).toBeVisible({

@@ -43,6 +43,8 @@ export type OnboardingBrandImageCursorJob = {
   usageKey: string;
   /** When false, the job is the complimentary first logo or banner generation. */
   chargesUsage?: boolean;
+  /** Idempotency key when usage was committed via backend consume. */
+  requestId?: string;
   /** Legacy reserve-on-start; refunded on failure when present. */
   consumptionId?: string;
   backendCommitted?: boolean;
