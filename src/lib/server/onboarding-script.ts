@@ -278,6 +278,26 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
   }
 }
 
+function applyContactFieldsFromText(state: OnboardingState, text: string): boolean {
+  const segments = text.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+  const parts = segments.length > 1 ? segments : [text];
+  let applied = false;
+  for (const part of parts) {
+    const emailParsed = parseEmailInput(part);
+    if (emailParsed.ok && !state.contactEmail) {
+      state.contactEmail = emailParsed.value;
+      applied = true;
+    }
+    const phoneParsed = parseSaPhoneInput(part);
+    if (phoneParsed.ok) {
+      state.contactPhone = phoneParsed.value;
+      state.contactPhoneRegistration = contactPhoneRegistrationStamp(phoneParsed.value, true);
+      applied = true;
+    }
+  }
+  return applied;
+}
+
 function syncAboutFromPageContent(state: OnboardingState): void {
   const about = state.pageContent?.about;
   if (about?.heading && state.pageContent) {
@@ -970,7 +990,9 @@ export function runScriptedOnboardingTurn(
         }
       } else if (rawInput) {
         const text = (normalizedInput || rawInput).trim();
-        if (intent?.kind === 'invalid') {
+        if (applyContactFieldsFromText(next, text)) {
+          // comma-separated email + phone in one message
+        } else if (intent?.kind === 'invalid') {
           const field = next.contactCollectField === 'phone' ? 'phone' : 'email';
           return {
             assistantMessage: messageForQuickReplyIntent(
@@ -1466,9 +1488,12 @@ export function runScriptedOnboardingTurn(
         const awaiting = next.pageContentWriteAwaitingKey;
         const text = (slotInput || rawInput).trim();
         const langPage = next.chatLanguage;
-        const notes = isPageContentSkipIntent(text, langPage) || isOnboardingSkipIntent(rawInput || '', langPage)
-          ? undefined
-          : text || undefined;
+        const notes =
+          isPageContentSkipIntent(text, langPage) ||
+          isOnboardingSkipIntent(rawInput || '', langPage) ||
+          isPageContentWriteIntent(text, langPage)
+            ? undefined
+            : text || undefined;
         next = applyPageHeroDraft(next, awaiting, notes);
         next.pageContentWriteAwaitingKey = undefined;
         next.pageContentCollect = nextPageContentKey(next) || undefined;

@@ -5,7 +5,7 @@
 import { chromium, devices } from 'playwright';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 const HUGE = `data:image/jpeg;base64,${'A'.repeat(3_000_000)}`;
 
@@ -170,7 +170,8 @@ async function runDevice(browser, device, label) {
     { timeout: 45_000 }
   );
   await page.click('button:has-text("Regenerate options")');
-  await page.getByRole('button', { name: /Skip, surprise me/i }).click({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Skip, surprise me/i }).waitFor({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Skip, surprise me/i }).click();
   await startPost;
   await page.waitForResponse(
     async (res) => {
