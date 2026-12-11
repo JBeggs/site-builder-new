@@ -183,7 +183,7 @@ test.describe.serial('storefront mock E2E flows', () => {
     expect(searchBox).toBeTruthy();
     expect(managerBox).toBeTruthy();
     if (searchBox && managerBox) {
-      expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(managerBox.y + 2);
+      expect(managerBox.y + managerBox.height).toBeLessThanOrEqual(searchBox.y + 2);
     }
     await screenshotStep(page, 'storefront-search-owner-no-overlap');
   });
