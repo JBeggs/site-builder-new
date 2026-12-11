@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X, ShoppingBag } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
 import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
@@ -17,6 +18,8 @@ import type { StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { useTheme } from '@/components/theme/theme-provider';
 import { brandLinkColor } from '@/lib/theme/brand-ui';
 import { useCart } from '@/components/cart/cart-provider';
+import { isStorefrontManagerHubPath } from '@/lib/storefront/storefront-manager-hub-path';
+import { useCanManageStorefront } from '@/lib/storefront/use-can-manage-storefront';
 
 export function HouseHeader({
   config,
@@ -36,6 +39,10 @@ export function HouseHeader({
   const { itemCount } = useCart();
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname() || '/';
+  const showProductSearch = !isStorefrontManagerHubPath(pathname);
+  const { canManage } = useCanManageStorefront();
+  const showManagerBar = canManage && showProductSearch;
   const showArticles = articlesPromoEnabled(config) && hasArticles;
   const showAbout = aboutPageEnabled(config);
 
@@ -50,73 +57,77 @@ export function HouseHeader({
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)] shadow-sm">
       <AnnouncementBar config={config} />
 
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
-        <Link
-          href="/"
-          className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-lg"
-        >
-          <StoreBrandLogo
-            src={config.logoUrl}
-            name={config.name}
-            brandColor={brandColor}
-            variant="header"
-            className="h-10 w-10 md:h-12 md:w-12"
-            monogramClassName="h-10 w-10 md:h-12 md:w-12"
-          />
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-[var(--foreground)] md:text-xl">
-              {config.name}
-            </p>
-            {config.tagline ? (
-              <p className="truncate text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--muted)] md:text-xs">
-                {config.tagline}
+      <div className="mx-auto max-w-6xl px-4 py-3 md:py-4">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-lg"
+          >
+            <StoreBrandLogo
+              src={config.logoUrl}
+              name={config.name}
+              brandColor={brandColor}
+              variant="header"
+              className="h-10 w-10 md:h-12 md:w-12"
+              monogramClassName="h-10 w-10 md:h-12 md:w-12"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-base font-semibold text-[var(--foreground)] md:text-xl">
+                {config.name}
               </p>
-            ) : null}
-          </div>
-        </Link>
+              {config.tagline ? (
+                <p className="truncate text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--muted)] md:text-xs">
+                  {config.tagline}
+                </p>
+              ) : null}
+            </div>
+          </Link>
 
-        <div className="hidden min-w-0 flex-1 flex-col items-stretch gap-2 md:flex lg:items-end">
-          <div className="flex w-full min-w-0 items-center justify-end gap-2 lg:gap-3">
-            <nav className="flex shrink-0 items-center gap-4 lg:gap-5">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    'text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded',
-                    activeNav === item.id
-                      ? 'text-[var(--foreground)]'
-                      : 'text-[var(--muted)] hover:text-[var(--foreground)]'
-                  )}
-                  style={activeNav === item.id ? { color: navAccent } : undefined}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-            <StorefrontProductSearch className="min-w-0 max-w-xs flex-1 lg:max-w-sm xl:max-w-md" />
-            <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
-            <ThemeToggle className="shrink-0" />
-            {cartOn && (
-              <CartButton brandColor={brandColor} itemCount={itemCount} onOpen={() => setCartOpen(true)} />
-            )}
-          </div>
-          <StorefrontHeaderAuthLinks className="w-full justify-end" />
+          <DesktopHeaderNav
+            navItems={navItems}
+            activeNav={activeNav}
+            navAccent={navAccent}
+            brandColor={brandColor}
+            cartOn={cartOn}
+            itemCount={itemCount}
+            setCartOpen={setCartOpen}
+          />
+
+          <HouseMobileActions
+            cartOn={cartOn}
+            brandColor={brandColor}
+            itemCount={itemCount}
+            menuOpen={menuOpen}
+            setMenuOpen={setMenuOpen}
+            setCartOpen={setCartOpen}
+          />
         </div>
 
-        <HouseMobileActions
-          cartOn={cartOn}
-          brandColor={brandColor}
-          itemCount={itemCount}
-          menuOpen={menuOpen}
-          setMenuOpen={setMenuOpen}
-          setCartOpen={setCartOpen}
-        />
+        {showProductSearch ? (
+          <div
+            data-testid="storefront-header-search-row"
+            className="mt-3 w-full min-w-0 md:mt-4 md:flex md:justify-center"
+          >
+            <StorefrontProductSearch
+              className="w-full md:max-w-xl lg:max-w-2xl"
+              inputId="storefront-header-search"
+              showSubmitButton={false}
+            />
+          </div>
+        ) : null}
+
+        {showManagerBar ? (
+          <div
+            data-testid="storefront-manager-header-bar"
+            className="mt-3 w-full min-w-0 border-t border-[var(--border)] pt-3 md:mt-4"
+          >
+            <StorefrontHeaderAuthLinks className="w-full justify-start md:justify-end" />
+          </div>
+        ) : null}
       </div>
 
       {menuOpen && (
         <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-4 md:hidden">
-          <StorefrontProductSearch className="mb-4" inputId="storefront-mobile-search" />
           <nav className="flex flex-col gap-2">
             {navItems.map((item) => (
               <Link
@@ -168,6 +179,51 @@ export function HouseHeader({
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
       )}
     </header>
+  );
+}
+
+function DesktopHeaderNav({
+  navItems,
+  activeNav,
+  navAccent,
+  brandColor,
+  cartOn,
+  itemCount,
+  setCartOpen,
+}: {
+  navItems: { href: string; label: string; id: StorefrontNavId }[];
+  activeNav?: StorefrontNavId;
+  navAccent: string;
+  brandColor: string;
+  cartOn: boolean;
+  itemCount: number;
+  setCartOpen: (v: boolean) => void;
+}) {
+  return (
+    <div className="hidden items-center gap-3 md:flex lg:gap-4">
+      <nav className="flex shrink-0 items-center gap-4 lg:gap-5">
+        {navItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              'text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded',
+              activeNav === item.id
+                ? 'text-[var(--foreground)]'
+                : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+            )}
+            style={activeNav === item.id ? { color: navAccent } : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
+      <ThemeToggle className="shrink-0" />
+      {cartOn && (
+        <CartButton brandColor={brandColor} itemCount={itemCount} onOpen={() => setCartOpen(true)} />
+      )}
+    </div>
   );
 }
 

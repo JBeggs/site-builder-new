@@ -28,6 +28,7 @@ test.describe.serial('owner mock E2E flows', () => {
   test('(4b) products list tab loads owner catalog from API route', async ({ page }) => {
     restoreLaunchedFixture();
     await loginAsOwner(page, '/products?tab=list');
+    await expect(page.getByTestId('storefront-product-search')).toHaveCount(0);
     await expect(page.getByText(/Products \(\d+\)/)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/Products \(0\)/)).not.toBeVisible();
     await expect(page.getByText(/Sourdough/i)).toBeVisible();

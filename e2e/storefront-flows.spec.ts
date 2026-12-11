@@ -100,4 +100,59 @@ test.describe.serial('storefront mock E2E flows', () => {
     await expect(collectRadio).toBeChecked({ timeout: 30_000 });
     await screenshotStep(page, 'storefront-checkout-collect-default');
   });
+
+  test('(S5a) product search is full-width on 320px storefront', async ({ page }) => {
+    restoreLaunchedFixture();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    const searchRow = page.getByTestId('storefront-header-search-row');
+    await expect(searchRow).toBeVisible({ timeout: 30_000 });
+    const input = page.getByTestId('storefront-product-search-input');
+    await expect(input).toBeVisible();
+    await expect(input).toHaveAttribute('id', 'storefront-header-search');
+    const labelled = page.locator('label[for="storefront-header-search"]');
+    await expect(labelled).toHaveCount(1);
+    const rowBox = await searchRow.boundingBox();
+    const inputBox = await input.boundingBox();
+    expect(rowBox).toBeTruthy();
+    expect(inputBox).toBeTruthy();
+    if (rowBox && inputBox) {
+      expect(inputBox.width).toBeGreaterThan(rowBox.width * 0.85);
+      expect(inputBox.height).toBeGreaterThanOrEqual(44);
+    }
+    await screenshotStep(page, 'storefront-search-320');
+  });
+
+  test('(S5b) product search comfortable width on desktop', async ({ page }) => {
+    restoreLaunchedFixture();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const search = page.getByTestId('storefront-product-search');
+    await expect(search).toBeVisible({ timeout: 30_000 });
+    const box = await search.boundingBox();
+    expect(box).toBeTruthy();
+    if (box) {
+      expect(box.width).toBeGreaterThanOrEqual(360);
+      expect(box.width).toBeLessThanOrEqual(720);
+    }
+    await screenshotStep(page, 'storefront-search-desktop');
+  });
+
+  test('(S5c) manager bar does not overlap search when owner browses shop', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const search = page.getByTestId('storefront-product-search');
+    const managerNav = page.locator('nav[aria-label="Store management"]');
+    await expect(search).toBeVisible({ timeout: 30_000 });
+    await expect(managerNav).toBeVisible();
+    const searchBox = await search.boundingBox();
+    const managerBox = await managerNav.boundingBox();
+    expect(searchBox).toBeTruthy();
+    expect(managerBox).toBeTruthy();
+    if (searchBox && managerBox) {
+      expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(managerBox.y + 2);
+    }
+    await screenshotStep(page, 'storefront-search-owner-no-overlap');
+  });
 });
