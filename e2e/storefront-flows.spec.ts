@@ -172,7 +172,7 @@ test.describe.serial('storefront mock E2E flows', () => {
 
   test('(S5c) manager bar does not overlap search when owner browses shop', async ({ page }) => {
     restoreLaunchedFixture();
-    await loginAsOwner(page, '/');
+    await loginAsOwner(page, '/shop');
     await page.setViewportSize({ width: 390, height: 844 });
     const search = page.getByTestId('storefront-product-search');
     const managerNav = page.locator('nav[aria-label="Store management"]');
