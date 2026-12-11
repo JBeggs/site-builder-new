@@ -2,6 +2,7 @@ import { throwIfCannotAddProducts } from '@/lib/commerce/product-limits';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 import { billingPlanIdForOwnerCatalog, ownerProductCount } from './product-limit-context';
+import { normalizeApiList } from './normalize-api-list';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -46,10 +47,10 @@ function unwrap<T>(payload: unknown): T {
   return payload as T;
 }
 
-async function apiFetch<T>(
+async function apiFetchJson(
   path: string,
   init: RequestInit & { accessToken?: string; companyId?: string } = {}
-): Promise<T> {
+): Promise<unknown> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(init.headers as Record<string, string>),
@@ -65,6 +66,14 @@ async function apiFetch<T>(
     err.upstream = { method, path, httpStatus: res.status, responseBody: data };
     throw err;
   }
+  return data;
+}
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+): Promise<T> {
+  const data = await apiFetchJson(path, init);
   return unwrap<T>(data);
 }
 
@@ -205,13 +214,8 @@ export async function serverUploadMedia(
 
 export async function serverListCategories(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return mockBackend.publicCategories('demo-bakery');
-  const payload = await apiFetch<unknown>('/v1/categories/', { accessToken, companyId });
-  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string }[];
-  if (payload && typeof payload === 'object') {
-    const obj = payload as { results?: { id: string; slug: string; name: string }[] };
-    return obj.results || [];
-  }
-  return [];
+  const body = await apiFetchJson('/v1/categories/', { accessToken, companyId });
+  return normalizeApiList<{ id: string; slug: string; name: string }>(body);
 }
 
 export async function serverCreateCategory(
@@ -356,14 +360,8 @@ export async function serverPatchProduct(
 
 export async function serverListProducts(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return mockBackend.listOwnerProducts();
-  const payload = await apiFetch<unknown>('/v1/products/', { accessToken, companyId });
-  if (Array.isArray(payload)) {
-    return payload as { id: string; slug: string; name: string }[];
-  }
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    return (payload as { results: { id: string; slug: string; name: string }[] }).results;
-  }
-  return [];
+  const body = await apiFetchJson('/v1/products/', { accessToken, companyId });
+  return normalizeApiList<{ id: string; slug: string; name: string }>(body);
 }
 
 export async function serverDeleteProduct(
