@@ -1,9 +1,6 @@
 import { mockApiEnabled } from './mock-backend';
 import { cursorBrandImageAvailable } from './onboarding-brand-image-cursor';
-import {
-  brandImageConfigured,
-  directImageApiFallbackEnabled,
-} from './onboarding-generate-images-shared';
+import { brandImageConfigured } from './onboarding-generate-images-shared';
 
 export type BrandImageHealthReport = {
   ok: boolean;
@@ -18,8 +15,7 @@ export type BrandImageHealthReport = {
   };
   capabilities: {
     cursorAgent: boolean;
-    directImageApi: boolean;
-    anyProvider: boolean;
+    brandImageGeneration: boolean;
   };
 };
 
@@ -41,16 +37,14 @@ export function getBrandImageHealthReport(): BrandImageHealthReport {
   };
   const mockApi = mockApiEnabled();
   const cursorAgent = cursorBrandImageAvailable();
-  const directImageApi = directImageApiFallbackEnabled();
-  const anyProvider = mockApi || brandImageConfigured();
+  const brandImageGeneration = brandImageConfigured();
   return {
-    ok: mockApi || anyProvider,
+    ok: brandImageGeneration,
     mockApi,
     env,
     capabilities: {
       cursorAgent,
-      directImageApi,
-      anyProvider,
+      brandImageGeneration,
     },
   };
 }

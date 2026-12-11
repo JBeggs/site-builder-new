@@ -8,16 +8,18 @@ import {
   aiUsageStatus,
   aiUsageStatusFromSnapshot,
   getCompanyAiUsage,
-  saveCompanyAiUsage,
 } from '@/lib/server/ai-usage-store';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { mockApiEnabled, mockBackend } from '@/lib/server/mock-backend';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import {
   aiUsageBackendEnabled,
   backendGetAiUsageSnapshot,
 } from '@/lib/server/ai-usage-backend';
 import { isAiAllowanceError, aiAllowanceResponse } from '@/lib/server/ai-usage-guard';
+import { planPublicLabel } from '@/config/plan-display';
+import { backendGetBillingPlan } from '@/lib/server/billing-plan-backend';
 
 export async function GET(request: Request) {
   try {
@@ -27,26 +29,41 @@ export async function GET(request: Request) {
     }
     const auth = { accessToken: owner.accessToken, companyId: owner.companyId };
 
+    const billing =
+      mockApiEnabled() || aiUsageBackendEnabled()
+        ? await backendGetBillingPlan(auth).catch(() => null)
+        : null;
+
     if (aiUsageBackendEnabled() && !mockApiEnabled()) {
       const snap = await backendGetAiUsageSnapshot(auth);
       const status = aiUsageStatusFromSnapshot(owner.companyId, snap);
-      const plan = AI_PLANS[status.planId];
+      const planId = billing?.plan_id ?? status.planId;
+      const plan = AI_PLANS[planId];
+      const statusMerged = { ...status, planId };
       return NextResponse.json({
-        ...status,
-        planLabel: plan.label,
+        ...statusMerged,
+        planLabel: planPublicLabel(planId),
         planPriceZar: plan.priceZar,
+        billingPlan: billing,
         plans: Object.values(AI_PLANS),
         creditPacks: AI_CREDIT_PACKS,
       });
     }
 
     const usage = await getCompanyAiUsage(owner.companyId, auth);
-    const status = aiUsageStatus(usage);
-    const plan = AI_PLANS[usage.planId];
+    const planId =
+      (mockApiEnabled() ? mockBackend.billingPlanGet(owner.companyId).plan_id : null) ??
+      billing?.plan_id ??
+      usage.planId;
+    const status = aiUsageStatus({ ...usage, planId });
+    const plan = AI_PLANS[planId];
     return NextResponse.json({
       ...status,
-      planLabel: plan.label,
+      planLabel: planPublicLabel(planId),
       planPriceZar: plan.priceZar,
+      billingPlan: mockApiEnabled()
+        ? mockBackend.billingPlanGet(owner.companyId)
+        : billing,
       plans: Object.values(AI_PLANS),
       creditPacks: AI_CREDIT_PACKS,
     });
@@ -55,9 +72,17 @@ export async function GET(request: Request) {
       return aiAllowanceResponse(err);
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json({ error: 'Failed to load usage' }, { status: 500 });
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'ai_usage_load_failed',
+      userMessage: 'Failed to load usage',
+    });
   }
 }
 
@@ -77,50 +102,13 @@ export async function PATCH(request: Request) {
   return NextResponse.json(aiUsageStatus(usage));
 }
 
-export async function POST(request: Request) {
-  try {
-    const { owner } = await assertCanMutateSite(request);
-    if (!owner) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const body = (await request.json()) as { planId?: AiPlanId; provider?: 'yoco' | 'payfast' };
-    if (!body.planId || !AI_PLANS[body.planId]) {
-      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
-    }
-    if (body.planId === 'news') {
-      return NextResponse.json(
-        { error: 'News publisher plan checkout is not available yet. Contact support or choose another plan.' },
-        { status: 400 }
-      );
-    }
-    if (aiUsageBackendEnabled() && !mockApiEnabled()) {
-      if (body.planId === 'free') {
-        return NextResponse.json({ error: 'Use a paid plan for checkout' }, { status: 400 });
-      }
-      const { backendAiPlanCheckout } = await import('@/lib/server/ai-usage-backend');
-      const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-      const payload = await backendAiPlanCheckout(
-        { accessToken: owner.accessToken, companyId: owner.companyId },
-        {
-          planId: body.planId,
-          provider: body.provider || 'yoco',
-          successUrl: `${origin}/owner?plan=success`,
-          cancelUrl: `${origin}/owner?plan=cancel`,
-        }
-      );
-      return NextResponse.json(payload);
-    }
-    const usage = await getCompanyAiUsage(owner.companyId, {
-      accessToken: owner.accessToken,
-      companyId: owner.companyId,
-    });
-    usage.planId = body.planId;
-    await saveCompanyAiUsage(usage);
-    return NextResponse.json({ ok: true, usage: aiUsageStatus(usage) });
-  } catch (err) {
-    if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
-    return NextResponse.json({ error: 'Failed to update plan' }, { status: 500 });
-  }
+/** @deprecated Use POST /api/owner/plan-checkout for site plan upgrades. */
+export async function POST() {
+  return NextResponse.json(
+    {
+      error:
+        'Site plan checkout uses POST /api/owner/plan-checkout (Yoco). AI credit packs use POST /api/owner/ai-credits/checkout.',
+    },
+    { status: 410 }
+  );
 }

@@ -10,6 +10,7 @@ export type BrandImageStartApiState = {
   brandColor?: string;
   secondaryColor?: string;
   logoGenerationNotes?: string;
+  bannerGenerationNotes?: string;
   chatLanguage?: string;
   brandingStep?: OnboardingState['brandingStep'];
 };
@@ -18,7 +19,7 @@ export type BrandImageStatusApiState = {
   brandImageCursorJob?: OnboardingState['brandImageCursorJob'];
 };
 
-const MAX_NOTES_LEN = 320;
+const MAX_NOTES_LEN = 600;
 
 function trimNotes(notes?: string): string | undefined {
   if (!notes?.trim()) return undefined;
@@ -35,6 +36,7 @@ export function stateForBrandImageStartRequest(state: OnboardingState): BrandIma
     brandColor: state.brandColor,
     secondaryColor: state.secondaryColor,
     logoGenerationNotes: trimNotes(state.logoGenerationNotes),
+    bannerGenerationNotes: trimNotes(state.bannerGenerationNotes),
     chatLanguage: state.chatLanguage,
     brandingStep: state.brandingStep,
   };

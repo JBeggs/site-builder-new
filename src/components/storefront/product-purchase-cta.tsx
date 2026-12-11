@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCart } from '@/components/cart/cart-provider';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/lib/types';
+import { primaryProductListImage } from '@/lib/products/product-gallery-urls';
 
 export function ProductPurchaseCta({
   product,
@@ -45,7 +46,7 @@ export function ProductPurchaseCta({
           productId: product.id,
           slug: product.slug,
           name: product.name,
-          image: product.image_thumbnail || product.image,
+          image: primaryProductListImage(product),
           price: product.price,
           quantity: 1,
         });

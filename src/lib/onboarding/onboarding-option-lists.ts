@@ -1,5 +1,7 @@
 /** Canonical English quick-reply labels (stored values stay English). */
 
+import { PAYFAST_GATEWAY_ENABLED } from '@/config/billing-checkout';
+
 export const NEWS_MAGAZINE_BUSINESS_TYPE = 'News / magazine site' as const;
 
 export const BUSINESS_TYPE_OPTIONS = [
@@ -43,12 +45,9 @@ export const SITE_FEATURE_OPTIONS = [
   'All of the above',
 ] as const;
 
-export const PAYMENT_PROVIDER_OPTIONS = [
-  'Yoco',
-  'PayFast',
-  'Both Yoco and PayFast',
-  'Decide later',
-] as const;
+export const PAYMENT_PROVIDER_OPTIONS = PAYFAST_GATEWAY_ENABLED
+  ? (['Yoco', 'PayFast', 'Both Yoco and PayFast', 'Decide later'] as const)
+  : (['Yoco', 'Decide later'] as const);
 
 export const SOCIAL_SKIP_OPTION = 'Skip for now';
 export const SOCIAL_FACEBOOK_INTENT = 'Add Facebook link';

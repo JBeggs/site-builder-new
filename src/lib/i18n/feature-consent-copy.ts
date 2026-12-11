@@ -1,100 +1,21 @@
-import type { FeatureConsentId } from '@/lib/commerce/feature-consent';
+import { FEATURE_CONSENT_CATALOG, type FeatureConsentId } from '@/lib/commerce/feature-consent-catalog';
 import type { ScriptedChatLang } from './scripted-chat-lang';
 
 type Copy = { title: string; body: string; planNote: string };
 
-const EN: Record<FeatureConsentId, Copy> = {
-  whatsapp_email_enquiries: {
-    title: 'WhatsApp & email enquiries',
-    body: 'Shoppers add items to a cart and send the order to you by WhatsApp or email at checkout, instead of paying online. Good for Free sites and quotes.',
-    planNote: 'Included on Free.',
-  },
-  ai_assisted_edits: {
-    title: 'AI-assisted edits',
-    body: 'Use AI in your owner dashboard to update copy, colours, and content within your monthly allowance.',
-    planNote: 'Available on every plan (limits vary).',
-  },
-  online_card_checkout: {
-    title: 'Online card checkout',
-    body: 'Customers pay by card at checkout. First set up and verify your own Yoco and/or PayFast merchant account; our team then connects it for you — you never paste secret keys here.',
-    planNote: 'Requires Start plan or higher.',
-  },
-  custom_domain: {
-    title: 'Custom domain',
-    body: 'Use your own domain name instead of the free your-site.vercel.app address. Our team helps with DNS after launch.',
-    planNote: 'Requires Start plan or higher.',
-  },
-  newsletter_signup: {
-    title: 'Newsletter sign-up',
-    body: 'A simple email sign-up form in your storefront footer so visitors can join your mailing list.',
-    planNote: 'Included on every plan (opt-in at setup).',
-  },
-  calcom_bookings: {
-    title: 'Cal.com bookings',
-    body: 'Show a booking calendar on your contact page (you add your Cal.com link in settings later).',
-    planNote: 'Requires Grow plan or higher.',
-  },
-  courier_guy_shipping: {
-    title: 'Courier Guy shipping',
-    body: 'Show live Courier Guy shipping quotes during checkout when we enable rates on your account.',
-    planNote: 'Requires Grow plan or higher.',
-  },
-  news_publisher_site: {
-    title: 'News publisher site',
-    body: 'Publish articles, categories, and search — a full local news experience for readers.',
-    planNote: 'News / newspaper plan.',
-  },
-  storefront_contact_form: {
-    title: 'Contact form',
-    body: 'A contact form on your storefront so visitors can message you without opening their email app.',
-    planNote: 'Included on Free.',
-  },
-  storefront_about_page: {
-    title: 'About / Our Story page',
-    body: 'Adds an About page and an “Our Story” button on your home hero so you can share who you are.',
-    planNote: 'Optional — skip if you do not need it.',
-  },
-  storefront_shipping_page: {
-    title: 'Shipping information page',
-    body: 'A /shipping page with neutral wording you can edit — only add this if you ship orders to customers.',
-    planNote: 'Optional — we do not invent couriers or SLAs.',
-  },
-  storefront_returns_page: {
-    title: 'Returns page',
-    body: 'A /returns page for your return policy. Skip if returns do not apply to your business yet.',
-    planNote: 'Optional.',
-  },
-  storefront_faq_page: {
-    title: 'FAQ page',
-    body: 'A short FAQ page you can expand later. Skip if you prefer contact only.',
-    planNote: 'Optional.',
-  },
-  storefront_privacy_page: {
-    title: 'Privacy policy',
-    body: 'A starter privacy page using your shop name and contact details — customise before launch if you need to.',
-    planNote: 'Optional but common for online shops.',
-  },
-  storefront_terms_page: {
-    title: 'Terms of service',
-    body: 'A starter terms page you can edit with your adviser. Skip if you do not need one yet.',
-    planNote: 'Optional.',
-  },
-  storefront_articles_promo: {
-    title: 'Articles on your shop',
-    body: 'Shows Articles in the menu and a home shelf when you publish blog posts — good for news or updates.',
-    planNote: 'Optional — only useful if you write articles.',
-  },
-  storefront_community_band: {
-    title: 'Community sign-up band',
-    body: 'A closing band on the home page inviting visitors to create a customer account. Skip if you do not want that prompt.',
-    planNote: 'Optional.',
-  },
-  storefront_cookie_notice: {
-    title: 'Cookie notice',
-    body: 'A small banner explaining cookies. We also show it automatically if you turn on analytics that use cookies.',
-    planNote: 'Optional unless analytics need it.',
-  },
-};
+function englishCopyFromCatalog(): Record<FeatureConsentId, Copy> {
+  const en = {} as Record<FeatureConsentId, Copy>;
+  for (const item of FEATURE_CONSENT_CATALOG) {
+    en[item.id] = {
+      title: item.label,
+      body: item.description,
+      planNote: item.onboardingPlanNote,
+    };
+  }
+  return en;
+}
+
+const EN = englishCopyFromCatalog();
 
 const AF: Record<FeatureConsentId, Copy> = {
   whatsapp_email_enquiries: {
@@ -109,7 +30,7 @@ const AF: Record<FeatureConsentId, Copy> = {
   },
   online_card_checkout: {
     title: 'Aanlyn kaartcheckout',
-    body: 'Kliënte betaal met kaart by checkout. Skep en verifieer eers jou eie Yoco- en/of PayFast-handelaarsrekening; ons span koppel dit dan vir jou — jy plak nooit geheime sleutels hier nie.',
+    body: 'Kliënte betaal met kaart by checkout. Skep en verifieer eers jou eie Yoco-handelaarsrekening; ons span koppel dit dan vir jou — jy plak nooit geheime sleutels hier nie.',
     planNote: 'Vereis Begin-plan of hoër.',
   },
   custom_domain: {
@@ -202,7 +123,7 @@ const ZU: Record<FeatureConsentId, Copy> = {
   },
   online_card_checkout: {
     title: 'Ukukhokha ngekhadi ku-inthanethi',
-    body: 'Amakhasimende akhokha ngekhadi e-checkout. Qala ngokuqamba nokuqinisekisa i-akhawunti yakho ye-Yoco no/ noma i-PayFast; ithimu lethu liyixhuma — awukaze unamathisele izikhiye eziyimfihlo lapha.',
+    body: 'Amakhasimende akhokha ngekhadi e-checkout. Qala ngokuqamba nokuqinisekisa i-akhawunti yakho ye-Yoco; ithimu lethu liyixhuma — awukaze unamathisele izikhiye eziyimfihlo lapha.',
     planNote: 'Idinga iplani ye-Start noma ephakeme.',
   },
   custom_domain: {
@@ -295,7 +216,7 @@ const XH: Record<FeatureConsentId, Copy> = {
   },
   online_card_checkout: {
     title: 'Uhlawulo lwekhadi ku-intanethi',
-    body: 'Abathengi bahlawula ngekhadi e-checkout. Qala ngokwenza nokuqinisekisa i-akhawunti yakho ye-Yoco ne/ okanye i-PayFast; iqela lethu liyidibanisa — awuyi kuncamathisela izitshixo zingafihliwe apha.',
+    body: 'Abathengi bahlawula ngekhadi e-checkout. Qala ngokwenza nokuqinisekisa i-akhawunti yakho ye-Yoco; iqela lethu liyidibanisa — awuyi kuncamathisela izitshixo zingafihliwe apha.',
     planNote: 'Ifuna iplani ye-Start okanye ephezulu.',
   },
   custom_domain: {

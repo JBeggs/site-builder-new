@@ -1,35 +1,24 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'fs';
-import { tmpdir } from 'os';
-import path from 'path';
 import { describe, it } from 'node:test';
 import sharp from 'sharp';
 import { packBrandImageCandidatesForClient, thumbnailWebpFromBuffer } from './brand-image-candidate-pack';
-import { readBrandImageCandidateBytes } from './brand-image-candidate-store';
 
 const TINY_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 describe('brand image candidate pack', () => {
-  it('creates thumb webp smaller than source png buffer', async () => {
-    process.env.BRAND_IMAGE_CANDIDATES_PATH = mkdtempSync(
-      path.join(tmpdir(), 'brand-candidates-test-')
-    );
+  it('returns inline data URLs only (no candidate HTTP route)', async () => {
     const packed = await packBrandImageCandidatesForClient({
       kind: 'logo',
       dataUrls: [TINY_PNG, TINY_PNG, TINY_PNG],
     });
     assert.equal(packed.previewUrls.length, 3);
-    assert.ok(packed.previewUrls[0].includes('/api/onboarding/brand-image/candidate'));
-    const thumb = await readBrandImageCandidateBytes(packed.setId, 0, 'thumb');
-    assert.ok(thumb && thumb.length > 0);
-    assert.ok(thumb.length < 20_000);
+    assert.ok(packed.previewUrls.every((u) => u.startsWith('data:image/webp;base64,')));
+    assert.ok(packed.fullUrls.every((u) => u.startsWith('data:image/')));
+    assert.ok(!packed.previewUrls.some((u) => u.includes('/api/onboarding')));
   });
 
-  it('packs four multi-megapixel png payloads into small thumb files', async () => {
-    process.env.BRAND_IMAGE_CANDIDATES_PATH = mkdtempSync(
-      path.join(tmpdir(), 'brand-candidates-big-')
-    );
+  it('packs four large png payloads into compact webp previews', async () => {
     const bigPngBuffer = await sharp({
       create: { width: 1600, height: 1600, channels: 3, background: { r: 80, g: 120, b: 200 } },
     })
@@ -43,8 +32,9 @@ describe('brand image candidate pack', () => {
     });
     assert.equal(packed.previewUrls.length, 4);
     for (let i = 0; i < 4; i += 1) {
-      const thumb = await readBrandImageCandidateBytes(packed.setId, i, 'thumb');
-      assert.ok(thumb && thumb.length < 120_000, `thumb ${i} should be small`);
+      const thumbB64 = packed.previewUrls[i]!.split(',')[1] || '';
+      const thumbBytes = Buffer.from(thumbB64, 'base64').length;
+      assert.ok(thumbBytes < 120_000, `preview ${i} should be small`);
     }
   });
 

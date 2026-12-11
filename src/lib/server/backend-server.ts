@@ -2,6 +2,7 @@ import { throwIfCannotAddProducts } from '@/lib/commerce/product-limits';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 import { billingPlanIdForOwnerCatalog, ownerProductCount } from './product-limit-context';
+import { normalizeApiList } from './normalize-api-list';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -12,6 +13,33 @@ export function siteBuilderRegistrationHeaders(): Record<string, string> {
   return { 'X-Site-Builder-Secret': secret };
 }
 
+export function siteBuilderRegistrationConfigured(): boolean {
+  return Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET?.trim());
+}
+
+type RawRegisterPayload = {
+  message?: string;
+  user: ServerRegisterResult['user'];
+  company: ServerRegisterResult['company'];
+  access?: string;
+  refresh?: string;
+  tokens?: { access?: string; refresh?: string };
+  email_verification_required?: boolean;
+  pending_approval?: boolean;
+};
+
+function normalizeRegisterPayload(raw: RawRegisterPayload): ServerRegisterResult {
+  return {
+    message: raw.message || 'Registered',
+    user: raw.user,
+    company: raw.company,
+    access: raw.access || raw.tokens?.access,
+    refresh: raw.refresh || raw.tokens?.refresh,
+    email_verification_required: raw.email_verification_required,
+    pending_approval: raw.pending_approval,
+  };
+}
+
 function unwrap<T>(payload: unknown): T {
   if (payload && typeof payload === 'object' && 'data' in payload) {
     return (payload as { data: T }).data;
@@ -19,10 +47,10 @@ function unwrap<T>(payload: unknown): T {
   return payload as T;
 }
 
-async function apiFetch<T>(
+async function apiFetchJson(
   path: string,
   init: RequestInit & { accessToken?: string; companyId?: string } = {}
-): Promise<T> {
+): Promise<unknown> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(init.headers as Record<string, string>),
@@ -30,11 +58,22 @@ async function apiFetch<T>(
   if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
   if (init.companyId) headers['X-Company-Id'] = init.companyId;
 
+  const method = (init.method || 'GET').toUpperCase();
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw parseBackendErrorResponse(res.status, data);
+    const err = parseBackendErrorResponse(res.status, data);
+    err.upstream = { method, path, httpStatus: res.status, responseBody: data };
+    throw err;
   }
+  return data;
+}
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+): Promise<T> {
+  const data = await apiFetchJson(path, init);
   return unwrap<T>(data);
 }
 
@@ -62,7 +101,7 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
     return (await mockBackend.register({ email: input.email })) as ServerRegisterResult;
   }
   const username = input.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120);
-  return apiFetch<ServerRegisterResult>('/auth/register/', {
+  const raw = await apiFetch<RawRegisterPayload>('/auth/register/', {
     method: 'POST',
     headers: siteBuilderRegistrationHeaders(),
     body: JSON.stringify({
@@ -76,6 +115,26 @@ export async function serverRegister(input: ServerRegisterInput): Promise<Server
       company_email: input.companyEmail || input.email,
     }),
   });
+  return normalizeRegisterPayload(raw);
+}
+
+const REGISTERED_EMAIL_STATUSES = new Set([
+  'existing',
+  'existing_can_link',
+  'registered',
+  'taken',
+]);
+
+/** Interpret 3Pillars check-registration-email without treating unknown statuses as taken. */
+export function normalizeRegistrationEmailCheck(data: {
+  status?: string;
+  exists?: boolean;
+}): { registered: boolean; status: string } {
+  const rawStatus = typeof data.status === 'string' ? data.status.trim().toLowerCase() : '';
+  const status =
+    rawStatus || (data.exists === true ? 'existing' : data.exists === false ? 'available' : 'unknown');
+  const registered = data.exists === true || REGISTERED_EMAIL_STATUSES.has(status);
+  return { registered, status };
 }
 
 export async function serverCheckRegistrationEmail(email: string): Promise<{
@@ -90,9 +149,7 @@ export async function serverCheckRegistrationEmail(email: string): Promise<{
       body: JSON.stringify({ email }),
     }
   );
-  const status = data.status || (data.exists ? 'existing' : 'available');
-  const registered = data.exists === true || status !== 'available';
-  return { registered, status };
+  return normalizeRegistrationEmailCheck(data);
 }
 
 export async function serverLogin(email: string, password: string) {
@@ -103,6 +160,7 @@ export async function serverLogin(email: string, password: string) {
     company?: { id: string; slug: string };
   }>('/auth/login/', {
     method: 'POST',
+    headers: siteBuilderRegistrationHeaders(),
     body: JSON.stringify({ email, password }),
   });
 }
@@ -156,27 +214,54 @@ export async function serverUploadMedia(
 
 export async function serverListCategories(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return mockBackend.publicCategories('demo-bakery');
-  const payload = await apiFetch<unknown>('/v1/categories/', { accessToken, companyId });
-  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string }[];
-  if (payload && typeof payload === 'object') {
-    const obj = payload as { results?: { id: string; slug: string; name: string }[] };
-    return obj.results || [];
-  }
-  return [];
+  const body = await apiFetchJson('/v1/categories/', { accessToken, companyId });
+  return normalizeApiList<{ id: string; slug: string; name: string }>(body);
 }
 
 export async function serverCreateCategory(
   accessToken: string,
   companyId: string,
-  name: string
+  name: string,
+  slug?: string
 ) {
-  if (mockApiEnabled()) return mockBackend.createCategory(name);
+  if (mockApiEnabled()) return mockBackend.createCategory(name, slug);
+  const body: Record<string, string> = {
+    name,
+    description: `${name} products`,
+  };
+  if (slug?.trim()) body.slug = slug.trim();
   return apiFetch<{ id: string; slug: string; name: string }>('/v1/categories/', {
     method: 'POST',
     accessToken,
     companyId,
-    body: JSON.stringify({ name, description: `${name} products` }),
+    body: JSON.stringify(body),
   });
+}
+
+/** POST /v1/categories/ — duplicate slug for company returns existing row (HTTP 200). */
+export async function serverGetOrCreateCategoryBySlug(
+  accessToken: string,
+  companyId: string,
+  slug: string,
+  displayName?: string
+): Promise<{ id: string; slug: string; name: string }> {
+  const normalized = slug.trim().toLowerCase();
+  const name = displayName?.trim() || slugToCategoryTitle(normalized);
+  if (mockApiEnabled()) return mockBackend.getOrCreateCategoryBySlug(normalized, name);
+  return apiFetch<{ id: string; slug: string; name: string }>('/v1/categories/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({ name, slug: normalized, description: `${name} products` }),
+  });
+}
+
+function slugToCategoryTitle(slug: string): string {
+  return slug
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 }
 
 export async function serverCreateProduct(
@@ -186,8 +271,14 @@ export async function serverCreateProduct(
     name: string;
     description: string;
     price: string;
-    image: string;
+    image?: string;
+    images?: string[];
     category: string;
+    status?: 'active' | 'draft';
+    in_stock?: boolean;
+    stock_quantity?: number | null;
+    track_inventory?: boolean;
+    sku?: string;
   },
   options?: { skipProductLimitCheck?: boolean }
 ) {
@@ -197,15 +288,27 @@ export async function serverCreateProduct(
     throwIfCannotAddProducts(planId, count, 1);
   }
   if (mockApiEnabled()) return mockBackend.createProduct(payload);
+  const body: Record<string, unknown> = {
+    name: payload.name,
+    description: payload.description,
+    price: payload.price,
+    category: payload.category,
+    status: payload.status === 'draft' ? 'draft' : 'active',
+    in_stock: payload.in_stock !== false,
+  };
+  if (payload.stock_quantity != null) body.stock_quantity = payload.stock_quantity;
+  if (payload.track_inventory != null) body.track_inventory = payload.track_inventory;
+  if (payload.sku) body.sku = payload.sku;
+  const primaryImage = (payload.images?.[0] || payload.image || '').trim();
+  if (primaryImage) {
+    body.image = primaryImage;
+    body.images = payload.images?.length ? payload.images : [primaryImage];
+  }
   return apiFetch<{ id: string; slug: string }>('/v1/products/', {
     method: 'POST',
     accessToken,
     companyId,
-    body: JSON.stringify({
-      ...payload,
-      status: 'active',
-      in_stock: true,
-    }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -233,7 +336,18 @@ export async function serverPatchProduct(
   accessToken: string,
   companyId: string,
   productId: string,
-  patch: Partial<{ name: string; description: string; price: string }>
+  patch: Partial<{
+    name: string;
+    description: string;
+    price: string;
+    image: string;
+    images: string[];
+    status: 'active' | 'draft';
+    in_stock: boolean;
+    stock_quantity: number | null;
+    track_inventory: boolean;
+    sku: string;
+  }>
 ) {
   if (mockApiEnabled()) return mockBackend.patchProduct(productId, patch);
   return apiFetch(`/v1/products/${productId}/`, {
@@ -246,14 +360,8 @@ export async function serverPatchProduct(
 
 export async function serverListProducts(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return mockBackend.listOwnerProducts();
-  const payload = await apiFetch<unknown>('/v1/products/', { accessToken, companyId });
-  if (Array.isArray(payload)) {
-    return payload as { id: string; slug: string; name: string }[];
-  }
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    return (payload as { results: { id: string; slug: string; name: string }[] }).results;
-  }
-  return [];
+  const body = await apiFetchJson('/v1/products/', { accessToken, companyId });
+  return normalizeApiList<{ id: string; slug: string; name: string }>(body);
 }
 
 export async function serverDeleteProduct(

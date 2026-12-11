@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { NewsArticle } from '@/lib/news/article-types';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
 
 export default function NewsDashboardPage() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -20,7 +21,7 @@ export default function NewsDashboardPage() {
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/owner/news/articles');
+    const res = await ownerFetch('/api/owner/news/articles');
     if (res.ok) {
       const data = (await res.json()) as { articles: NewsArticle[] };
       setArticles(data.articles || []);
@@ -35,7 +36,7 @@ export default function NewsDashboardPage() {
     if (!brief.trim()) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/owner/news/assist', {
+      const res = await ownerFetch('/api/owner/news/assist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ brief }),
@@ -53,7 +54,7 @@ export default function NewsDashboardPage() {
   async function saveArticle(publishNow: boolean) {
     setLoading(true);
     try {
-      const res = await fetch('/api/owner/news/articles', {
+      const res = await ownerFetch('/api/owner/news/articles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -66,7 +67,7 @@ export default function NewsDashboardPage() {
       const data = (await res.json()) as { article: NewsArticle };
       if (res.ok) {
         if (publishNow && data.article) {
-          const patch = await fetch(`/api/owner/news/articles/${data.article.id}`, {
+          const patch = await ownerFetch(`/api/owner/news/articles/${data.article.id}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: 'published' }),
@@ -89,7 +90,7 @@ export default function NewsDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">AI writing assist</CardTitle>
+            <CardTitle className="text-base">Writing helper</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Textarea
@@ -99,7 +100,7 @@ export default function NewsDashboardPage() {
               rows={4}
             />
             <Button type="button" onClick={runAssist} disabled={loading}>
-              Draft with AI
+              Use templates
             </Button>
           </CardContent>
         </Card>
@@ -154,7 +155,7 @@ export default function NewsDashboardPage() {
             {articles.map((a) => (
               <li key={a.id} className="flex justify-between py-2">
                 <span>{a.title}</span>
-                <span className="text-gray-500">{a.status}</span>
+                <span className="text-[var(--muted)]">{a.status}</span>
               </li>
             ))}
           </ul>

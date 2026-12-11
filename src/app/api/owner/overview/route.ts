@@ -3,15 +3,16 @@ import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError, tryMockOwnerContext } from '@/lib/server/publish-auth';
 import {
-  serverListPublishedArticles,
+  serverListOwnerArticles,
+  serverListProducts,
   serverGetCompany,
 } from '@/lib/server/backend-server';
-import { publicApiCountProducts } from '@/lib/server/owner-overview';
 import { getCommerceSettings } from '@/lib/server/store-commerce';
 import {
   providersNeedingMerchantSetup,
   signupUrlForProvider,
 } from '@/lib/commerce/payment-provider-credentials';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function GET(request: Request) {
   try {
@@ -36,8 +37,12 @@ export async function GET(request: Request) {
     }
 
     const company = await serverGetCompany(accessToken, companyId);
-    const articles = await serverListPublishedArticles(config.companyId);
-    const productCount = await publicApiCountProducts(config.companySlug);
+    const [products, articles] = await Promise.all([
+      serverListProducts(accessToken, companyId),
+      serverListOwnerArticles(accessToken, companyId),
+    ]);
+    const productCount = products.length;
+    const postCount = articles.filter((a) => a.status === 'published').length;
 
     const commerce = await getCommerceSettings();
     const pendingProviders = providersNeedingMerchantSetup(
@@ -54,7 +59,7 @@ export async function GET(request: Request) {
       publishedAt: config.publishedAt,
       deployId: config.deployId,
       productCount,
-      postCount: articles.length,
+      postCount,
       companyEmail: company.email,
       pendingPaymentSetup: pendingProviders.map((provider) => ({
         provider,
@@ -63,11 +68,16 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Overview failed' },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'overview_failed',
+      userMessage: 'Overview failed',
+    });
   }
 }

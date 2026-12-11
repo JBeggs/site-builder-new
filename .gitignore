@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/test-results
+/playwright-report
+/e2e/.last-global-setup
+/e2e-artifacts
 
 # next.js
 /.next/
@@ -23,6 +27,7 @@
 # misc
 .DS_Store
 /.data/
+.data/brand-image-job-cache/
 /data/
 /data/ai-usage.json
 /site-config.json

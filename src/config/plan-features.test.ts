@@ -21,10 +21,10 @@ describe('plan feature gates', () => {
     assert.ok(SITE_RESET_PRICING_COPY.includes('500'));
   });
 
-  it('start includes yoco and payfast', () => {
+  it('start includes yoco only when PayFast UI is disabled', () => {
     assert.equal(checkoutEnabledForPlan('start'), true);
     assert.ok(paymentProvidersForPlan('start').includes('yoco'));
-    assert.ok(paymentProvidersForPlan('start').includes('payfast'));
+    assert.ok(!paymentProvidersForPlan('start').includes('payfast'));
     assert.equal(PLAN_FEATURES.free.maxProducts, 10);
     assert.equal(PLAN_FEATURES.grow.maxProducts, 300);
     assert.equal(PLAN_FEATURES.business.maxSites, 1);

@@ -3,6 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --onboarding-vh: 100vh;
+  --onboarding-vv-offset: 0px;
   --background: #f8fafc;
   --foreground: #0f172a;
   --surface: #ffffff;
@@ -45,9 +47,22 @@
     monospace;
 }
 
+@supports (height: 100dvh) {
+  :root {
+    --onboarding-vh: 100dvh;
+  }
+}
+
 html {
   overflow-x: hidden;
   max-width: 100%;
+}
+
+.onboarding-viewport-shell {
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  height: calc(var(--onboarding-vh, 100vh) - var(--onboarding-vv-offset, 0px));
+  max-height: calc(var(--onboarding-vh, 100vh) - var(--onboarding-vv-offset, 0px));
 }
 
 body {

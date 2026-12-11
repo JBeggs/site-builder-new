@@ -10,14 +10,39 @@ import {
   Download,
   Rows3,
   Loader2,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
-import { products, categories as categoryApi, productImages, ApiError } from '@/lib/api';
+import {
+  products,
+  categories as categoryApi,
+  productImages,
+  ApiError,
+  getOwnerApiCredentials,
+} from '@/lib/api';
+import { formatClientApiError } from '@/lib/api-client-error';
 import { parseApiFieldErrors } from '@/lib/api-errors';
 import {
   parseProductCsv,
   productCsvTemplate,
   type ProductCsvRow,
 } from '@/lib/products-csv';
+import {
+  bulkRowFromCsv,
+  emptyBulkProductRow,
+  type BulkProductRow,
+} from '@/lib/products/bulk-product-row';
+import { ProductCategorySelect } from '@/components/products/product-category-select';
+import {
+  ProductImageGalleryField,
+  productGallerySlotsFromUrls,
+  type ProductGallerySlot,
+} from '@/components/products/product-image-gallery-field';
+import {
+  MAX_PRODUCT_GALLERY_IMAGES,
+  primaryProductListImage,
+  productGalleryImageUrls,
+} from '@/lib/products/product-gallery-urls';
 import type { Category, Product, ProductCreatePayload } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +54,14 @@ import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
 import Link from 'next/link';
 import type { ProductLimitSnapshot } from '@/lib/commerce/product-limits';
+import { OwnerSeoProductFields } from '@/components/owner/owner-seo-product-fields';
+import { ownerFetch } from '@/lib/owner/owner-fetch';
+import type { SiteConfig } from '@/lib/site-config';
+import {
+  resolveProductSeo,
+  type CatalogSeoDefaults,
+  type ProductSeoEntry,
+} from '@/lib/seo/page-seo';
 
 type TabId = 'quick' | 'list' | 'bulk';
 
@@ -42,16 +75,6 @@ const emptyQuickForm = () => ({
   status: 'active' as 'active' | 'draft',
 });
 
-const emptyBulkRow = (): ProductCsvRow => ({
-  name: '',
-  price: '',
-  description: '',
-  category_slug: '',
-  stock_quantity: '',
-  sku: '',
-  status: 'active',
-});
-
 class FieldValidationError extends Error {
   fields: Record<string, string>;
   constructor(fields: Record<string, string>) {
@@ -63,33 +86,53 @@ class FieldValidationError extends Error {
 interface ProductsManagerProps {
   compact?: boolean;
   readOnly?: boolean;
+  initialTab?: TabId;
+  initialEditProductId?: string;
 }
 
-export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
-  const [tab, setTab] = useState<TabId>('quick');
+export function ProductsManager({
+  compact,
+  readOnly,
+  initialTab = 'quick',
+  initialEditProductId,
+}: ProductsManagerProps) {
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [items, setItems] = useState<Product[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const [quick, setQuick] = useState(emptyQuickForm);
-  const [quickImage, setQuickImage] = useState<File | null>(null);
-  const [quickPreview, setQuickPreview] = useState<string | null>(null);
+  const [quickGallery, setQuickGallery] = useState<ProductGallerySlot[]>([]);
   const [quickErrors, setQuickErrors] = useState<Record<string, string>>({});
   const [quickSaving, setQuickSaving] = useState(false);
 
   const [editing, setEditing] = useState<Product | null>(null);
   const [editForm, setEditForm] = useState(emptyQuickForm);
+  const [editGallery, setEditGallery] = useState<ProductGallerySlot[]>([]);
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
   const [editSaving, setEditSaving] = useState(false);
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const [bulkRows, setBulkRows] = useState<ProductCsvRow[]>([emptyBulkRow(), emptyBulkRow()]);
+  const [bulkRows, setBulkRows] = useState<BulkProductRow[]>([
+    emptyBulkProductRow(),
+    emptyBulkProductRow(),
+  ]);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [limitSnapshot, setLimitSnapshot] = useState<ProductLimitSnapshot | null>(null);
+  const [seoOverlay, setSeoOverlay] = useState<{
+    productSeo: Record<string, ProductSeoEntry>;
+    catalogSeo: CatalogSeoDefaults;
+    businessName: string;
+    logoUrl: string;
+  }>({ productSeo: {}, catalogSeo: {}, businessName: '', logoUrl: '' });
+  const [editSeoOpen, setEditSeoOpen] = useState(false);
+  const [editSeoDraft, setEditSeoDraft] = useState<ProductSeoEntry>({});
+  const [editSeoSuggesting, setEditSeoSuggesting] = useState(false);
+  const [editSeoSuggestError, setEditSeoSuggestError] = useState<string | null>(null);
 
   const categoryBySlug = useMemo(() => {
     const map = new Map<string, Category>();
@@ -97,26 +140,63 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
     return map;
   }, [cats]);
 
+  const loadSeoOverlay = useCallback(async () => {
+    try {
+      const res = await ownerFetch('/api/owner/seo');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        productSeo?: Record<string, ProductSeoEntry>;
+        catalogSeo?: CatalogSeoDefaults;
+        businessName?: string;
+        logoUrl?: string;
+      };
+      setSeoOverlay({
+        productSeo: data.productSeo || {},
+        catalogSeo: data.catalogSeo || {},
+        businessName: data.businessName || '',
+        logoUrl: data.logoUrl || '',
+      });
+    } catch {
+      /* optional overlay */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSeoOverlay();
+  }, [loadSeoOverlay]);
+
+  const seoPreviewConfig = useMemo(
+    () =>
+      ({
+        name: seoOverlay.businessName || 'Shop',
+        logoUrl: seoOverlay.logoUrl,
+        catalogSeo: seoOverlay.catalogSeo,
+        productSeo: {
+          ...seoOverlay.productSeo,
+          ...(editing ? { [editing.id]: editSeoDraft } : {}),
+        },
+        description: seoOverlay.businessName,
+        companyId: 'preview',
+        companySlug: 'preview',
+        brandColor: '#2563EB',
+        layout: 'modern',
+        configured: true,
+        contact: {},
+      }) as SiteConfig,
+    [editSeoDraft, editing, seoOverlay]
+  );
+
   const loadLimitSnapshot = useCallback(async () => {
     try {
-      const tokens =
-        typeof window !== 'undefined' ? localStorage.getItem('auth_tokens') : null;
-      const companyId =
-        typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
-      if (!tokens || !companyId) return;
-      const parsed = JSON.parse(tokens) as { access?: string };
-      if (!parsed.access) return;
-      const res = await fetch('/api/owner/products', {
-        headers: {
-          Authorization: `Bearer ${parsed.access}`,
-          'X-Company-Id': companyId,
-        },
-      });
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+      const { access, companyId } = getOwnerApiCredentials();
+      if (!access || !companyId) return;
+      const res = await ownerFetch('/api/owner/products');
       if (!res.ok) return;
       const data = (await res.json()) as { snapshot: ProductLimitSnapshot };
       setLimitSnapshot(data.snapshot);
-    } catch {
-      /* non-fatal */
+    } catch (err) {
+      console.warn('product limit snapshot:', formatClientApiError(err));
     }
   }, []);
 
@@ -131,8 +211,8 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       setItems(productList);
       setCats(categoryList);
       await loadLimitSnapshot();
-    } catch {
-      setGlobalError('Could not load products. Check your connection and try again.');
+    } catch (err) {
+      setGlobalError(formatClientApiError(err));
     } finally {
       setLoadingList(false);
     }
@@ -157,6 +237,25 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
     return uploaded.url;
   };
 
+  const resolveGalleryUrls = async (slots: ProductGallerySlot[]): Promise<string[]> => {
+    const urls: string[] = [];
+    for (const slot of slots) {
+      if (urls.length >= MAX_PRODUCT_GALLERY_IMAGES) break;
+      if (slot.file) {
+        urls.push(await uploadProductImage(slot.file));
+        continue;
+      }
+      const url = slot.previewUrl.trim();
+      if (url && !url.startsWith('blob:')) {
+        urls.push(url);
+      }
+    }
+    if (urls.length === 0) {
+      throw new FieldValidationError({ image: 'Add at least one product image' });
+    }
+    return urls;
+  };
+
   const buildPayload = async (
     row: {
       name: string;
@@ -167,16 +266,9 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       sku: string;
       status: 'active' | 'draft';
     },
-    imageFile: File | null,
-    existingImageUrl?: string
+    gallerySlots: ProductGallerySlot[]
   ): Promise<ProductCreatePayload> => {
-    let imageUrl = existingImageUrl || '';
-    if (imageFile) {
-      imageUrl = await uploadProductImage(imageFile);
-    }
-    if (!imageUrl) {
-      throw new FieldValidationError({ image: 'Product image is required' });
-    }
+    const galleryUrls = await resolveGalleryUrls(gallerySlots);
 
     const stockRaw = row.stockQuantity.trim();
     const stockQty = stockRaw === '' ? null : Number(stockRaw);
@@ -189,7 +281,8 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       description: row.description.trim() || row.name.trim(),
       price: row.price.trim(),
       category: row.categoryId,
-      image: imageUrl,
+      image: galleryUrls[0],
+      images: galleryUrls,
       status: row.status,
       in_stock: stockQty === null ? true : stockQty > 0,
       stock_quantity: stockQty,
@@ -208,11 +301,10 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         setQuickErrors({ category: 'Category is required' });
         return;
       }
-      const payload = await buildPayload(quick, quickImage);
+      const payload = await buildPayload(quick, quickGallery);
       await products.create(payload);
       setQuick(emptyQuickForm());
-      setQuickImage(null);
-      setQuickPreview(null);
+      setQuickGallery([]);
       await loadAll();
       setTab('list');
     } catch (err) {
@@ -229,11 +321,11 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         }
         setQuickErrors(parseApiFieldErrors(err.data));
         if (Object.keys(parseApiFieldErrors(err.data)).length === 0) {
-          setGlobalError(err.message);
+          setGlobalError(formatClientApiError(err));
         }
         return;
       }
-      setGlobalError('Could not save product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setQuickSaving(false);
     }
@@ -243,6 +335,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
     const categoryId =
       typeof product.category === 'string' ? product.category : product.category?.id || '';
     setEditing(product);
+    setEditGallery(productGallerySlotsFromUrls(productGalleryImageUrls(product)));
     setEditForm({
       name: product.name,
       price: product.price,
@@ -256,15 +349,43 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       status: product.status === 'draft' ? 'draft' : 'active',
     });
     setEditErrors({});
+    setEditSeoDraft(seoOverlay.productSeo[product.id] || {});
+    setEditSeoOpen(false);
+    setEditSeoSuggestError(null);
   };
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (!initialEditProductId || readOnly || loadingList) return;
+    const product = items.find((p) => p.id === initialEditProductId);
+    if (product) {
+      openEdit(product);
+      return;
+    }
+    if (items.length > 0) {
+      setGlobalError(`Product ${initialEditProductId} was not found.`);
+    }
+  }, [initialEditProductId, items, loadingList, readOnly]);
 
   const saveEdit = async () => {
     if (!editing || readOnly) return;
     setEditErrors({});
     setEditSaving(true);
     try {
-      const payload = await buildPayload(editForm, null, editing.image);
+      const payload = await buildPayload(editForm, editGallery);
       await products.update(editing.id, payload);
+      await ownerFetch('/api/owner/seo', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productSeo: { [editing.id]: editSeoDraft } }),
+      });
+      setSeoOverlay((prev) => ({
+        ...prev,
+        productSeo: { ...prev.productSeo, [editing.id]: editSeoDraft },
+      }));
       setEditing(null);
       await loadAll();
     } catch (err) {
@@ -273,10 +394,14 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         return;
       }
       if (err instanceof ApiError) {
-        setEditErrors(parseApiFieldErrors(err.data));
+        const fields = parseApiFieldErrors(err.data);
+        setEditErrors(fields);
+        if (Object.keys(fields).length === 0) {
+          setGlobalError(formatClientApiError(err));
+        }
         return;
       }
-      setGlobalError('Could not update product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setEditSaving(false);
     }
@@ -290,7 +415,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       setDeleteId(null);
       await loadAll();
     } catch (err) {
-      setGlobalError(err instanceof ApiError ? err.message : 'Could not delete product.');
+      setGlobalError(formatClientApiError(err));
     } finally {
       setDeleteLoading(false);
     }
@@ -299,16 +424,45 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
   const importCsv = async (file: File) => {
     const text = await file.text();
     const rows = parseProductCsv(text);
+    if (!Array.isArray(rows)) {
+      setBulkResult(rows.message);
+      return;
+    }
     if (rows.length === 0) {
       setBulkResult('No product rows found in CSV.');
       return;
     }
-    setBulkRows(rows);
+    setBulkResult('Loading CSV and creating any new categories…');
+    const mapped = await ensureCategoriesFromCsv(rows);
+    setBulkRows(mapped);
     setBulkResult(`Loaded ${rows.length} rows from CSV. Review and click “Create all”.`);
     setTab('bulk');
   };
 
-  const runBulkCreate = async (rows: ProductCsvRow[]) => {
+  const ensureCategoriesFromCsv = async (sourceRows: ProductCsvRow[]) => {
+    let list = [...cats];
+    const slugs = [
+      ...new Set(
+        sourceRows
+          .map((r) => r.category_slug?.trim().toLowerCase())
+          .filter((s): s is string => Boolean(s))
+      ),
+    ];
+    for (const slug of slugs) {
+      if (list.some((c) => c.slug === slug)) continue;
+      const title = slug
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      const created = await categoryApi.create({ name: title || slug, slug });
+      list = [...list, created];
+    }
+    setCats(list);
+    return sourceRows.map((row) => bulkRowFromCsv(row, list));
+  };
+
+  const runBulkCreate = async (rows: BulkProductRow[]) => {
     if (readOnly) return;
     const validRows = rows.filter((r) => r.name.trim());
     if (limitSnapshot && validRows.length > limitSnapshot.remaining) {
@@ -326,10 +480,10 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
     for (let i = 0; i < rows.length; i += 1) {
       const row = rows[i];
       if (!row.name.trim()) continue;
-      const categoryId = resolveCategoryId(row.category_slug);
+      const categoryId = row.categoryId.trim();
       if (!categoryId) {
         failed += 1;
-        errors.push(`Row ${i + 1}: unknown category “${row.category_slug}”`);
+        errors.push(`Row ${i + 1}: choose a category`);
         continue;
       }
       try {
@@ -338,7 +492,6 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
           description: row.description.trim() || row.name.trim(),
           price: row.price.trim() || '0',
           category: categoryId,
-          image: 'https://placehold.co/600x600?text=Product',
           status: row.status === 'draft' ? 'draft' : 'active',
           in_stock: true,
           sku: row.sku.trim() || undefined,
@@ -358,17 +511,21 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         failed += 1;
         const msg =
           err instanceof ApiError
-            ? Object.values(parseApiFieldErrors(err.data)).join(', ') || err.message
-            : 'Unknown error';
+            ? Object.values(parseApiFieldErrors(err.data)).join(', ') ||
+              formatClientApiError(err)
+            : formatClientApiError(err);
         errors.push(`Row ${i + 1} (${row.name}): ${msg}`);
       }
     }
 
     setBulkResult(
-      `Created ${ok} product(s). ${failed} failed.${errors.length ? ` ${errors.slice(0, 3).join(' ')}` : ''}`
+      ok > 0
+        ? `Created ${ok} product(s). ${failed > 0 ? `${failed} failed.` : ''}${errors.length ? ` ${errors.slice(0, 3).join(' ')}` : ''}`
+        : `Created 0 product(s). ${failed} failed.${errors.length ? ` ${errors.slice(0, 3).join(' ')}` : ''}`
     );
     setBulkSaving(false);
     await loadAll();
+    if (ok > 0) setTab('list');
   };
 
   const tabs: { id: TabId; label: string; icon: React.ElementType }[] = [
@@ -405,7 +562,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         </p>
       )}
       {!compact && (
-        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
+        <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-2">
           {tabs.map((t) => {
             const Icon = t.icon;
             return (
@@ -415,7 +572,9 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 onClick={() => setTab(t.id)}
                 className={cn(
                   'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
-                  tab === t.id ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100'
+                  tab === t.id
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:bg-[var(--accent-soft)]'
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -427,7 +586,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
       )}
 
       {compact && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:thin]">
           {tabs.map((t) => (
             <Button
               key={t.id}
@@ -448,7 +607,12 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
 
       {readOnly && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          View only — you need business owner access to add or edit products.
+              View only — you need business owner access to add or edit products. Product page
+              SEO titles use templates under{' '}
+              <a href="/owner?tab=seo" className="font-medium text-[var(--accent)] underline">
+                SEO → Defaults
+              </a>{' '}
+              (per-product fields are not on the product API yet).
         </div>
       )}
 
@@ -479,7 +643,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 disabled={readOnly}
                 error={quickErrors.price}
               />
-              <CategorySelect
+              <ProductCategorySelect
                 label="Category"
                 categories={cats}
                 value={quick.categoryId}
@@ -487,6 +651,8 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 disabled={readOnly}
                 error={quickErrors.category}
                 onRefresh={loadAll}
+                allowEmpty={false}
+                emptyLabel="Select category"
               />
               <div className="sm:col-span-2">
                 <Textarea
@@ -513,26 +679,12 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 error={quickErrors.sku}
               />
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">Image</label>
-                <input
-                  type="file"
-                  accept="image/*"
+                <ProductImageGalleryField
+                  slots={quickGallery}
+                  onChange={setQuickGallery}
                   disabled={readOnly}
-                  className="block w-full text-sm text-gray-600"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    setQuickImage(file || null);
-                    setQuickPreview(file ? URL.createObjectURL(file) : null);
-                  }}
+                  error={quickErrors.image}
                 />
-                {quickErrors.image && (
-                  <p className="mt-1 text-sm text-red-600">{quickErrors.image}</p>
-                )}
-                {quickPreview && (
-                  <div className="relative mt-2 h-32 w-32 overflow-hidden rounded-lg">
-                    <AppImage src={quickPreview} alt="" fill className="object-cover" />
-                  </div>
-                )}
               </div>
               <div className="sm:col-span-2">
                 <Button
@@ -560,17 +712,17 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
           <CardContent>
             {loadingList ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" />
               </div>
             ) : items.length === 0 ? (
-              <div className="py-12 text-center text-gray-500">
-                <Package className="mx-auto mb-3 h-10 w-10 text-gray-300" />
+              <div className="py-12 text-center text-[var(--muted)]">
+                <Package className="mx-auto mb-3 h-10 w-10 text-[var(--muted)]" />
                 <p>No products yet. Use Quick add to create your first one.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-[var(--border)]">
                 {items.map((product) => {
-                  const thumb = product.image_thumbnail || product.image;
+                  const thumb = primaryProductListImage(product);
                   const catLabel =
                     product.category_name ||
                     (typeof product.category === 'object' ? product.category?.name : '');
@@ -580,16 +732,16 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                       className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[var(--accent-soft)]">
                           {thumb ? (
                             <AppImage src={thumb} alt="" fill className="object-cover" />
                           ) : (
-                            <Package className="m-auto h-6 w-6 text-gray-300" />
+                            <Package className="m-auto h-6 w-6 text-[var(--muted)]" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-gray-900">{product.name}</p>
-                          <p className="text-sm text-gray-500">
+                          <p className="truncate font-medium text-[var(--foreground)]">{product.name}</p>
+                          <p className="text-sm text-[var(--muted)]">
                             {formatCurrency(product.price)}
                             {catLabel ? ` · ${catLabel}` : ''}
                             {product.status !== 'active' ? ` · ${product.status}` : ''}
@@ -650,7 +802,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 <Download className="mr-2 h-4 w-4" />
                 Download template
               </Button>
-              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]">
                 <Upload className="mr-2 h-4 w-4" />
                 Upload CSV
                 <input
@@ -675,17 +827,17 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                 variant="outline"
                 size="sm"
                 disabled={readOnly}
-                onClick={() => setBulkRows((r) => [...r, emptyBulkRow()])}
+                onClick={() => setBulkRows((r) => [...r, emptyBulkProductRow()])}
               >
                 <Plus className="mr-1 h-4 w-4" />
                 Row
               </Button>
             </CardHeader>
-            <CardContent className="space-y-3 overflow-x-auto">
+            <CardContent className="space-y-3">
               {bulkRows.map((row, idx) => (
                 <div
                   key={idx}
-                  className="grid min-w-[640px] grid-cols-2 gap-2 rounded-lg border border-gray-100 p-3 sm:grid-cols-4"
+                  className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   <Input
                     placeholder="Name"
@@ -709,16 +861,19 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
                       );
                     }}
                   />
-                  <Input
-                    placeholder="Category slug"
-                    value={row.category_slug}
-                    disabled={readOnly}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                  <ProductCategorySelect
+                    categories={cats}
+                    value={row.categoryId}
+                    onChange={(id) => {
                       setBulkRows((rows) =>
-                        rows.map((r, i) => (i === idx ? { ...r, category_slug: val } : r))
+                        rows.map((r, i) => (i === idx ? { ...r, categoryId: id } : r))
                       );
                     }}
+                    disabled={readOnly}
+                    onRefresh={loadAll}
+                    compact
+                    allowEmpty
+                    emptyLabel="No category"
                   />
                   <Input
                     placeholder="Stock"
@@ -741,8 +896,8 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
               >
                 Create all
               </Button>
-              {bulkResult && <p className="text-sm text-gray-600">{bulkResult}</p>}
-              <p className="text-xs text-gray-500">
+              {bulkResult && <p className="text-sm text-[var(--muted)]">{bulkResult}</p>}
+              <p className="text-xs text-[var(--muted)]">
                 CSV rows without an image use a placeholder URL until you edit each product and
                 upload a real image.
               </p>
@@ -759,7 +914,7 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         onConfirm={saveEdit}
         onCancel={() => setEditing(null)}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Input
               label="Name"
@@ -774,13 +929,15 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
             onChange={(e) => setEditForm((p) => ({ ...p, price: e.target.value }))}
             error={editErrors.price}
           />
-          <CategorySelect
+          <ProductCategorySelect
             label="Category"
             categories={cats}
             value={editForm.categoryId}
             onChange={(id) => setEditForm((p) => ({ ...p, categoryId: id }))}
             error={editErrors.category}
             onRefresh={loadAll}
+            allowEmpty={false}
+            emptyLabel="Select category"
           />
           <div className="sm:col-span-2">
             <Textarea
@@ -791,6 +948,80 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
               error={editErrors.description}
             />
           </div>
+          <div className="sm:col-span-2">
+            <ProductImageGalleryField
+              slots={editGallery}
+              onChange={setEditGallery}
+              error={editErrors.image}
+            />
+          </div>
+          {editing ? (
+            <div className="sm:col-span-2 rounded-lg border border-[var(--border)]">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]/30"
+                onClick={() => setEditSeoOpen((o) => !o)}
+              >
+                {editSeoOpen ? (
+                  <ChevronDown className="h-4 w-4 text-[var(--muted)]" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
+                )}
+                SEO
+              </button>
+              {editSeoOpen ? (
+                <div className="border-t border-[var(--border)] px-3 pb-3 pt-2">
+                  <OwnerSeoProductFields
+                    compact
+                    entry={editSeoDraft}
+                    imageUrls={productGalleryImageUrls(editing)}
+                    previewTitle={
+                      editSeoDraft.title?.trim() ||
+                      resolveProductSeo(seoPreviewConfig, editing).title
+                    }
+                    previewDescription={
+                      editSeoDraft.description?.trim() ||
+                      resolveProductSeo(seoPreviewConfig, editing).description
+                    }
+                    previewUrl={
+                      typeof window !== 'undefined'
+                        ? `${window.location.origin}/shop/${editing.slug}`
+                        : `/shop/${editing.slug}`
+                    }
+                    onChange={(patch) => setEditSeoDraft((d) => ({ ...d, ...patch }))}
+                    suggesting={editSeoSuggesting}
+                    suggestError={editSeoSuggestError}
+                    onSuggest={() => {
+                      void (async () => {
+                        setEditSeoSuggestError(null);
+                        setEditSeoSuggesting(true);
+                        try {
+                          const res = await ownerFetch('/api/owner/seo/suggest', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ productId: editing.id }),
+                          });
+                          const data = await res.json();
+                          if (!res.ok) throw new Error(data.error || 'Suggest failed');
+                          setEditSeoDraft((d) => ({
+                            ...d,
+                            title: data.title,
+                            description: data.metaDescription,
+                          }));
+                        } catch (e) {
+                          setEditSeoSuggestError(
+                            e instanceof Error ? e.message : 'AI suggest failed'
+                          );
+                        } finally {
+                          setEditSeoSuggesting(false);
+                        }
+                      })();
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </ConfirmDialog>
 
@@ -803,78 +1034,6 @@ export function ProductsManager({ compact, readOnly }: ProductsManagerProps) {
         onConfirm={confirmDelete}
         onCancel={() => setDeleteId(null)}
       />
-    </div>
-  );
-}
-
-function CategorySelect({
-  label,
-  categories,
-  value,
-  onChange,
-  disabled,
-  error,
-  onRefresh,
-}: {
-  label: string;
-  categories: Category[];
-  value: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
-  error?: string;
-  onRefresh: () => void;
-}) {
-  const [newName, setNewName] = useState('');
-  const [creating, setCreating] = useState(false);
-
-  const createCategory = async () => {
-    if (!newName.trim()) return;
-    setCreating(true);
-    try {
-      const cat = await categoryApi.create({ name: newName.trim() });
-      await onRefresh();
-      onChange(cat.id);
-      setNewName('');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  return (
-    <div>
-      {label && <label className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>}
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'w-full rounded-lg border px-3 py-2 text-sm',
-          error ? 'border-red-300' : 'border-gray-300',
-          disabled && 'cursor-not-allowed bg-gray-50'
-        )}
-      >
-        <option value="">Select category</option>
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
-      {!disabled && (
-        <div className="mt-2 flex gap-2">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="New category name"
-            className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-          />
-          <Button type="button" size="sm" variant="outline" isLoading={creating} onClick={createCategory}>
-            Add
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

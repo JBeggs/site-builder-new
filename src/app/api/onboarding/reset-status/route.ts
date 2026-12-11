@@ -1,76 +1,201 @@
 import { NextResponse } from 'next/server';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { PublishAuthError } from '@/lib/server/publish-auth';
-import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
+import { assertOwnerForSiteReset } from '@/lib/server/site-reset-owner-auth';
 import {
   getSiteResetTask,
   isSiteResetApproved,
   isSiteResetPending,
 } from '@/lib/server/site-reset-tasks';
-import { executeApprovedSiteReset } from '@/lib/server/execute-site-reset';
+import { readSiteResetProgress, setSiteResetProgressStep } from '@/lib/server/site-reset-progress';
+import { BackendApiError } from '@/lib/server/backend-api-error';
+import { backendHttpErrorMessage, httpStatusFromBackendErrorMessage } from '@/lib/server/backend-http';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
+import { siteResetLookupErrorResponse } from '@/lib/server/onboarding-reset-route-errors';
+
+function ownerAuthRequiredResponse(message?: string) {
+  const expired =
+    !message ||
+    message === 'Authentication required' ||
+    message === 'Owner authentication required' ||
+    message === 'Session expired';
+  return NextResponse.json(
+    {
+      error: expired ? 'Your session expired — sign in again.' : message,
+    },
+    { status: 401 }
+  );
+}
+
+function routeErrorFromThrown(err: unknown): { error: string; status: number } {
+  if (err instanceof BackendApiError && err.upstream) {
+    return {
+      error: backendHttpErrorMessage(err.upstream.httpStatus, err.upstream.path),
+      status: err.upstream.httpStatus,
+    };
+  }
+  const message = err instanceof Error ? err.message : 'Reset status unavailable';
+  return {
+    error: message,
+    status: httpStatusFromBackendErrorMessage(message),
+  };
+}
+
+function progressResponse(
+  taskId: string,
+  removeProducts: boolean,
+  step: NonNullable<Awaited<ReturnType<typeof readSiteResetProgress>>>['step'],
+  error?: string
+) {
+  if (step === 'failed') {
+    return NextResponse.json({
+      phase: 'error' as const,
+      taskId,
+      message: error || 'Site reset failed.',
+      step,
+      removeProducts,
+    });
+  }
+  if (step === 'complete') {
+    return NextResponse.json({
+      phase: 'complete' as const,
+      taskId,
+      step,
+      removeProducts,
+      message: 'Your site is ready for fresh setup.',
+      redirectTo: '/',
+    });
+  }
+  return NextResponse.json({
+    phase: 'executing' as const,
+    taskId,
+    step,
+    removeProducts,
+  });
+}
 
 export async function GET(request: Request) {
   try {
+    const owner = await assertOwnerForSiteReset(request);
+
     const configured = Boolean(await loadSiteConfigFromDisk());
+    const lookup = await getSiteResetTask(owner.accessToken, owner.companyId);
+    if (!lookup.ok) {
+      return siteResetLookupErrorResponse(lookup);
+    }
+    const task = lookup.task;
+
     if (!configured) {
+      if (task) {
+        const removeProducts = Boolean(task.metadata.remove_products);
+        const progress = await readSiteResetProgress(owner.companyId);
+        if (progress && progress.taskId === task.id && progress.step === 'failed') {
+          return progressResponse(task.id, removeProducts, 'failed', progress.error);
+        }
+        if (
+          (progress && progress.taskId === task.id && progress.step === 'complete') ||
+          task.metadata.reset_applied
+        ) {
+          return progressResponse(task.id, removeProducts, 'complete');
+        }
+        if (progress && progress.taskId === task.id) {
+          return progressResponse(task.id, removeProducts, progress.step, progress.error);
+        }
+      }
       return NextResponse.json({ phase: 'not_launched' });
     }
 
-    const { owner } = await assertCanMutateSite(request);
-    if (!owner) {
-      return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
-    }
-
-    const task = await getSiteResetTask(owner.accessToken, owner.companyId);
-
     if (!task) {
       return NextResponse.json({ phase: 'none' });
+    }
+
+    const removeProducts = Boolean(task.metadata.remove_products);
+    const progress = await readSiteResetProgress(owner.companyId);
+
+    if (progress && progress.taskId === task.id) {
+      if (progress.step === 'failed') {
+        return progressResponse(task.id, removeProducts, 'failed', progress.error);
+      }
+      if (progress.step === 'complete') {
+        return progressResponse(task.id, removeProducts, 'complete');
+      }
+      if (progress.step === 'waiting_vercel') {
+        const liveConfigured = Boolean(await loadSiteConfigFromDisk());
+        if (!liveConfigured) {
+          await setSiteResetProgressStep(owner.companyId, {
+            taskId: task.id,
+            step: 'complete',
+            removeProducts,
+          });
+          return progressResponse(task.id, removeProducts, 'complete');
+        }
+        return progressResponse(task.id, removeProducts, 'waiting_vercel');
+      }
+      return progressResponse(task.id, removeProducts, progress.step);
+    }
+
+    if (task.metadata.reset_applied) {
+      const liveConfigured = Boolean(await loadSiteConfigFromDisk());
+      if (!liveConfigured) {
+        return progressResponse(task.id, removeProducts, 'complete');
+      }
+      return progressResponse(task.id, removeProducts, 'waiting_vercel');
     }
 
     if (isSiteResetPending(task)) {
       return NextResponse.json({
         phase: 'pending',
         taskId: task.id,
+        removeProducts,
+        message: "Reset requested — we'll confirm payment and reset your site.",
+      });
+    }
+
+    if (isSiteResetApproved(task)) {
+      return NextResponse.json({
+        phase: 'approved',
+        taskId: task.id,
+        removeProducts,
+      });
+    }
+
+    if (task.status === 'done' && task.metadata.approved !== true) {
+      return NextResponse.json({
+        phase: 'pending',
+        taskId: task.id,
+        removeProducts,
         message:
           "Reset requested — we'll confirm payment and reset your site.",
       });
     }
 
-    if (isSiteResetApproved(task)) {
-      const outcome = await executeApprovedSiteReset({
-        accessToken: owner.accessToken,
-        companyId: owner.companyId,
-        task,
-      });
-      if (outcome === 'executed' || outcome === 'already_done') {
-        return NextResponse.json({
-          phase: 'complete',
-          taskId: task.id,
-          message: 'Reset complete — starting fresh setup.',
-          redirectTo: '/',
-        });
-      }
-    }
-
-    if (task.metadata.reset_applied || task.status === 'done') {
-      return NextResponse.json({
-        phase: 'complete',
-        taskId: task.id,
-        message: 'Reset complete — starting fresh setup.',
-        redirectTo: '/',
-      });
-    }
-
     return NextResponse.json({
-      phase: 'pending',
+      phase: 'none',
       taskId: task.id,
-      message:
-        "Reset requested — we'll confirm payment and reset your site.",
+      removeProducts,
     });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      if (err.status === 401) {
+        return ownerAuthRequiredResponse(err.message);
+      }
+      return NextResponse.json(
+        attachOnboardingResponseMeta(
+          { error: err.message },
+          { httpStatus: err.status, code: 'reset_status_auth_failed' },
+          err
+        ),
+        { status: err.status }
+      );
     }
-    return NextResponse.json({ error: 'Reset status unavailable' }, { status: 500 });
+    const { error, status } = routeErrorFromThrown(err);
+    return NextResponse.json(
+      attachOnboardingResponseMeta(
+        { error },
+        { httpStatus: status, code: 'reset_status_failed' },
+        err
+      ),
+      { status }
+    );
   }
 }

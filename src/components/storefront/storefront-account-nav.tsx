@@ -2,175 +2,180 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ChevronDown, Menu, User, X } from 'lucide-react';
+import { ChevronDown, User } from 'lucide-react';
 import { useCustomerAuth } from '@/lib/customer-auth/customer-auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
+import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
 
-export function StorefrontAccountNav({ brandColor }: { brandColor: string }) {
-  const { isAuthenticated, profile, isStoreOwner, logout: customerLogout } = useCustomerAuth();
+type StorefrontAccountNavProps = {
+  brandColor: string;
+  className?: string;
+  /** Render actions inline (e.g. inside the house mobile menu) — no nested menu button. */
+  inline?: boolean;
+  onNavigate?: () => void;
+};
+
+const headerLinkClass =
+  'rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]';
+
+export function StorefrontAccountNav({
+  brandColor,
+  className,
+  inline = false,
+  onNavigate,
+}: StorefrontAccountNavProps) {
+  const { isAuthenticated, profile, canManageSite, logout: customerLogout } = useCustomerAuth();
   const {
     isAuthenticated: ownerAuthed,
     canManageCompany,
     user: ownerUser,
     logout: ownerLogout,
   } = useAuth();
-  const showOwnerLinks = isStoreOwner || (ownerAuthed && canManageCompany);
-  const showAccountNav = isAuthenticated || (ownerAuthed && canManageCompany);
+  const showOwnerLinks = canManageSite || (ownerAuthed && canManageCompany);
+  const showAccountNav =
+    isAuthenticated || showOwnerLinks || (ownerAuthed && canManageCompany);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const linkClass =
-    'rounded-lg px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/15 hover:text-white';
+  const email = profile?.email || ownerUser?.email;
+  const signupBg = ensurePrimaryContrastForWhiteText(brandColor).primary;
+  const signupClass =
+    'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-center text-sm font-semibold hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]';
+  const signupStyle = { backgroundColor: signupBg, color: '#FFFFFF' as const };
 
-  const accountMenuItems = (
+  const signOut = () => {
+    if (isAuthenticated) customerLogout();
+    if (ownerAuthed) ownerLogout();
+    setAccountOpen(false);
+    onNavigate?.();
+  };
+
+  const signOutButton = (
+    <button
+      type="button"
+      className={cn(
+        'shrink-0 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-semibold text-[var(--foreground)]',
+        'hover:bg-[var(--accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]'
+      )}
+      onClick={signOut}
+    >
+      Sign out
+    </button>
+  );
+
+  const shopperLinkClass = (inMenu: boolean) =>
+    inMenu
+      ? 'block rounded-lg px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]'
+      : 'block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]';
+
+  const shopperAccountLinks = (inMenu: boolean) => (
     <>
       <Link
         href="/account"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
+        className={shopperLinkClass(inMenu)}
+        onClick={() => {
+          setAccountOpen(false);
+          onNavigate?.();
+        }}
       >
         My account
       </Link>
       <Link
         href="/account#orders"
-        className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => setAccountOpen(false)}
+        className={shopperLinkClass(inMenu)}
+        onClick={() => {
+          setAccountOpen(false);
+          onNavigate?.();
+        }}
       >
         My orders
       </Link>
-      {showOwnerLinks && (
-        <>
+    </>
+  );
+
+  const showShopperDropdown = showAccountNav && !showOwnerLinks && isAuthenticated;
+
+  const accountDropdown = showShopperDropdown ? (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        className={cn(headerLinkClass, 'inline-flex items-center gap-1 text-[var(--foreground)]')}
+        onClick={() => setAccountOpen((v) => !v)}
+        aria-expanded={accountOpen}
+      >
+        <User className="h-4 w-4" aria-hidden />
+        Account
+        <ChevronDown className="h-3 w-3" aria-hidden />
+      </button>
+      {accountOpen ? (
+        <div className="absolute right-0 z-50 mt-2 min-w-[12rem] rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 text-sm shadow-lg">
+          {email ? (
+            <p className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)]">
+              {email}
+            </p>
+          ) : null}
+          {shopperAccountLinks(false)}
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
+  if (inline) {
+    if (!showAccountNav) {
+      return (
+        <div className={cn('flex flex-col gap-2', className)}>
           <Link
-            href="/owner"
-            className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-            onClick={() => setAccountOpen(false)}
+            href={BUILTIN_STOREFRONT_AUTH.customerLogin}
+            className="rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--foreground)]"
+            onClick={onNavigate}
           >
-            Edit site
+            Sign in
           </Link>
           <Link
-            href="/dashboard"
-            className="block px-3 py-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-            onClick={() => setAccountOpen(false)}
+            href={BUILTIN_STOREFRONT_AUTH.customerSignup}
+            className={signupClass}
+            style={signupStyle}
+            onClick={onNavigate}
           >
-            Dashboard
+            Sign up
+          </Link>
+        </div>
+      );
+    }
+
+    return (
+      <div className={cn('flex flex-col gap-3', className)}>
+        {email ? <p className="text-sm text-[var(--muted)]">{email}</p> : null}
+        {showOwnerLinks ? (
+          <p className="text-xs text-[var(--muted)]">
+            Store links are in the header — use those to manage your site.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-1">{shopperAccountLinks(true)}</div>
+        )}
+        {signOutButton}
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn('flex shrink-0 items-center gap-2', className)}>
+      {!showAccountNav ? (
+        <>
+          <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={cn(headerLinkClass, 'min-h-11')}>
+            Sign in
+          </Link>
+          <Link href={BUILTIN_STOREFRONT_AUTH.customerSignup} className={signupClass} style={signupStyle}>
+            Sign up
           </Link>
         </>
+      ) : (
+        <>
+          {signOutButton}
+          {accountDropdown}
+        </>
       )}
-      <button
-        type="button"
-        className="block w-full px-3 py-2 text-left text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-        onClick={() => {
-          if (isAuthenticated) customerLogout();
-          if (ownerAuthed) ownerLogout();
-          setAccountOpen(false);
-        }}
-      >
-        Sign out
-      </button>
-    </>
-  );
-
-  return (
-    <>
-      <div className="hidden items-center gap-1 sm:flex">
-        {!showAccountNav ? (
-          <>
-            <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={linkClass}>
-              Login
-            </Link>
-            <Link
-              href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-              className={cn(linkClass, 'bg-white/20 font-semibold text-white')}
-            >
-              Sign up
-            </Link>
-          </>
-        ) : (
-          <div className="relative">
-            <button
-              type="button"
-              className={cn(linkClass, 'inline-flex items-center gap-1')}
-              onClick={() => setAccountOpen((v) => !v)}
-            >
-              <User className="h-4 w-4" aria-hidden />
-              Account
-              <ChevronDown className="h-3 w-3" aria-hidden />
-            </button>
-            {accountOpen && (
-              <div className="absolute right-0 z-50 mt-2 min-w-[12rem] rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 text-sm shadow-lg">
-                <p className="border-b border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)]">
-                  {profile?.email || ownerUser?.email}
-                </p>
-                {accountMenuItems}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <button
-        type="button"
-        className="rounded-lg bg-white/15 p-2 text-white sm:hidden"
-        aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-        onClick={() => setMobileOpen((v) => !v)}
-      >
-        {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
-
-      {mobileOpen && (
-        <MobileDrawerOverlay onClose={() => setMobileOpen(false)}>
-          <div
-            className="ml-auto flex h-full w-[min(100%,280px)] flex-col gap-2 bg-[var(--surface)] p-4 pt-16 shadow-xl"
-            style={{ borderLeft: `3px solid ${brandColor}` }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {!showAccountNav ? (
-              <>
-                <Link
-                  href={BUILTIN_STOREFRONT_AUTH.customerLogin}
-                  className="rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--foreground)]"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/account/signup"
-                  className="rounded-lg px-3 py-2 text-center font-semibold text-white"
-                  style={{ backgroundColor: brandColor }}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Sign up
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-[var(--muted)]">{profile?.email || ownerUser?.email}</p>
-                {accountMenuItems}
-              </>
-            )}
-          </div>
-        </MobileDrawerOverlay>
-      )}
-    </>
-  );
-}
-
-function MobileDrawerOverlay({
-  children,
-  onClose,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-40 flex bg-black/40 sm:hidden"
-      role="presentation"
-      onClick={onClose}
-    >
-      {children}
     </div>
   );
 }

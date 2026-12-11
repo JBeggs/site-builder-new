@@ -5,8 +5,6 @@ import { localizeScriptedTurnResult } from './onboarding-ai-i18n';
 import { aiConfigured, chatCompletion } from './ai-client';
 import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import { isScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
-import { assistantMessage } from '@/lib/i18n/onboarding-assistant-copy';
-import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import {
   appendOptionsToMessage,
   onboardingOptionsForPhase,
@@ -20,6 +18,8 @@ import {
   scrubPasswordFromUserText,
 } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { scrubChatMessageContentForServer } from '@/lib/onboarding/onboarding-chat-image-sanitize';
+import { onboardingChatUsesLlm } from './onboarding-chat-ai-path';
+import { OnboardingGenerationError } from './onboarding-generation-error';
 
 const UPDATE_STATE_TOOL = {
   type: 'function' as const,
@@ -54,36 +54,26 @@ export async function runOnboardingAiTurn(params: {
   state: OnboardingState;
   quickReplies?: string[];
   embedPricingPlans?: boolean;
+  pricingPlansSelectable?: boolean;
   pricingPlans?: { id: string; title: string; lines: string[] }[];
   pricingPlansLead?: string;
-  usedAi: boolean;
+  selectedBillingPlanId?: OnboardingState['billingPlanId'];
 }> {
   const resolved = resolvePhaseFromAnswers(params.state);
 
   const scripted = async () =>
-    localizeScriptedTurnResult({
-      ...runScriptedOnboardingTurn(params.messages, resolved),
-      usedAi: false as const,
-    });
+    localizeScriptedTurnResult(runScriptedOnboardingTurn(params.messages, resolved));
 
-  if (mustChooseLanguageFirst(resolved)) {
-    return scripted();
-  }
-
-  if (isScriptedChatLang(resolved.chatLanguage)) {
-    return scripted();
-  }
-
-  if (
-    resolved.phase === 'account_password' ||
-    resolved.phase === 'account_email' ||
-    resolved.phase === 'products'
-  ) {
+  if (!onboardingChatUsesLlm(resolved)) {
     return scripted();
   }
 
   if (!aiConfigured()) {
-    return scripted();
+    throw new OnboardingGenerationError(
+      'ai_not_configured',
+      'Chat AI is not configured on this server (AI_API_KEY missing)',
+      'chat_llm'
+    );
   }
 
   const lang = resolved.chatLanguage || 'en';
@@ -92,8 +82,7 @@ export async function runOnboardingAiTurn(params: {
       ? resolved.chatLanguageCustom.trim()
       : languageLabel(lang);
 
-  try {
-    const system = `You are a friendly website onboarding assistant.
+  const system = `You are a friendly website onboarding assistant.
 - Chat language: ${langName} (${lang}). Reply ONLY in that language.
 - Store all business data in ENGLISH via update_onboarding_state (translate user answers).
 - Ask ONE question at a time. NEVER ask open-ended without listing concrete choices.
@@ -107,51 +96,48 @@ export async function runOnboardingAiTurn(params: {
 - Collect: company name, business type, address, contact, social (or skip), brand colour hex, layout. Products are collected separately in chat — NEVER invent or suggest product names, prices, or descriptions.
 Current state JSON: ${JSON.stringify(redactStateForAiPrompt(resolved))}`;
 
-    const { content, toolCalls } = await chatCompletion({
-      system,
-      messages: params.messages.map((m) => ({
-        role: m.role,
-        content:
-          m.role === 'user'
-            ? scrubPasswordFromUserText(
-                scrubChatMessageContentForServer(m.content, m.imageAttachmentKind)
-              )
-            : m.content,
-      })),
-      tools: [UPDATE_STATE_TOOL],
-    });
+  const { content, toolCalls } = await chatCompletion({
+    system,
+    messages: params.messages.map((m) => ({
+      role: m.role,
+      content:
+        m.role === 'user'
+          ? scrubPasswordFromUserText(
+              scrubChatMessageContentForServer(m.content, m.imageAttachmentKind)
+            )
+          : m.content,
+    })),
+    tools: [UPDATE_STATE_TOOL],
+  });
 
-    let state = resolvePhaseFromAnswers({ ...resolved });
-    for (const call of toolCalls || []) {
-      if (call.name === 'update_onboarding_state') {
-        const patch = JSON.parse(call.arguments) as Partial<OnboardingState>;
-        const { password: _drop, ...safe } = patch as Partial<OnboardingState> & { password?: string };
-        state = resolvePhaseFromAnswers({ ...state, ...safe, products: state.products });
-      }
-    }
-
-    const phase = state.phase;
-    const opts = onboardingOptionsForPhase(phase, state);
-    const fallbackLang = asScriptedChatLang(resolved.chatLanguage);
-    let base =
-      content || assistantMessage(fallbackLang, 'aiThanksPickOption');
-    if (messageAsksForPassword(base) || /site setup assistant/i.test(base)) {
-      return localizeScriptedTurnResult({
-        ...runScriptedOnboardingTurn(params.messages, state),
-        usedAi: false,
-      });
-    }
-    base = sanitizeAssistantReply(base, state);
-    return {
-      assistantMessage: appendOptionsToMessage(base, phase, state),
-      state,
-      quickReplies: opts.options,
-      usedAi: true,
-    };
-  } catch {
-    return localizeScriptedTurnResult({
-      ...runScriptedOnboardingTurn(params.messages, resolved),
-      usedAi: false,
-    });
+  const trimmed = content?.trim();
+  if (!trimmed) {
+    throw new OnboardingGenerationError('chat_empty_response', 'Chat AI returned an empty reply', 'chat_llm');
   }
+  if (messageAsksForPassword(trimmed) || /site setup assistant/i.test(trimmed)) {
+    throw new OnboardingGenerationError(
+      'chat_policy_violation',
+      'Chat AI returned disallowed content (password or duplicate greeting)',
+      'chat_llm'
+    );
+  }
+
+  let state = resolvePhaseFromAnswers({ ...resolved });
+  for (const call of toolCalls || []) {
+    if (call.name === 'update_onboarding_state') {
+      const patch = JSON.parse(call.arguments) as Partial<OnboardingState>;
+      const { password: _drop, ...safe } = patch as Partial<OnboardingState> & { password?: string };
+      void _drop;
+      state = resolvePhaseFromAnswers({ ...state, ...safe, products: state.products });
+    }
+  }
+
+  const phase = state.phase;
+  const opts = onboardingOptionsForPhase(phase, state);
+  const base = sanitizeAssistantReply(trimmed, state);
+  return localizeScriptedTurnResult({
+    assistantMessage: appendOptionsToMessage(base, phase, state),
+    state,
+    quickReplies: opts.options,
+  });
 }

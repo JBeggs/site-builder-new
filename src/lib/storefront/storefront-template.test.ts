@@ -22,6 +22,8 @@ describe('built-in storefront template (onboarding publish)', () => {
     const root = path.dirname(fileURLToPath(import.meta.url));
     const paths = [
       '../../components/storefront/storefront-frame.tsx',
+      '../../components/storefront/house/house-header.tsx',
+      '../../components/storefront/house/house-news-header.tsx',
       '../../components/storefront/house/house-footer.tsx',
       '../../app/(dashboard)/preview/page.tsx',
     ].map((p) => path.join(root, p));
@@ -31,12 +33,22 @@ describe('built-in storefront template (onboarding publish)', () => {
     assert.ok(!/builder_subdomain_branding/i.test(combined));
   });
 
+  it('published storefront headers use visible manager auth links component', () => {
+    const root = path.dirname(fileURLToPath(import.meta.url));
+    const headerPaths = [
+      '../../components/storefront/house/house-header.tsx',
+      '../../components/storefront/house/house-news-header.tsx',
+    ].map((p) => path.join(root, p));
+    const combined = headerPaths.map((p) => readFileSync(p, 'utf8')).join('\n');
+    assert.match(combined, /StorefrontHeaderAuthLinks/);
+    assert.match(combined, /StorefrontManagerHeaderLinks|storefront-header-auth-links/);
+  });
+
   it('builtin footer auth renders Login link for any configured site', () => {
     freshOnboardingSiteConfig();
     const html = renderToStaticMarkup(React.createElement(StorefrontBuiltInFooterAuth));
     assert.match(html, new RegExp(`href="${BUILTIN_STOREFRONT_AUTH.customerLogin}"`));
     assert.match(html, />Login</);
-    assert.match(html, />Owner login</);
-    assert.ok(html.includes('/login?next='), 'owner login href');
+    assert.doesNotMatch(html, />Owner login</);
   });
 });

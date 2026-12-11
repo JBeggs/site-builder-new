@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useCart } from '@/components/cart/cart-provider';
 import { Button } from '@/components/ui/button';
 import type { Product } from '@/lib/types';
+import { primaryProductListImage } from '@/lib/products/product-gallery-urls';
 
 export function AddToCartButton({
   product,
@@ -26,7 +27,7 @@ export function AddToCartButton({
           productId: product.id,
           slug: product.slug,
           name: product.name,
-          image: product.image_thumbnail || product.image,
+          image: primaryProductListImage(product),
           price: product.price,
           quantity: 1,
         });

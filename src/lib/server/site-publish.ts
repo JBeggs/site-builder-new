@@ -2,6 +2,7 @@ import { buildSiteConfig } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import {
   isGithubRepoConfigured,
+  mockPublishFiles,
   publishFilesToMainRepo,
 } from './github-single-repo';
 import {
@@ -13,7 +14,7 @@ import {
 import type { PublishStep } from '@/lib/publish-types';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import { mergeSeoSettings } from '@/lib/site-config-commerce';
-import { loadSiteConfigFromDisk } from './load-site-config';
+import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { BackendApiError } from './backend-api-error';
@@ -26,6 +27,7 @@ import {
 import { AI_PLANS } from '@/config/ai-allowances';
 import { serverEnsureNewsCategories } from './news-backend';
 import { mockApiEnabled } from './mock-backend';
+import { featureConsentWithSiteDefaults } from '@/lib/commerce/feature-consent';
 import {
   commerceSettingsForBillingPlan,
   integrationsForBillingPlan,
@@ -38,6 +40,7 @@ import {
 } from './admin-task-request';
 import { buildPolicyPagesForConfig } from '@/lib/storefront/build-policy-pages';
 import { billingPlanIdForLaunch } from '@/lib/onboarding/billing-plan-launch';
+import { storefrontSettingsForPublish } from '@/lib/storefront/publish-storefront-copy';
 
 function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
   const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -65,6 +68,22 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
   }
 
   const auth = await authenticateOnboardingOwner(state);
+  return provisionBackendAfterAuth(state, auth);
+}
+
+export type AfterLaunchProductPersist = (state: OnboardingState) => Promise<void>;
+
+export async function provisionBackendAfterAuth(
+  state: OnboardingState,
+  auth: Awaited<ReturnType<typeof authenticateOnboardingOwner>>,
+  hooks?: { afterEachProduct?: AfterLaunchProductPersist }
+): Promise<{
+  accessToken: string;
+  companyId: string;
+  company: Awaited<ReturnType<typeof serverGetCompany>>;
+  categoryId: string;
+  productRefs: { id: string; slug: string }[];
+}> {
   const { accessToken, companyId } = auth;
   let company = auth.company;
 
@@ -77,10 +96,6 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
     address_street: state.addressLine,
     address_country: 'ZA',
   };
-  if (state.addressLine?.includes(',')) {
-    const [, city] = state.addressLine.split(',').map((s) => s.trim());
-    if (city) patch.address_city = city;
-  }
 
   // Logo is committed to the site repo under public/images/brand/ at publish time.
   await serverPatchCompany(accessToken, companyId, patch);
@@ -111,7 +126,7 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
     throwIfCannotAddProducts(planId, productRefs.length, adding);
     for (let i = productRefs.length; i < products.length; i += 1) {
       const draft = products[i];
-      let imageUrl = company.logo_url || '';
+      let imageUrl: string | undefined;
       if (draft.imageDataUrl?.startsWith('data:image')) {
         const parsed = dataUrlToBuffer(draft.imageDataUrl);
         if (parsed) {
@@ -124,15 +139,41 @@ export async function provisionBackendFromOnboarding(state: OnboardingState): Pr
           );
           imageUrl = media.file_url;
         }
+      } else if (company.logo_url?.trim()) {
+        imageUrl = company.logo_url.trim();
       }
-      const created = await serverCreateProduct(accessToken, companyId, {
+      const productBody: Parameters<typeof serverCreateProduct>[2] = {
         name: draft.name,
         description: draft.description,
         price: draft.price,
-        image: imageUrl,
         category: categoryId,
-      });
-      productRefs.push({ id: created.id, slug: created.slug });
+      };
+      if (imageUrl) productBody.image = imageUrl;
+      try {
+        const created = await serverCreateProduct(accessToken, companyId, productBody);
+        productRefs.push({ id: created.id, slug: created.slug });
+        const progressState: OnboardingState = {
+          ...state,
+          productRefs: [...productRefs],
+          categoryId,
+          accessToken,
+          backendCompanyId: companyId,
+        };
+        if (hooks?.afterEachProduct) {
+          await hooks.afterEachProduct(progressState);
+        }
+      } catch (err) {
+        throw new BackendApiError({
+          status: err instanceof BackendApiError ? err.status : 502,
+          code: err instanceof BackendApiError ? err.code : 'product_create_failed',
+          userMessage:
+            err instanceof BackendApiError
+              ? err.userMessage
+              : 'Could not create a product during launch.',
+          data: { productRefs: [...productRefs] },
+          upstream: err instanceof BackendApiError ? err.upstream : undefined,
+        });
+      }
     }
   }
 
@@ -166,7 +207,13 @@ async function maybeRequestOnboardingAdminTasks(
       accessToken,
       companyId,
       kind: 'custom_domain_dns',
-      metadata: { domain },
+      metadata: {
+        domain,
+        tld: state.customDomainTld,
+        supplier_price_zar: state.customDomainSupplierPriceZar,
+        markup: state.customDomainMarkup,
+        price_zar: state.customDomainPriceZar,
+      },
     });
   }
 
@@ -200,7 +247,7 @@ export async function commitSiteConfigToRepo(params: {
   ];
 
   const deployId = `deploy-${Date.now()}`;
-  const existingConfig = await loadSiteConfigFromDisk();
+  const existingConfig = await loadBakedSiteConfigFromDisk();
   // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
   // committing site-config.json only switches the tenant on — redeploy picks up new template code.
   const brandAssets = await brandAssetsForRepoCommit(params.state);
@@ -219,7 +266,42 @@ export async function commitSiteConfigToRepo(params: {
       addressLine: params.state.addressLine,
     },
   };
-  const policyPages = buildPolicyPagesForConfig(params.state.featureConsent, policyNameContact);
+  const siteMode = isNewsSite(params.state) ? 'news' : 'commerce';
+  const resolvedFeatureConsent = featureConsentWithSiteDefaults(params.state.featureConsent, {
+    billingPlanId,
+    siteMode,
+  });
+  const policyPages = buildPolicyPagesForConfig(resolvedFeatureConsent, policyNameContact);
+
+  const siteIcons =
+    brandAssets.faviconPublicPaths && brandAssets.logoPublicPath
+      ? {
+          faviconUrl: brandAssets.faviconPublicPaths.faviconUrl,
+          iconUrl: brandAssets.faviconPublicPaths.iconUrl,
+          appleTouchIconUrl: brandAssets.faviconPublicPaths.appleTouchIconUrl,
+          icon192Url: brandAssets.faviconPublicPaths.icon192Url,
+          icon512Url: brandAssets.faviconPublicPaths.icon512Url,
+          manifestUrl: brandAssets.faviconPublicPaths.manifestUrl,
+        }
+      : existingConfig?.siteIcons;
+
+  const commerce = commerceSettingsForBillingPlan(
+    billingPlanId,
+    existingConfig?.commerce,
+    resolvedFeatureConsent,
+    siteMode
+  );
+  const bannerPath = brandAssets.bannerPublicPath || existingConfig?.heroImageUrl;
+  const pageHeroes =
+    bannerPath && !isNewsSite(params.state)
+      ? {
+          ...existingConfig?.pageHeroes,
+          home: {
+            ...existingConfig?.pageHeroes?.home,
+            imageUrl: bannerPath,
+          },
+        }
+      : existingConfig?.pageHeroes;
 
   const config = buildSiteConfig({
     company: companyForSite,
@@ -231,23 +313,28 @@ export async function commitSiteConfigToRepo(params: {
     footerVariant: params.state.footerVariant,
     brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
     secondaryColor: params.state.secondaryColor,
-    heroImageUrl: brandAssets.bannerPublicPath || existingConfig?.heroImageUrl,
+    heroImageUrl: bannerPath,
     pageContent: params.state.pageContent,
+    pageHeroes,
+    storefront: {
+      ...existingConfig?.storefront,
+      ...storefrontSettingsForPublish({
+        companyName: params.state.companyName || params.company.name,
+        commerce,
+      }),
+    },
     tagline: params.state.tagline,
     about: params.state.aboutContent || params.state.description,
     social: params.state.social,
     policyPages,
     productRefs: params.productRefs,
     categoryId: params.categoryId,
+    contactAddressLine: params.state.addressLine,
     deployId,
     preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
     preferredLanguageLabel: params.preferredLanguageLabel,
-    featureConsent: params.state.featureConsent,
-    commerce: commerceSettingsForBillingPlan(
-      billingPlanId,
-      existingConfig?.commerce,
-      params.state.featureConsent
-    ),
+    featureConsent: resolvedFeatureConsent,
+    commerce,
     seo: mergeSeoSettings({
       ...existingConfig?.seo,
       ...(brandAssets.bannerPublicPath ? { ogImageUrl: brandAssets.bannerPublicPath } : {}),
@@ -255,9 +342,16 @@ export async function commitSiteConfigToRepo(params: {
     analytics: existingConfig?.analytics,
     integrations: integrationsForBillingPlan(
       billingPlanId,
-      existingConfig?.integrations,
-      params.state.featureConsent
+      {
+        ...existingConfig?.integrations,
+        ...(params.state.calcomBookingUrl?.trim()
+          ? { calcomUrl: params.state.calcomBookingUrl.trim() }
+          : {}),
+      },
+      resolvedFeatureConsent,
+      siteMode
     ),
+    siteIcons,
   });
 
   parseSiteConfig(config);
@@ -267,7 +361,16 @@ export async function commitSiteConfigToRepo(params: {
   steps.find((s) => s.id === 'commit')!.state = 'running';
   let commitSha: string;
   try {
-    if (!isGithubRepoConfigured()) {
+    if (mockApiEnabled()) {
+      const { writeFile } = await import('node:fs/promises');
+      const configPath = `${process.cwd()}/site-config.json`;
+      await writeFile(configPath, configJson, 'utf8');
+      const published = await mockPublishFiles();
+      commitSha = published.commitSha;
+      steps.find((s) => s.id === 'commit')!.state = 'done';
+      steps.find((s) => s.id === 'merge')!.state = 'done';
+      steps.find((s) => s.id === 'deploy')!.state = 'done';
+    } else if (!isGithubRepoConfigured()) {
       steps.find((s) => s.id === 'commit')!.state = 'error';
       steps.find((s) => s.id === 'commit')!.detail = 'GitHub publish is not configured on this server';
       await requestOwnerAdminTask({

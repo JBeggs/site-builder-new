@@ -1,5 +1,6 @@
 import type { AiPlanId } from './ai-allowances';
 import { AI_PLANS } from './ai-allowances';
+import { PAYFAST_GATEWAY_ENABLED } from './billing-checkout';
 import { SITE_RESET_FEE_ZAR, SITE_RESET_PRICING_COPY } from './site-reset';
 
 export { SITE_RESET_FEE_ZAR, SITE_RESET_PRICING_COPY };
@@ -12,8 +13,9 @@ export type PlanFeatureSet = {
   maxProducts: number;
   customDomain: boolean;
   onlineCheckout: boolean;
-  /** Start includes both; owner enables either or both after our team configures merchants. */
+  /** Yoco card checkout (only active gateway in product UI). */
   yocoIncluded: boolean;
+  /** Dormant when PAYFAST_GATEWAY_ENABLED is false. */
   payfastIncluded: boolean;
   courierGuyShipping: boolean;
   newsletter: boolean;
@@ -102,7 +104,7 @@ export function paymentProvidersForPlan(planId: AiPlanId): ('cash' | 'yoco' | 'p
   const providers: ('cash' | 'yoco' | 'payfast')[] = [];
   if (f.onlineCheckout) {
     if (f.yocoIncluded) providers.push('yoco');
-    if (f.payfastIncluded) providers.push('payfast');
+    if (PAYFAST_GATEWAY_ENABLED && f.payfastIncluded) providers.push('payfast');
   }
   providers.push('cash');
   return [...new Set(providers)];

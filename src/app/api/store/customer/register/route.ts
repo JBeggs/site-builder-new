@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { customerRegister } from '@/lib/server/customer-store-auth';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function POST(request: Request) {
   try {
@@ -25,9 +26,10 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(session, { status: 201 });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : 'Registration failed' },
-      { status: 400 }
-    );
+    return storeApiErrorResponse(e, {
+      status: 400,
+      code: 'customer_register_failed',
+      message: 'Registration failed',
+    });
   }
 }

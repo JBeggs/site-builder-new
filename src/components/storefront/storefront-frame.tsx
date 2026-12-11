@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { SiteConfig } from '@/lib/site-config';
 import { HouseHeader } from '@/components/storefront/house/house-header';
+import { STOREFRONT_MAIN_PADDED_CLASS } from '@/lib/storefront/storefront-layout';
 import { HouseNewsHeader } from '@/components/storefront/house/house-news-header';
 import { HouseFooter } from '@/components/storefront/house/house-footer';
 import { HouseCookieBanner } from '@/components/storefront/house/house-cookie-banner';
@@ -28,23 +29,30 @@ interface StorefrontFrameProps {
   mainClassName?: string;
   /** When true, commerce header shows Articles nav link. */
   hasArticles?: boolean;
+  cartEnabled?: boolean;
 }
 
 export function StorefrontFrame({
   config,
   activeNav = false,
   children,
-  mainClassName = 'mx-auto max-w-6xl px-4 py-10',
+  mainClassName = STOREFRONT_MAIN_PADDED_CLASS,
   hasArticles = false,
+  cartEnabled = false,
 }: StorefrontFrameProps) {
   const isNews = config.siteMode === 'news';
 
   return (
-    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)]">
+    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)] pb-[var(--storefront-cookie-pad,0px)]">
       {isNews ? (
         <HouseNewsHeader config={config} activeNav={activeNav} />
       ) : (
-        <HouseHeader config={config} activeNav={activeNav} hasArticles={hasArticles} />
+        <HouseHeader
+          config={config}
+          activeNav={activeNav}
+          hasArticles={hasArticles}
+          cartEnabled={cartEnabled}
+        />
       )}
       <main className={`box-border w-full min-w-0 max-w-full overflow-x-hidden ${mainClassName}`}>
         {children}

@@ -11,12 +11,14 @@ import {
 
 export function HouseHeroBackdrop({
   config,
+  imageUrl,
 }: {
   config: Pick<SiteConfig, 'heroImageUrl' | 'seo' | 'brandColor' | 'secondaryColor'>;
+  imageUrl?: string;
 }) {
   const brandColor = config.brandColor || '#3B82F6';
   const secondary = config.secondaryColor || brandColor;
-  const heroSrc = pickHeroImageSrc(config);
+  const heroSrc = imageUrl?.trim() || pickHeroImageSrc(config);
   const [failed, setFailed] = useState(false);
   const showPhoto = Boolean(heroSrc) && !failed;
 

@@ -3,6 +3,7 @@ import { submitContactLead } from '@/lib/server/store-commerce';
 import { sendLeadNotificationEmail } from '@/lib/server/resend-notify';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function POST(request: Request) {
   try {
@@ -16,7 +17,6 @@ export async function POST(request: Request) {
     await sendLeadNotificationEmail(payload).catch(() => undefined);
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Contact failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return storeApiErrorResponse(e, { status: 500, code: 'contact_failed', message: 'Contact failed' });
   }
 }

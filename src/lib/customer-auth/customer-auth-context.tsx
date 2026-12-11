@@ -16,14 +16,27 @@ import {
   setCustomerSession,
 } from './storage';
 import type { CustomerProfile, CustomerSession } from './types';
+import {
+  STOREFRONT_OWNER_SESSION_EVENT,
+  STOREFRONT_SESSION_REFRESHED,
+} from '@/lib/auth-events';
+import { storeAuthSessionMeta } from '@/lib/auth-session';
+import { mirrorCustomerSessionToOwnerStorage } from '@/lib/storefront/storefront-session-sync';
+import type { LoginResponse } from '@/lib/types';
+import { ownerLoginResponseToCustomerSession } from '@/lib/storefront/owner-login-to-customer-session';
+import type { StorefrontSignInRole } from '@/lib/storefront/storefront-role';
+import { resolveStorefrontRoleFromStoredSession } from '@/lib/storefront/refresh-storefront-role';
+
+type SignInResult = { role: StorefrontSignInRole };
 
 type CustomerAuthContextValue = {
   session: CustomerSession | null;
   profile: CustomerProfile | null;
   isAuthenticated: boolean;
   isStoreOwner: boolean;
+  canManageSite: boolean;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SignInResult>;
   register: (input: {
     email: string;
     password: string;
@@ -50,17 +63,58 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, [refreshSession]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await fetch('/api/store/customer/login', {
+  useEffect(() => {
+    const onRefreshed = () => refreshSession();
+    window.addEventListener(STOREFRONT_SESSION_REFRESHED, onRefreshed);
+    return () => window.removeEventListener(STOREFRONT_SESSION_REFRESHED, onRefreshed);
+  }, [refreshSession]);
+
+  const login = useCallback(async (email: string, password: string): Promise<SignInResult> => {
+    const res = await fetch('/api/store/sign-in', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as {
+      role?: StorefrontSignInRole;
+      error?: string;
+      owner?: LoginResponse;
+      session?: CustomerSession;
+    };
     if (!res.ok) throw new Error(data.error || 'Login failed');
-    const next = data as CustomerSession;
-    setCustomerSession(next);
-    setSession(next);
+
+    if (data.role === 'manager') {
+      const owner = data.owner as LoginResponse;
+      if (!owner?.access) {
+        throw new Error('Sign-in returned an invalid manager response');
+      }
+      const customerSession = ownerLoginResponseToCustomerSession(owner);
+      setCustomerSession(customerSession);
+      setSession(customerSession);
+      mirrorCustomerSessionToOwnerStorage(customerSession);
+      storeAuthSessionMeta({
+        isCompanyOwner: true,
+        profileRole: owner.profile?.role ?? 'business_owner',
+        isStaff: owner.user?.is_staff,
+        isSuperuser: owner.user?.is_superuser,
+      });
+      window.dispatchEvent(
+        new CustomEvent(STOREFRONT_OWNER_SESSION_EVENT, { detail: owner })
+      );
+    } else if (data.role === 'shopper' && data.session) {
+      const next = data.session as CustomerSession;
+      setCustomerSession(next);
+      setSession(next);
+    } else {
+      throw new Error('Sign-in returned an invalid response');
+    }
+
+    const role = data.role ?? resolveStorefrontRoleFromStoredSession();
+    if (!role) {
+      throw new Error('Sign-in did not return a role');
+    }
+    setSession(getCustomerSession());
+    return { role };
   }, []);
 
   const register = useCallback(
@@ -91,19 +145,22 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     void fetch('/api/store/customer/logout', { method: 'POST' });
   }, []);
 
+  const canManageSite = Boolean(session?.profile.canManageSite);
+
   const value = useMemo(
     () => ({
       session,
       profile: session?.profile ?? null,
       isAuthenticated: Boolean(session?.access || getCustomerTokens()?.access),
-      isStoreOwner: Boolean(session?.profile.isStoreOwner),
+      isStoreOwner: canManageSite,
+      canManageSite,
       loading,
       login,
       register,
       logout,
       refreshSession,
     }),
-    [loading, login, logout, register, refreshSession, session]
+    [canManageSite, loading, login, logout, register, refreshSession, session]
   );
 
   return (

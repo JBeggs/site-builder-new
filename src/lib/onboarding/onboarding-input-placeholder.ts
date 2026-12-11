@@ -6,6 +6,8 @@ export function onboardingInputPlaceholder(state: OnboardingState): string {
   const lang = state.chatLanguage || 'en';
 
   switch (state.phase) {
+    case 'account_names':
+      return uiString(state.chatLanguage, 'accountNamesPrompt');
     case 'account_email':
       return uiString(lang, 'placeholderOwnerEmail');
     case 'company_name':
@@ -39,12 +41,23 @@ export function onboardingInputPlaceholder(state: OnboardingState): string {
       return uiString(lang, 'placeholderPageContent');
     case 'custom_domain_name':
       return uiString(lang, 'placeholderCustomDomain');
+    case 'calcom_booking_link':
+      return uiString(lang, 'placeholderCalcomBookingUrl');
     case 'news_coverage':
     case 'news_sections':
     case 'news_editors':
       return uiString(lang, 'placeholderNewsFreeText');
     case 'brand_colors':
       return uiString(lang, 'placeholderBrandHex');
+    case 'logo': {
+      if (state.brandingStep === 'logo_describe') {
+        return uiString(lang, 'logoDescribePrompt');
+      }
+      if (state.brandingStep === 'banner_describe') {
+        return uiString(lang, 'bannerDescribePrompt');
+      }
+      return uiString(lang, 'inputPlaceholder');
+    }
     default:
       return uiString(lang, 'inputPlaceholder');
   }

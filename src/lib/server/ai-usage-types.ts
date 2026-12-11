@@ -23,6 +23,11 @@ export type AiUsageStatus = {
   periodKey: string;
 };
 
+export type BackendAiRefundAmounts = {
+  monthly_amount: number;
+  credits_amount: number;
+};
+
 export type BackendAiUsageSnapshot = {
   plan: string;
   period: string;
@@ -31,7 +36,26 @@ export type BackendAiUsageSnapshot = {
   remaining: number;
   credits: number;
   consumed_from?: string[];
+  /** Amounts to pass to POST …/ai-usage/refund/ after a failed AI call (backend PR #16). */
+  monthly_amount?: number;
+  credits_amount?: number;
 };
+
+export function backendRefundAmountsFromConsume(
+  snap: BackendAiUsageSnapshot
+): BackendAiRefundAmounts {
+  if (typeof snap.monthly_amount === 'number' || typeof snap.credits_amount === 'number') {
+    return {
+      monthly_amount: Math.max(0, snap.monthly_amount ?? 0),
+      credits_amount: Math.max(0, snap.credits_amount ?? 0),
+    };
+  }
+  const from = snap.consumed_from ?? [];
+  return {
+    monthly_amount: from.includes('monthly') ? 1 : 0,
+    credits_amount: from.includes('credits') ? 1 : 0,
+  };
+}
 
 export function isValidPlanId(id: string): id is AiPlanId {
   return id in AI_PLANS;

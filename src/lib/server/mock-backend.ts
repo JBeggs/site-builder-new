@@ -8,7 +8,15 @@ import type {
   StoreOrder,
 } from '@/lib/store/cart-types';
 import type { CompanyAiUsage } from './ai-usage-types';
-import { DEFAULT_AI_PLAN_ID } from '@/config/ai-allowances';
+import { DEFAULT_AI_PLAN_ID, type AiPlanId } from '@/config/ai-allowances';
+import type { BillingInterval } from '@/config/billing-checkout';
+import { DOMAIN_SUPPLIER_PRICES_ZAR_PER_YEAR } from '@/config/domain-pricing';
+import type {
+  BillingPlanSnapshot,
+  PlanCheckoutFailure,
+  PlanCheckoutSuccess,
+} from './billing-plan-backend';
+import { mockPlanCheckoutRedirectUrl } from '@/lib/billing/plan-checkout-return-urls';
 
 const mockCompany = {
   id: '00000000-0000-4000-8000-000000000101',
@@ -36,6 +44,8 @@ let mockProducts: {
   in_stock: boolean;
   featured: boolean;
 }[] = [];
+
+const mockCategories: { id: string; slug: string; name: string }[] = [];
 
 let categoryId = '00000000-0000-4000-8000-000000000201';
 const registeredEmails = new Set<string>();
@@ -86,6 +96,44 @@ function mockSetCartForToken(token: string, cart: StoreCart) {
 let mockOrders: StoreOrder[] = [];
 let mockLeads: ContactLead[] = [];
 let mockAiUsage: Record<string, CompanyAiUsage> = {};
+const mockBillingPlanByCompany = new Map<string, BillingPlanSnapshot>();
+
+function defaultBillingPlan(): BillingPlanSnapshot {
+  return {
+    plan_id: null,
+    interval: null,
+    paid_until: null,
+    pending_checkout: null,
+  };
+}
+
+function mockBillingGet(companyId: string): BillingPlanSnapshot {
+  return mockBillingPlanByCompany.get(companyId) ?? defaultBillingPlan();
+}
+
+function mockBillingApplyPending(companyId: string) {
+  const state = mockBillingGet(companyId);
+  const pending = state.pending_checkout;
+  if (!pending) return;
+  const paidUntil = new Date();
+  if (pending.interval === 'annual') {
+    paidUntil.setUTCFullYear(paidUntil.getUTCFullYear() + 1);
+  } else {
+    paidUntil.setUTCMonth(paidUntil.getUTCMonth() + 1);
+  }
+  const next: BillingPlanSnapshot = {
+    plan_id: pending.plan_id,
+    interval: pending.interval,
+    paid_until: paidUntil.toISOString(),
+    pending_checkout: null,
+  };
+  mockBillingPlanByCompany.set(companyId, next);
+  mockBackend.aiUsageSeed(companyId, { planId: pending.plan_id });
+}
+const mockSiteSettingsByCompany = new Map<
+  string,
+  { id: string; key: string; value: string; type: string }[]
+>();
 
 function ensureMockStorefrontCatalog() {
   if (!mockApiEnabled() || mockProducts.length > 0) return;
@@ -118,6 +166,21 @@ const mockCustomerTokens = new Map<string, string>();
 
 export function mockApiEnabled(): boolean {
   return process.env.MOCK_API === 'true' || process.env.NEXT_PUBLIC_MOCK_API === 'true';
+}
+
+function ensureMockE2EStoreOwner() {
+  if (!mockApiEnabled()) return;
+  const email = 'owner@sunrise.test';
+  if ([...mockCustomers.values()].some((c) => c.email === email)) return;
+  mockCustomers.set('e2e-owner', {
+    id: 'e2e-owner',
+    email,
+    password: 'OwnerPass1!',
+    firstName: 'E2E',
+    lastName: 'Owner',
+    phone: '+27000000001',
+    isStoreOwner: true,
+  });
 }
 
 function scenario(): string {
@@ -160,14 +223,16 @@ export const mockBackend = {
     }
     registeredEmails.add(email);
     const autoApprove = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
+    const access = autoApprove ? 'mock-access' : undefined;
     return {
       message: 'Registered (mock)',
       user: { id: 1, email, is_owner: true },
       company: mockCompany,
       email_verification_required: !autoApprove,
       pending_approval: false,
-      access: autoApprove ? 'mock-access' : undefined,
+      access,
       refresh: autoApprove ? 'mock-refresh' : undefined,
+      ...(access ? { tokens: { access, refresh: 'mock-refresh' } } : {}),
     };
   },
   checkRegistrationEmail(email: string) {
@@ -181,7 +246,11 @@ export const mockBackend = {
     return { registered: false, status: 'available' };
   },
   async login(email: string) {
-    if (scenario() === 'verify_required' || registeredEmails.has(email)) {
+    const siteBuilderLaunch = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
+    if (
+      !siteBuilderLaunch &&
+      (scenario() === 'verify_required' || registeredEmails.has(email))
+    ) {
       throw new BackendApiError({
         status: 403,
         code: 'email_not_verified',
@@ -209,13 +278,27 @@ export const mockBackend = {
     Object.assign(mockCompany, patch);
     return mockCompany;
   },
-  async createCategory(name: string) {
+  async createCategory(name: string, slug?: string) {
     categoryId = randomUUID();
-    return { id: categoryId, slug: name.toLowerCase().replace(/\s+/g, '-'), name };
+    const normalizedSlug = (slug || name).toLowerCase().replace(/\s+/g, '-');
+    return { id: categoryId, slug: normalizedSlug, name };
+  },
+  async getOrCreateCategoryBySlug(slug: string, name: string) {
+    const normalized = slug.toLowerCase();
+    const existing = mockCategories.find((c) => c.slug === normalized);
+    if (existing) return existing;
+    const created = {
+      id: randomUUID(),
+      slug: normalized,
+      name: name.trim() || normalized,
+    };
+    mockCategories.push(created);
+    categoryId = created.id;
+    return created;
   },
   async patchProduct(
     productId: string,
-    patch: Partial<{ name: string; description: string; price: string }>
+    patch: Partial<{ name: string; description: string; price: string; image: string; images: string[] }>
   ) {
     const product = mockProducts.find((p) => p.id === productId);
     if (!product) throw new Error('Product not found');
@@ -226,17 +309,21 @@ export const mockBackend = {
     name: string;
     description: string;
     price: string;
-    image: string;
+    image?: string;
+    images?: string[];
     category: string;
   }) {
     const id = randomUUID();
+    const primary = (data.image || data.images?.[0] || '').trim();
+    const images = data.images?.length ? data.images : primary ? [primary] : [];
     const product = {
       id,
       slug: data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       name: data.name,
       description: data.description,
       price: data.price,
-      image: data.image || 'https://placehold.co/600x600/png?text=Product',
+      image: primary || '',
+      images,
       category: data.category,
       status: 'active' as const,
       in_stock: true,
@@ -252,7 +339,25 @@ export const mockBackend = {
   },
 
   listOwnerProducts() {
-    return mockProducts.map((p) => ({ id: p.id, slug: p.slug, name: p.name }));
+    ensureMockStorefrontCatalog();
+    return mockProducts.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      price: p.price,
+      image: p.image,
+      images: (p as { images?: string[] }).images ?? [p.image],
+      category: p.category,
+      status: p.status,
+      in_stock: p.in_stock,
+      stock_quantity: 10,
+    }));
+  },
+
+  listOwnerCategories() {
+    ensureMockStorefrontCatalog();
+    return [{ id: categoryId, slug: 'shop', name: 'Shop', description: '' }];
   },
 
   deleteProduct(productId: string) {
@@ -308,6 +413,7 @@ export const mockBackend = {
     mockOrders = [];
     mockLeads = [];
     mockAiUsage = {};
+    mockBillingPlanByCompany.clear();
   },
 
   aiUsageStore() {
@@ -582,6 +688,7 @@ export const mockBackend = {
         lastName: customer.lastName,
         phone: customer.phone,
         isStoreOwner: customer.isStoreOwner,
+        canManageSite: customer.isStoreOwner,
       },
     };
   },
@@ -592,6 +699,7 @@ export const mockBackend = {
     companyId: string;
     companySlug: string;
   }) {
+    ensureMockE2EStoreOwner();
     const customer = [...mockCustomers.values()].find((c) => c.email === input.email);
     if (!customer || customer.password !== input.password) {
       throw new Error('Invalid email or password');
@@ -610,6 +718,7 @@ export const mockBackend = {
         lastName: customer.lastName,
         phone: customer.phone,
         isStoreOwner: customer.isStoreOwner,
+        canManageSite: customer.isStoreOwner,
       },
     };
   },
@@ -702,5 +811,65 @@ export const mockBackend = {
         .length,
       leads7d: mockLeads.length,
     };
+  },
+
+  listSiteSettings(companyId: string, key: string) {
+    return (mockSiteSettingsByCompany.get(companyId) || []).filter((row) => row.key === key);
+  },
+
+  billingPlanGet(companyId: string, checkoutId?: string): BillingPlanSnapshot {
+    if (
+      checkoutId &&
+      mockBillingGet(companyId).pending_checkout?.checkout_id === checkoutId
+    ) {
+      mockBillingApplyPending(companyId);
+    }
+    return { ...mockBillingGet(companyId) };
+  },
+
+  billingPlanCheckout(
+    companyId: string,
+    body: {
+      plan_id: AiPlanId;
+      interval: BillingInterval;
+      domain?: { domain: string; tld: string };
+      success_url?: string;
+      cancel_url?: string;
+    }
+  ): PlanCheckoutSuccess | PlanCheckoutFailure {
+    if (body.domain?.tld && !(body.domain.tld in DOMAIN_SUPPLIER_PRICES_ZAR_PER_YEAR)) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Unsupported domain TLD ".${body.domain.tld}".`,
+      };
+    }
+    const checkout_id = randomUUID();
+    const template =
+      body.success_url?.trim() ||
+      `${process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3010'}/owner?billing_return=1&checkout_id={CHECKOUT_ID}`;
+    const withCheckout = mockPlanCheckoutRedirectUrl(template, checkout_id);
+    const prev = mockBillingGet(companyId);
+    mockBillingPlanByCompany.set(companyId, {
+      ...prev,
+      pending_checkout: {
+        plan_id: body.plan_id,
+        interval: body.interval,
+        checkout_id,
+      },
+    });
+    return { ok: true, redirect_url: withCheckout, checkout_id };
+  },
+
+  upsertSiteSettingJson(companyId: string, key: string, value: unknown) {
+    const rows = mockSiteSettingsByCompany.get(companyId) || [];
+    const existing = rows.find((r) => r.key === key);
+    const serialized = JSON.stringify(value);
+    if (existing) {
+      existing.value = serialized;
+    } else {
+      rows.push({ id: randomUUID(), key, value: serialized, type: 'json' });
+    }
+    mockSiteSettingsByCompany.set(companyId, rows);
   },
 };

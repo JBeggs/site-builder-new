@@ -5,6 +5,8 @@ export interface User {
   last_name?: string;
   username?: string;
   is_owner?: boolean;
+  is_staff?: boolean;
+  is_superuser?: boolean;
 }
 
 export interface Profile {
@@ -131,7 +133,9 @@ export interface ProductCreatePayload {
   name: string;
   description: string;
   price: string;
-  image: string;
+  image?: string;
+  /** Up to 5 gallery URLs; first should match `image` (main photo). */
+  images?: string[];
   category: string;
   status?: 'active' | 'draft';
   in_stock?: boolean;

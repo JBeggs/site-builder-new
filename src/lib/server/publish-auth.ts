@@ -4,7 +4,7 @@ import {
   unwrapApiData,
 } from './publish-auth-logic';
 import { mockApiEnabled } from './mock-backend';
-import { loadSiteConfigFromDisk } from './load-site-config';
+import { loadSiteConfigFromDisk, readRawSiteConfigJson } from './load-site-config';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -58,7 +58,11 @@ export async function tryMockOwnerContext(request: Request): Promise<{
   const accessToken = authorization.slice('Bearer '.length);
   if (accessToken !== 'mock-access') return null;
   const config = await loadSiteConfigFromDisk();
-  if (config && config.companyId === companyId) {
+  const raw = config ? null : await readRawSiteConfigJson();
+  const tenantId =
+    config?.companyId ??
+    (typeof raw?.companyId === 'string' ? raw.companyId : undefined);
+  if (tenantId && tenantId === companyId) {
     return { companyId, accessToken };
   }
   return null;
@@ -76,19 +80,41 @@ export async function assertCanPublish(request: Request): Promise<{
   }
   const accessToken = authorization.slice('Bearer '.length);
 
-  if (mockApiEnabled() && accessToken === 'mock-access') {
+  if (
+    mockApiEnabled() &&
+    (accessToken === 'mock-access' || accessToken === 'mock-superuser')
+  ) {
     const config = await loadSiteConfigFromDisk();
-    if (config && config.companyId === companyId) {
+    const raw = config ? null : await readRawSiteConfigJson();
+    const tenantId =
+      config?.companyId ??
+      (typeof raw?.companyId === 'string' ? raw.companyId : undefined);
+    if (tenantId && tenantId === companyId) {
+      const name =
+        config?.name ??
+        (typeof raw?.name === 'string' ? raw.name : 'My business');
+      const slug =
+        config?.companySlug ??
+        (typeof raw?.companySlug === 'string' ? raw.companySlug : 'site');
+      const email =
+        config?.contact?.email ??
+        (typeof raw?.contact === 'object' &&
+        raw?.contact &&
+        typeof (raw.contact as { email?: string }).email === 'string'
+          ? (raw.contact as { email: string }).email
+          : 'owner@example.com');
       return {
         companyId,
         accessToken,
         company: {
-          id: config.companyId,
-          slug: config.companySlug,
-          name: config.name,
-          email: config.contact.email || 'owner@example.com',
-          description: config.description,
-          brand_color: config.brandColor,
+          id: tenantId,
+          slug,
+          name,
+          email,
+          description: config?.description ?? (raw?.description as string | undefined),
+          brand_color:
+            config?.brandColor ??
+            (typeof raw?.brandColor === 'string' ? raw.brandColor : undefined),
         },
       };
     }

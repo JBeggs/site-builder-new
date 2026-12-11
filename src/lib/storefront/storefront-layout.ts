@@ -1,0 +1,8 @@
+/** Shared horizontal padding and max width for commerce storefront main content. */
+export const STOREFRONT_MAIN_CLASS = 'mx-auto w-full max-w-6xl px-4';
+
+export const STOREFRONT_MAIN_PADDED_CLASS = `${STOREFRONT_MAIN_CLASS} py-10`;
+
+export function productGridColumnClass(_productCount?: number): string {
+  return 'grid w-full min-w-0 grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4';
+}

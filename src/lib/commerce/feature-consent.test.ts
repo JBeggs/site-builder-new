@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  applyFeatureConsentBulk,
+  applyFeatureConsentToConfigFields,
   commerceFromFeatureConsent,
+  featureCatalogByPlanSections,
   featureConsentAccepted,
+  featureConsentWithSiteDefaults,
+  sanitizeFeatureConsentForSiteMode,
+  featuresOfferedInOnboarding,
   integrationsFromFeatureConsent,
   nextFeatureConsentPrompt,
+  ONBOARDING_PROMPTED_FEATURE_IDS,
   parseFeatureConsentReply,
 } from './feature-consent';
 import { emptyOnboardingState } from '@/lib/onboarding/types';
@@ -49,7 +56,14 @@ describe('feature consent', () => {
     }
   });
 
-  it('walks onboarding feature queue', () => {
+  it('offers only the short onboarding prompt set', () => {
+    const state = { ...emptyOnboardingState(), whatYouSell: 'bakery', productsSkipped: true };
+    const offered = featuresOfferedInOnboarding(state);
+    assert.deepEqual(offered, ONBOARDING_PROMPTED_FEATURE_IDS);
+    assert.ok(!offered.includes('storefront_contact_form'));
+  });
+
+  it('walks legacy one-by-one feature consent queue in prompt order', () => {
     const state = emptyOnboardingState();
     assert.ok(nextFeatureConsentPrompt({ ...state, whatYouSell: 'bakery' }));
     const answered = {
@@ -57,7 +71,93 @@ describe('feature consent', () => {
       whatYouSell: 'bakery',
       featureConsent: { whatsapp_email_enquiries: true },
     };
-    assert.ok(nextFeatureConsentPrompt(answered));
+    assert.equal(nextFeatureConsentPrompt(answered), 'online_card_checkout');
+  });
+
+  it('defaults free storefront pages on when unset', () => {
+    const resolved = featureConsentWithSiteDefaults(
+      { newsletter_signup: true },
+      { billingPlanId: 'free', siteMode: 'commerce' }
+    );
+    assert.equal(resolved.storefront_contact_form, true);
+    assert.equal(resolved.storefront_faq_page, true);
+    assert.equal(resolved.newsletter_signup, true);
+    assert.equal(resolved.online_card_checkout, false);
+    assert.equal(resolved.ai_assisted_edits, true);
+    assert.equal(resolved.storefront_articles_promo, true);
+    assert.equal(resolved.storefront_cookie_notice, true);
+  });
+
+  it('keeps explicit onboarding no for paid extras but not free-tier prompts', () => {
+    const resolved = featureConsentWithSiteDefaults(
+      { newsletter_signup: false, online_card_checkout: false },
+      { billingPlanId: 'start', siteMode: 'commerce' }
+    );
+    assert.equal(resolved.newsletter_signup, false);
+    assert.equal(resolved.online_card_checkout, false);
+    assert.equal(resolved.whatsapp_email_enquiries, true);
+  });
+
+  it('select all and clear all touch only plan-available features', () => {
+    const base = featureConsentWithSiteDefaults({}, { billingPlanId: 'free', siteMode: 'commerce' });
+    const all = applyFeatureConsentBulk(base, 'free', 'commerce', 'select_available');
+    assert.equal(all.ai_assisted_edits, true);
+    assert.equal(all.online_card_checkout, false);
+    const cleared = applyFeatureConsentBulk(all, 'free', 'commerce', 'clear_available');
+    assert.equal(cleared.storefront_contact_form, false);
+  });
+
+  it('lists news plan section on commerce sites for locked upgrade display', () => {
+    const sections = featureCatalogByPlanSections('commerce');
+    const news = sections.find((s) => s.plan === 'news');
+    assert.ok(news);
+    assert.ok(news.features.some((f) => f.id === 'news_publisher_site'));
+  });
+
+  it('rejects news-only feature acceptance on commerce sites', () => {
+    assert.equal(
+      featureConsentAccepted(
+        {
+          billingPlanId: 'news',
+          siteMode: 'commerce',
+          featureConsent: { news_publisher_site: true },
+        },
+        'news_publisher_site'
+      ),
+      false
+    );
+  });
+
+  it('rejects commerce-only feature acceptance on news sites', () => {
+    assert.equal(
+      featureConsentAccepted(
+        {
+          billingPlanId: 'grow',
+          siteMode: 'news',
+          featureConsent: { online_card_checkout: true },
+        },
+        'online_card_checkout'
+      ),
+      false
+    );
+  });
+
+  it('sanitizes cross-mode consent on save', () => {
+    const applied = applyFeatureConsentToConfigFields(
+      'grow',
+      { news_publisher_site: true, online_card_checkout: true },
+      { siteMode: 'commerce' }
+    );
+    assert.equal(applied.featureConsent.news_publisher_site, false);
+    assert.equal(applied.featureConsent.online_card_checkout, true);
+  });
+
+  it('sanitizeFeatureConsentForSiteMode clears news flags on commerce', () => {
+    const clean = sanitizeFeatureConsentForSiteMode(
+      { news_publisher_site: true },
+      'commerce'
+    );
+    assert.equal(clean.news_publisher_site, false);
   });
 
   it('requires consent and plan for storefront acceptance', () => {

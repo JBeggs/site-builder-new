@@ -4,14 +4,16 @@ import { proposeOwnerChanges } from '@/lib/server/owner-ai';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { aiConfigured } from '@/lib/server/ai-client';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import {
   aiAllowanceResponse,
   isAiAllowanceError,
   ownerAiAuth,
-  refundReservedAiEdit,
+  refundAfterAiFailureOrRethrow,
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
+import { ownerEditorTabContext, type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
 
 export async function POST(request: Request) {
   try {
@@ -36,11 +38,15 @@ export async function POST(request: Request) {
       message: string;
       language?: string;
       history?: { role: 'user' | 'assistant'; content: string }[];
+      editorTab?: string;
     };
     const auth = ownerAiAuth(owner);
     const meterGemini = aiConfigured();
+    const tabNote = body.editorTab
+      ? `${ownerEditorTabContext(body.editorTab as OwnerEditorTabId)} `
+      : '';
     const result = await proposeOwnerChanges({
-      message: body.message,
+      message: tabNote + body.message,
       language: body.language || config.preferredLanguage || 'en',
       config,
       history: body.history || [],
@@ -48,8 +54,8 @@ export async function POST(request: Request) {
         ? async () => reserveOwnerAiEdit(auth, 'owner_assistant')
         : undefined,
       onGeminiFailed: meterGemini
-        ? async (consumptionId, backendCommitted) =>
-            refundReservedAiEdit(auth.companyId, auth, consumptionId, backendCommitted)
+        ? async (reservation, aiErr) =>
+            refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, aiErr)
         : undefined,
     });
     const { metered: _m, ...payload } = result;
@@ -59,11 +65,16 @@ export async function POST(request: Request) {
       return aiAllowanceResponse(err);
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Assistant failed' },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'assistant_failed',
+      userMessage: 'Assistant failed',
+    });
   }
 }

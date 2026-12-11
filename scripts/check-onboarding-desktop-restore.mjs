@@ -3,8 +3,9 @@
  * PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 node scripts/check-onboarding-desktop-restore.mjs
  */
 import { chromium } from 'playwright';
+import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
 
 const baseState = () => ({
@@ -35,6 +36,7 @@ async function getProgressCompany(context) {
 }
 
 async function main() {
+  await withUnlaunchedSiteConfig(async () => {
   const browser = await chromium.launch();
   const a = await browser.newContext();
   const b = await browser.newContext();
@@ -55,6 +57,7 @@ async function main() {
       state: {
         phase: 'account_email',
         chatLanguage: 'en',
+        billingPlanId: 'grow',
         brandingStep: 'logo_describe',
       },
       messages: [
@@ -103,6 +106,7 @@ async function main() {
     await b.close();
     await browser.close();
   }
+  });
 }
 
 main().catch((err) => {

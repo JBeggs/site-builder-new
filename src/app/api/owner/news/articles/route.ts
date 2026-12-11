@@ -5,6 +5,7 @@ import {
   serverCreateArticle,
   serverListOwnerArticles,
 } from '@/lib/server/news-backend';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 
 export async function GET(request: Request) {
   try {
@@ -14,9 +15,17 @@ export async function GET(request: Request) {
     return NextResponse.json({ articles });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json({ error: 'Failed to list articles' }, { status: 500 });
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'news_list_failed',
+      userMessage: 'Failed to list articles',
+    });
   }
 }
 
@@ -49,11 +58,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ article });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Create failed' },
-      { status: 500 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 500,
+      code: 'news_create_failed',
+      userMessage: 'Create failed',
+    });
   }
 }

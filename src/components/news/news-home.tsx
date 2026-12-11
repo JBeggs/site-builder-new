@@ -9,6 +9,8 @@ import { NewsEmptyPanel } from '@/components/news/news-empty-panel';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
 import { AppImage } from '@/components/ui/app-image';
 import { NewsCategoryLabel } from '@/components/news/news-category-label';
+import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
+import { StorefrontPageHero } from '@/components/storefront/house/storefront-page-hero';
 
 function formatDate(iso?: string) {
   if (!iso) return '';
@@ -109,6 +111,13 @@ export function NewsHomeView({
           href={breakingArticle ? `/articles/${breakingArticle.slug}` : undefined}
         />
       ) : null}
+
+      <StorefrontPageHero
+        config={config}
+        hero={resolveStorefrontPageHero(config, 'home')}
+        variant="banner"
+        className="rounded-2xl"
+      />
 
       <CoverageIntro config={config} brandColor={brandColor} />
 

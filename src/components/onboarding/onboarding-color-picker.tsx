@@ -114,7 +114,7 @@ export function OnboardingColorPicker({
                 <span className="flex-1" style={{ backgroundColor: p.accent }} />
               </span>
               {selected && (
-                <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-indigo-700 shadow">
+                <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface)] text-indigo-700 shadow">
                   <Check className="h-3 w-3" aria-hidden />
                 </span>
               )}

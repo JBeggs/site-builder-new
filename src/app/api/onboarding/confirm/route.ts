@@ -3,7 +3,12 @@ import type { OnboardingState } from '@/lib/onboarding/types';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
-import { commitSiteConfigToRepo, provisionBackendFromOnboarding } from '@/lib/server/site-publish';
+import {
+  commitSiteConfigToRepo,
+  provisionBackendAfterAuth,
+} from '@/lib/server/site-publish';
+import { authenticateOnboardingOwner } from '@/lib/server/onboarding-auth';
+import { backendApiErrorToOnboardingDebug } from '@/lib/server/backend-api-error';
 import { parseSiteConfig } from '@/lib/site-config-schema';
 import { buildSiteConfig } from '@/lib/site-config';
 import {
@@ -17,6 +22,7 @@ import { languageLabel } from '@/lib/i18n/onboarding-languages';
 import {
   clearOnboardingDraft,
   loadOnboardingDraftFromDisk,
+  saveOnboardingDraft,
 } from '@/lib/server/onboarding-draft-store';
 import { mergeOnboardingStateForConfirm } from '@/lib/onboarding/onboarding-launch-confirm-state';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
@@ -28,8 +34,9 @@ import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
 export const maxDuration = 300;
 
 function authErrorResponse(err: BackendApiError, state: OnboardingState) {
+  const hasAuthenticatedSession = Boolean(state.accessToken && state.backendCompanyId);
   const resume =
-    err.code === 'email_not_verified' ||
+    hasAuthenticatedSession ||
     err.code === 'pending_approval' ||
     err.code === 'email_already_registered' ||
     err.code === 'email_registered_wrong_password';
@@ -44,9 +51,48 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
         resume,
         state: resume ? state : undefined,
       },
-      { httpStatus: status, code: err.code, message: err.userMessage }
+      backendApiErrorToOnboardingDebug(err, 'account_setup'),
+      err
     ),
     { status }
+  );
+}
+
+function mergeLaunchResumeState(
+  err: unknown,
+  state: OnboardingState
+): OnboardingState {
+  if (err instanceof BackendApiError && err.data && typeof err.data === 'object') {
+    const refs = (err.data as { productRefs?: { id: string; slug: string }[] }).productRefs;
+    if (refs?.length) {
+      return { ...state, productRefs: refs };
+    }
+  }
+  return state;
+}
+
+function launchStepErrorResponse(err: unknown, state: OnboardingState, step: string) {
+  state = mergeLaunchResumeState(err, state);
+  if (err instanceof BackendApiError) {
+    return authErrorResponse(err, state);
+  }
+  const hasAuthenticatedSession = Boolean(state.accessToken && state.backendCompanyId);
+  const friendly =
+    err instanceof Error ? err.message : 'Launch failed. Please try again.';
+  console.error('[onboarding/confirm]', step, err);
+  return NextResponse.json(
+    attachOnboardingResponseMeta(
+      {
+        success: false,
+        error: 'Launch failed. Please try again.',
+        code: 'launch_failed',
+        resume: hasAuthenticatedSession,
+        state: hasAuthenticatedSession ? state : undefined,
+      },
+      { httpStatus: 502, code: 'launch_failed', step },
+      err
+    ),
+    { status: 502 }
   );
 }
 
@@ -70,7 +116,8 @@ function unexpectedErrorResponse(err: unknown, step?: string) {
         error: friendly,
         code,
       },
-      { httpStatus, code, message: debugMessage }
+      { httpStatus, code, step },
+      err
     ),
     { status: httpStatus }
   );
@@ -134,7 +181,31 @@ export async function POST(request: Request) {
       draft?.state
     );
 
-    const provisioned = await provisionBackendFromOnboarding(state);
+    const owner = await authenticateOnboardingOwner(state);
+    state = {
+      ...state,
+      accessToken: owner.accessToken,
+      backendCompanyId: owner.companyId,
+    };
+
+    let provisioned;
+    try {
+      provisioned = await provisionBackendAfterAuth(state, owner, {
+        afterEachProduct: async (progressState) => {
+          await saveOnboardingDraft({
+            sessionToken,
+            state: progressState,
+            messages: draft?.messages ?? [],
+            screen: 'review',
+            accessToken: progressState.accessToken,
+            companyId: progressState.backendCompanyId,
+          });
+        },
+      });
+    } catch (provisionErr) {
+      return launchStepErrorResponse(provisionErr, state, 'provision');
+    }
+
     state = {
       ...state,
       accessToken: provisioned.accessToken,
@@ -143,12 +214,17 @@ export async function POST(request: Request) {
       productRefs: provisioned.productRefs,
     };
 
-    const publish = await commitSiteConfigToRepo({
-      state,
-      ...provisioned,
-      preferredLanguage: state.chatLanguage,
-      preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
-    });
+    let publish;
+    try {
+      publish = await commitSiteConfigToRepo({
+        state,
+        ...provisioned,
+        preferredLanguage: state.chatLanguage,
+        preferredLanguageLabel: languageLabel(state.chatLanguage || 'en'),
+      });
+    } catch (publishErr) {
+      return launchStepErrorResponse(publishErr, state, 'publish');
+    }
 
     await clearOnboardingDraft(sessionToken);
 
@@ -160,6 +236,7 @@ export async function POST(request: Request) {
         steps: publish.steps,
         tokens: { access: provisioned.accessToken },
         companyId: provisioned.companyId,
+        launchEmailVerificationReminder: Boolean(owner.emailVerificationPending),
         state,
       })
     );
@@ -247,13 +324,19 @@ export async function PATCH(request: Request) {
       throwIfCannotAddProducts(planId, count, publishProducts.length);
     }
     for (const p of publishProducts) {
-      const created = await serverCreateProduct(owner.accessToken, owner.companyId, {
+      const productBody: Parameters<typeof serverCreateProduct>[2] = {
         name: p.name,
         description: p.description,
         price: p.price,
-        image: company.logo_url || '',
         category: category.id,
-      });
+      };
+      const logo = company.logo_url?.trim();
+      if (logo) productBody.image = logo;
+      const created = await serverCreateProduct(
+        owner.accessToken,
+        owner.companyId,
+        productBody
+      );
       productRefs.push({ id: created.id, slug: created.slug });
     }
 

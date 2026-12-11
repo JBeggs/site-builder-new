@@ -7,15 +7,7 @@ import {
   storefrontCtxFromRequest,
   writeCartLines,
 } from '@/lib/server/store-commerce';
-import { BackendApiError } from '@/lib/server/backend-api-error';
-
-function errorResponse(e: unknown) {
-  if (e instanceof BackendApiError) {
-    return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-  }
-  const message = e instanceof Error ? e.message : 'Cart error';
-  return NextResponse.json({ error: message }, { status: 500 });
-}
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function GET(request: Request) {
   try {
@@ -23,7 +15,7 @@ export async function GET(request: Request) {
     const cart = await readCart(ctx);
     return NextResponse.json({ cart });
   } catch (e) {
-    return errorResponse(e);
+    return storeApiErrorResponse(e, { status: 500, code: 'cart_error', message: 'Cart error' });
   }
 }
 
@@ -36,7 +28,7 @@ export async function PUT(request: Request) {
     const cart = await writeCartLines(lines, ctx);
     return NextResponse.json({ cart });
   } catch (e) {
-    return errorResponse(e);
+    return storeApiErrorResponse(e, { status: 500, code: 'cart_error', message: 'Cart error' });
   }
 }
 
@@ -47,6 +39,6 @@ export async function DELETE(request: Request) {
     const cart = await clearStorefrontCart(ctx);
     return NextResponse.json({ cart });
   } catch (e) {
-    return errorResponse(e);
+    return storeApiErrorResponse(e, { status: 500, code: 'cart_error', message: 'Cart error' });
   }
 }

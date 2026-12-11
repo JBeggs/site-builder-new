@@ -1,12 +1,9 @@
 import type { OnboardingState } from './types';
 
-/** Align with server Cursor job budget (15m); mobile networks need headroom. */
-export const BRAND_IMAGE_GENERATION_TIMEOUT_MS = 15 * 60 * 1000;
+/** Hard stop for in-chat spinner; server uses the same budget. */
+export const BRAND_IMAGE_GENERATION_TIMEOUT_MS = 90_000;
 export const BRAND_IMAGE_SLOW_HINT_MS = 20_000;
 export const BRAND_IMAGE_POLL_INTERVAL_MS = 4000;
-/** Transient poll/network blips (background tab, resize) — not a server failure. */
-export const BRAND_IMAGE_POLL_MAX_FAILURES_WHILE_VISIBLE = 20;
-
 export function activeBrandImageGenerationKind(
   state: OnboardingState
 ): 'logo' | 'banner' | undefined {
@@ -48,7 +45,6 @@ export function clearBrandImageTransientsForKind(
   const next = { ...state };
   if (next.imageGenerationError?.kind === kind) {
     next.imageGenerationError = undefined;
-    next.imageGenerationFallback = false;
   }
   if (next.pendingImageGeneration === kind) {
     next.pendingImageGeneration = undefined;

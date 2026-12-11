@@ -18,9 +18,9 @@ export function isServiceOffering(state: OnboardingState): boolean {
 export function buildDescriptionDraft(state: OnboardingState, productName: string): string {
   const topic = state.whatYouSell?.trim() || 'what you offer';
   if (isServiceOffering(state)) {
-    return `Draft — edit before saving: ${productName} (${topic}). Describe what's included, duration, and how customers book.`;
+    return `Optional starting point for ${productName}: what's included, duration, and how customers book (${topic}).`;
   }
-  return `Draft — edit before saving: ${productName} (${topic}). Add materials, sizing, or what's in the box.`;
+  return `Optional starting point for ${productName}: materials, sizing, or what is in the box (${topic}).`;
 }
 
 export function isProductsPhaseComplete(state: OnboardingState): boolean {
@@ -66,12 +66,12 @@ export function ownerProductsForPublish(state: OnboardingState): DraftProduct[] 
   return state.products.filter((p) => p.confirmed && p.name?.trim());
 }
 
-/** Onboarding catalog is billed as Free until launch upgrades the site. */
 export function onboardingProductLimitMessage(state: OnboardingState): string | null {
+  const planId = state.billingPlanId || 'free';
   const count = state.products.filter((p) => p.confirmed && p.name?.trim()).length;
-  const block = assertCanAddProducts('free', count, 1);
+  const block = assertCanAddProducts(planId, count, 1);
   if (!block) return null;
-  const snapshot = buildProductLimitSnapshot('free', count);
+  const snapshot = buildProductLimitSnapshot(planId, count);
   const upgradeLimit = block.upgradeLimit;
   const upgrade =
     block.upgradePlanId && upgradeLimit !== undefined

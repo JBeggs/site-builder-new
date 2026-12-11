@@ -1,15 +1,27 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Loader2, Rocket, Save } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Loader2, Rocket, Save, X } from 'lucide-react';
+import { onboardingOwnerPreviewContent } from '@/lib/onboarding/onboarding-owner-preview-content';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
+import { OnboardingBrandLogoReview } from '@/components/onboarding/onboarding-brand-logo-review';
+import Link from 'next/link';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
-import { FEATURE_CONSENT_CATALOG } from '@/lib/commerce/feature-consent';
+import type { AiPlanId } from '@/config/ai-allowances';
+import {
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
+  FEATURE_CONSENT_UPGRADE_HREF,
+  featureCatalogByPlanSections,
+  featureConsentNewsUpgradeLinkLabel,
+  featureConsentPlanSectionHeading,
+  featureConsentRowCanToggle,
+  featureConsentSiteModeLocked,
+} from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
@@ -40,6 +52,7 @@ import {
   contactPhoneRegistrationStamp,
   ownerEmailRegistrationStamp,
 } from '@/lib/onboarding/onboarding-registration-tokens';
+import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -102,7 +115,24 @@ export function OnboardingReviewPanel({
     (t) => state.siteMode !== 'news' || (t !== 'products' && t !== 'pages')
   );
   const [tab, setTab] = useState<ReviewTabId>(visibleTabs[0]);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const mobilePreviewCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setPreviewOpen(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const isNarrow = window.matchMedia('(max-width: 1023px)').matches;
+    if (!isNarrow) return;
+    const t = window.setTimeout(() => mobilePreviewCloseRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [previewOpen]);
 
   useEffect(() => {
     if (!reviewFocus) return;
@@ -123,8 +153,27 @@ export function OnboardingReviewPanel({
   }, [reviewFocus, visibleTabs, onReviewFocusHandled]);
 
   const layout = (previewLayout || state.layout || 'modern') as StoreLayoutId;
-  const primary = previewPrimary || state.brandColor || '#4F46E5';
+  const primary =
+    previewPrimary ||
+    (state.brandColorsConfirmed || state.phase === 'brand_colors'
+      ? state.brandColor || '#64748B'
+      : '#64748B');
   const accent = previewAccent || state.secondaryColor;
+  const ownerPreview = useMemo(() => onboardingOwnerPreviewContent(state), [state]);
+  const headerVariant = state.headerVariant || 'balanced';
+  const footerVariant = state.footerVariant || 'standard';
+
+  const previewNode = (
+    <OnboardingSidebarPreview
+      layout={layout}
+      primary={primary}
+      accent={accent}
+      headerVariant={headerVariant}
+      footerVariant={footerVariant}
+      ownerContent={ownerPreview}
+      lang={lang}
+    />
+  );
 
   const acceptProposal = (p: AnswerFixProposal) => {
     const next = applySingleAnswerFix(state, p);
@@ -140,7 +189,10 @@ export function OnboardingReviewPanel({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--background)]">
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--background)]"
+      data-testid="onboarding-review-panel"
+    >
       <header className="shrink-0 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
         <h1 className="text-xl font-semibold text-[var(--foreground)]">{uiString(lang, 'reviewTitle')}</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">{uiString(lang, 'reviewSubtitle')}</p>
@@ -148,16 +200,19 @@ export function OnboardingReviewPanel({
 
       <AutomaticMobilePreviewToggle
         open={previewOpen}
-        onToggle={() => setPreviewOpen((o) => !o)}
+        onOpen={() => setPreviewOpen(true)}
         lang={lang}
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="flex min-h-0 flex-1 flex-col">
-          <div
-            className="flex gap-1 overflow-x-auto border-b border-[var(--border)] px-2 py-2 sm:px-4"
-            role="tablist"
-          >
+          <div className="relative shrink-0 border-b border-[var(--border)]">
+            <div
+              className="flex gap-1 overflow-x-auto overscroll-x-contain px-2 py-2 [-ms-overflow-style:auto] [scrollbar-width:thin] sm:px-4"
+              role="tablist"
+              aria-label={uiString(lang, 'reviewTabListLabel')}
+              data-testid="onboarding-review-tabs"
+            >
             {visibleTabs.map((id) => (
               <button
                 key={id}
@@ -165,6 +220,7 @@ export function OnboardingReviewPanel({
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
+                data-testid={`onboarding-review-tab-${id}`}
                 className={cn(
                   'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                   tab === id
@@ -184,9 +240,14 @@ export function OnboardingReviewPanel({
                 )}
               </button>
             ))}
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--background)] to-transparent lg:hidden"
+            />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-28 sm:p-6 sm:pb-28">
             {tab === 'business' && (
               <BusinessTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
             )}
@@ -222,19 +283,66 @@ export function OnboardingReviewPanel({
             {tab === 'features' && (
               <FeaturesTab lang={lang} state={state} scripted={scripted} proposals={proposals} onAccept={acceptProposal} />
             )}
-            {tab === 'plan' && <PlanTab lang={lang} state={state} />}
+            {tab === 'plan' && (
+              <PlanTab lang={lang} state={state} onChange={onChange} />
+            )}
           </div>
         </div>
 
         {previewOpen && (
-          <aside className="w-full shrink-0 border-t border-[var(--border)] p-4 lg:w-[min(100%,320px)] lg:border-l lg:border-t-0">
-            <p className="mb-2 hidden text-xs font-medium text-[var(--muted)] lg:block">
+          <aside className="hidden min-h-0 w-[min(100%,360px)] shrink-0 overflow-y-auto border-l border-[var(--border)] p-4 lg:block">
+            <p className="mb-2 text-xs font-medium text-[var(--muted)]">
               {uiString(lang, 'reviewLivePreview')}
             </p>
-            <OnboardingSidebarPreview layout={layout} primary={primary} accent={accent} />
+            {previewNode}
           </aside>
         )}
       </div>
+
+      {previewOpen && (
+        <h1 className="sr-only" id="onboarding-review-preview-title">
+          {uiString(lang, 'reviewPreviewDialogTitle')}
+        </h1>
+      )}
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col bg-[var(--background)] lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="onboarding-review-preview-title"
+          data-testid="onboarding-review-preview-dialog"
+        >
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">
+              {uiString(lang, 'reviewPreviewDialogTitle')}
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              data-testid="onboarding-review-close-preview"
+              ref={mobilePreviewCloseRef}
+              onClick={() => setPreviewOpen(false)}
+            >
+              <X className="h-4 w-4" aria-hidden />
+              {uiString(lang, 'reviewClosePreview')}
+            </Button>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-6">
+            <OnboardingSidebarPreview
+              layout={layout}
+              primary={primary}
+              accent={accent}
+              headerVariant={headerVariant}
+              footerVariant={footerVariant}
+              ownerContent={ownerPreview}
+              lang={lang}
+              compactTitle
+            />
+          </div>
+        </div>
+      )}
 
       {launchPaymentsChecklistVisible(state) && (
         <div className="mx-4 mb-2 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50 sm:mx-6">
@@ -282,18 +390,26 @@ export function OnboardingReviewPanel({
 
 function AutomaticMobilePreviewToggle({
   open,
-  onToggle,
+  onOpen,
   lang,
 }: {
   open: boolean;
-  onToggle: () => void;
+  onOpen: () => void;
   lang: string;
 }) {
+  if (open) return null;
   return (
     <div className="flex justify-end border-b border-[var(--border)] px-4 py-2 lg:hidden">
-      <Button type="button" variant="ghost" size="sm" onClick={onToggle} className="gap-1">
-        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        {open ? uiString(lang, 'reviewHidePreview') : uiString(lang, 'reviewShowPreview')}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onOpen}
+        className="gap-1"
+        data-testid="onboarding-review-show-preview"
+      >
+        <ChevronDown className="h-4 w-4" aria-hidden />
+        {uiString(lang, 'reviewShowPreview')}
       </Button>
     </div>
   );
@@ -421,6 +537,7 @@ function BrandTab({
 }) {
   return (
     <div className="space-y-6">
+      <OnboardingBrandLogoReview lang={lang} state={state} />
       <OnboardingColorPicker
         state={state}
         lang={lang}
@@ -570,32 +687,87 @@ function FeaturesTab({
   proposals: AnswerFixProposal[];
   onAccept: (p: AnswerFixProposal) => void;
 }) {
+  const siteMode = state.siteMode === 'news' ? 'news' : 'commerce';
+  const planId = (state.billingPlanId ?? 'free') as AiPlanId;
+  const featureSections = featureCatalogByPlanSections(siteMode);
+
   return (
-    <ul className="space-y-2 text-sm">
+    <div className="space-y-4 text-sm">
       {proposalsForTab('features', proposals).map((p) => (
         <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
       ))}
-      {FEATURE_CONSENT_CATALOG.filter((f) => {
-        if (f.commerceOnly && state.siteMode === 'news') return false;
-        if (f.newsOnly && state.siteMode !== 'news') return false;
-        return true;
-      }).map((f) => {
-        const accepted = state.featureConsent?.[f.id] === true;
-        const answered = state.featureConsent?.[f.id] !== undefined;
+      {featureSections.map((section) => {
+        const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+        const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
         return (
-          <li key={f.id} className="flex justify-between gap-2 rounded-lg border border-[var(--border)] p-3">
-            <span>{featureConsentExplanation(scripted, f.id).title}</span>
-            <span className={accepted ? 'text-emerald-600' : 'text-[var(--muted)]'}>
-              {!answered
-                ? uiString(lang, 'featureStatusNotAsked')
-                : accepted
-                  ? uiString(lang, 'featureStatusOn')
-                  : uiString(lang, 'featureStatusOff')}
-            </span>
-          </li>
+          <section key={section.plan} className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+              {heading.label}
+              {heading.priceConfigured ? ` · ${heading.priceFormatted}` : ''}
+            </h4>
+            {newsSectionOnCommerce ? (
+              <p className="text-xs leading-relaxed text-[var(--muted)]">
+                {FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY}{' '}
+                <Link
+                  href={FEATURE_CONSENT_UPGRADE_HREF}
+                  className="font-medium text-[var(--accent)] underline underline-offset-2"
+                >
+                  {featureConsentNewsUpgradeLinkLabel()}
+                </Link>
+              </p>
+            ) : null}
+            <ul className="space-y-2">
+              {section.features.map((f) => {
+                const canToggle = featureConsentRowCanToggle(f, planId, siteMode);
+                const siteLocked = featureConsentSiteModeLocked(f, siteMode);
+                const accepted = canToggle && state.featureConsent?.[f.id] === true;
+                const answered = state.featureConsent?.[f.id] !== undefined;
+                const explanation = featureConsentExplanation(scripted, f.id);
+                return (
+                  <li
+                    key={f.id}
+                    className="flex flex-col gap-1 rounded-lg border border-[var(--border)] p-3 sm:flex-row sm:justify-between sm:gap-2"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <span className="font-medium">{explanation.title}</span>
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">{f.description}</p>
+                      {siteLocked ? (
+                        <p className="text-xs text-[var(--muted)]">
+                          {f.newsOnly ? (
+                            <>
+                              Needs a full news publisher site.{' '}
+                              <Link
+                                href={FEATURE_CONSENT_UPGRADE_HREF}
+                                className="font-medium text-[var(--accent)] underline underline-offset-2"
+                              >
+                                {featureConsentNewsUpgradeLinkLabel()}
+                              </Link>
+                            </>
+                          ) : (
+                            'For online shop sites only.'
+                          )}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span
+                      className={`shrink-0 ${accepted ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--muted)]'}`}
+                    >
+                      {siteLocked
+                        ? uiString(lang, 'featureStatusOff')
+                        : !answered
+                          ? uiString(lang, 'featureStatusNotAsked')
+                          : accepted
+                            ? uiString(lang, 'featureStatusOn')
+                            : uiString(lang, 'featureStatusOff')}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         );
       })}
-    </ul>
+    </div>
   );
 }
 
@@ -681,12 +853,21 @@ function AccountTab({
 function PlanTab({
   lang,
   state,
+  onChange,
 }: {
   lang: string;
   state: OnboardingState;
+  onChange: (state: OnboardingState) => void;
 }) {
   return (
     <div className="space-y-3">
+      <OnboardingPlanCheckoutCta
+        lang={lang}
+        state={state}
+        onIntervalChange={(interval) =>
+          onChange({ ...state, billingPlanInterval: interval })
+        }
+      />
       {formatPaidExtrasSummary(state) && (
         <div className="whitespace-pre-wrap rounded-lg border border-indigo-100 bg-indigo-50/80 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-100">
           {formatPaidExtrasSummary(state)!.replace(/\*\*/g, '')}

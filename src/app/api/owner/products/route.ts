@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { ProductLimitError, buildProductLimitSnapshot } from '@/lib/commerce/product-limits';
+import { normalizeOwnerProductWrite } from '@/lib/products/owner-product-write-payload';
 import { serverCreateProduct, serverListProducts } from '@/lib/server/backend-server';
-import { BackendApiError } from '@/lib/server/backend-api-error';
+import { loadBakedSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import {
   billingPlanIdForOwnerCatalog,
   ownerProductCount,
 } from '@/lib/server/product-limit-context';
+import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
+import type { OwnerProductWriteBody } from '@/lib/products/owner-product-write-payload';
 
 export async function GET(request: Request) {
   try {
@@ -21,12 +25,17 @@ export async function GET(request: Request) {
     return NextResponse.json({ snapshot });
   } catch (err) {
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Could not load product limits' },
-      { status: 502 }
-    );
+    return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'product_limits_failed',
+      userMessage: 'Could not load product limits',
+    });
   }
 }
 
@@ -36,56 +45,44 @@ export async function POST(request: Request) {
     if (!owner) {
       return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
     }
-    const body = (await request.json()) as {
-      name: string;
-      description: string;
-      price: string;
-      image: string;
-      category: string;
-      status?: string;
-      in_stock?: boolean;
-      stock_quantity?: number | null;
-      track_inventory?: boolean;
-      sku?: string;
-    };
-    if (!body.name?.trim() || !body.category) {
-      return NextResponse.json({ error: 'Name and category are required' }, { status: 400 });
+    const body = (await request.json()) as OwnerProductWriteBody;
+    const normalized = normalizeOwnerProductWrite(body);
+    if ('error' in normalized) {
+      return NextResponse.json({ error: normalized.error }, { status: 400 });
     }
-    const created = await serverCreateProduct(owner.accessToken, owner.companyId, {
-      name: body.name.trim(),
-      description: body.description?.trim() || body.name.trim(),
-      price: body.price?.trim() || '0',
-      image: body.image || 'https://placehold.co/600x600/png?text=Product',
-      category: body.category,
-    });
+    const created = await serverCreateProduct(owner.accessToken, owner.companyId, normalized);
     const products = await serverListProducts(owner.accessToken, owner.companyId);
     const match = products.find((p) => p.id === created.id);
+    const baked = await loadBakedSiteConfigFromDisk();
+    if (baked?.companySlug) {
+      revalidatePath('/shop');
+      revalidatePath('/');
+    }
     return NextResponse.json({ product: match ?? created }, { status: 201 });
   } catch (err) {
     if (err instanceof ProductLimitError) {
-      return NextResponse.json(
-        {
-          error: err.message,
-          code: err.code,
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: err.code,
+        userMessage: err.message,
+        extra: {
           snapshot: err.block.snapshot,
           upgradePlanId: err.block.upgradePlanId,
           upgradeLimit: err.block.upgradeLimit,
         },
-        { status: err.status }
-      );
+      });
     }
     if (err instanceof PublishAuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return ownerRouteErrorResponse(err, {
+        status: err.status,
+        code: 'owner_auth_failed',
+        userMessage: err.message,
+      });
     }
-    if (err instanceof BackendApiError) {
-      return NextResponse.json(
-        { error: err.userMessage, code: err.code },
-        { status: err.status }
-      );
-    }
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Could not create product' },
-      { status: 502 }
-    );
+  return ownerRouteErrorResponse(err, {
+      status: 502,
+      code: 'product_create_failed',
+      userMessage: 'Could not create product',
+    });
   }
 }

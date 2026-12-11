@@ -1,11 +1,19 @@
 import type { OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
+import { debugInputFromThrown } from './http-debug-from-thrown';
 import { sanitizeOnboardingDebugMessage } from './sanitize-onboarding-debug-message';
 import { showDebugErrorsEnabled } from './show-debug-errors';
+
+export { debugInputFromThrown } from './http-debug-from-thrown';
 
 export type OnboardingDebugInput = {
   httpStatus?: number;
   code: string;
   message?: string;
+  step?: string;
+  upstreamMethod?: string;
+  upstreamPath?: string;
+  upstreamHttpStatus?: number;
+  upstreamBody?: string;
 };
 
 export function buildOnboardingClientDebugError(
@@ -15,17 +23,29 @@ export function buildOnboardingClientDebugError(
   return {
     httpStatus: input.httpStatus,
     code: input.code,
-    message: sanitizeOnboardingDebugMessage(input.message),
+    step: input.step,
+    message: sanitizeOnboardingDebugMessage(input.message, 800),
+    upstreamMethod: input.upstreamMethod,
+    upstreamPath: input.upstreamPath,
+    upstreamHttpStatus: input.upstreamHttpStatus,
+    upstreamBody: input.upstreamBody,
   };
 }
 
 /** Attach `showDebugErrors` and optional sanitized `debugError` for onboarding API JSON. */
 export function attachOnboardingResponseMeta<T extends Record<string, unknown>>(
   body: T,
-  debug?: OnboardingDebugInput
+  debug?: OnboardingDebugInput,
+  cause?: unknown
 ): T & { showDebugErrors: boolean; debugError?: OnboardingClientDebugError } {
   const enabled = showDebugErrorsEnabled();
-  const debugError = debug ? buildOnboardingClientDebugError(debug) : undefined;
+  const resolvedDebug =
+    debug && cause !== undefined
+      ? debugInputFromThrown(cause, debug)
+      : debug
+        ? { ...debug, message: undefined }
+        : undefined;
+  const debugError = resolvedDebug ? buildOnboardingClientDebugError(resolvedDebug) : undefined;
   return {
     ...body,
     showDebugErrors: enabled,

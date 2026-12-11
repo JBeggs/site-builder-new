@@ -93,22 +93,24 @@ export function CartDrawer({
 
 export function CartButton({
   brandColor,
+  itemCount,
   onOpen,
 }: {
   brandColor: string;
+  itemCount: number;
   onOpen: () => void;
 }) {
-  const { itemCount } = useCart();
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="relative rounded-lg bg-white/15 px-3 py-2 text-sm font-medium text-white hover:bg-white/25"
+      aria-label={itemCount > 0 ? `Open cart, ${itemCount} items` : 'Open cart'}
+      className="relative rounded-lg border border-[var(--border)] bg-[var(--accent-soft)] px-3 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
     >
-      <ShoppingCart className="h-5 w-5" />
+      <ShoppingCart className="h-5 w-5" style={{ color: brandColor }} />
       {itemCount > 0 && (
         <span
-          className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white"
+          className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-[var(--surface)]"
           style={{ backgroundColor: brandColor }}
         >
           {itemCount}

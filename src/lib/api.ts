@@ -11,33 +11,38 @@ import type {
   Category,
   Media,
 } from './types';
+import { refreshAccessToken } from '@/lib/auth/refresh-access-token';
 import { notifyAuthSessionExpired } from './auth-events';
 import { storeAuthSessionMeta, clearAuthSessionMeta } from './auth-session';
+import { getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
+import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
+import {
+  clearOwnerAuthSession,
+  persistOwnerAuthTokens,
+  readLegacyAuthTokens,
+  readOwnerRefreshTokens,
+} from '@/lib/owner/owner-auth-tokens';
 import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
+import { normalizeApiList } from '@/lib/server/normalize-api-list';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   data?: unknown;
+  endpoint: string;
 
-  constructor(message: string, status: number, data?: unknown) {
+  constructor(message: string, status: number, data?: unknown, endpoint = '') {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
+    this.endpoint = endpoint;
   }
 }
 
 function getStoredTokens(): AuthTokens | null {
-  if (typeof window === 'undefined') return null;
-  const stored = localStorage.getItem('auth_tokens');
-  if (!stored) return null;
-  try {
-    return JSON.parse(stored) as AuthTokens;
-  } catch {
-    return null;
-  }
+  return readOwnerRefreshTokens();
 }
 
 function storeTokens(tokens: AuthTokens): void {
@@ -46,20 +51,52 @@ function storeTokens(tokens: AuthTokens): void {
 }
 
 function clearTokens(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('auth_tokens');
-  localStorage.removeItem('company_id');
-  clearAuthSessionMeta();
+  clearOwnerAuthSession();
 }
 
 function getStoredCompanyId(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('company_id');
+  return (
+    resolveOwnerApiCredentials({
+      customerTokens: getCustomerTokens(),
+      customerSession: getCustomerSession(),
+      authTokens: readLegacyAuthTokens(),
+      legacyCompanyId: localStorage.getItem('company_id'),
+    }).companyId ?? null
+  );
+}
+
+/** For tests and owner UI that build fetch headers manually. */
+export function getOwnerApiCredentials(): { access: string | null; companyId: string | null } {
+  if (typeof window === 'undefined') {
+    return { access: null, companyId: null };
+  }
+  return resolveOwnerApiCredentials({
+    customerTokens: getCustomerTokens(),
+    customerSession: getCustomerSession(),
+    authTokens: readLegacyAuthTokens(),
+    legacyCompanyId: localStorage.getItem('company_id'),
+  });
 }
 
 function storeCompanyId(companyId: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem('company_id', companyId);
+}
+
+/** Persist owner/dashboard API tokens after tenant storefront sign-in. */
+export function persistOwnerLoginSession(response: LoginResponse): void {
+  storeTokens({ access: response.access, refresh: response.refresh });
+  if (response.company?.id) {
+    storeCompanyId(response.company.id);
+  }
+  const isOwner = Boolean(response.user?.is_owner ?? response.company?.is_owner);
+  storeAuthSessionMeta({
+    isCompanyOwner: isOwner,
+    profileRole: response.profile?.role ?? null,
+    isStaff: response.user?.is_staff,
+    isSuperuser: response.user?.is_superuser,
+  });
 }
 
 async function fetchApi<T>(
@@ -93,19 +130,24 @@ async function fetchApi<T>(
     const tokens = getStoredTokens();
     if (tokens?.refresh) {
       try {
-        const refreshed = await refreshToken(tokens.refresh);
-        storeTokens(refreshed);
+        const refreshed = await refreshAccessToken(tokens.refresh);
+        persistOwnerAuthTokens(refreshed);
         headers['Authorization'] = `Bearer ${refreshed.access}`;
         const retryResponse = await fetch(url, { ...options, headers });
         if (!retryResponse.ok) {
           const data = await retryResponse.json().catch(() => ({}));
-          throw new ApiError(data.detail || 'Request failed', retryResponse.status, data);
+          throw new ApiError(
+            data.detail || 'Request failed',
+            retryResponse.status,
+            data,
+            endpoint
+          );
         }
         return retryResponse.json() as Promise<T>;
       } catch {
         clearTokens();
         notifyAuthSessionExpired();
-        throw new ApiError('Session expired', 401);
+        throw new ApiError('Session expired', 401, undefined, endpoint);
       }
     }
   }
@@ -116,7 +158,7 @@ async function fetchApi<T>(
       (typeof data.error === 'string' ? data.error : null) ||
       (typeof data.detail === 'string' ? data.detail : null) ||
       'Request failed';
-    throw new ApiError(message, response.status, data);
+    throw new ApiError(message, response.status, data, endpoint);
   }
 
   if (response.status === 204) {
@@ -126,14 +168,21 @@ async function fetchApi<T>(
   return response.json() as Promise<T>;
 }
 
-function unwrapList<T>(payload: unknown): T[] {
-  if (Array.isArray(payload)) return payload;
-  if (payload && typeof payload === 'object') {
-    const obj = payload as { data?: T[]; results?: T[] };
-    if (Array.isArray(obj.data)) return obj.data;
-    if (Array.isArray(obj.results)) return obj.results;
+async function loadOwnerCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
+  const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+  const res = await ownerFetch('/api/owner/catalog');
+  const payload = (await res.json()) as {
+    products?: Product[];
+    categories?: Category[];
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new ApiError(payload.error || 'Could not load catalog', res.status, payload);
   }
-  return [];
+  return {
+    products: payload.products ?? [],
+    categories: payload.categories ?? [],
+  };
 }
 
 function unwrapData<T>(payload: unknown): T {
@@ -141,20 +190,6 @@ function unwrapData<T>(payload: unknown): T {
     return (payload as { data: T }).data;
   }
   return payload as T;
-}
-
-async function refreshToken(refresh: string): Promise<AuthTokens> {
-  const response = await fetch(`${API_BASE_URL}/auth/refresh/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
-  });
-
-  if (!response.ok) {
-    throw new ApiError('Token refresh failed', response.status);
-  }
-
-  return response.json();
 }
 
 export const auth = {
@@ -194,6 +229,8 @@ export const auth = {
     storeAuthSessionMeta({
       isCompanyOwner: isOwner,
       profileRole: response.profile?.role ?? null,
+      isStaff: response.user?.is_staff,
+      isSuperuser: response.user?.is_superuser,
     });
     return response;
   },
@@ -319,16 +356,25 @@ export const companies = {
 
 export const products = {
   async list(params?: { category?: string; status?: string; search?: string }): Promise<Product[]> {
-    const searchParams = new URLSearchParams();
-    if (params?.category) searchParams.set('category', params.category);
-    if (params?.status) searchParams.set('status', params.status);
-    if (params?.search) searchParams.set('search', params.search);
-    const query = searchParams.toString();
-    const response = await fetchApi<unknown>(`/v1/products/${query ? `?${query}` : ''}`);
-    return unwrapList<Product>(response);
+    if (typeof window === 'undefined') {
+      throw new ApiError('products.list is only available in the browser', 500);
+    }
+    let rows = (await loadOwnerCatalog()).products;
+    if (params?.status) rows = rows.filter((p) => p.status === params.status);
+    if (params?.category) rows = rows.filter((p) => p.category === params.category);
+    if (params?.search) {
+      const q = params.search.toLowerCase();
+      rows = rows.filter((p) => p.name.toLowerCase().includes(q));
+    }
+    return rows;
   },
 
   async get(id: string): Promise<Product> {
+    if (typeof window !== 'undefined') {
+      const found = (await products.list()).find((p) => p.id === id);
+      if (!found) throw new ApiError('Product not found', 404);
+      return found;
+    }
     const response = await fetchApi<unknown>(`/v1/products/${id}/`);
     return unwrapData<Product>(response);
   },
@@ -340,7 +386,8 @@ export const products = {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
       if (companyId) headers['X-Company-Id'] = companyId;
-      const response = await fetch('/api/owner/products', {
+      const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+      const response = await ownerFetch('/api/owner/products', {
         method: 'POST',
         headers,
         body: JSON.stringify(data),
@@ -363,9 +410,20 @@ export const products = {
   },
 
   async update(id: string, data: Partial<ProductCreatePayload>): Promise<Product> {
+    const gallery = data.images?.length
+      ? data.images
+      : data.image
+        ? [data.image]
+        : undefined;
+    const body = {
+      ...data,
+      ...(gallery
+        ? { image: gallery[0], images: gallery }
+        : {}),
+    };
     const response = await fetchApi<unknown>(`/v1/products/${id}/`, {
       method: 'PATCH',
-      body: JSON.stringify(data),
+      body: JSON.stringify(body),
     });
     return unwrapData<Product>(response);
   },
@@ -377,6 +435,37 @@ export const products = {
 
 export const productImages = {
   async upload(file: File): Promise<ProductImageUpload> {
+    if (
+      mockPublicEnabled() &&
+      typeof window !== 'undefined' &&
+      process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true'
+    ) {
+      const tokens = getStoredTokens();
+      const companyId = getStoredCompanyId();
+      const headers: Record<string, string> = {};
+      if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
+      if (companyId) headers['X-Company-Id'] = companyId;
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch('/api/test/e2e/product-image-upload', {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new ApiError(
+          `Backend returned ${response.status} for /api/test/e2e/product-image-upload.`,
+          response.status,
+          {}
+        );
+      }
+      return (await response.json()) as ProductImageUpload;
+    }
+    if (mockPublicEnabled() && typeof window !== 'undefined') {
+      const id = `mock-img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const url = `https://placehold.co/600x600/png?text=${encodeURIComponent(file.name.slice(0, 12))}`;
+      return { id, url, thumbnail_url: url };
+    }
     const tokens = getStoredTokens();
     const companyId = getStoredCompanyId();
     const formData = new FormData();
@@ -392,16 +481,14 @@ export const productImages = {
       body: formData,
     });
 
+    const uploadPath = '/v1/products/images/upload/';
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      const errObj =
-        data.error && typeof data.error === 'object'
-          ? (data.error as { message?: string }).message
-          : null;
       throw new ApiError(
-        errObj || (typeof data.detail === 'string' ? data.detail : 'Image upload failed'),
+        `Backend returned ${response.status} for ${uploadPath}.`,
         response.status,
-        data
+        data,
+        uploadPath
       );
     }
 
@@ -413,11 +500,13 @@ export const productImages = {
 
 export const categories = {
   async list(): Promise<Category[]> {
-    const response = await fetchApi<unknown>('/v1/categories/');
-    return unwrapList<Category>(response);
+    if (typeof window === 'undefined') {
+      throw new ApiError('categories.list is only available in the browser', 500);
+    }
+    return (await loadOwnerCatalog()).categories;
   },
 
-  async create(data: { name: string; description?: string }): Promise<Category> {
+  async create(data: { name: string; description?: string; slug?: string }): Promise<Category> {
     const response = await fetchApi<unknown>('/v1/categories/', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -495,15 +584,13 @@ export const publicApi = {
 
   async getProducts(slug: string): Promise<Product[]> {
     if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
-    const response = await fetchApi<{ results: Product[] }>(`/v1/public/${slug}/products/`, {}, false);
-    return response.results || [];
+    const response = await fetchApi<unknown>(`/v1/public/${slug}/products/`, {}, false);
+    return normalizeApiList<Product>(response);
   },
 
   async getCategories(slug: string): Promise<Category[]> {
     if (mockPublicEnabled()) return [{ id: 'shop', slug: 'shop', name: 'Shop' }];
-    const response = await fetchApi<{ results: Category[] }>(`/v1/public/${slug}/categories/`, {}, false);
-    return response.results || [];
+    const response = await fetchApi<unknown>(`/v1/public/${slug}/categories/`, {}, false);
+    return normalizeApiList<Category>(response);
   },
 };
-
-export { ApiError };

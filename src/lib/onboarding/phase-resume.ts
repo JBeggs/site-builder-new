@@ -7,9 +7,50 @@ import { isBusinessContextComplete } from './onboarding-context';
 import { isPageContentComplete } from './onboarding-page-content';
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 
+const PHASE_ORDER: OnboardingPhase[] = [
+  'language',
+  'choose_plan',
+  'account_email',
+  'account_names',
+  'account_password',
+  'company_name',
+  'what_you_sell',
+  'business_context',
+  'news_coverage',
+  'news_sections',
+  'news_editors',
+  'address',
+  'contact',
+  'social',
+  'brand_colors',
+  'logo',
+  'layout',
+  'page_content',
+  'products',
+  'feature_consent',
+  'optional_extras',
+  'payments_providers',
+  'custom_domain_name',
+  'calcom_booking_link',
+  'answer_review',
+  'review',
+  'open_chat',
+  'complete',
+];
+
+function phaseIndex(phase: OnboardingPhase): number {
+  const i = PHASE_ORDER.indexOf(phase);
+  return i < 0 ? 0 : i;
+}
+
+/** Only move the user back to an earlier pipeline step if they have not passed it yet. */
+function atOrBeforePhase(current: OnboardingPhase, marker: OnboardingPhase): boolean {
+  return phaseIndex(current) <= phaseIndex(marker);
+}
+
 /** Move phase forward for fields already collected so we never re-ask. */
 export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState {
-  const next = { ...state, products: [...state.products] };
+  const next = { ...state, products: [...(state.products || [])] };
   let phase: OnboardingPhase = next.phase;
 
   const jump = (p: OnboardingPhase) => {
@@ -20,13 +61,25 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('language');
     return { ...next, phase };
   }
+  if (!next.billingPlanId) {
+    jump('choose_plan');
+    return { ...next, phase };
+  }
   if (!next.email) {
     jump('account_email');
     return { ...next, phase };
   }
+  if (!next.firstName?.trim() || !next.lastName?.trim()) {
+    if (!next.ownerEmailUseExistingAccount && atOrBeforePhase(phase, 'account_names')) {
+      jump('account_names');
+      return { ...next, phase };
+    }
+  }
   if (!next.password) {
-    jump('account_password');
-    return { ...next, phase };
+    if (atOrBeforePhase(phase, 'account_password')) {
+      jump('account_password');
+      return { ...next, phase };
+    }
   }
   if (!next.companyName) {
     jump('company_name');
@@ -36,7 +89,12 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('what_you_sell');
     return { ...next, phase };
   }
-  if (!isBusinessContextComplete(next)) {
+  if (
+    !isBusinessContextComplete(next) &&
+    atOrBeforePhase(phase, 'business_context') &&
+  !next.brandingStep &&
+    phase !== 'logo'
+  ) {
     jump('business_context');
     return { ...next, phase };
   }
@@ -54,18 +112,21 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
       return { ...next, phase };
     }
   }
-  if (!isAddressComplete(next)) {
+  if (!isAddressComplete(next) && atOrBeforePhase(phase, 'address')) {
     jump('address');
     return { ...next, phase };
   }
-  if (!isContactComplete(next)) {
+  if (!isContactComplete(next) && atOrBeforePhase(phase, 'contact')) {
     jump('contact');
     return { ...next, phase };
   }
   if (next.social === undefined && phase === 'social') {
     // social optional — only stay on social if we never left it empty-handed
   }
-  if (!next.brandColor || !next.brandColorsConfirmed) {
+  if (
+    (!next.brandColor || !next.brandColorsConfirmed) &&
+    atOrBeforePhase(phase, 'brand_colors')
+  ) {
     jump('brand_colors');
     return { ...next, phase };
   }
@@ -76,33 +137,54 @@ export function resolvePhaseFromAnswers(state: OnboardingState): OnboardingState
     jump('logo');
     return { ...next, phase };
   }
-  if (!next.layout || !next.layoutConfirmed) {
+  if ((!next.layout || !next.layoutConfirmed) && atOrBeforePhase(phase, 'layout')) {
     jump('layout');
     return { ...next, phase };
   }
   if (phase === 'layout' && next.layoutConfirmed) {
     return { ...next, phase: 'layout' };
   }
-  if (!isPageContentComplete(next)) {
+  if (!isPageContentComplete(next) && atOrBeforePhase(phase, 'page_content')) {
     jump('page_content');
     return { ...next, phase };
   }
-  if (!isNewsSite(next) && !isProductsPhaseComplete(next)) {
+  if (
+    !isNewsSite(next) &&
+    !isProductsPhaseComplete(next) &&
+    atOrBeforePhase(phase, 'products')
+  ) {
     jump('products');
     return { ...next, phase };
   }
   if (next.phase === 'open_chat') {
     return { ...next, phase: 'open_chat' };
   }
+  if (
+    phase === 'custom_domain_name' ||
+    phase === 'calcom_booking_link' ||
+    phase === 'payments_providers'
+  ) {
+    return { ...next, phase };
+  }
   if (!isFeatureConsentPhaseComplete(next)) {
-    jump(next.phase === 'feature_consent' ? 'optional_extras' : 'optional_extras');
+    jump('optional_extras');
     return { ...next, phase };
   }
-  if (!next.answerReview?.completed && phase !== 'answer_review' && phase !== 'open_chat') {
-    jump('answer_review');
+  if (
+    !next.answerReview?.completed &&
+    phase !== 'answer_review' &&
+    phase !== 'open_chat' &&
+    atOrBeforePhase(phase, 'open_chat')
+  ) {
+    jump('open_chat');
     return { ...next, phase };
   }
-  if (phase !== 'complete' && phase !== 'review' && phase !== 'open_chat') {
+  if (
+    phase !== 'complete' &&
+    phase !== 'review' &&
+    phase !== 'open_chat' &&
+    atOrBeforePhase(phase, 'review')
+  ) {
     jump('review');
   }
   return { ...next, phase };

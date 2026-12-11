@@ -5,41 +5,44 @@ import { ShoppingBag } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
 import { aboutPageEnabled } from '@/lib/storefront/storefront-site';
 import { HouseHeroBackdrop } from '@/components/storefront/house/house-hero-backdrop';
+import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
 
-export function HouseHomeHero({ config }: { config: SiteConfig }) {
-  const brandColor = config.brandColor || '#3B82F6';
-  const heading = config.pageContent?.home?.heading || config.name;
-  const intro =
-    config.pageContent?.home?.intro || config.description || 'Welcome to our shop.';
-  const tagline = config.tagline;
+export function HouseHomeHero({
+  config,
+  fallbackImageUrl,
+}: {
+  config: SiteConfig;
+  fallbackImageUrl?: string;
+}) {
+  const hero = resolveStorefrontPageHero(config, 'home');
   const showStory = aboutPageEnabled(config);
+  const primaryHref = hero.buttonHref || '/shop';
+  const primaryLabel = hero.buttonLabel || 'Shop the collection';
+  const heroImage = hero.imageUrl?.trim() || fallbackImageUrl?.trim() || undefined;
 
   return (
     <section className="relative flex min-h-[24rem] flex-col justify-center overflow-hidden sm:min-h-[28rem] md:min-h-[32rem]">
-      <HouseHeroBackdrop config={config} />
-      <div className="relative mx-auto w-full max-w-6xl px-4 py-16 text-white md:py-24">
+      <HouseHeroBackdrop config={config} imageUrl={heroImage} />
+      <div className="relative mx-auto w-full max-w-6xl px-4 py-16 text-[var(--surface)] md:py-24">
         <div className="max-w-2xl">
-          <h1 className="text-4xl font-bold md:text-5xl lg:text-6xl">{heading}</h1>
-          {tagline ? (
-            <p className="mt-4 text-sm uppercase tracking-[0.25em] text-white/85 md:text-base">
-              {tagline}
-            </p>
+          <h1 className="text-4xl font-bold md:text-5xl lg:text-6xl">{hero.heading}</h1>
+          {hero.subline ? (
+            <p className="mt-6 max-w-xl text-lg opacity-95 md:text-xl">{hero.subline}</p>
           ) : null}
-          <p className="mt-6 max-w-xl text-lg text-white/90 md:text-xl">{intro}</p>
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
-              href="/shop"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-md hover:bg-slate-100"
+              href={primaryHref}
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--surface)] px-6 py-3 text-sm font-semibold text-[var(--foreground)] shadow-md hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
-              <ShoppingBag className="h-4 w-4" />
-              Shop the Collection
+              <ShoppingBag className="h-4 w-4" aria-hidden />
+              {primaryLabel}
             </Link>
             {showStory ? (
               <Link
                 href="/about"
-                className="inline-flex items-center rounded-lg border border-white/70 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm"
+                className="inline-flex items-center rounded-lg border border-[var(--surface)]/60 bg-[var(--surface)]/10 px-6 py-3 text-sm font-semibold text-[var(--surface)] backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
-                Our Story
+                Our story
               </Link>
             ) : null}
           </div>

@@ -10,7 +10,7 @@ describe('feature consent copy', () => {
       const { body } = featureConsentExplanation(lang, 'online_card_checkout');
       const lower = body.toLowerCase();
       assert.ok(lower.includes('yoco'));
-      assert.ok(lower.includes('payfast'));
+      assert.ok(!lower.includes('payfast'));
       assert.ok(/merchant|handelaar|akhawunti/i.test(body));
       assert.ok(/team|span|thimu|iqela/i.test(body));
       assert.ok(/paste|plak|namathisele|ncamathisela/i.test(body));

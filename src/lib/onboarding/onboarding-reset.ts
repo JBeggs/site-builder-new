@@ -20,6 +20,37 @@ const SESSION_KEY_PREFIXES = ['sitebuilder_', 'onboarding_', 'sb_ai_'] as const;
 export const START_OVER_CONFIRM_EN =
   'Start over? This clears your answers so far.';
 
+export const SUPERUSER_START_OVER_CONFIRM_EN =
+  'Start a new site setup? This clears your onboarding answers and draft so you can build another site. Your current launched site, company, and repos are not deleted.';
+
+/** Server DELETE /api/onboarding/progress — throws with API error message on failure. */
+export async function deleteOnboardingProgressRequest(
+  init: RequestInit = {}
+): Promise<void> {
+  const { ownerFetch } = await import('@/lib/owner/owner-fetch');
+  const res = await ownerFetch('/api/onboarding/progress', {
+    method: 'DELETE',
+    credentials: 'include',
+    ...init,
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+  if (!res.ok) {
+    const apiError =
+      typeof data.error === 'string' && data.error.trim() ? data.error.trim() : null;
+    const msg =
+      apiError ||
+      (typeof data.message === 'string' && data.message) ||
+      `Backend returned ${res.status} for /api/onboarding/progress.`;
+    throw new Error(msg);
+  }
+}
+
+/** Clear local onboarding storage and server draft (does not touch launched site-config). */
+export async function runOnboardingStartOver(init?: RequestInit): Promise<void> {
+  clearOnboardingClientStorage();
+  await deleteOnboardingProgressRequest(init);
+}
+
 export type FreshOnboardingBootstrap = {
   state: OnboardingState;
   messages: ChatMessage[];

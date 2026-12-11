@@ -7,7 +7,10 @@ import {
   refundAiEdit,
   reserveAiEdit,
   usesBackendOnboardingAi,
+  type AiEditReservation,
 } from './ai-usage-store';
+import type { BackendAiRefundAmounts } from './ai-usage-types';
+import { combineAiFailureWithRefund } from './ai-usage-refund-failure';
 
 const ONBOARDING_AI_COOKIE = 'sb_ai_session_token';
 
@@ -41,7 +44,7 @@ export function ownerAiAuth(owner: {
 export async function reserveOwnerAiEdit(
   auth: OwnerAiAuth,
   source: string
-): Promise<{ consumptionId: string; backendCommitted?: boolean }> {
+): Promise<AiEditReservation> {
   return reserveAiEdit(auth.companyId, auth, source);
 }
 
@@ -58,9 +61,62 @@ export async function refundReservedAiEdit(
   companyOrSessionKey: string,
   auth: OwnerAiAuth | undefined,
   consumptionId: string,
-  backendCommitted?: boolean
+  backendCommitted?: boolean,
+  backendRefundAmounts?: BackendAiRefundAmounts,
+  onboardingSessionToken?: string
 ): Promise<void> {
-  await refundAiEdit(companyOrSessionKey, auth, consumptionId, backendCommitted);
+  await refundAiEdit(
+    companyOrSessionKey,
+    auth,
+    consumptionId,
+    backendCommitted,
+    backendRefundAmounts,
+    onboardingSessionToken
+  );
+}
+
+export async function refundReservedAiReservation(
+  companyOrSessionKey: string,
+  auth: OwnerAiAuth | undefined,
+  reservation: AiEditReservation
+): Promise<void> {
+  await refundReservedAiEdit(
+    companyOrSessionKey,
+    auth,
+    reservation.consumptionId,
+    reservation.backendCommitted,
+    reservation.backendRefundAmounts,
+    reservation.onboardingSessionToken
+  );
+}
+
+/** Try refund after failure; throws only if the refund call itself fails (AI err kept for debug). */
+export async function attemptRefundAfterAiFailure(
+  companyOrSessionKey: string,
+  auth: OwnerAiAuth | undefined,
+  reservation: AiEditReservation,
+  aiErr: unknown
+): Promise<void> {
+  try {
+    await refundReservedAiReservation(companyOrSessionKey, auth, reservation);
+  } catch (refundErr) {
+    throw combineAiFailureWithRefund(aiErr, refundErr);
+  }
+}
+
+/** Refund after a failed AI call; if refund fails, throw with both errors visible in debug. */
+export async function refundAfterAiFailureOrRethrow(
+  companyOrSessionKey: string,
+  auth: OwnerAiAuth | undefined,
+  reservation: AiEditReservation,
+  aiErr: unknown
+): Promise<never> {
+  try {
+    await refundReservedAiReservation(companyOrSessionKey, auth, reservation);
+  } catch (refundErr) {
+    throw combineAiFailureWithRefund(aiErr, refundErr);
+  }
+  throw aiErr;
 }
 
 export function isAiAllowanceError(err: unknown): err is AiAllowanceExceededError {

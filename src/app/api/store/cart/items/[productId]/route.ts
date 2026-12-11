@@ -5,7 +5,7 @@ import {
   storefrontCtxFromRequest,
   updateStorefrontCartItem,
 } from '@/lib/server/store-commerce';
-import { BackendApiError } from '@/lib/server/backend-api-error';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function PATCH(
   request: Request,
@@ -20,11 +20,11 @@ export async function PATCH(
     const cart = await updateStorefrontCartItem(productId, quantity, ctx);
     return NextResponse.json({ cart });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    const message = e instanceof Error ? e.message : 'Update failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'cart_update_failed',
+      message: 'Update failed',
+    });
   }
 }
 
@@ -39,10 +39,10 @@ export async function DELETE(
     const cart = await removeStorefrontCartItem(productId, ctx);
     return NextResponse.json({ cart });
   } catch (e) {
-    if (e instanceof BackendApiError) {
-      return NextResponse.json({ error: e.userMessage, code: e.code }, { status: e.status });
-    }
-    const message = e instanceof Error ? e.message : 'Remove failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'cart_remove_failed',
+      message: 'Remove failed',
+    });
   }
 }

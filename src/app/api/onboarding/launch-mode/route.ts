@@ -31,7 +31,8 @@ export async function GET(request: Request) {
     return NextResponse.json(
       attachOnboardingResponseMeta(
         { error: message },
-        { httpStatus: 500, code: 'launch_mode_failed', message }
+        { httpStatus: 500, code: 'launch_mode_failed' },
+        err
       ),
       { status: 500 }
     );

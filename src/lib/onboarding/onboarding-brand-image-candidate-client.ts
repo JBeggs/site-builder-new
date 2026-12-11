@@ -1,4 +1,5 @@
 import type { OnboardingState } from './types';
+import { resolveBrandPreviewMemoryUrl } from './brand-image-preview-memory';
 
 const previewToFull = new Map<string, string>();
 
@@ -22,13 +23,19 @@ export function brandImageCandidateFullUrl(previewUrl: string): string {
 }
 
 export async function fetchBrandImageCandidateDataUrl(previewUrl: string): Promise<string> {
+  const mem = resolveBrandPreviewMemoryUrl(previewUrl);
+  if (mem.startsWith('data:')) return mem;
   if (!isBrandImageCandidatePreviewUrl(previewUrl)) {
     return previewUrl;
   }
   const fullUrl = brandImageCandidateFullUrl(previewUrl);
   const res = await fetch(fullUrl, { credentials: 'include' });
   if (!res.ok) {
-    throw new Error('brand_image_candidate_fetch_failed');
+    console.error('[brand-image] candidate_fetch_failed', {
+      httpStatus: res.status,
+      url: fullUrl.split('?')[0],
+    });
+    throw new Error(`brand_image_candidate_fetch_failed:${res.status}`);
   }
   const blob = await res.blob();
   const buf = new Uint8Array(await blob.arrayBuffer());

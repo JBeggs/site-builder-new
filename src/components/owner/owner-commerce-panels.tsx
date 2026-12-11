@@ -1,37 +1,47 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { auth } from '@/lib/api';
+import Link from 'next/link';
+import {
+  isOwnerSessionExpiredError,
+  ownerFetch,
+  ownerLoginUrlWithNext,
+} from '@/lib/owner/owner-fetch';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ContactLead, StoreOrder } from '@/lib/store/cart-types';
 import {
-  FEATURE_CONSENT_CATALOG,
+  applyFeatureConsentBulk,
+  applyFeatureConsentBulkForPlan,
+  FEATURE_CONSENT_UPGRADE_HREF,
+  featureCatalogByPlanSections,
+  FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY,
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
+  featureConsentNewsUpgradeLinkLabel,
+  featureConsentOwnerPanelIntro,
+  featureConsentPlanSectionHeading,
+  featureConsentPlanSectionNeedsUpgrade,
+  featureConsentRowCanToggle,
+  featureConsentSiteModeLocked,
   type FeatureConsentId,
   type FeatureConsentMap,
+  type FeatureConsentMeta,
 } from '@/lib/commerce/feature-consent';
-import {
-  PAYFAST_SIGNUP_URL,
-  YOCO_SIGNUP_URL,
-} from '@/lib/commerce/payment-provider-signup';
-
-function authHeaders(): Record<string, string> {
-  const tokens = auth.getTokens();
-  const companyId = localStorage.getItem('company_id');
-  const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-  if (companyId) h['X-Company-Id'] = companyId;
-  return h;
-}
+import type { AiPlanId } from '@/config/ai-allowances';
+import { YOCO_SIGNUP_URL } from '@/lib/commerce/payment-provider-signup';
+import { PAYFAST_GATEWAY_ENABLED } from '@/config/billing-checkout';
+import { OwnerCustomDomainStatusCard } from '@/components/owner/owner-custom-domain-status';
+const ownerJsonHeaders = { 'Content-Type': 'application/json' };
 
 export function OwnerOrdersPanel() {
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/owner/orders', { headers: authHeaders() })
+    void ownerFetch('/api/owner/orders')
       .then((r) => r.json())
       .then((d) => {
         if (d.error) throw new Error(d.error);
@@ -68,7 +78,7 @@ export function OwnerLeadsPanel() {
   const [leads, setLeads] = useState<ContactLead[]>([]);
 
   useEffect(() => {
-    fetch('/api/owner/leads', { headers: authHeaders() })
+    void ownerFetch('/api/owner/leads')
       .then((r) => r.json())
       .then((d) => setLeads(d.leads || []));
   }, []);
@@ -105,48 +115,102 @@ export function OwnerSettingsPanel() {
     courierGuyRates: false,
   });
   const [seo, setSeo] = useState({ siteTitle: '', metaDescription: '', noIndex: false });
-  const [analytics, setAnalytics] = useState({ vercelAnalytics: false });
+  const [analytics, setAnalytics] = useState({
+    vercelAnalytics: false,
+    googleAnalyticsMeasurementId: '',
+  });
   const [integrations, setIntegrations] = useState({
     calcomUrl: '',
     newsletterProvider: 'none',
   });
   const [featureConsent, setFeatureConsent] = useState<FeatureConsentMap>({});
   const [billingPlanId, setBillingPlanId] = useState('free');
+  const [siteMode, setSiteMode] = useState<'commerce' | 'news'>('commerce');
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [pendingPayments, setPendingPayments] = useState<
     Array<{ provider: 'yoco' | 'payfast'; signupUrl: string }>
   >([]);
 
   const load = useCallback(() => {
-    fetch('/api/owner/settings', { headers: authHeaders() })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.commerce) setCommerce((c) => ({ ...c, ...d.commerce }));
-        if (d.seo) setSeo((s) => ({ ...s, ...d.seo }));
-        if (d.analytics) setAnalytics((a) => ({ ...a, ...d.analytics }));
-        if (d.integrations) setIntegrations((i) => ({ ...i, ...d.integrations }));
-        if (d.featureConsent) setFeatureConsent(d.featureConsent);
-        if (d.billingPlanId) setBillingPlanId(d.billingPlanId);
+    setLoadError(null);
+    setSessionExpired(false);
+    void ownerFetch('/api/owner/settings')
+      .then(async (r) => {
+        const d = (await r.json()) as Record<string, unknown>;
+        if (!r.ok) {
+          setLoadError(typeof d.error === 'string' ? d.error : 'Could not load settings.');
+          if (r.status === 401) setSessionExpired(true);
+          return;
+        }
+        if (d.commerce && typeof d.commerce === 'object') {
+          setCommerce((c) => ({ ...c, ...(d.commerce as object) }));
+        }
+        if (d.seo && typeof d.seo === 'object') {
+          setSeo((s) => ({ ...s, ...(d.seo as object) }));
+        }
+        if (d.analytics && typeof d.analytics === 'object') {
+          setAnalytics((a) => ({ ...a, ...(d.analytics as object) }));
+        }
+        if (d.integrations && typeof d.integrations === 'object') {
+          setIntegrations((i) => ({ ...i, ...(d.integrations as object) }));
+        }
+        if (d.featureConsent && typeof d.featureConsent === 'object') {
+          setFeatureConsent(d.featureConsent as FeatureConsentMap);
+        }
+        if (typeof d.billingPlanId === 'string') setBillingPlanId(d.billingPlanId);
+        if (d.siteMode === 'news' || d.siteMode === 'commerce') setSiteMode(d.siteMode);
+      })
+      .catch((e) => {
+        if (isOwnerSessionExpiredError(e)) {
+          setSessionExpired(true);
+          return;
+        }
+        setLoadError('Could not load settings.');
       });
   }, []);
+
+  const planId = billingPlanId as AiPlanId;
+  const featureSections = featureCatalogByPlanSections(siteMode);
+  const currentPlanHeading = featureConsentPlanSectionHeading(planId, siteMode);
+  const planLabel = currentPlanHeading.label;
 
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
-    fetch('/api/owner/overview', { headers: authHeaders() })
+    void ownerFetch('/api/owner/overview')
       .then((r) => r.json())
       .then((d) => setPendingPayments(d.pendingPaymentSetup || []))
       .catch(() => setPendingPayments([]));
   }, [saved]);
 
   async function save() {
-    await fetch('/api/owner/settings', {
-      method: 'PATCH',
-      headers: authHeaders(),
-      body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
-    });
+    setSaveError(null);
+    setSessionExpired(false);
+    let r: Response;
+    try {
+      r = await ownerFetch('/api/owner/settings', {
+        method: 'PATCH',
+        headers: ownerJsonHeaders,
+        body: JSON.stringify({ commerce, seo, analytics, integrations, featureConsent }),
+      });
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        return;
+      }
+      throw e;
+    }
+    const d = (await r.json().catch(() => ({}))) as { error?: string };
+    if (!r.ok) {
+      setSaveError(typeof d.error === 'string' ? d.error : 'Save failed.');
+      if (r.status === 401) setSessionExpired(true);
+      return;
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -164,38 +228,174 @@ export function OwnerSettingsPanel() {
   };
 
   const toggleFeature = (id: FeatureConsentId, on: boolean) => {
+    const meta = featureSections.flatMap((s) => s.features).find((f) => f.id === id);
+    if (!meta || !featureConsentRowCanToggle(meta, planId, siteMode)) return;
     setFeatureConsent((prev) => ({ ...prev, [id]: on }));
   };
 
+  const selectAllAvailable = () => {
+    setFeatureConsent((prev) =>
+      applyFeatureConsentBulk(prev, planId, siteMode, 'select_available')
+    );
+  };
+
+  const clearAllAvailable = () => {
+    setFeatureConsent((prev) => applyFeatureConsentBulk(prev, planId, siteMode, 'clear_available'));
+  };
+
   return (
-    <div className="space-y-6">
+    <>
+      <a
+        href="#owner-settings-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--foreground)] focus:shadow focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]"
+      >
+        Skip to settings
+      </a>
+      <div id="owner-settings-main" tabIndex={-1} className="space-y-6 outline-none">
+      {sessionExpired ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50"
+        >
+          Your session expired — sign in again.{' '}
+          <Link
+            href={ownerLoginUrlWithNext()}
+            className="font-medium text-[var(--accent)] underline underline-offset-2"
+          >
+            Sign in
+          </Link>
+        </p>
+      ) : null}
+      {loadError || saveError ? (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {saveError ?? loadError}
+        </p>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>Feature choices</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <p className="text-[var(--muted)]">
-            Nothing is visible on your storefront unless you turn it on here (and your plan includes
-            it). Plan: <span className="font-medium capitalize">{billingPlanId}</span>.
-          </p>
-          {FEATURE_CONSENT_CATALOG.map((f) => (
-            <label key={f.id} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={featureConsent[f.id] === true}
-                onChange={(e) => toggleFeature(f.id, e.target.checked)}
-              />
-              <span>
-                <span className="font-medium">{f.label}</span>
-                <span className="block text-xs text-[var(--muted)]">From {f.minPlan} plan</span>
-              </span>
-            </label>
-          ))}
+        <CardContent className="space-y-5 text-sm">
+          <p className="text-[var(--muted)]">{featureConsentOwnerPanelIntro(planLabel)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={selectAllAvailable}>
+              Select all available
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={clearAllAvailable}>
+              Clear all
+            </Button>
+          </div>
+          {featureSections.map((section) => {
+            const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+            const sectionLabel = heading.label;
+            const needsUpgrade = featureConsentPlanSectionNeedsUpgrade(section.plan, planId);
+            const sectionHasToggles = section.features.some((f) =>
+              featureConsentRowCanToggle(f, planId, siteMode)
+            );
+            const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
+            return (
+              <section key={section.plan} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                      {sectionLabel}
+                      {heading.priceConfigured ? `: ${heading.priceFormatted}` : null}
+                    </h3>
+                    {heading.keyLimitSummary ? (
+                      <p className="text-xs text-[var(--muted)]">{heading.keyLimitSummary}</p>
+                    ) : null}
+                    {!heading.priceConfigured ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        Plan price not defined in config for &quot;{section.plan}&quot;.
+                      </p>
+                    ) : null}
+                  </div>
+                  {sectionHasToggles ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        onClick={() =>
+                          setFeatureConsent((prev) =>
+                            applyFeatureConsentBulkForPlan(
+                              prev,
+                              planId,
+                              siteMode,
+                              section.plan,
+                              'select_available'
+                            )
+                          )
+                        }
+                      >
+                        Select all
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        onClick={() =>
+                          setFeatureConsent((prev) =>
+                            applyFeatureConsentBulkForPlan(
+                              prev,
+                              planId,
+                              siteMode,
+                              section.plan,
+                              'clear_available'
+                            )
+                          )
+                        }
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                {newsSectionOnCommerce ? (
+                  <p className="text-xs leading-relaxed text-[var(--muted)]">
+                    {FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY}{' '}
+                    <Link
+                      href={FEATURE_CONSENT_UPGRADE_HREF}
+                      className="font-medium text-[var(--accent)] underline underline-offset-2"
+                    >
+                      {featureConsentNewsUpgradeLinkLabel()}
+                    </Link>
+                  </p>
+                ) : null}
+                {needsUpgrade && !newsSectionOnCommerce ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Upgrade to {sectionLabel} or higher to turn on these features.{' '}
+                    <Link
+                      href={FEATURE_CONSENT_UPGRADE_HREF}
+                      className="font-medium text-[var(--accent)] underline underline-offset-2"
+                    >
+                      Upgrade
+                    </Link>
+                  </p>
+                ) : null}
+                <ul className="space-y-3">
+                  {section.features.map((f) => (
+                    <FeatureConsentRow
+                      key={f.id}
+                      meta={f}
+                      siteMode={siteMode}
+                      canToggle={featureConsentRowCanToggle(f, planId, siteMode)}
+                      checked={featureConsent[f.id] === true}
+                      onToggle={(on) => toggleFeature(f.id, on)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </CardContent>
       </Card>
 
-      <Card>
+      {featureConsent.custom_domain ? <OwnerCustomDomainStatusCard /> : null}
+
+      <Card id="owner-settings-commerce">
         <CardHeader>
           <CardTitle>Commerce & payments</CardTitle>
         </CardHeader>
@@ -214,21 +414,14 @@ export function OwnerSettingsPanel() {
             >
               Yoco
             </a>{' '}
-            and/or{' '}
-            <a
-              href={PAYFAST_SIGNUP_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[var(--accent)] underline"
-            >
-              PayFast
-            </a>{' '}
             merchant account, then add its keys here or ask our team to connect them. Until keys are
             set, customers use WhatsApp or email checkout.
           </p>
           {pendingPayments.length > 0 && (
             <ul className="space-y-1 rounded-lg border border-amber-300/80 bg-amber-50 px-3 py-2 text-amber-950 dark:border-amber-700/80 dark:bg-amber-950/40 dark:text-amber-50">
-              {pendingPayments.map((row) => (
+              {pendingPayments
+                .filter((row) => PAYFAST_GATEWAY_ENABLED || row.provider !== 'payfast')
+                .map((row) => (
                 <li key={row.provider}>
                   <a
                     href={row.signupUrl}
@@ -242,7 +435,10 @@ export function OwnerSettingsPanel() {
               ))}
             </ul>
           )}
-          {['cash', 'yoco', 'payfast'].map((p) => (
+          {(PAYFAST_GATEWAY_ENABLED
+            ? (['cash', 'yoco', 'payfast'] as const)
+            : (['cash', 'yoco'] as const)
+          ).map((p) => (
             <label key={p} className="flex items-center gap-2 capitalize">
               <input
                 type="checkbox"
@@ -287,33 +483,15 @@ export function OwnerSettingsPanel() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>SEO</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Input
-            placeholder="Site title (≤70 chars)"
-            value={seo.siteTitle}
-            onChange={(e) => setSeo((s) => ({ ...s, siteTitle: e.target.value }))}
-          />
-          <Textarea
-            placeholder="Meta description"
-            value={seo.metaDescription}
-            onChange={(e) => setSeo((s) => ({ ...s, metaDescription: e.target.value }))}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={seo.noIndex}
-              onChange={(e) => setSeo((s) => ({ ...s, noIndex: e.target.checked }))}
-            />
-            Hide from search engines (noindex)
-          </label>
-        </CardContent>
-      </Card>
+      <p className="text-sm text-[var(--muted)]">
+        Per-page titles, descriptions, and previews are under{' '}
+        <Link href="/owner?tab=seo" className="font-medium text-[var(--accent)] underline">
+          SEO
+        </Link>{' '}
+        in the menu.
+      </p>
 
-      <Card>
+      <Card id="owner-settings-integrations">
         <CardHeader>
           <CardTitle>Integrations</CardTitle>
         </CardHeader>
@@ -344,7 +522,37 @@ export function OwnerSettingsPanel() {
               <option value="backend">3pillars backend (when available)</option>
             </select>
           </label>
-          <label className="flex items-center gap-2">
+        </CardContent>
+      </Card>
+
+      <Card id="owner-settings-analytics">
+        <CardHeader>
+          <CardTitle>Analytics</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <div>
+            <Input
+              label="Google Analytics measurement ID"
+              placeholder="G-XXXXXXXXXX"
+              value={analytics.googleAnalyticsMeasurementId || ''}
+              onChange={(e) =>
+                setAnalytics((a) => ({
+                  ...a,
+                  googleAnalyticsMeasurementId: e.target.value.toUpperCase(),
+                }))
+              }
+            />
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs text-[var(--muted)]">
+              <li>Go to analytics.google.com and sign in with a Google account.</li>
+              <li>Create an account and a property for your business.</li>
+              <li>Choose Web, enter your site&apos;s address, and create the stream.</li>
+              <li>
+                Copy the Measurement ID (starts with G-) and paste it here. Visits start showing in
+                Google Analytics within a day.
+              </li>
+            </ol>
+          </div>
+          <label className="flex items-center gap-2 text-[var(--foreground)]">
             <input
               type="checkbox"
               checked={analytics.vercelAnalytics}
@@ -359,17 +567,113 @@ export function OwnerSettingsPanel() {
 
       <Button onClick={() => void save()}>{saved ? 'Saved' : 'Save settings'}</Button>
     </div>
+    </>
+  );
+}
+
+function FeatureConsentRow({
+  meta,
+  siteMode,
+  canToggle,
+  checked,
+  onToggle,
+}: {
+  meta: FeatureConsentMeta;
+  siteMode: 'commerce' | 'news';
+  canToggle: boolean;
+  checked: boolean;
+  onToggle: (on: boolean) => void;
+}) {
+  const inputId = `owner-feature-${meta.id}`;
+  const hint = meta.setupHint;
+  const siteModeLocked = featureConsentSiteModeLocked(meta, siteMode);
+  return (
+    <li>
+      <label
+        htmlFor={inputId}
+        className={`flex items-start gap-2 rounded-lg border border-transparent px-1 py-0.5 ${
+          canToggle ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+        }`}
+      >
+        <input
+          id={inputId}
+          type="checkbox"
+          className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+          disabled={!canToggle}
+          checked={canToggle && checked}
+          onChange={(e) => {
+            if (canToggle) onToggle(e.target.checked);
+          }}
+        />
+        <span className="min-w-0 space-y-1">
+          <span className="block font-medium text-[var(--foreground)]">{meta.label}</span>
+          <span className="block text-xs leading-relaxed text-[var(--muted)]">{meta.description}</span>
+        </span>
+      </label>
+      {hint ? (
+        <p className="ml-6 mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          {hint.text}{' '}
+          {hint.ownerHref ? (
+            <Link
+              href={hint.ownerHref}
+              className="font-medium text-[var(--accent)] underline underline-offset-2"
+            >
+              {hint.ownerLinkLabel ?? 'Open settings'}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+      {siteModeLocked ? (
+        <p className="ml-6 mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          {meta.newsOnly ? (
+            <>
+              {FEATURE_CONSENT_NEWS_ONLY_LOCKED_COPY}{' '}
+              <Link
+                href={FEATURE_CONSENT_UPGRADE_HREF}
+                className="font-medium text-[var(--accent)] underline underline-offset-2"
+              >
+                {featureConsentNewsUpgradeLinkLabel()}
+              </Link>
+            </>
+          ) : (
+            FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY
+          )}
+        </p>
+      ) : null}
+    </li>
   );
 }
 
 export function OwnerStatsCard() {
-  const [stats, setStats] = useState<{ visits7d?: number | null; orders7d?: number | null; leads7d?: number | null; message?: string } | null>(null);
+  const [stats, setStats] = useState<{
+    orders7d: number;
+    leads7d: number;
+    gaMeasurementId?: string | null;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/owner/stats', { headers: authHeaders() })
-      .then((r) => r.json())
-      .then(setStats);
+    void ownerFetch('/api/owner/stats')
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Stats unavailable');
+        setStats(data);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Stats unavailable'));
   }, []);
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Stats (7 days)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!stats) return null;
 
@@ -378,20 +682,35 @@ export function OwnerStatsCard() {
       <CardHeader>
         <CardTitle>Stats (7 days)</CardTitle>
       </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div>
-          <p className="text-2xl font-semibold">{stats.visits7d ?? '—'}</p>
-          <p className="text-[var(--muted)]">Visits</p>
+      <CardContent className="grid gap-4 sm:grid-cols-3 text-sm">
+        <div className="min-w-0 text-center sm:text-left">
+          <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Visits</p>
+          {stats.gaMeasurementId ? (
+            <a
+              href="https://analytics.google.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-block text-sm font-medium text-[var(--accent)] underline"
+            >
+              View visits in Google Analytics
+            </a>
+          ) : (
+            <Link
+              href="/owner?tab=settings"
+              className="mt-1 inline-block text-sm font-medium text-[var(--accent)] underline"
+            >
+              Add your Google Analytics ID in Settings
+            </Link>
+          )}
         </div>
-        <div>
-          <p className="text-2xl font-semibold">{stats.orders7d ?? '—'}</p>
+        <div className="text-center">
+          <p className="text-2xl font-semibold text-[var(--foreground)]">{stats.orders7d}</p>
           <p className="text-[var(--muted)]">Orders</p>
         </div>
-        <div>
-          <p className="text-2xl font-semibold">{stats.leads7d ?? '—'}</p>
+        <div className="text-center">
+          <p className="text-2xl font-semibold text-[var(--foreground)]">{stats.leads7d}</p>
           <p className="text-[var(--muted)]">Leads</p>
         </div>
-        {stats.message && <p className="col-span-3 text-xs text-[var(--muted)]">{stats.message}</p>}
       </CardContent>
     </Card>
   );

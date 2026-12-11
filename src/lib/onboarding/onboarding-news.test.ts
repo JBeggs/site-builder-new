@@ -38,6 +38,7 @@ describe('onboarding news site type', () => {
       [{ id: '1', role: 'user', content: 'Skip', createdAt: 1 }],
       {
         ...emptyOnboardingState(),
+        billingPlanId: 'free',
         phase: 'news_coverage',
         siteMode: 'news',
         whatYouSell: NEWS_MAGAZINE_BUSINESS_TYPE,
@@ -70,6 +71,7 @@ describe('onboarding news site type', () => {
     const passwordMsg = 'Password saved securely';
     let state = {
       ...emptyOnboardingState(),
+      billingPlanId: 'free',
       phase: 'account_password' as const,
       chatLanguage: 'en',
       email: 'editor@news.co.za',
@@ -122,6 +124,7 @@ describe('onboarding news site type', () => {
   it('script enters news coverage after business type pick', () => {
     let state = {
       ...emptyOnboardingState(),
+      billingPlanId: 'free',
       phase: 'what_you_sell' as const,
       chatLanguage: 'en',
       companyName: 'Valley Voice',

@@ -4,6 +4,8 @@ export type CustomerProfile = {
   lastName: string;
   phone: string;
   isStoreOwner: boolean;
+  /** Store owner, staff, superuser, or company admin roles that can manage the storefront. */
+  canManageSite: boolean;
 };
 
 export type CustomerSavedAddress = {

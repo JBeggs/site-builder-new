@@ -10,28 +10,29 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  resolveDarkMode,
+  readThemePreferenceFromStorage,
+  resolveDarkModeFromStorage,
   THEME_STORAGE_KEY,
   type ThemePreference,
 } from '@/lib/theme/constants';
 
 type ThemeContextValue = {
-  preference: ThemePreference;
+  /** null until the user picks light or dark — then follows device preference. */
+  storedPreference: ThemePreference | null;
   setPreference: (p: ThemePreference) => void;
+  toggleTheme: () => void;
   resolvedDark: boolean;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readStoredPreference(): ThemePreference {
-  if (typeof window === 'undefined') return 'system';
+function readStoredPreference(): ThemePreference | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const v = localStorage.getItem(THEME_STORAGE_KEY);
-    if (v === 'light' || v === 'dark' || v === 'system') return v;
+    return readThemePreferenceFromStorage(localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
-    // ignore
+    return null;
   }
-  return 'system';
 }
 
 function applyDomDark(isDark: boolean) {
@@ -39,16 +40,20 @@ function applyDomDark(isDark: boolean) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(() =>
-    typeof window !== 'undefined' ? readStoredPreference() : 'system'
+  const [storedPreference, setStoredPreference] = useState<ThemePreference | null>(() =>
+    typeof window !== 'undefined' ? readStoredPreference() : null
   );
   const [resolvedDark, setResolvedDark] = useState(() =>
-    typeof window !== 'undefined' ? resolveDarkMode(readStoredPreference()) : false
+    typeof window !== 'undefined'
+      ? resolveDarkModeFromStorage(
+          typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_STORAGE_KEY) : null
+        )
+      : false
   );
 
-  const setPreference = useCallback((p: ThemePreference) => {
-    setPreferenceState(p);
-    const dark = resolveDarkMode(p);
+  const persistAndApply = useCallback((p: ThemePreference) => {
+    setStoredPreference(p);
+    const dark = p === 'dark';
     setResolvedDark(dark);
     applyDomDark(dark);
     try {
@@ -58,14 +63,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    const dark = resolveDarkMode(preference);
-    setResolvedDark(dark);
-    applyDomDark(dark);
-  }, [preference]);
+  const setPreference = useCallback(
+    (p: ThemePreference) => {
+      persistAndApply(p);
+    },
+    [persistAndApply]
+  );
+
+  const toggleTheme = useCallback(() => {
+    const next: ThemePreference = resolvedDark ? 'light' : 'dark';
+    persistAndApply(next);
+  }, [persistAndApply, resolvedDark]);
 
   useEffect(() => {
-    if (preference !== 'system') return;
+    if (storedPreference !== null) {
+      const dark = storedPreference === 'dark';
+      setResolvedDark(dark);
+      applyDomDark(dark);
+      return;
+    }
+    const dark = resolveDarkModeFromStorage(null);
+    setResolvedDark(dark);
+    applyDomDark(dark);
+  }, [storedPreference]);
+
+  useEffect(() => {
+    if (storedPreference !== null) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
       const dark = mq.matches;
@@ -74,11 +97,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, [preference]);
+  }, [storedPreference]);
 
   const value = useMemo(
-    () => ({ preference, setPreference, resolvedDark }),
-    [preference, setPreference, resolvedDark]
+    () => ({
+      storedPreference,
+      setPreference,
+      toggleTheme,
+      resolvedDark,
+    }),
+    [storedPreference, setPreference, toggleTheme, resolvedDark]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

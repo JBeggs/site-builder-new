@@ -195,8 +195,8 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
-                  <p className="font-medium text-gray-900">Yoco Payments</p>
-                  <p className="text-sm text-gray-500">Accept card payments</p>
+                  <p className="font-medium text-[var(--foreground)]">Yoco Payments</p>
+                  <p className="text-sm text-[var(--muted)]">Accept card payments</p>
                 </div>
                 <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
                   Configured
@@ -204,8 +204,8 @@ export default function SettingsPage() {
               </div>
               <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
-                  <p className="font-medium text-gray-900">The Courier Guy</p>
-                  <p className="text-sm text-gray-500">Shipping and delivery</p>
+                  <p className="font-medium text-[var(--foreground)]">The Courier Guy</p>
+                  <p className="text-sm text-[var(--muted)]">Shipping and delivery</p>
                 </div>
                 <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
                   Configured
@@ -213,19 +213,19 @@ export default function SettingsPage() {
               </div>
               <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
-                  <p className="font-medium text-gray-900">LinkedIn Connector</p>
-                  <p className="text-sm text-gray-500">Auto-post to LinkedIn</p>
+                  <p className="font-medium text-[var(--foreground)]">LinkedIn Connector</p>
+                  <p className="text-sm text-[var(--muted)]">Auto-post to LinkedIn</p>
                 </div>
-                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+                <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--muted)]">
                   Coming Soon
                 </span>
               </div>
               <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
-                  <p className="font-medium text-gray-900">Meta Connector</p>
-                  <p className="text-sm text-gray-500">Auto-post to Facebook & Instagram</p>
+                  <p className="font-medium text-[var(--foreground)]">Meta Connector</p>
+                  <p className="text-sm text-[var(--muted)]">Auto-post to Facebook & Instagram</p>
                 </div>
-                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+                <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--muted)]">
                   Coming Soon
                 </span>
               </div>

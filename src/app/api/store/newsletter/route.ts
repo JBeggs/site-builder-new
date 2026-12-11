@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { subscribeNewsletter } from '@/lib/server/newsletter';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
+import { storeApiErrorResponse } from '@/lib/server/api-route-error-response';
 
 export async function POST(request: Request) {
   try {
@@ -14,7 +15,10 @@ export async function POST(request: Request) {
     await subscribeNewsletter({ email: body.email, name: body.name });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Subscribe failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return storeApiErrorResponse(e, {
+      status: 500,
+      code: 'newsletter_subscribe_failed',
+      message: 'Subscribe failed',
+    });
   }
 }

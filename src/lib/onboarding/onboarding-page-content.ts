@@ -58,7 +58,29 @@ function businessName(state: OnboardingState): string {
 }
 
 /** Rule-based copy — does not call AI or consume edits. */
-export function draftPageHero(state: OnboardingState, key: PageContentKey): PageHeroContent {
+export function pageContentWriteBriefPrompt(
+  key: PageContentKey,
+  lang: ScriptedChatLang
+): string {
+  const labels: Record<PageContentKey, string> = {
+    about: 'About page',
+    contact: 'Contact page',
+    shop: 'Products / shop page',
+  };
+  const body: Record<ScriptedChatLang, string> = {
+    en: `Optional: anything specific for your **{page}** copy? (tone, services to highlight, areas you serve — or tap Skip to draft from your answers so far.)`,
+    af: `Opsioneel: enigiets spesifiek vir jou **{page}**-teks? (of kies Slaan oor om van jou antwoorde te gebruik.)`,
+    zu: `Okukhethwayo: okuthile okukhethekile kwe-**{page}**? (noma thepha Yeqa ukuze sidale ngokusuka ezimpendulweni zakho.)`,
+    xh: `Ukhetho: into ethile ye-**{page}**? (okanye cofa Yeka ukuba sidale ngokusuka kwiimpendulo zakho.)`,
+  };
+  return body[lang].replace('{page}', labels[key]);
+}
+
+export function draftPageHero(
+  state: OnboardingState,
+  key: PageContentKey,
+  extraNotes?: string
+): PageHeroContent {
   const name = businessName(state);
   const tone = state.toneOfVoice?.trim();
   const usp = state.uniqueSellingPoints?.trim();
@@ -67,8 +89,10 @@ export function draftPageHero(state: OnboardingState, key: PageContentKey): Page
   const area = state.serviceArea?.trim() || state.addressLine?.trim();
   const sell = state.whatYouSell?.trim() || state.description?.trim();
 
+  const notes = extraNotes?.trim();
   if (key === 'about') {
     const introParts = [
+      notes && notes.endsWith('.') ? notes : notes ? `${notes}.` : '',
       sell && `${name} focuses on ${sell.toLowerCase().replace(/\.$/, '')}.`,
       customers && `We work with ${customers}.`,
       usp && usp.endsWith('.') ? usp : usp ? `${usp}.` : '',
@@ -112,10 +136,18 @@ export function draftPageHero(state: OnboardingState, key: PageContentKey): Page
   };
 }
 
-export function applyPageHeroDraft(state: OnboardingState, key: PageContentKey): OnboardingState {
-  const draft = draftPageHero(state, key);
+export function applyPageHeroDraft(
+  state: OnboardingState,
+  key: PageContentKey,
+  extraNotes?: string
+): OnboardingState {
+  const draft = draftPageHero(state, key, extraNotes);
+  const writeNotes = extraNotes?.trim()
+    ? { ...state.pageContentWriteNotes, [key]: extraNotes.trim() }
+    : state.pageContentWriteNotes;
   return {
     ...state,
+    pageContentWriteNotes: writeNotes,
     pageContent: {
       ...state.pageContent,
       [key]: draft,

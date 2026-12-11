@@ -2,17 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Mail, MapPin, Phone } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Loader2, Mail, MessageCircle } from 'lucide-react';
 import { StorefrontFrame } from '@/components/storefront/storefront-frame';
 import { ContactForm } from '@/components/storefront/contact-form';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { resolveIntegrationsForSite } from '@/lib/commerce/resolve-storefront';
 import { publicApi } from '@/lib/api';
-import type { SiteConfig, StoreLayoutId } from '@/lib/site-config';
+import type { SiteConfig } from '@/lib/site-config';
 import type { Category, Product } from '@/lib/types';
-import { AppImage } from '@/components/ui/app-image';
-import { Card, CardContent } from '@/components/ui/card';
-import { formatCurrency, cn } from '@/lib/utils';
 import { HouseHomeHero } from '@/components/storefront/house/house-home-hero';
 import {
   HouseCategoryShelves,
@@ -21,39 +19,16 @@ import {
 import { HouseArticlesShelf, type HomeArticle } from '@/components/storefront/house/house-articles-shelf';
 import { HouseCommunityBand } from '@/components/storefront/house/house-community-band';
 import { articlesPromoEnabled, communityBandEnabled } from '@/lib/storefront/storefront-site';
-
-const layoutStyles = {
-  modern: {
-    grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-    card: 'rounded-2xl',
-    image: 'rounded-xl',
-  },
-  classic: {
-    grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
-    card: 'rounded-lg',
-    image: 'rounded-t-lg',
-  },
-  minimal: {
-    grid: 'grid-cols-1 sm:grid-cols-2',
-    card: 'rounded-none border-0 border-b',
-    image: 'rounded-none',
-  },
-  bold: {
-    grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
-    card: 'rounded-3xl shadow-lg',
-    image: 'rounded-2xl',
-  },
-  grid: {
-    grid: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
-    card: 'rounded-xl',
-    image: 'rounded-lg aspect-square',
-  },
-  story: {
-    grid: 'grid-cols-1 sm:grid-cols-2',
-    card: 'rounded-2xl border-l-4',
-    image: 'rounded-xl',
-  },
-};
+import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
+import { primaryProductListImage, productGalleryImageUrls } from '@/lib/products/product-gallery-urls';
+import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
+import { StorefrontPageHero } from '@/components/storefront/house/storefront-page-hero';
+import { HouseAboutPage } from '@/components/storefront/house/house-about-page';
+import { HouseShopCatalog } from '@/components/storefront/house/house-shop-catalog';
+import { STOREFRONT_MAIN_CLASS } from '@/lib/storefront/storefront-layout';
+import { storefrontSettings } from '@/lib/storefront/storefront-settings';
+import { mailtoOrderHref, whatsappOrderHref } from '@/lib/store/order-enquiry-message';
+import { cn } from '@/lib/utils';
 
 type View = 'home' | 'shop' | 'about' | 'contact';
 
@@ -63,6 +38,8 @@ interface StorefrontShellProps {
   demoSlug?: string;
   homeArticles?: HomeArticle[];
   hasArticles?: boolean;
+  articlesPromoError?: { message: string; debugDetail: string | null } | null;
+  cartEnabled?: boolean;
 }
 
 export function StorefrontShell({
@@ -71,11 +48,14 @@ export function StorefrontShell({
   demoSlug,
   homeArticles = [],
   hasArticles = false,
+  articlesPromoError = null,
+  cartEnabled = false,
 }: StorefrontShellProps) {
-  const layout = (config.layout in layoutStyles ? config.layout : 'modern') as StoreLayoutId;
-  const styles = layoutStyles[layout];
   const brandColor = config.brandColor || '#3B82F6';
   const slug = demoSlug || config.companySlug;
+  const searchParams = useSearchParams();
+  const searchQuery = view === 'shop' ? (searchParams.get('q') || '').trim().toLowerCase() : '';
+  const categorySlug = view === 'shop' ? searchParams.get('category') : null;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -85,6 +65,7 @@ export function StorefrontShell({
   const contactFormOn = featureConsentAccepted(config, 'storefront_contact_form');
   const bookingsOn =
     featureConsentAccepted(config, 'calcom_bookings') && Boolean(integrations.calcomUrl);
+  const storefront = storefrontSettings(config);
 
   useEffect(() => {
     if (!slug) {
@@ -106,21 +87,46 @@ export function StorefrontShell({
     })();
   }, [slug]);
 
+  useEffect(() => {
+    if (!categorySlug || !categories.length) {
+      setSelectedCategory(null);
+      return;
+    }
+    const match = categories.find((c) => c.slug === categorySlug || c.id === categorySlug);
+    setSelectedCategory(match?.id ?? null);
+  }, [categorySlug, categories]);
+
   const shelves = useMemo(
     () => buildCategoryShelves(products, categories),
     [products, categories]
   );
 
+  const heroFallbackImage = useMemo(() => {
+    for (const product of products) {
+      const url = productGalleryImageUrls(product)[0] || primaryProductListImage(product);
+      if (url?.trim()) return url.trim();
+    }
+    return undefined;
+  }, [products]);
+
   const productCategoryId = (p: Product) =>
     typeof p.category === 'string' ? p.category : p.category?.id;
 
-  const filtered =
-    view === 'shop' && selectedCategory
-      ? products.filter((p) => productCategoryId(p) === selectedCategory)
-      : products;
+  const filtered = useMemo(() => {
+    let list = products;
+    if (selectedCategory) {
+      list = list.filter((p) => productCategoryId(p) === selectedCategory);
+    }
+    if (searchQuery) {
+      list = list.filter((p) => {
+        const haystack = `${p.name} ${p.description || ''}`.toLowerCase();
+        return haystack.includes(searchQuery);
+      });
+    }
+    return list;
+  }, [products, searchQuery, selectedCategory]);
 
-  const mainClass =
-    view === 'home' ? 'flex-1 p-0' : 'mx-auto w-full max-w-6xl flex-1 px-4 py-10';
+  const mainClass = view === 'home' ? 'flex-1 p-0' : `${STOREFRONT_MAIN_CLASS} flex-1 py-10`;
 
   return (
     <StorefrontFrame
@@ -128,18 +134,32 @@ export function StorefrontShell({
       activeNav={view}
       mainClassName={mainClass}
       hasArticles={hasArticles}
+      cartEnabled={cartEnabled}
     >
       {view === 'home' && (
         <>
-          <HouseHomeHero config={config} />
+          <HouseHomeHero config={config} fallbackImageUrl={heroFallbackImage} />
           {loading ? (
             <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+              <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" aria-hidden />
             </div>
           ) : (
-            <HouseCategoryShelves shelves={shelves} brandColor={brandColor} />
+            <HouseCategoryShelves
+              shelves={shelves}
+              brandColor={brandColor}
+              cartEnabled={cartEnabled}
+            />
           )}
-          {articlesPromoEnabled(config) ? <HouseArticlesShelf articles={homeArticles} /> : null}
+          {articlesPromoEnabled(config) ? (
+            articlesPromoError ? (
+              <NewsArticlesLoadError
+                message={articlesPromoError.message}
+                debugDetail={articlesPromoError.debugDetail}
+              />
+            ) : (
+              <HouseArticlesShelf articles={homeArticles} />
+            )
+          ) : null}
           {communityBandEnabled(config) ? <HouseCommunityBand config={config} /> : null}
         </>
       )}
@@ -148,100 +168,76 @@ export function StorefrontShell({
         <>
           {view === 'shop' && (
             <section>
-              <PageHero
-                heading={config.pageContent?.shop?.heading || 'Products'}
-                intro={config.pageContent?.shop?.intro}
+              <StorefrontPageHero
+                config={config}
+                hero={resolveStorefrontPageHero(config, 'shop')}
+                variant="compact"
               />
+              {searchQuery ? (
+                <p className="mb-4 text-sm text-[var(--muted)]">
+                  Showing results for &ldquo;{searchParams.get('q')}&rdquo;
+                  {' · '}
+                  <Link href="/shop" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                    Clear search
+                  </Link>
+                </p>
+              ) : null}
               {categories.length > 0 && (
                 <div className="mb-6 flex flex-wrap gap-2">
-                  <button
-                    type="button"
+                  <CategoryChip
+                    active={!selectedCategory}
+                    brandColor={brandColor}
                     onClick={() => setSelectedCategory(null)}
-                    className={cn(
-                      'rounded-full px-3 py-1 text-sm',
-                      !selectedCategory
-                        ? 'text-white'
-                        : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]'
-                    )}
-                    style={!selectedCategory ? { backgroundColor: brandColor } : undefined}
                   >
                     All
-                  </button>
+                  </CategoryChip>
                   {categories.map((cat) => (
-                    <button
+                    <CategoryChip
                       key={cat.id}
-                      type="button"
+                      active={selectedCategory === cat.id}
+                      brandColor={brandColor}
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={cn(
-                        'rounded-full px-3 py-1 text-sm',
-                        selectedCategory === cat.id
-                          ? 'text-white'
-                          : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]'
-                      )}
-                      style={
-                        selectedCategory === cat.id ? { backgroundColor: brandColor } : undefined
-                      }
                     >
                       {cat.name}
-                    </button>
+                    </CategoryChip>
                   ))}
                 </div>
               )}
               {loading ? (
                 <div className="flex justify-center py-16">
-                  <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                  <Loader2 className="h-8 w-8 animate-spin text-[var(--muted)]" aria-hidden />
                 </div>
               ) : (
-                <ProductGrid products={filtered} styles={styles} brandColor={brandColor} />
+                <HouseShopCatalog
+                  products={filtered}
+                  categories={categories}
+                  brandColor={brandColor}
+                  cartEnabled={cartEnabled}
+                  groupByCategory={!searchQuery && !selectedCategory}
+                />
               )}
             </section>
           )}
 
-          {view === 'about' && (
-            <section className="prose mx-auto max-w-2xl dark:prose-invert">
-              <PageHero
-                heading={config.pageContent?.about?.heading || `About ${config.name}`}
-                intro={config.pageContent?.about?.intro}
-              />
-              <p className="mt-4 whitespace-pre-wrap text-[var(--foreground)]">
-                {config.about || config.description}
-              </p>
-            </section>
-          )}
+          {view === 'about' ? (
+            <HouseAboutPage
+              config={config}
+              galleryImageUrls={products
+                .map((p) => productGalleryImageUrls(p)[0] || primaryProductListImage(p))
+                .filter((u) => Boolean(u?.trim()))}
+            />
+          ) : null}
 
           {view === 'contact' && (
-            <section className="mx-auto max-w-lg space-y-4">
-              <PageHero
-                heading={config.pageContent?.contact?.heading || 'Contact us'}
-                intro={config.pageContent?.contact?.intro}
-              />
-              {config.contact.email && (
-                <p className="flex items-center gap-2 text-[var(--foreground)]">
-                  <Mail className="h-4 w-4" /> {config.contact.email}
-                </p>
-              )}
-              {config.contact.phone && (
-                <p className="flex items-center gap-2 text-[var(--foreground)]">
-                  <Phone className="h-4 w-4" /> {config.contact.phone}
-                </p>
-              )}
-              {config.contact.addressLine && (
-                <p className="flex items-start gap-2 text-[var(--foreground)]">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {config.contact.addressLine}
-                </p>
-              )}
-              {contactFormOn && <ContactForm brandColor={brandColor} />}
-              {bookingsOn ? (
-                <div className="pt-6">
-                  <h3 className="text-lg font-semibold text-[var(--foreground)]">Book a time</h3>
-                  <iframe
-                    title="Book with Cal.com"
-                    src={integrations.calcomUrl}
-                    className="mt-3 h-[480px] w-full rounded-xl border border-[var(--border)]"
-                  />
-                </div>
-              ) : null}
-            </section>
+            <ContactSection
+              config={config}
+              brandColor={brandColor}
+              contactFormOn={contactFormOn}
+              bookingsOn={bookingsOn}
+              calcomUrl={integrations.calcomUrl}
+              hours={storefront.contactHours}
+              responseNote={storefront.contactResponseNote}
+            />
           )}
         </>
       )}
@@ -249,55 +245,105 @@ export function StorefrontShell({
   );
 }
 
-function PageHero({ heading, intro }: { heading: string; intro?: string }) {
+function CategoryChip({
+  children,
+  active,
+  brandColor,
+  onClick,
+}: {
+  children: React.ReactNode;
+  active: boolean;
+  brandColor: string;
+  onClick: () => void;
+}) {
   return (
-    <div className="mb-8">
-      <h2 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">{heading}</h2>
-      {intro ? <p className="mt-2 max-w-2xl text-[var(--muted)]">{intro}</p> : null}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-full px-3 py-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+        active
+          ? 'text-[var(--surface)]'
+          : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]'
+      )}
+      style={active ? { backgroundColor: brandColor } : undefined}
+    >
+      {children}
+    </button>
   );
 }
 
-function ProductGrid({
-  products,
-  styles,
+function ContactSection({
+  config,
   brandColor,
+  contactFormOn,
+  bookingsOn,
+  calcomUrl,
+  hours,
+  responseNote,
 }: {
-  products: Product[];
-  styles: (typeof layoutStyles)['modern'];
+  config: SiteConfig;
   brandColor: string;
+  contactFormOn: boolean;
+  bookingsOn: boolean;
+  calcomUrl?: string;
+  hours?: string;
+  responseNote?: string;
 }) {
-  if (products.length === 0) {
-    return (
-      <p className="text-center text-[var(--muted)]">
-        Products will appear here once you add them in your dashboard.
-      </p>
-    );
-  }
+  const greeting = resolveStorefrontPageHero(config, 'contact');
+  const waHref = config.contact.phone
+    ? whatsappOrderHref(config.contact.phone, `Hi ${config.name}, I have a question.`)
+    : null;
+  const mailHref = config.contact.email
+    ? mailtoOrderHref(config.contact.email, `Question for ${config.name}`)
+    : null;
+
   return (
-    <div className={cn('grid gap-6', styles.grid)}>
-      {products.map((product) => (
-        <Link href={`/shop/${product.slug}`} key={product.id}>
-          <Card className={cn('overflow-hidden', styles.card)}>
-            <div className={cn('media-placeholder relative aspect-square', styles.image)}>
-              {product.image_thumbnail || product.image ? (
-                <AppImage
-                  src={product.image_thumbnail || product.image}
-                  alt={product.name}
-                  fill
-                  className="object-cover"
-                />
-              ) : null}
-            </div>
-            <CardContent className="p-4">
-              <h3 className="font-semibold text-[var(--foreground)]">{product.name}</h3>
-              <p className="mt-1 font-bold" style={{ color: brandColor }}>
-                {formatCurrency(product.price)}
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
-      ))}
-    </div>
+    <section className="mx-auto max-w-lg space-y-6">
+      <StorefrontPageHero config={config} hero={greeting} variant="compact" />
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {waHref ? (
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            style={{ backgroundColor: brandColor }}
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden />
+            Chat on WhatsApp
+          </a>
+        ) : null}
+        {mailHref ? (
+          <a
+            href={mailHref}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          >
+            <Mail className="h-4 w-4" aria-hidden />
+            Send email
+          </a>
+        ) : null}
+      </div>
+      {hours?.trim() ? (
+        <p className="text-sm text-[var(--foreground)]">
+          <span className="font-semibold">Hours: </span>
+          {hours.trim()}
+        </p>
+      ) : null}
+      {responseNote?.trim() ? (
+        <p className="text-sm text-[var(--muted)]">{responseNote.trim()}</p>
+      ) : null}
+      {contactFormOn ? <ContactForm brandColor={brandColor} /> : null}
+      {bookingsOn && calcomUrl ? (
+        <div className="pt-4">
+          <h3 className="text-lg font-semibold text-[var(--foreground)]">Book a time</h3>
+          <iframe
+            title="Book with Cal.com"
+            src={calcomUrl}
+            className="mt-3 h-[480px] w-full rounded-xl border border-[var(--border)]"
+          />
+        </div>
+      ) : null}
+    </section>
   );
 }

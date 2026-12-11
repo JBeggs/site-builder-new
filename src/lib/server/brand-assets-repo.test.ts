@@ -15,10 +15,11 @@ describe('brand assets repo commit', () => {
       bannerDataUrl: tinyPng,
     };
     const out = await brandAssetsForRepoCommit(state);
-    assert.equal(out.files.length, 2);
+    assert.equal(out.files.length, 8);
     assert.ok(out.files[0].path.startsWith(`${BRAND_ASSETS_DIR}/`));
     assert.equal(out.logoPublicPath, '/images/brand/logo.png');
     assert.equal(out.bannerPublicPath, '/images/brand/hero-banner.png');
+    assert.equal(out.faviconPublicPaths?.iconUrl, '/images/brand/icon.png');
     assert.equal(out.files[0].encoding, 'base64');
   });
 });

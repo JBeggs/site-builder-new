@@ -37,21 +37,21 @@ export function ConfirmDialog({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-gray-900/50"
+        className="absolute inset-0 bg-[color-mix(in_srgb,var(--foreground)_50%,transparent)]"
         aria-label="Close dialog"
         onClick={onCancel}
       />
       <div
         className={cn(
-          'relative z-10 w-full max-w-lg rounded-xl bg-white p-6 shadow-xl',
-          'max-h-[85vh] overflow-y-auto'
+          'relative z-10 w-full max-w-lg min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-6 shadow-xl',
+          'max-h-[min(85vh,100dvh)] overflow-y-auto overflow-x-hidden'
         )}
       >
-        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-gray-900">
+        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-[var(--foreground)]">
           {title}
         </h2>
-        {description ? <p className="mt-2 text-sm text-gray-600">{description}</p> : null}
-        {children ? <div className="mt-4">{children}</div> : null}
+        {description ? <p className="mt-2 text-sm text-[var(--muted)]">{description}</p> : null}
+        {children ? <div className="mt-4 min-w-0">{children}</div> : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
             {cancelLabel}

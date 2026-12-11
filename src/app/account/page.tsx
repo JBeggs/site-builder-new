@@ -80,7 +80,7 @@ export default function CustomerAccountPage() {
       <div className="space-y-4 rounded-xl border border-[var(--border)] p-6">
         <p className="text-[var(--muted)]">Sign in to view your profile and orders.</p>
         <div className="flex gap-3">
-          <Link href="/account/login">
+          <Link href="/login">
             <Button type="button">Login</Button>
           </Link>
           <Link href="/account/signup">

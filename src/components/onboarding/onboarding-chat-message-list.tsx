@@ -4,6 +4,9 @@ import { Loader2 } from 'lucide-react';
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { OnboardingPricingPlanCards } from '@/components/onboarding/onboarding-pricing-plan-cards';
+import { OnboardingSelectablePlanCards } from '@/components/onboarding/onboarding-selectable-plan-cards';
+import type { AiPlanId } from '@/config/ai-allowances';
+import type { BillingInterval } from '@/config/billing-checkout';
 import { cn } from '@/lib/utils';
 import { displayUserChatContent } from '@/lib/onboarding/onboarding-user-message';
 import { readOnboardingImageAttachment } from '@/lib/onboarding/onboarding-image-attachments';
@@ -17,12 +20,25 @@ export function OnboardingChatMessageList({
   chatLanguage,
   phase,
   className,
+  onSelectPlan,
+  billingInterval,
+  onBillingIntervalChange,
+  planPickerDisabled,
 }: {
   messages: ChatMessage[];
   loading: boolean;
   brandImageWorking?: boolean;
   chatLanguage?: string;
   phase?: OnboardingPhase;
+  onSelectPlan?: (
+    token: string,
+    planId: AiPlanId,
+    title: string,
+    interval: BillingInterval
+  ) => void;
+  billingInterval?: BillingInterval;
+  onBillingIntervalChange?: (interval: BillingInterval) => void;
+  planPickerDisabled?: boolean;
   /** When nested in a parent scroll container, omit overflow here. */
   className?: string;
 }) {
@@ -35,6 +51,10 @@ export function OnboardingChatMessageList({
           message={m}
           chatLanguage={chatLanguage}
           phase={phase}
+        onSelectPlan={onSelectPlan}
+        billingInterval={billingInterval}
+        onBillingIntervalChange={onBillingIntervalChange}
+        planPickerDisabled={planPickerDisabled}
           testId={
             m.role === 'assistant' && messages.findIndex((x) => x.role === 'assistant') === index
               ? 'onboarding-first-assistant-message'
@@ -70,12 +90,25 @@ function MessageBubble({
   message,
   chatLanguage,
   phase,
+  onSelectPlan,
+  billingInterval,
+  onBillingIntervalChange,
+  planPickerDisabled,
   testId,
 }: {
   role: string;
   message: ChatMessage;
   chatLanguage?: string;
   phase?: OnboardingPhase;
+  onSelectPlan?: (
+    token: string,
+    planId: AiPlanId,
+    title: string,
+    interval: BillingInterval
+  ) => void;
+  billingInterval?: BillingInterval;
+  onBillingIntervalChange?: (interval: BillingInterval) => void;
+  planPickerDisabled?: boolean;
   testId?: string;
 }) {
   const isUser = role === 'user';
@@ -93,7 +126,7 @@ function MessageBubble({
       <div
         data-testid={testId}
         className={cn(
-          'max-w-[min(92%,32rem)] min-w-0 overflow-x-hidden break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
+          'max-w-[min(92%,32rem)] min-w-0 overflow-x-hidden break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm [overflow-wrap:anywhere]',
           isUser
             ? 'border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--foreground)]'
             : 'border border-[var(--chip-border)] bg-[var(--accent-soft)] text-[var(--foreground)] dark:bg-[var(--surface-elevated)]'
@@ -104,12 +137,15 @@ function MessageBubble({
             {/* eslint-disable-next-line @next/next/no-img-element -- local data URL thumbnail */}
             <img
               src={attachmentSrc}
-              alt=""
+              alt={
+                paragraphs[0] ||
+                (message.imageAttachmentKind
+                  ? imageUploadChatLabel(chatLanguage, message.imageAttachmentKind)
+                  : 'Uploaded image')
+              }
               className="h-14 w-14 shrink-0 rounded-md border border-[var(--border)] object-cover"
             />
-            <p className="min-w-0 font-medium break-words text-[var(--foreground)]">
-              {paragraphs[0]}
-            </p>
+            <span className="sr-only">{paragraphs[0]}</span>
           </div>
         ) : (
           paragraphs.map((p, i) => (
@@ -121,7 +157,18 @@ function MessageBubble({
             </p>
           ))
         )}
-        {!isUser && message.embedPricingPlans && (
+        {!isUser && message.embedPricingPlans && message.pricingPlansSelectable && onSelectPlan ? (
+          <OnboardingSelectablePlanCards
+            language={chatLanguage}
+            lead={message.pricingPlansLead}
+            selectedPlanId={message.selectedBillingPlanId}
+            billingInterval={billingInterval}
+            onBillingIntervalChange={onBillingIntervalChange}
+            disabled={planPickerDisabled}
+            onSelectPlan={onSelectPlan}
+          />
+        ) : null}
+        {!isUser && message.embedPricingPlans && !message.pricingPlansSelectable && (
           <OnboardingPricingPlanCards
             language={chatLanguage}
             plans={message.pricingPlans}

@@ -2,13 +2,25 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { serverGetPublishedArticleBySlug, serverListPublishedArticles } from '@/lib/server/news-backend';
+import {
+  loadPublishedArticleDetailForDisplay,
+  loadPublishedArticlesForDisplay,
+} from '@/lib/server/news-list-load';
+import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
 import { ArticleShareRow } from '@/components/news/article-share-row';
 import { newsArticleJsonLd } from '@/lib/news/news-seo';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
 import { NewsCategoryLabel } from '@/components/news/news-category-label';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { generateStorefrontArticleMetadata } = await import(
+    '@/lib/seo/generate-storefront-page-metadata'
+  );
+  return generateStorefrontArticleMetadata(slug, '/articles');
+}
 
 export default async function NewsArticlePage({
   params,
@@ -18,10 +30,28 @@ export default async function NewsArticlePage({
   const config = await loadSiteConfigFromDisk();
   if (!config || config.siteMode !== 'news') notFound();
   const { slug } = await params;
-  const article = await serverGetPublishedArticleBySlug(config.companyId, slug);
-  if (!article) notFound();
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+  if (!loaded.ok) {
+    return (
+      <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-3xl px-4 py-10">
+        <NewsArticlesLoadError message={loaded.message} debugDetail={loaded.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  const summary = loaded.articles.find((a) => a.slug === slug);
+  if (!summary) notFound();
+  const detail = await loadPublishedArticleDetailForDisplay(config.companyId, config.companySlug, slug);
+  if (!detail.ok) {
+    return (
+      <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-3xl px-4 py-10">
+        <NewsArticlesLoadError message={detail.message} debugDetail={detail.debugDetail} />
+      </StorefrontChildPage>
+    );
+  }
+  if (!detail.article) notFound();
+  const article = detail.article;
 
-  const all = await serverListPublishedArticles(config.companyId);
+  const all = loaded.articles;
   const related = all
     .filter((a) => a.id !== article.id && a.category?.slug === article.category?.slug)
     .slice(0, 3);

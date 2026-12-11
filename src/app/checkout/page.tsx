@@ -13,6 +13,7 @@ import { getCustomerTokens, setCustomerSession } from '@/lib/customer-auth/stora
 import type { CustomerSession } from '@/lib/customer-auth/types';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 import { cartFetch } from '@/lib/store/cart-client';
+import { PAYFAST_GATEWAY_ENABLED } from '@/config/billing-checkout';
 import { submitPayfastCheckout } from '@/lib/client/payfast-submit';
 import { EnquiryOrderActions } from '@/components/checkout/enquiry-order-actions';
 import {
@@ -61,10 +62,24 @@ export default function CheckoutPage() {
       .catch(() => undefined);
   }, []);
 
+  const visiblePaymentProviders = (commerce?.paymentProviders || ['cash']).filter(
+    (p) => PAYFAST_GATEWAY_ENABLED || p !== 'payfast'
+  );
+
   useEffect(() => {
-    if (commerce?.paymentProviders?.length) {
+    if (visiblePaymentProviders.length) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- default from owner settings
-      setForm((f) => ({ ...f, paymentMethod: commerce.paymentProviders[0] }));
+      setForm((f) => ({ ...f, paymentMethod: visiblePaymentProviders[0] }));
+    }
+  }, [commerce, visiblePaymentProviders.join(',')]);
+
+  useEffect(() => {
+    if (!commerce) return;
+    if (commerce.collectionEnabled && commerce.flatRateShippingZar === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- owner commerce defaults
+      setForm((f) =>
+        f.deliveryMethod === 'standard' ? { ...f, deliveryMethod: 'collect' } : f
+      );
     }
   }, [commerce]);
 
@@ -365,7 +380,7 @@ export default function CheckoutPage() {
               {!enquiryOnly && (
                 <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
                   <h2 className="font-semibold">Payment</h2>
-                  {(commerce.paymentProviders || ['cash']).map((p) => (
+                  {visiblePaymentProviders.map((p) => (
                     <label key={p} className="flex items-center gap-2 text-sm capitalize">
                       <input
                         type="radio"
@@ -373,7 +388,7 @@ export default function CheckoutPage() {
                         checked={form.paymentMethod === p}
                         onChange={() => setForm((f) => ({ ...f, paymentMethod: p }))}
                       />
-                      {p === 'payfast' ? 'PayFast (redirect)' : p}
+                      {p === 'yoco' ? 'Yoco card checkout' : p === 'payfast' ? 'PayFast (redirect)' : p}
                     </label>
                   ))}
                 </section>

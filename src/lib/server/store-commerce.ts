@@ -47,7 +47,12 @@ export function storefrontCtxFromRequest(request: Request): StorefrontRequestCon
 export async function getCommerceSettings(): Promise<CommerceSettings> {
   const config = await loadSiteConfigFromDisk();
   const planId = (config?.billingPlanId || 'free') as AiPlanId;
-  return commerceSettingsForBillingPlan(planId, config?.commerce, config?.featureConsent);
+  return commerceSettingsForBillingPlan(
+    planId,
+    config?.commerce,
+    config?.featureConsent,
+    config?.siteMode
+  );
 }
 
 export async function ensureGuestCartToken(ctx: StorefrontRequestContext): Promise<string> {
@@ -107,7 +112,8 @@ export async function createOrder(
   const rawSettings = commerceSettingsForBillingPlan(
     planId,
     config.commerce,
-    config.featureConsent
+    config.featureConsent,
+    config.siteMode
   );
   const settings = effectiveStorefrontCommerce(rawSettings);
   if (!settings.onlineCheckoutEnabled) {
@@ -269,10 +275,12 @@ export async function listOwnerOrders(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const { backendHttpErrorMessage } = await import('./backend-http');
     throw new BackendApiError({
       status: res.status,
       code: 'ORDERS_LIST_FAILED',
-      userMessage: data?.error?.message || 'Failed to load orders',
+      userMessage: backendHttpErrorMessage(res.status, '/v1/orders/'),
+      upstream: { method: 'GET', path: '/v1/orders/', httpStatus: res.status, responseBody: data },
     });
   }
   const rows = (data.data || data.results || data) as Array<{
@@ -317,10 +325,17 @@ export async function listOwnerLeads(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const { backendHttpErrorMessage } = await import('./backend-http');
     throw new BackendApiError({
       status: res.status,
       code: 'LEADS_LIST_FAILED',
-      userMessage: data?.error?.message || 'Failed to load leads',
+      userMessage: backendHttpErrorMessage(res.status, '/v1/form-submissions/'),
+      upstream: {
+        method: 'GET',
+        path: '/v1/form-submissions/',
+        httpStatus: res.status,
+        responseBody: data,
+      },
     });
   }
   const rows = (data.data || data.results || data) as Array<{

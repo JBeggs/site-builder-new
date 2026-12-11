@@ -5,10 +5,12 @@ import {
   cursorApiConfigured,
   cursorRunFinishedOk,
   cursorRunStillRunning,
+  cursorRunFinishedFailed,
   cursorRunStatusNormalized,
   downloadCursorArtifactBytes,
   fetchCursorRun,
   listCursorArtifacts,
+  resolveCursorAgentRunId,
 } from './cursor-cloud-agents';
 import { brandRepoUrl } from './onboarding-brand-repo';
 import {
@@ -16,12 +18,19 @@ import {
   classifyCursorAgentCreateFailure,
   classifyImageThrownError,
 } from './ai-image-errors';
-import { formatOwnerLogoNotesForPrompt } from '@/lib/onboarding/logo-generation-notes';
+import {
+  formatOwnerBannerNotesForPrompt,
+  formatOwnerLogoNotesForPrompt,
+} from '@/lib/onboarding/logo-generation-notes';
+import { logBrandImageFailure, type BrandImageFailureStep } from './brand-image-debug';
 
 /** Repo folder name; Cursor artifact API also expects an `artifacts/` prefix for indexing. */
 export const BRAND_IMAGE_ARTIFACT_DIR = 'onboarding-brand';
 export const BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX = `artifacts/${BRAND_IMAGE_ARTIFACT_DIR}`;
 export const BRAND_IMAGE_JOB_TIMEOUT_MS = 15 * 60 * 1000;
+
+export const BRAND_IMAGE_AGENT_NO_GIT_LINE =
+  'Do NOT commit, push, or create branches or PRs; only save the listed run artifacts.';
 
 export type OnboardingBrandImageCursorJob = {
   kind: 'logo' | 'banner';
@@ -34,6 +43,8 @@ export type OnboardingBrandImageCursorJob = {
   /** Legacy reserve-on-start; refunded on failure when present. */
   consumptionId?: string;
   backendCommitted?: boolean;
+  backendRefundAmounts?: import('./ai-usage-types').BackendAiRefundAmounts;
+  onboardingSessionToken?: string;
   /** Set after a successful generation consumes one edit (prevents double charge). */
   usageCommitted?: boolean;
 };
@@ -67,38 +78,41 @@ Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour (use as accent): ${params.brandColor}
 ${notesLine ? `${notesLine}\n` : ''}
-Create **three distinct** simple flat logo options (square ~512×512, PNG). Each should work on light backgrounds with no watermark text unrelated to the business.
+Create **three distinct** simple flat logo options (square ~512×512, PNG). Each must include or clearly show the business name "${params.businessName}" (readable lettering is required for logos). Each should work on light backgrounds with no unrelated watermarks.
 
 Save exactly three PNG files so they are registered as **Cursor run artifacts** (required path prefix):
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-1.png
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-2.png
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-logo-3.png
 
-Do not add other files. Optionally mirror copies under onboarding-brand/ on Git branch "${params.branch}".
+Do not add other files.
+${BRAND_IMAGE_AGENT_NO_GIT_LINE}
 The onboarding app downloads images from the Cursor artifact API when the run finishes.`;
 }
 
-function buildBannerPrompt(params: {
+export function buildBannerPrompt(params: {
   businessName: string;
   whatYouSell: string;
   brandColor: string;
   fileStem: string;
   branch: string;
+  ownerBannerNotes?: string;
 }): string {
+  const notesLine = formatOwnerBannerNotesForPrompt(params.ownerBannerNotes);
   return `You are a brand designer helping a small business website onboarding.
 
 Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour: ${params.brandColor}
-
-Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No tiny unreadable text; no stock watermarks.
+${notesLine ? `${notesLine}\n` : ''}
+Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No words, letters, brand name text, or lettering in the image — photography or illustration only. No stock watermarks.
 
 Save exactly three PNG files as Cursor run artifacts:
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-1.png
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-2.png
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-3.png
 
-Optionally commit copies on Git branch "${params.branch}".`;
+${BRAND_IMAGE_AGENT_NO_GIT_LINE}`;
 }
 
 function brandImageArtifactPathMatches(
@@ -110,9 +124,11 @@ function brandImageArtifactPathMatches(
   const prefix = `${fileStem}-${kind}-`;
   if (!base.toLowerCase().startsWith(prefix)) return false;
   if (!/\.(png|jpg|jpeg|webp)$/i.test(base)) return false;
-  if (normalizedPath.includes(`${BRAND_IMAGE_ARTIFACT_DIR}/`)) return true;
-  if (normalizedPath.startsWith('artifacts/')) return true;
-  return false;
+  return (
+    normalizedPath.startsWith(`${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/`) ||
+    normalizedPath.startsWith(`${BRAND_IMAGE_ARTIFACT_DIR}/`) ||
+    normalizedPath.includes(`/${BRAND_IMAGE_ARTIFACT_DIR}/`)
+  );
 }
 
 export function pickBrandImageArtifactPaths(
@@ -162,6 +178,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
   whatYouSell: string;
   brandColor?: string;
   ownerLogoNotes?: string;
+  ownerBannerNotes?: string;
   usageKey: string;
 }): Promise<OnboardingBrandImageCursorJob> {
   const fileStem = slugStem(params.businessName);
@@ -178,7 +195,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
   const prompt =
     params.kind === 'logo'
       ? buildLogoPrompt({ ...promptParams, ownerLogoNotes: params.ownerLogoNotes })
-      : buildBannerPrompt(promptParams);
+      : buildBannerPrompt({ ...promptParams, ownerBannerNotes: params.ownerBannerNotes });
 
   const repoMeta = brandRepoCreateLogFields();
   try {
@@ -197,7 +214,8 @@ export async function startOnboardingBrandImageCursorJob(params: {
       modelUsed: launched.modelUsed,
       ...repoMeta,
     });
-    if (!launched.agentId || !launched.runId) {
+    const runId = await resolveCursorAgentRunId(launched.agentId, launched.runId);
+    if (!launched.agentId || !runId) {
       throw new AiImageGenerationError(
         'image_run_failed',
         'Cursor agent started without run id'
@@ -206,7 +224,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
     return {
       kind: params.kind,
       agentId: launched.agentId,
-      runId: launched.runId,
+      runId,
       fileStem,
       modelUsed: launched.modelUsed,
       startedAt: Date.now(),
@@ -219,15 +237,27 @@ export async function startOnboardingBrandImageCursorJob(params: {
 
 export type BrandImageCursorPollResult =
   | { status: 'running'; runStatus?: string }
-  | { status: 'failed'; error: AiImageGenerationError }
+  | {
+      status: 'failed';
+      error: AiImageGenerationError;
+      failureStep?: BrandImageFailureStep;
+    }
   | { status: 'done'; images: string[] };
 
 export async function pollOnboardingBrandImageCursorJob(
   job: OnboardingBrandImageCursorJob
 ): Promise<BrandImageCursorPollResult> {
   if (Date.now() - job.startedAt > BRAND_IMAGE_JOB_TIMEOUT_MS) {
+    logBrandImageFailure('cursor_poll', {
+      kind: job.kind,
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      code: 'image_timeout',
+      message: 'Cursor run timed out',
+    });
     return {
       status: 'failed',
+      failureStep: 'cursor_poll',
       error: new AiImageGenerationError('image_timeout', 'Cursor run timed out'),
     };
   }
@@ -238,53 +268,64 @@ export async function pollOnboardingBrandImageCursorJob(
     if (cursorRunStillRunning(run.status)) {
       return { status: 'running', runStatus };
     }
-    if (!cursorRunFinishedOk(run.status)) {
+    if (cursorRunFinishedFailed(run.status)) {
       const detail =
         run.error?.trim() ||
         run.result?.trim() ||
         `status ${runStatus || 'unknown'}`;
-      console.error('[onboarding/brand-image-cursor] run_terminal_failure', {
+      const message = `Cursor run failed (${detail})`;
+      logBrandImageFailure('cursor_poll', {
+        kind: job.kind,
         jobId: brandImageJobLogId(job),
         runId: job.runId,
-        runStatus,
-        runError: run.error?.slice(0, 400),
-        runResult: run.result?.slice(0, 400),
-        fileStem: job.fileStem,
+        code: 'image_run_failed',
+        message: message.slice(0, 300),
       });
       return {
         status: 'failed',
-        error: new AiImageGenerationError(
-          'image_run_failed',
-          `Cursor run ended (${detail})`
-        ),
+        failureStep: 'cursor_poll',
+        error: new AiImageGenerationError('image_run_failed', message),
       };
     }
+    if (!cursorRunFinishedOk(run.status)) {
+      return { status: 'running', runStatus: runStatus || 'PENDING' };
+    }
 
-    const items = await listCursorArtifacts(job.agentId);
+    let items: Awaited<ReturnType<typeof listCursorArtifacts>>;
+    try {
+      items = await listCursorArtifacts(job.agentId);
+    } catch (err) {
+      const error = classifyImageThrownError(err);
+      logBrandImageFailure('cursor_artifact_list', {
+        kind: job.kind,
+        jobId: brandImageJobLogId(job),
+        runId: job.runId,
+        code: error.code,
+        httpStatus: error.providerStatus,
+        message: error.message.slice(0, 300),
+      });
+      return { status: 'failed', failureStep: 'cursor_artifact_list', error };
+    }
     const paths = pickBrandImageArtifactPaths(items, job.fileStem, job.kind);
     const artifactPathsListed = items
       .map((i) => i.path)
       .filter((p): p is string => Boolean(p))
       .slice(0, 12);
     if (!paths.length) {
-      console.error('[onboarding/brand-image-cursor] no_matching_artifacts', {
+      const sample = artifactPathsListed.join(', ') || '(artifact API returned no paths)';
+      const message = `No brand image files found in Cursor artifacts (expected ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${job.fileStem}-${job.kind}-N.png; listed: ${sample})`;
+      logBrandImageFailure('cursor_artifact_list', {
+        kind: job.kind,
         jobId: brandImageJobLogId(job),
         runId: job.runId,
         runStatus,
-        runResult: run.result?.slice(0, 400),
-        fileStem: job.fileStem,
-        kind: job.kind,
         artifactCount: items.length,
-        artifactPathsSample: artifactPathsListed,
-        expectedPrefix: `${job.fileStem}-${job.kind}-`,
-        expectedDir: BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX,
+        message: message.slice(0, 400),
       });
       return {
         status: 'failed',
-        error: new AiImageGenerationError(
-          'image_run_failed',
-          'No brand image files found in Cursor artifacts'
-        ),
+        failureStep: 'cursor_artifact_list',
+        error: new AiImageGenerationError('image_run_failed', message),
       };
     }
 
@@ -298,14 +339,38 @@ export async function pollOnboardingBrandImageCursorJob(
 
     const images: string[] = [];
     for (const path of paths.slice(0, 3)) {
-      const bytes = await downloadCursorArtifactBytes(job.agentId, path);
-      images.push(bytesToDataUrl(bytes, mimeForPath(path)));
+      try {
+        const bytes = await downloadCursorArtifactBytes(job.agentId, path);
+        images.push(bytesToDataUrl(bytes, mimeForPath(path)));
+      } catch (err) {
+        const error = classifyImageThrownError(err);
+        logBrandImageFailure('cursor_artifact_download', {
+          kind: job.kind,
+          jobId: brandImageJobLogId(job),
+          runId: job.runId,
+          path,
+          code: error.code,
+          httpStatus: error.providerStatus,
+          message: error.message.slice(0, 300),
+        });
+        return { status: 'failed', failureStep: 'cursor_artifact_download', error };
+      }
     }
     return { status: 'done', images };
   } catch (err) {
+    const error = classifyImageThrownError(err);
+    logBrandImageFailure('cursor_poll', {
+      kind: job.kind,
+      jobId: brandImageJobLogId(job),
+      runId: job.runId,
+      code: error.code,
+      httpStatus: error.providerStatus,
+      message: error.message.slice(0, 300),
+    });
     return {
       status: 'failed',
-      error: classifyImageThrownError(err),
+      failureStep: 'cursor_poll',
+      error,
     };
   }
 }
@@ -320,7 +385,6 @@ export function mergeJobIntoState(
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: job.startedAt,
     imageGenerationError: undefined,
-    imageGenerationFallback: false,
   };
 }
 
@@ -335,7 +399,6 @@ export function stateAfterBrandImages(
     brandImageCursorJob: undefined,
     pendingImageGeneration: undefined,
     brandImageGenerationStartedAt: undefined,
-    imageGenerationFallback: false,
     imageGenerationError: undefined,
     brandImageCandidateSetId: candidateSetId,
   };

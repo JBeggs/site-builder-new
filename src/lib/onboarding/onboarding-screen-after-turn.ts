@@ -16,7 +16,7 @@ export function resolveOnboardingScreenAfterTurn(input: {
   const askedReview = /go to review/i.test(userOutbound);
 
   if (nextPhase === 'answer_review') {
-    return 'answer_review';
+    return currentScreen === 'answer_review' ? 'answer_review' : 'chat';
   }
   if (nextPhase === 'open_chat') {
     return 'chat';
@@ -24,7 +24,11 @@ export function resolveOnboardingScreenAfterTurn(input: {
   if (nextPhase === 'optional_extras' || nextPhase === 'feature_consent') {
     return 'chat';
   }
-  if (nextPhase === 'custom_domain_name' || nextPhase === 'payments_providers') {
+  if (
+    nextPhase === 'custom_domain_name' ||
+    nextPhase === 'payments_providers' ||
+    nextPhase === 'calcom_booking_link'
+  ) {
     return 'chat';
   }
   if (nextPhase === 'review') {

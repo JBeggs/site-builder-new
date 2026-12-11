@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { serverListPublishedArticles } from '@/lib/server/news-backend';
+import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
+import { showDebugErrorsEnabled } from '@/lib/server/show-debug-errors';
 
 export async function GET(request: Request) {
   const config = await loadSiteConfigFromDisk();
@@ -10,7 +11,19 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = (url.searchParams.get('q') || '').toLowerCase().trim();
   if (q.length < 2) return NextResponse.json({ results: [] });
-  const articles = await serverListPublishedArticles(config.companyId);
+  const loaded = await loadPublishedArticlesForDisplay(config.companyId, config.companySlug);
+  if (!loaded.ok) {
+    return NextResponse.json(
+      {
+        results: [],
+        error: loaded.message,
+        showDebugErrors: showDebugErrorsEnabled(),
+        debugError: loaded.debugDetail ? { message: loaded.debugDetail } : undefined,
+      },
+      { status: 503 }
+    );
+  }
+  const articles = loaded.articles;
   const results = articles
     .filter(
       (a) =>

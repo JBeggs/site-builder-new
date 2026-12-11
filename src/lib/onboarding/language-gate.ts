@@ -36,6 +36,13 @@ export function ensureLanguageFirst(
   if (!mustChooseLanguageFirst(state)) {
     return { state, messages, quickReplies: null };
   }
+  if (state.phase !== 'language' && (state.email || state.companyName || state.brandingStep)) {
+    return {
+      state: { ...state, chatLanguage: state.chatLanguage || 'en' },
+      messages,
+      quickReplies: null,
+    };
+  }
   const reset = resetToLanguageStep(state);
   return { state: reset.state, messages: reset.messages, quickReplies: reset.quickReplies };
 }

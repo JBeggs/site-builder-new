@@ -13,7 +13,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       attachOnboardingResponseMeta(
         { ok: false, code: 'invalid_body' },
-        { httpStatus: 400, code: 'invalid_body', message: 'Invalid request body' }
+        { httpStatus: 400, code: 'invalid_body' },
+        new Error('invalid_body')
       ),
       { status: 400 }
     );
@@ -43,7 +44,8 @@ export async function POST(request: Request) {
       return NextResponse.json(
         attachOnboardingResponseMeta(
           { ok: false, code: 'rate_limited' },
-          { httpStatus: 429, code: 'rate_limited', message: 'Too many checks' }
+          { httpStatus: 429, code: 'rate_limited' },
+          err
         ),
         { status: 429 }
       );
@@ -55,7 +57,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       attachOnboardingResponseMeta(
         { ok: false, code: 'unavailable' },
-        { httpStatus: 503, code: 'unavailable', message: 'Availability check failed' }
+        { httpStatus: 503, code: 'unavailable' },
+        err
       ),
       { status: 503 }
     );

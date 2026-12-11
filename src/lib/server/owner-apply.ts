@@ -1,4 +1,4 @@
-import { loadSiteConfigFromDisk } from './load-site-config';
+import { loadBakedSiteConfigFromDisk } from './load-site-config';
 import { commitSiteConfigToRepo } from './site-publish';
 import {
   serverCreateArticle,
@@ -17,7 +17,7 @@ export async function applyOwnerChangeSet(params: {
   accessToken: string;
   companyId: string;
 }): Promise<{ configVersion: number; commitSha: string }> {
-  const existing = await loadSiteConfigFromDisk();
+  const existing = await loadBakedSiteConfigFromDisk();
   if (!existing) throw new Error('Site is not configured');
 
   let company = await serverGetCompany(params.accessToken, params.companyId);
@@ -86,6 +86,8 @@ export async function applyOwnerChangeSet(params: {
       products: [],
       layout: sc.layout || existing.layout,
       brandColor: sc.brandColor || existing.brandColor,
+      companyName: params.changeSet.company?.name || existing.name,
+      logoDataUrl: sc.logoDataUrl,
       aboutContent: sc.about ?? existing.about,
       tagline: sc.heroSubtitle ?? sc.tagline ?? existing.tagline,
       description: sc.heroTitle || existing.description,

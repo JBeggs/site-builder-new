@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { serverWritablePath } from './server-writable-path';
 import {
   DEFAULT_AI_PLAN_ID,
   type AiPlanId,
@@ -10,8 +11,11 @@ import { AiAllowanceExceededError, aiUsageStatus } from './ai-usage-types';
 import { randomUUID } from 'crypto';
 
 /** Writable on a single Node host; on Vercel serverless this file is ephemeral — set AI_USAGE_BACKEND=true for durable counts. */
-const DATA_DIR = path.join(process.cwd(), 'data');
-const USAGE_FILE = path.join(DATA_DIR, 'ai-usage.json');
+export function resolveAiUsageDataDir(): string {
+  return serverWritablePath('data');
+}
+
+const USAGE_FILE = path.join(resolveAiUsageDataDir(), 'ai-usage.json');
 
 const pendingRefunds = new Map<
   string,
@@ -61,7 +65,7 @@ async function writeAll(data: Record<string, CompanyAiUsage>): Promise<void> {
     mockBackend.aiUsageReplace(data);
     return;
   }
-  await mkdir(DATA_DIR, { recursive: true });
+  await mkdir(resolveAiUsageDataDir(), { recursive: true });
   await writeFile(USAGE_FILE, JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
 

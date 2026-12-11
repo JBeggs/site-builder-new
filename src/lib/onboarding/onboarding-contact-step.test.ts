@@ -20,6 +20,7 @@ const contextSkipped = {
 
 const atContact = () => ({
   ...emptyOnboardingState(),
+  billingPlanId: 'free',
   chatLanguage: 'en' as const,
   phase: 'contact' as const,
   email: 'jody@gmail.com',
@@ -36,6 +37,24 @@ describe('onboarding contact step', () => {
     const turn = runScriptedOnboardingTurn([], state);
     assert.ok(turn.quickReplies?.includes(ownerEmailContactLabel('jody@gmail.com')));
     assert.ok(turn.quickReplies?.every((o) => !/hello@myshop|555\s*0100/i.test(o)));
+  });
+
+  it('comma-separated email and phone in one message accepts both', () => {
+    const state = atContact();
+    const turn = runScriptedOnboardingTurn(
+      [userMsg('jody@gmail.com, 082 555 1234')],
+      state
+    );
+    assert.equal(turn.state.contactEmail, 'jody@gmail.com');
+    assert.ok(turn.state.contactPhone?.startsWith('+27'));
+    assert.equal(turn.state.phase, 'brand_colors');
+  });
+
+  it('email, phone list prompts for phone number only', () => {
+    const state = { ...atContact(), contactCollectField: 'phone' as const };
+    const turn = runScriptedOnboardingTurn([userMsg('email, phone')], state);
+    assert.match(turn.assistantMessage, /phone/i);
+    assert.equal(turn.state.contactCollectField, 'phone');
   });
 
   it('owner email intent then phone skip advances to brand colours', () => {

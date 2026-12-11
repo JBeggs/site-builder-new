@@ -21,6 +21,7 @@ import {
 import {
   buildFreshOnboardingBootstrap,
   clearOnboardingClientStorage,
+  deleteOnboardingProgressRequest,
 } from '@/lib/onboarding/onboarding-reset';
 import {
   clearTransientOnboardingState,
@@ -36,6 +37,10 @@ import {
 } from '@/lib/onboarding/opening-turn';
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
+import {
+  isAllowedOnboardingImageDataUrl,
+  isAllowedOnboardingImageMime,
+} from '@/lib/onboarding/onboarding-image-file-validation';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
   activeBrandImageGenerationKind,
@@ -82,6 +87,11 @@ import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-pro
 import { OnboardingChatToolbar } from '@/components/onboarding/onboarding-chat-toolbar';
 import { useOnboardingVisualViewport } from '@/lib/onboarding/use-onboarding-visual-viewport';
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
+import { ONBOARDING_CHANGE_PLAN_TOKEN } from '@/lib/onboarding/onboarding-plan-selection';
+import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
+import { REGEN_BANNER_TOKEN } from '@/lib/onboarding/onboarding-banner-generation-turn';
+import type { AiPlanId } from '@/config/ai-allowances';
+import { planDisplayTitle } from '@/lib/onboarding/onboarding-plan-selection';
 import { OnboardingColorPicker } from '@/components/onboarding/onboarding-color-picker';
 import { OnboardingLayoutPicker } from '@/components/onboarding/onboarding-layout-picker';
 import {
@@ -99,6 +109,7 @@ import {
 import { OnboardingReviewPanel } from '@/components/onboarding/onboarding-review-panel';
 import { OnboardingAnswerReviewPanel } from '@/components/onboarding/onboarding-answer-review-panel';
 import { OnboardingSidebarPreview } from '@/components/onboarding/onboarding-sidebar-preview';
+import { onboardingOwnerPreviewContent } from '@/lib/onboarding/onboarding-owner-preview-content';
 import { useOnboardingChatScroll } from '@/lib/onboarding/use-onboarding-chat-scroll';
 import { onboardingLaunchRequestPlan } from '@/lib/onboarding/onboarding-launch-client';
 import {
@@ -113,9 +124,18 @@ import {
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
 import { hydrateOnboardingBrandImagesFromLocal } from '@/lib/onboarding/onboarding-brand-image-hydrate';
-import { readBrandImageCursorJob } from '@/lib/onboarding/onboarding-brand-image-job-storage';
+import {
+  clearBrandImageCursorJobStorage,
+  readBrandImageCursorJob,
+} from '@/lib/onboarding/onboarding-brand-image-job-storage';
+import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
+import {
+  clearOwnerLaunchSession,
+  mergeOwnerLaunchSessionIntoState,
+  saveOwnerLaunchSession,
+} from '@/lib/onboarding/onboarding-owner-launch-session';
 import {
   OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS,
   type ReviewFocusTarget,
@@ -123,7 +143,14 @@ import {
 import { onboardingStateAfterRegistrationCheck } from '@/lib/onboarding/onboarding-registration-client';
 import { useOnboardingShowDebugErrors } from '@/lib/onboarding/use-onboarding-show-debug-errors';
 import type { OnboardingApiMeta, OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
-import { debugErrorFromApi } from '@/lib/onboarding/onboarding-debug-client';
+import {
+  debugErrorFromApi,
+} from '@/lib/onboarding/onboarding-debug-client';
+import {
+  logOnboardingGenerationFailure,
+  onboardingFailureChatLine,
+  onboardingFailureDebug,
+} from '@/lib/onboarding/onboarding-generation-client';
 import { OnboardingDebugErrorToggle } from '@/components/onboarding/onboarding-debug-error-toggle';
 
 type Screen = OnboardingScreen;
@@ -182,6 +209,7 @@ function bootstrapFromLocal() {
 export function OnboardingApp() {
   useOnboardingVisualViewport(true);
   const [clientReady, setClientReady] = useState(false);
+  const [progressHydrated, setProgressHydrated] = useState(() => progressDemoActive());
   const [screen, setScreen] = useState<Screen>(() =>
     progressDemoActive() ? 'progress' : 'chat'
   );
@@ -205,6 +233,7 @@ export function OnboardingApp() {
       : []
   );
   const [error, setError] = useState<string | null>(null);
+  const [launchInfo, setLaunchInfo] = useState<string | null>(null);
   const [errorDebug, setErrorDebug] = useState<OnboardingClientDebugError | null>(null);
   const { showDebugErrors, ingestOnboardingApiMeta } = useOnboardingShowDebugErrors();
   const showDebugErrorsRef = useRef(showDebugErrors);
@@ -223,6 +252,7 @@ export function OnboardingApp() {
   const bannerFileRef = useRef<HTMLInputElement>(null);
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
+  const launchInFlightRef = useRef(false);
   const sendChatInFlight = useRef(false);
   const chatAbortRef = useRef<AbortController | null>(null);
   const onboardingSessionRef = useRef(initialOnboardingSessionToken());
@@ -267,16 +297,21 @@ export function OnboardingApp() {
     ) => {
       if (data) ingestOnboardingApiMeta(data);
       const enabled = data?.showDebugErrors ?? showDebugErrorsRef.current;
+      const debug = data
+        ? onboardingFailureDebug(enabled, {
+            ...data,
+            httpStatus: res.status,
+            error: data.error ?? friendly,
+          })
+        : null;
+      logOnboardingGenerationFailure('chat', {
+        httpStatus: res.status,
+        code: data?.code,
+        friendly,
+        debug,
+      });
       setError(friendly);
-      setErrorDebug(
-        data
-          ? (debugErrorFromApi(enabled, {
-              ...data,
-              httpStatus: res.status,
-              error: data.error ?? friendly,
-            }) ?? null)
-          : null
-      );
+      setErrorDebug(debug);
     },
     [ingestOnboardingApiMeta]
   );
@@ -344,12 +379,11 @@ export function OnboardingApp() {
     [state]
   );
 
-  const isLogoDescribeStep =
-    state.phase === 'logo' && state.brandingStep === 'logo_describe';
-  const composerMaxLength = isLogoDescribeStep
-    ? LOGO_GENERATION_NOTES_MAX_LENGTH
-    : undefined;
-  const composerCharTone = isLogoDescribeStep
+  const isBrandNotesStep =
+    state.phase === 'logo' &&
+    (state.brandingStep === 'logo_describe' || state.brandingStep === 'banner_describe');
+  const composerMaxLength = isBrandNotesStep ? LOGO_GENERATION_NOTES_MAX_LENGTH : undefined;
+  const composerCharTone = isBrandNotesStep
     ? logoGenerationNotesCountTone(input.length)
     : 'default';
 
@@ -440,7 +474,7 @@ export function OnboardingApp() {
     hardResetOnboardingSession();
     clearOnboardingClientStorage();
     try {
-      await fetch('/api/onboarding/progress', { method: 'DELETE', credentials: 'include' });
+      await deleteOnboardingProgressRequest();
     } catch {
       // local reset still proceeds
     }
@@ -487,16 +521,29 @@ export function OnboardingApp() {
           state?: OnboardingState;
           quickReplies?: string[];
           embedPricingPlans?: boolean;
+          pricingPlansSelectable?: boolean;
           pricingPlans?: unknown;
           pricingPlansLead?: string;
+          selectedBillingPlanId?: AiPlanId;
         };
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
         if (!res.ok) {
-          applyOnboardingClientFailure(
-            data.error || 'Chat failed. Please try again.',
-            res,
-            data
-          );
+          const friendly = data.error || 'Chat failed. Please try again.';
+          applyOnboardingClientFailure(friendly, res, data);
+          const showDebug = Boolean(data.showDebugErrors) || showDebugErrorsRef.current;
+          const debug = onboardingFailureDebug(showDebug, { ...data, httpStatus: res.status }, res);
+          if (showDebug && debug) {
+            const line = onboardingFailureChatLine(showDebug, friendly, debug);
+            setMessages([
+              ...uiMessages,
+              {
+                id: uid(),
+                role: 'assistant',
+                content: line,
+                createdAt: Date.now(),
+              },
+            ]);
+          }
           return;
         }
         ingestOnboardingApiMeta(data);
@@ -508,8 +555,11 @@ export function OnboardingApp() {
           content: data.assistantMessage ?? '',
           createdAt: Date.now(),
           embedPricingPlans: data.embedPricingPlans,
+          pricingPlansSelectable: data.pricingPlansSelectable,
           pricingPlans: data.pricingPlans as ChatMessage['pricingPlans'],
           pricingPlansLead: data.pricingPlansLead,
+          selectedBillingPlanId:
+            data.selectedBillingPlanId ?? (data.state as OnboardingState)?.billingPlanId,
         };
         const withAssistant = [...uiMessages, assistantMsg];
         const lastScriptedUser = [...apiMessages].reverse().find((m) => m.role === 'user');
@@ -546,8 +596,17 @@ export function OnboardingApp() {
       } catch (err) {
         if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
         if (err instanceof Error && err.name === 'AbortError') return;
-        setError('Chat failed. Please try again.');
-        setErrorDebug(null);
+        const friendly = 'Chat failed. Please try again.';
+        logOnboardingGenerationFailure('chat', {
+          code: 'network_error',
+          message: err instanceof Error ? err.message : String(err),
+        });
+        setError(friendly);
+        setErrorDebug(
+          showDebugErrorsRef.current
+            ? { code: 'network_error', message: err instanceof Error ? err.message : 'network_error' }
+            : null
+        );
       } finally {
         if (chatAbortRef.current === controller) chatAbortRef.current = null;
         if (shouldApplyOnboardingSession(session, onboardingSessionRef.current)) {
@@ -556,6 +615,44 @@ export function OnboardingApp() {
       }
     },
     [applyOnboardingClientFailure, ingestOnboardingApiMeta, screen, state.phase]
+  );
+
+  const handlePlanChange = useCallback(
+    (planId: AiPlanId) => {
+      setState((prev) => {
+        const next = { ...prev, billingPlanId: planId };
+        saveOnboardingProgress({
+          state: next,
+          messages,
+          screen,
+        });
+        return next;
+      });
+    },
+    [messages, screen]
+  );
+
+  const handleOptionalExtrasDraft = useCallback(
+    (nextState: OnboardingState) => {
+      setState(nextState);
+      saveOnboardingProgress({
+        state: nextState,
+        messages,
+        screen,
+      });
+      void fetch('/api/onboarding/progress', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          state: nextState,
+          messages,
+          screen,
+        }),
+      }).catch(() => {
+        // local progress already saved; server draft is best-effort until owner auth
+      });
+    },
+    [messages, screen]
   );
 
   const submitOptionalExtras = useCallback(
@@ -706,6 +803,26 @@ export function OnboardingApp() {
     [chatLang, goToScreen, loading, messages, postChatTurn, sendOnboardingImageUpload, state, screen]
   );
 
+  const handleSelectPlan = useCallback(
+    (
+      token: string,
+      planId?: import('@/config/ai-allowances').AiPlanId,
+      _title?: string,
+      interval?: import('@/config/billing-checkout').BillingInterval
+    ) => {
+      if (planId) {
+        const nextInterval = interval ?? 'monthly';
+        setState((prev) => ({
+          ...prev,
+          billingPlanId: planId,
+          billingPlanInterval: nextInterval,
+        }));
+      }
+      void sendChat(token);
+    },
+    [sendChat]
+  );
+
   const submitPassword = useCallback(async () => {
     const pw = passwordDraft.trim();
     if (!pw || pw.length < 8 || loading) {
@@ -748,6 +865,7 @@ export function OnboardingApp() {
     if (!clientReady || progressDemoActive() || hydratedServer.current) return;
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('e2e') === '1') {
       hydratedServer.current = true;
+      setProgressHydrated(true);
       return;
     }
     hydratedServer.current = true;
@@ -784,16 +902,33 @@ export function OnboardingApp() {
           ...picked.state,
           products: picked.state.products || [],
         });
-        const inFlightJob =
+        let inFlightJob =
           onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
-        if (inFlightJob) {
+        if (inFlightJob && brandImageCursorJobIsStale(inFlightJob)) {
+          clearBrandImageCursorJobStorage();
+          inFlightJob = undefined;
+        }
+        const pickReady =
+          (mergedState.brandingStep === 'logo_pick' &&
+            (mergedState.generatedLogoCandidates?.length ?? 0) > 0) ||
+          (mergedState.brandingStep === 'banner_pick' &&
+            (mergedState.generatedBannerCandidates?.length ?? 0) > 0);
+        if (inFlightJob && !pickReady) {
           mergedState = {
             ...mergedState,
             brandImageCursorJob: inFlightJob,
             brandImageGenerationStartedAt:
               onboardingStateRef.current.brandImageGenerationStartedAt ?? inFlightJob.startedAt,
             pendingImageGeneration:
-              onboardingStateRef.current.pendingImageGeneration ?? mergedState.pendingImageGeneration,
+              onboardingStateRef.current.pendingImageGeneration ??
+              mergedState.pendingImageGeneration,
+          };
+        } else if (pickReady) {
+          mergedState = {
+            ...mergedState,
+            pendingImageGeneration: undefined,
+            brandImageCursorJob: undefined,
+            brandImageGenerationStartedAt: undefined,
           };
         }
 
@@ -825,10 +960,12 @@ export function OnboardingApp() {
         });
       } catch {
         // local progress only
+      } finally {
+        setProgressHydrated(true);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [clientReady]);
 
   useEffect(() => {
     if (progressDemoActive()) return;
@@ -881,26 +1018,51 @@ export function OnboardingApp() {
     [chatLang, state]
   );
 
-  const pollDeploy = async (version: number) => {
-    for (let i = 0; i < 40; i += 1) {
-      const res = await fetch(`/api/site-version?version=${version}`);
-      const data = await res.json();
-      if (data.live) {
-        window.location.reload();
-        return;
-      }
-      await new Promise((r) => setTimeout(r, 2500));
+  const checkDeployLive = async (version: number) => {
+    const res = await fetch(`/api/site-version?version=${version}`);
+    const data = (await res.json()) as { live?: boolean };
+    if (data.live) {
+      window.location.assign('/owner');
+      return true;
     }
-    setError('Deploy is taking longer than expected. Refresh in a minute.');
+    const friendly = 'Your site is still deploying. Refresh this page in a minute to continue.';
+    logOnboardingGenerationFailure('launch', {
+      step: 'deploy_wait',
+      configVersion: version,
+      httpStatus: res.status,
+      message: 'Site version not live yet (single check)',
+    });
+    setError(friendly);
+    setErrorDebug(
+      showDebugErrorsRef.current
+        ? {
+            step: 'deploy_wait',
+            code: 'deploy_not_live',
+            httpStatus: res.status,
+            message: `configVersion=${version} not live`,
+          }
+        : null
+    );
+    setProgressSteps((steps) =>
+      steps.map((s) =>
+        s.label.toLowerCase().includes('vercel') ? { ...s, state: 'running', detail: friendly } : s
+      )
+    );
+    return false;
   };
 
   const launch = async () => {
+    if (launchInFlightRef.current) return;
+    launchInFlightRef.current = true;
     setLaunching(true);
     setScreen('progress');
     setError(null);
+    setLaunchInfo(null);
     setErrorDebug(null);
     setLaunchErrorCode(null);
-    const launchState = resolveOnboardingStateForLaunch(onboardingStateRef.current);
+    const launchState = mergeOwnerLaunchSessionIntoState(
+      resolveOnboardingStateForLaunch(onboardingStateRef.current)
+    );
     setState(launchState);
     try {
       await persistReviewDraft(launchState, 'progress');
@@ -982,33 +1144,49 @@ export function OnboardingApp() {
         state?: Partial<OnboardingState>;
         steps?: { label: string; state: string }[];
         configVersion?: number;
+        launchEmailVerificationReminder?: boolean;
       };
       ingestOnboardingApiMeta(data);
+      const persistOwnerSession = (partial: Partial<OnboardingState>) => {
+        const email = partial.email || launchState.email;
+        if (!email || !partial.accessToken || !partial.backendCompanyId) return;
+        saveOwnerLaunchSession({
+          email: email.trim(),
+          accessToken: partial.accessToken,
+          refreshToken: partial.refreshToken,
+          backendCompanyId: partial.backendCompanyId,
+        });
+      };
       if (!res.ok || data.success === false) {
         let message = data.error || data.message || 'Launch failed. Please try again.';
         if (data.code === 'wrong_account_signed_in') {
           message = uiString(chatLang, 'launchWrongAccount');
         }
+        const resumeScreen: Screen = data.resume ? 'review' : 'progress';
         if (data.state) {
           const merged = { ...launchState, ...data.state };
+          persistOwnerSession(merged);
           setState(merged);
           saveOnboardingProgress({
             state: merged,
             messages,
-            screen: 'progress',
+            screen: resumeScreen,
           });
         } else {
-          saveOnboardingProgress({ state: launchState, messages, screen: 'progress' });
+          saveOnboardingProgress({ state: launchState, messages, screen: resumeScreen });
         }
         setError(message);
-        setErrorDebug(
-          debugErrorFromApi(Boolean(data.showDebugErrors), {
-            ...data,
-            httpStatus: res.status,
-            code: data.code,
-            error: message,
-          }) ?? null
+        const launchDebug = onboardingFailureDebug(
+          Boolean(data.showDebugErrors) || showDebugErrorsRef.current,
+          { ...data, httpStatus: res.status, code: data.code, error: message },
+          res
         );
+        logOnboardingGenerationFailure('launch', {
+          httpStatus: res.status,
+          code: data.code,
+          message: launchDebug?.message || message,
+        });
+        setErrorDebug(launchDebug);
         setLaunchErrorCode(data.code || null);
         if (data.resume) {
           setProgressSteps([
@@ -1016,12 +1194,19 @@ export function OnboardingApp() {
             { label: 'Commit site config', state: 'pending' },
             { label: 'Vercel deploy', state: 'pending' },
           ]);
+          setScreen('review');
           return;
         }
         setScreen('review');
         return;
       }
+      persistOwnerSession({ ...launchState, ...data.state });
       clearOnboardingClientStorage();
+      if (data.launchEmailVerificationReminder) {
+        setLaunchInfo(
+          'Your site is launching. Please verify your owner email when you can — you may need that later for sign-in outside this session.'
+        );
+      }
       setProgressSteps(
         (data.steps || []).map((s: { label: string; state: string }) => ({
           label: s.label,
@@ -1035,12 +1220,24 @@ export function OnboardingApp() {
             s.label.toLowerCase().includes('vercel') ? { ...s, state: 'running' } : s
           )
         );
-        await pollDeploy(data.configVersion);
+        await checkDeployLive(data.configVersion);
       }
     } catch (err) {
       const message = 'Launch failed. Please check your connection and try again.';
+      logOnboardingGenerationFailure('launch', {
+        code: 'network_error',
+        message: err instanceof Error ? err.message : String(err),
+      });
       setError(message);
-      setErrorDebug(null);
+      setErrorDebug(
+        showDebugErrorsRef.current
+          ? {
+              step: 'launch',
+              code: 'network_error',
+              message: err instanceof Error ? err.message.slice(0, 200) : 'network_error',
+            }
+          : null
+      );
       setLaunchErrorCode('network_error');
       setProgressSteps([
         { label: 'Account setup', state: 'error', detail: message },
@@ -1048,13 +1245,14 @@ export function OnboardingApp() {
         { label: 'Vercel deploy', state: 'pending' },
       ]);
     } finally {
+      launchInFlightRef.current = false;
       setLaunching(false);
     }
   };
 
   if (!clientReady && !progressDemoActive()) {
     return (
-      <OnboardingShell>
+      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
         <div className="mx-auto min-h-0 w-full max-w-6xl flex-1 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)] max-[400px]:rounded-none max-[400px]:border-x-0" />
       </OnboardingShell>
     );
@@ -1062,7 +1260,7 @@ export function OnboardingApp() {
 
   if (screen === 'review') {
     return (
-      <OnboardingShell>
+      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
         <OnboardingReviewPanel
           lang={chatLang}
           state={state}
@@ -1108,7 +1306,7 @@ export function OnboardingApp() {
 
   if (screen === 'progress') {
     return (
-      <OnboardingShell>
+      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
         <Card className="mx-auto max-w-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1138,6 +1336,11 @@ export function OnboardingApp() {
                 Waiting for deploy version {expectedVersion}…
               </p>
             )}
+            {launchInfo && (
+              <p className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--muted)]">
+                {launchInfo}
+              </p>
+            )}
             {error && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
                 <p className="whitespace-pre-wrap">{error}</p>
@@ -1162,23 +1365,6 @@ export function OnboardingApp() {
                   }}
                 >
                   Fix password or change email
-                </Button>
-              </div>
-            )}
-            {launchErrorCode === 'email_not_verified' && (
-              <div className="flex flex-col gap-2">
-                <Button className="w-full" onClick={launch} disabled={launching}>
-                  I verified my email — retry launch
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => {
-                    setReviewFocus(OWNER_ACCOUNT_LAUNCH_REVIEW_FOCUS);
-                    goToScreen('review');
-                  }}
-                >
-                  Use a different email I can verify
                 </Button>
               </div>
             )}
@@ -1210,22 +1396,42 @@ export function OnboardingApp() {
   }
 
   return (
-    <OnboardingShell>
-      <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col overflow-x-hidden">
+    <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden sm:max-w-6xl">
         {siteLaunched && (
           <div className="mb-4 shrink-0 max-[400px]:mb-0 max-[400px]:px-3 max-[400px]:pt-3">
             <SiteResetControl chatLanguage={chatLang} />
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 max-[400px]:gap-0 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_min(320px,30vw)] lg:items-stretch lg:gap-6">
+        <div className="flex h-full min-h-0 min-w-0 max-w-full flex-1 flex-col gap-4 max-[400px]:gap-0 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_min(320px,30vw)] lg:items-stretch lg:gap-6">
         <Card
           data-testid="onboarding-chat-card"
           className={cn(
-            'flex h-full min-h-0 flex-1 flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
+            'flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden border-[var(--border)] shadow-lg shadow-black/5',
             'max-[400px]:rounded-none max-[400px]:border-x-0 max-[400px]:shadow-none'
           )}
         >
           <OnboardingProgressHeader state={state} language={chatLang} />
+          {state.billingPlanId &&
+          state.phase !== 'choose_plan' &&
+          state.phase !== 'language' &&
+          !siteLaunched ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)]/60 px-4 py-2 text-xs">
+              <span className="text-[var(--muted)]">
+                {planDisplayTitle(chatLang, state.billingPlanId)}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 text-xs"
+                data-testid="onboarding-change-plan"
+                onClick={() => void sendChat(ONBOARDING_CHANGE_PLAN_TOKEN)}
+              >
+                {uiString(chatLang, 'changePlanButton')}
+              </Button>
+            </div>
+          ) : null}
           <OnboardingChatToolbar
             chatLang={chatLang}
             siteLaunched={siteLaunched}
@@ -1246,27 +1452,38 @@ export function OnboardingApp() {
               <OnboardingChatMessageList
                 messages={messages}
                 loading={loading || brandImageBusy}
-                brandImageWorking={brandImageBusy && !state.imageGenerationError}
+                brandImageWorking={false}
                 chatLanguage={chatLang}
                 phase={state.phase}
+                planPickerDisabled={loading || launching}
+                billingInterval={state.billingPlanInterval ?? 'monthly'}
+                onBillingIntervalChange={(interval) =>
+                  setState((prev) => ({ ...prev, billingPlanInterval: interval }))
+                }
+                onSelectPlan={handleSelectPlan}
               />
               {shouldShowBrandColorsUi(state) && !state.brandColorsConfirmed && (
-                <OnboardingColorPicker
-                  state={state}
-                  lang={chatLang}
-                  disabled={loading || launching}
-                  onLivePreview={handleColourPreview}
-                  onConfirm={({ message }) => {
-                    if (onboardingStateRef.current.phase !== 'brand_colors') return;
-                    void sendChat(message);
-                  }}
-                />
+                <div
+                  data-testid="onboarding-color-picker-panel"
+                  className="max-h-[min(50vh,28rem)] shrink-0 overflow-y-auto overflow-x-hidden overscroll-y-contain"
+                >
+                  <OnboardingColorPicker
+                    state={state}
+                    lang={chatLang}
+                    disabled={loading || launching}
+                    onLivePreview={handleColourPreview}
+                    onConfirm={({ message }) => {
+                      if (onboardingStateRef.current.phase !== 'brand_colors') return;
+                      void sendChat(message);
+                    }}
+                  />
+                </div>
               )}
               {shouldShowBrandColorsUi(state) && state.brandColorsConfirmed && (
                 <BrandColorsConfirmationBar
                   lang={chatLang}
-                  primary={state.brandColor || '#4F46E5'}
-                  accent={state.secondaryColor || '#818CF8'}
+                  primary={state.brandColor || '#64748B'}
+                  accent={state.secondaryColor || '#94A3B8'}
                   canUndo={Boolean(state.brandColorUndo)}
                   disabled={loading || launching}
                   onChange={() =>
@@ -1308,7 +1525,7 @@ export function OnboardingApp() {
                         await sendOnboardingImageUpload(dataUrl, 'logo');
                       })();
                     }}
-                    onRegenerate={() => void regenerateBrandImages('logo')}
+                    onRegenerate={() => void sendChat(REGEN_LOGO_TOKEN)}
                   />
                 )}
               {state.brandingStep === 'banner_pick' &&
@@ -1323,7 +1540,7 @@ export function OnboardingApp() {
                         await sendOnboardingImageUpload(dataUrl, 'banner');
                       })();
                     }}
-                    onRegenerate={() => void regenerateBrandImages('banner')}
+                    onRegenerate={() => void sendChat(REGEN_BANNER_TOKEN)}
                   />
                 )}
               {state.phase === 'account_password' && (
@@ -1334,7 +1551,7 @@ export function OnboardingApp() {
                   <Input
                     type="password"
                     autoComplete="new-password"
-                    className="sm:max-w-xs"
+                    className="text-base sm:max-w-xs"
                     value={passwordDraft}
                     onChange={(e) => setPasswordDraft(e.target.value)}
                     placeholder={uiString(chatLang, 'passwordFieldPlaceholder')}
@@ -1355,6 +1572,8 @@ export function OnboardingApp() {
                 state={state}
                 language={chatLang}
                 disabled={loading || launching}
+                onPlanChange={handlePlanChange}
+                onDraftChange={handleOptionalExtrasDraft}
                 onSubmit={submitOptionalExtras}
               />
             )}
@@ -1375,18 +1594,10 @@ export function OnboardingApp() {
                 disabled={loading || launching}
                 onRetry={() => {
                   const errKind = state.imageGenerationError!.kind;
-                  if (errKind === 'logo') {
-                    setState((s) => ({ ...s, imageGenerationError: undefined }));
-                    if (state.phase === 'logo') {
-                      regenerateBrandImages('logo');
-                    }
-                    return;
+                  setState((s) => ({ ...s, imageGenerationError: undefined }));
+                  if (state.phase === 'logo') {
+                    void sendChat(errKind === 'logo' ? REGEN_LOGO_TOKEN : REGEN_BANNER_TOKEN);
                   }
-                  setState((s) => ({
-                    ...s,
-                    imageGenerationError: undefined,
-                    pendingImageGeneration: errKind,
-                  }));
                 }}
                 onSkip={() => {
                   const skip =
@@ -1431,7 +1642,7 @@ export function OnboardingApp() {
             <input
               ref={logoFileRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
               className="hidden"
               aria-hidden
               tabIndex={-1}
@@ -1439,10 +1650,19 @@ export function OnboardingApp() {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
                 if (!file) return;
+                if (!isAllowedOnboardingImageMime(file.type)) {
+                  setError(uiString(chatLang, 'imageUploadInvalidType'));
+                  e.target.value = '';
+                  return;
+                }
                 const reader = new FileReader();
                 reader.onload = () => {
                   const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result) void sendOnboardingImageUpload(result, 'logo');
+                  if (result && isAllowedOnboardingImageDataUrl(result)) {
+                    void sendOnboardingImageUpload(result, 'logo');
+                  } else {
+                    setError(uiString(chatLang, 'imageUploadInvalidType'));
+                  }
                 };
                 reader.readAsDataURL(file);
                 e.target.value = '';
@@ -1451,7 +1671,7 @@ export function OnboardingApp() {
             <input
               ref={bannerFileRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/gif,image/webp"
               className="hidden"
               aria-hidden
               tabIndex={-1}
@@ -1459,16 +1679,25 @@ export function OnboardingApp() {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
                 if (!file) return;
+                if (!isAllowedOnboardingImageMime(file.type)) {
+                  setError(uiString(chatLang, 'imageUploadInvalidType'));
+                  e.target.value = '';
+                  return;
+                }
                 const reader = new FileReader();
                 reader.onload = () => {
                   const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result) void sendOnboardingImageUpload(result, 'banner');
+                  if (result && isAllowedOnboardingImageDataUrl(result)) {
+                    void sendOnboardingImageUpload(result, 'banner');
+                  } else {
+                    setError(uiString(chatLang, 'imageUploadInvalidType'));
+                  }
                 };
                 reader.readAsDataURL(file);
                 e.target.value = '';
               }}
             />
-            <div className="shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
+            <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
               <BuilderChatComposer
                 value={input}
                 onChange={onComposerInputChange}
@@ -1548,15 +1777,25 @@ export function OnboardingApp() {
             <OnboardingSidebarPreview
               layout={previewLayout || state.layout || 'modern'}
               primary={
-                previewColours?.primary || state.brandColor || '#4F46E5'
+                previewColours?.primary ||
+                (state.phase === 'brand_colors' || state.brandColorsConfirmed
+                  ? state.brandColor || '#64748B'
+                  : '#64748B')
               }
-              accent={previewColours?.accent || state.secondaryColor}
+              accent={
+                previewColours?.accent ||
+                (state.phase === 'brand_colors' || state.brandColorsConfirmed
+                  ? state.secondaryColor || '#94A3B8'
+                  : '#94A3B8')
+              }
               headerVariant={
                 previewHeaderVariant || state.headerVariant || 'balanced'
               }
               footerVariant={
                 previewFooterVariant || state.footerVariant || 'standard'
               }
+              ownerContent={onboardingOwnerPreviewContent(state)}
+              lang={chatLang}
             />
           )}
           {state.phase !== 'review' && state.phase !== 'answer_review' && (
@@ -1603,16 +1842,24 @@ function StepDot({ state }: { state: string }) {
   return <span className="h-2.5 w-2.5 rounded-full bg-[var(--border)]" />;
 }
 
-function OnboardingShell({ children }: { children: React.ReactNode }) {
+function OnboardingShell({
+  children,
+  progressHydrated,
+}: {
+  children: React.ReactNode;
+  progressHydrated?: boolean;
+}) {
   return (
-    <div
+    <main
+      id="onboarding-main"
+      data-testid={progressHydrated ? 'onboarding-progress-hydrated' : undefined}
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
-        'h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))] max-h-[calc(var(--onboarding-vh,100dvh)-var(--onboarding-vv-offset,0px))]',
+        'onboarding-viewport-shell flex min-h-0 w-full min-w-0 max-w-full flex-col overflow-x-hidden overflow-y-hidden bg-gradient-to-b from-[var(--surface)]/40 to-[var(--background)] dark:from-[var(--surface-elevated)]/30',
         'px-3 py-3 sm:px-4 sm:py-4 max-[400px]:p-0'
       )}
     >
+      <h1 className="sr-only">Set up your site</h1>
       {children}
-    </div>
+    </main>
   );
 }

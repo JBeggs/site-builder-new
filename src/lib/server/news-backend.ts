@@ -1,20 +1,58 @@
 import { randomUUID } from 'crypto';
+import { cookies } from 'next/headers';
 import type { NewsArticle, NewsArticleStatus, NewsSection } from '@/lib/news/article-types';
 import { slugifyNews } from '@/lib/news/article-types';
 import { mockApiEnabled } from './mock-backend';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
+export function newsTenantHeaders(companyId: string, companySlug: string): Record<string, string> {
+  return {
+    'X-Company-Id': companyId,
+    'X-Company-Slug': companySlug,
+  };
+}
+
+/** Set when published-article list runs (e2e helpers only). */
+export let e2eLastPublishedListTenantHeaders: Record<string, string> | null = null;
+
+export const E2E_NEWS_LIST_FORCE_COOKIE = 'e2e_news_list_force';
+
+/**
+ * The force-error helper is only for the mock e2e run. Same gate as the other e2e helpers
+ * (mock backend + E2E_TEST_HELPERS), so it is off in production even if E2E_TEST_HELPERS is set.
+ */
+export function e2eNewsListHelpersEnabled(): boolean {
+  return mockApiEnabled() && process.env.E2E_TEST_HELPERS === 'true';
+}
+
+export async function getE2eForceNewsListHttpStatus(): Promise<number | null> {
+  if (!e2eNewsListHelpersEnabled()) return null;
+  const jar = await cookies();
+  const raw = jar.get(E2E_NEWS_LIST_FORCE_COOKIE)?.value;
+  const status = raw ? Number(raw) : NaN;
+  return Number.isFinite(status) && status >= 400 ? status : null;
+}
+
+function recordE2eNewsListHeaders(companyId: string, companySlug: string) {
+  if (process.env.NEXT_PUBLIC_E2E_TEST_HELPERS === 'true') {
+    e2eLastPublishedListTenantHeaders = newsTenantHeaders(companyId, companySlug);
+  }
+}
+
 async function apiFetch<T>(
   path: string,
-  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+  init: RequestInit & { accessToken?: string; companyId?: string; companySlug?: string } = {}
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(init.headers as Record<string, string>),
   };
   if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
-  if (init.companyId) headers['X-Company-Id'] = init.companyId;
+  if (init.companyId) {
+    headers['X-Company-Id'] = init.companyId;
+    if (init.companySlug) headers['X-Company-Slug'] = init.companySlug;
+  }
   const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(typeof data === 'object' && data && 'detail' in data ? String((data as { detail: unknown }).detail) : res.statusText);
@@ -190,12 +228,9 @@ export async function serverUpdateArticle(
 
 export async function serverListOwnerArticles(accessToken: string, companyId: string) {
   if (mockApiEnabled()) return [...mockArticles];
+  const { normalizeApiList } = await import('./normalize-api-list');
   const payload = await apiFetch<unknown>('/news/articles/', { accessToken, companyId });
-  if (Array.isArray(payload)) return payload as NewsArticle[];
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    return (payload as { results: NewsArticle[] }).results;
-  }
-  return [];
+  return normalizeApiList<NewsArticle>(payload);
 }
 
 async function ensureMockNewsDemoCatalog() {
@@ -204,28 +239,98 @@ async function ensureMockNewsDemoCatalog() {
   mockLoadPublishedArticles(newsDemoArticles, newsDemoConfig.news?.sections);
 }
 
-export async function serverListPublishedArticles(companyId: string) {
+function articleMatchesTenant(article: NewsArticle, companyId: string): boolean {
+  if (!article.company) return true;
+  return article.company === companyId;
+}
+
+/**
+ * Public storefront article list. There is no slug-scoped public articles route in the API
+ * (only `/api/v1/public/{company_slug}/products/` etc.). Unauthenticated GET
+ * `/api/news/articles/` returns a cross-tenant page and ignores `X-Company-Id` and `company`
+ * query params until Django `news_articles_list` (ArticleViewSet.list) filters by tenant.
+ */
+export async function serverListPublishedArticles(companyId: string, companySlug: string) {
+  recordE2eNewsListHeaders(companyId, companySlug);
+  const forcedListStatus = await getE2eForceNewsListHttpStatus();
+  if (forcedListStatus) {
+    throw new Error(`Backend returned ${forcedListStatus} for /news/articles/.`);
+  }
   if (mockApiEnabled()) {
     await ensureMockNewsDemoCatalog();
     return mockArticles.filter((a) => a.status === 'published');
   }
   const { normalizeApiList } = await import('./normalize-api-list');
-  try {
-    const res = await fetch(`${API_BASE_URL}/news/articles/?status=published`, {
-      headers: { 'X-Company-Id': companyId },
+  const collected: NewsArticle[] = [];
+  let nextUrl: string | null =
+    `${API_BASE_URL}/news/articles/?status=published&company=${encodeURIComponent(companyId)}`;
+  const maxPages = 30;
+  let pages = 0;
+  while (nextUrl && pages < maxPages) {
+    pages += 1;
+    const path = new URL(nextUrl).pathname + new URL(nextUrl).search;
+    const res = await fetch(nextUrl, {
+      headers: newsTenantHeaders(companyId, companySlug),
       next: { revalidate: 300 },
     });
-    if (!res.ok) return [];
-    const data: unknown = await res.json().catch(() => null);
-    return normalizeApiList<NewsArticle>(data);
-  } catch {
-    return [];
+    if (!res.ok) {
+      throw new Error(`Backend returned ${res.status} for ${path}.`);
+    }
+    const data: unknown = await res.json().catch(() => {
+      throw new Error(`Backend returned invalid JSON for ${path}.`);
+    });
+    const pageRows = normalizeApiList<NewsArticle>(data);
+    for (const row of pageRows) {
+      if (row.status === 'published' && articleMatchesTenant(row, companyId)) {
+        collected.push(row);
+      }
+    }
+    if (data && typeof data === 'object' && 'next' in data) {
+      const n = (data as { next: unknown }).next;
+      nextUrl = typeof n === 'string' && n.length > 0 ? n : null;
+    } else {
+      nextUrl = null;
+    }
   }
+  return collected;
 }
 
-export async function serverGetPublishedArticleBySlug(companyId: string, slug: string) {
-  const posts = await serverListPublishedArticles(companyId);
+export async function serverGetPublishedArticleBySlug(
+  companyId: string,
+  companySlug: string,
+  slug: string
+) {
+  const posts = await serverListPublishedArticles(companyId, companySlug);
   return posts.find((p) => p.slug === slug) ?? null;
+}
+
+/**
+ * Public article detail. The published list (`/api/news/articles/`) has no `content` field,
+ * so the article page loads the body from `/api/news/articles/{id}/`.
+ */
+export async function serverGetPublishedArticleDetail(
+  companyId: string,
+  companySlug: string,
+  slug: string
+): Promise<NewsArticle | null> {
+  const summary = await serverGetPublishedArticleBySlug(companyId, companySlug, slug);
+  if (!summary) return null;
+  if (mockApiEnabled()) return summary;
+  const path = `/news/articles/${encodeURIComponent(summary.id)}/`;
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    headers: newsTenantHeaders(companyId, companySlug),
+    next: { revalidate: 300 },
+  });
+  if (!res.ok) {
+    throw new Error(`Backend returned ${res.status} for ${path}.`);
+  }
+  const detail = (await res.json().catch(() => {
+    throw new Error(`Backend returned invalid JSON for ${path}.`);
+  })) as NewsArticle;
+  if (typeof detail.content !== 'string') {
+    throw new Error(`Backend returned no article content for ${path}.`);
+  }
+  return { ...summary, ...detail };
 }
 
 export function mockSeedWelcomeArticle(params: {

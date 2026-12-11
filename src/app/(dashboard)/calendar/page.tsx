@@ -133,11 +133,11 @@ export default function CalendarPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-7 gap-px rounded-lg bg-gray-200 overflow-hidden">
+              <div className="grid grid-cols-7 gap-px rounded-lg bg-[var(--accent-soft)] overflow-hidden">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
                   <div
                     key={day}
-                    className="bg-gray-50 py-2 text-center text-xs font-semibold text-gray-500"
+                    className="bg-[var(--accent-soft)] py-2 text-center text-xs font-semibold text-[var(--muted)]"
                   >
                     {day}
                   </div>
@@ -150,8 +150,8 @@ export default function CalendarPage() {
                       key={day.toISOString()}
                       onClick={() => handleDateClick(day)}
                       className={cn(
-                        'relative min-h-[80px] bg-white p-2 text-left transition-colors hover:bg-gray-50',
-                        !isSameMonth(day, currentMonth) && 'text-gray-400',
+                        'relative min-h-[80px] bg-[var(--surface)] p-2 text-left transition-colors hover:bg-[var(--accent-soft)]',
+                        !isSameMonth(day, currentMonth) && 'text-[var(--muted)]',
                         isSelected && 'ring-2 ring-inset ring-blue-500',
                         isToday(day) && 'bg-blue-50'
                       )}
@@ -175,7 +175,7 @@ export default function CalendarPage() {
                           </div>
                         ))}
                         {dayEvents.length > 2 && (
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-[var(--muted)]">
                             +{dayEvents.length - 2} more
                           </span>
                         )}
@@ -195,13 +195,13 @@ export default function CalendarPage() {
                 <CardTitle className="text-base">New Event</CardTitle>
                 <button
                   onClick={() => setShowEventForm(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-[var(--muted)] hover:text-[var(--muted)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </CardHeader>
               <CardContent className="space-y-4">
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-[var(--muted)]">
                   {format(selectedDate, 'EEEE, MMMM d, yyyy')}
                 </p>
 
@@ -234,7 +234,7 @@ export default function CalendarPage() {
                 />
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
                     Platforms
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -247,7 +247,7 @@ export default function CalendarPage() {
                           'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                           newEvent.platforms.includes(platform)
                             ? 'text-white'
-                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            : 'bg-[var(--accent-soft)] text-[var(--muted)] hover:bg-[var(--accent-soft)]'
                         )}
                         style={
                           newEvent.platforms.includes(platform)
@@ -291,15 +291,15 @@ export default function CalendarPage() {
                             style={{ backgroundColor: event.color || '#3B82F6' }}
                           />
                           <div>
-                            <p className="font-medium text-gray-900">{event.title}</p>
+                            <p className="font-medium text-[var(--foreground)]">{event.title}</p>
                             {event.time && (
-                              <p className="text-sm text-gray-500">{event.time}</p>
+                              <p className="text-sm text-[var(--muted)]">{event.time}</p>
                             )}
                           </div>
                         </div>
                         <button
                           onClick={() => handleDeleteEvent(event.id)}
-                          className="text-gray-400 hover:text-red-500"
+                          className="text-[var(--muted)] hover:text-red-500"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -308,8 +308,8 @@ export default function CalendarPage() {
                   </div>
                 ) : (
                   <div className="py-8 text-center">
-                    <CalendarIcon className="mx-auto mb-3 h-8 w-8 text-gray-300" />
-                    <p className="text-gray-500">No events scheduled</p>
+                    <CalendarIcon className="mx-auto mb-3 h-8 w-8 text-[var(--muted)]" />
+                    <p className="text-[var(--muted)]">No events scheduled</p>
                     <Button
                       variant="outline"
                       size="sm"
@@ -326,8 +326,8 @@ export default function CalendarPage() {
           ) : (
             <Card>
               <CardContent className="py-8 text-center">
-                <CalendarIcon className="mx-auto mb-3 h-8 w-8 text-gray-300" />
-                <p className="text-gray-500">Select a date to view or add events</p>
+                <CalendarIcon className="mx-auto mb-3 h-8 w-8 text-[var(--muted)]" />
+                <p className="text-[var(--muted)]">Select a date to view or add events</p>
               </CardContent>
             </Card>
           )}
@@ -337,7 +337,7 @@ export default function CalendarPage() {
               <CardTitle className="text-sm">About the Calendar</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3 text-sm text-gray-600">
+              <div className="space-y-3 text-sm text-[var(--muted)]">
                 <p>
                   Plan your content ahead of time. Currently, posts are saved locally
                   and shared manually.

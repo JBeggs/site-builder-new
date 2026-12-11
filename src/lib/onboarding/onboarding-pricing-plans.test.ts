@@ -12,7 +12,7 @@ describe('onboarding pricing plan cards', () => {
     const { plans, lead } = buildOnboardingPricingPlanCards('en');
     assert.match(lead, /Free to build and launch/i);
     assert.equal(plans.length, 5);
-    assert.ok(plans[0].title.includes('R0'));
+    assert.match(plans[0].title, /Free/i);
     assert.ok(plans[0].lines.some((l) => /vercel\.app/i.test(l)));
     assert.ok(plans[0].lines.some((l) => /Newsletter/i.test(l)));
     assert.ok(!plans[2].lines.some((l) => /^Newsletter sign-up$/i.test(l)));
@@ -35,7 +35,7 @@ describe('onboarding pricing plan cards', () => {
   it('isiXhosa plan copy is localized', () => {
     const { lead, plans } = buildOnboardingPricingPlanCards('xh');
     assert.match(lead, /Simahla ukwakha/i);
-    assert.match(plans[0].title, /R0/);
+    assert.match(plans[0].title, /Free|Simahla/i);
     assert.ok(plans[2].lines.some((l) => /Opsioneel|Optional|Courier Guy/i.test(l)));
     assert.ok(!plans[2].lines.some((l) => /^Courier Guy shipping rates$/i.test(l)));
   });
@@ -46,7 +46,9 @@ describe('onboarding pricing plan cards', () => {
       { id: 'u1', role: 'user' as const, content: 'isiXhosa', createdAt: 2 },
     ];
     const turn = runScriptedOnboardingTurn(messages, emptyOnboardingState());
+    assert.equal(turn.state.phase, 'choose_plan');
     assert.equal(turn.embedPricingPlans, true);
+    assert.equal(turn.pricingPlansSelectable, true);
     assert.ok(!/unlock more AI capacity/i.test(turn.assistantMessage));
   });
 });

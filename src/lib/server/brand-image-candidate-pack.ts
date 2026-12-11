@@ -1,12 +1,8 @@
 import sharp from 'sharp';
 import type { OnboardingBrandImageCursorJob } from './onboarding-brand-image-cursor';
-import { brandImageCandidateApiUrl } from './brand-image-candidate-sign';
-import {
-  createBrandImageCandidateSetId,
-  writeBrandImageCandidateSet,
-} from './brand-image-candidate-store';
+import { createBrandImageCandidateSetId } from './brand-image-candidate-store';
 
-const THUMB_MAX_PX = 512;
+const THUMB_MAX_PX = 320;
 
 export function parseImageDataUrl(dataUrl: string): { mime: string; buffer: Buffer } {
   const comma = dataUrl.indexOf(',');
@@ -32,44 +28,32 @@ export async function thumbnailWebpFromBuffer(input: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Persist full + thumb files; return small signed API URLs for the picker (not inline base64). */
+function bufferToDataUrl(mime: string, buffer: Buffer): string {
+  return `data:${mime};base64,${buffer.toString('base64')}`;
+}
+
+/**
+ * Instance-independent previews: compact webp thumbs + full data URLs in the done JSON.
+ * Client stashes these in memory (never localStorage). No /tmp or candidate HTTP route.
+ */
 export async function packBrandImageCandidatesForClient(params: {
   kind: 'logo' | 'banner';
   dataUrls: string[];
   job?: OnboardingBrandImageCursorJob;
 }): Promise<{ setId: string; previewUrls: string[]; fullUrls: string[] }> {
   const setId = await createBrandImageCandidateSetId();
-  const fullBuffers: Buffer[] = [];
-  const thumbBuffers: Buffer[] = [];
+  const previewUrls: string[] = [];
+  const fullUrls: string[] = [];
 
   for (const dataUrl of params.dataUrls.slice(0, 4)) {
-    const { buffer } = parseImageDataUrl(dataUrl);
-    fullBuffers.push(buffer);
-    thumbBuffers.push(await thumbnailWebpFromBuffer(buffer));
+    const { mime, buffer } = parseImageDataUrl(dataUrl);
+    const thumb = await thumbnailWebpFromBuffer(buffer);
+    previewUrls.push(bufferToDataUrl('image/webp', thumb));
+    fullUrls.push(bufferToDataUrl(mime || 'image/png', buffer));
   }
 
-  await writeBrandImageCandidateSet({
-    setId,
-    meta: {
-      kind: params.kind,
-      createdAt: new Date().toISOString(),
-      count: fullBuffers.length,
-      job: params.job
-        ? {
-            agentId: params.job.agentId,
-            runId: params.job.runId,
-            fileStem: params.job.fileStem,
-            kind: params.job.kind,
-          }
-        : undefined,
-    },
-    fullBuffers,
-    thumbBuffers,
-  });
+  void params.kind;
+  void params.job;
 
-  const previewUrls = fullBuffers.map((_, i) =>
-    brandImageCandidateApiUrl(setId, i, 'thumb')
-  );
-  const fullUrls = fullBuffers.map((_, i) => brandImageCandidateApiUrl(setId, i, 'full'));
   return { setId, previewUrls, fullUrls };
 }

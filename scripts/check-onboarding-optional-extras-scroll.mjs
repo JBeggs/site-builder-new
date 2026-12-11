@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const cfgPath = path.join(process.cwd(), 'site-config.json');
 const backup = readFileSync(cfgPath, 'utf8');
 
@@ -20,9 +20,11 @@ function optionalExtrasProgress() {
     version: 1,
     screen: 'chat',
     state: {
-      phase: 'optional_extras',
+      phase: 'feature_consent',
       chatLanguage: 'en',
       email: 'owner@test.co.za',
+      firstName: 'Owner',
+      lastName: 'Test',
       password: 'secretpass12',
       companyName: 'Sunrise Bakery',
       whatYouSell: 'Fresh bread',

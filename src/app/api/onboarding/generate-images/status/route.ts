@@ -1,25 +1,19 @@
 import { NextResponse } from 'next/server';
-import type { OnboardingState } from '@/lib/onboarding/types';
+import { emptyOnboardingState, type OnboardingState } from '@/lib/onboarding/types';
+import { stateForBrandImageStatusRequest } from '@/lib/onboarding/onboarding-brand-image-api-state';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
+import { refundLegacyBrandImageUsage } from '@/lib/server/onboarding-brand-image-usage';
 import {
-  commitBrandImageGenerationUsage,
-  refundLegacyBrandImageUsage,
-  stateWithCommittedBrandImageUsage,
-} from '@/lib/server/onboarding-brand-image-usage';
-import { AiImageGenerationError } from '@/lib/server/ai-image-errors';
-import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
-import {
-  brandImageJobLogId,
-  pollOnboardingBrandImageCursorJob,
-} from '@/lib/server/onboarding-brand-image-cursor';
-import {
-  directImageApiFallbackEnabled,
-  generateBrandImagesViaDirectApi,
+  httpStatusForImageGenerationFailurePayload,
   imageGenerationFailurePayload,
 } from '@/lib/server/onboarding-generate-images-shared';
+import {
+  classifyBrandImageStatusError,
+  handleBrandImageStatusRequest,
+} from '@/lib/server/brand-image-status-handler';
+import { brandImageJobLogId } from '@/lib/server/onboarding-brand-image-cursor';
 import { brandImageErrorLogFields } from '@/lib/server/brand-image-public-error';
-import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
-import { onboardingBrandImageDoneJson } from '@/lib/server/brand-image-done-response';
+import { logBrandImageFailure } from '@/lib/server/brand-image-debug';
 
 export const maxDuration = 60;
 
@@ -30,111 +24,56 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json()) as { state?: OnboardingState };
-  const state = body.state || ({} as OnboardingState);
+  const state: OnboardingState = {
+    ...emptyOnboardingState(),
+    ...stateForBrandImageStatusRequest(body.state || emptyOnboardingState()),
+  };
   const job = state.brandImageCursorJob;
+  const kind = job?.kind ?? 'logo';
   if (!job) {
-    return NextResponse.json({ error: 'No brand image agent job in progress.' }, { status: 400 });
+    logBrandImageFailure('status_handler', {
+      kind,
+      code: 'brand_image_job_missing',
+      httpStatus: 400,
+      message: 'No brandImageCursorJob on status request body',
+    });
+    const missingJobBody = imageGenerationFailurePayload(kind, state, 'image_provider_error', {
+      step: 'status_handler',
+      httpStatus: 400,
+      debugMessage: 'No brand image agent job in progress.',
+    });
+    return NextResponse.json(missingJobBody, { status: 400 });
   }
 
-  const kind = job.kind;
-
   try {
-    const polled = await pollOnboardingBrandImageCursorJob(job);
-    if (polled.status === 'running') {
-      return NextResponse.json(
-        attachOnboardingResponseMeta({
-          ok: true,
-          status: 'running',
-          runStatus: polled.runStatus,
-          pricingNote: imageGenerationPricingNote(),
-          state,
-        })
-      );
-    }
-
-    if (polled.status === 'failed') {
-      const cursorCode = polled.error.code;
-      if (directImageApiFallbackEnabled()) {
-        try {
-          const images = await generateBrandImagesViaDirectApi({ kind, state, count: 3 });
-          if (images.length) {
-            const commit = await commitBrandImageGenerationUsage(job.usageKey, job);
-            const stateWithUsage = stateWithCommittedBrandImageUsage(state, job.usageKey, commit);
-            console.info('[onboarding/generate-images/status]', {
-              kind,
-              jobId: brandImageJobLogId(job),
-              runId: job.runId,
-              mode: 'direct_api_fallback_after_cursor',
-              cursorFailureCode: cursorCode,
-              images: images.length,
-            });
-            return NextResponse.json(
-              await onboardingBrandImageDoneJson({
-                kind,
-                state: stateWithUsage,
-                imageDataUrls: images,
-                job,
-              })
-            );
-          }
-        } catch (fallbackErr) {
-          const message =
-            fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
-          console.error('[onboarding/generate-images/status]', {
-            kind,
-            jobId: brandImageJobLogId(job),
-            runId: job.runId,
-            mode: 'direct_api_fallback_failed',
-            cursorFailureCode: cursorCode,
-            message: message.slice(0, 300),
-          });
-        }
-      }
-
-      await refundLegacyBrandImageUsage(job);
-      console.error('[onboarding/generate-images/status]', {
-        kind,
-        jobId: brandImageJobLogId(job),
-        runId: job.runId,
-        ...brandImageErrorLogFields(cursorCode),
-        cursorMessage: polled.error.message?.slice(0, 300),
-      });
-      return NextResponse.json(
-        imageGenerationFailurePayload(kind, state, cursorCode, false, polled.error.message)
-      );
-    }
-
-    const commit = await commitBrandImageGenerationUsage(job.usageKey, job);
-    const stateWithUsage = stateWithCommittedBrandImageUsage(state, job.usageKey, commit);
-
-    console.info('[onboarding/generate-images/status]', {
-      kind,
-      jobId: brandImageJobLogId(job),
-      runId: job.runId,
-      images: polled.images.length,
-    });
-
-    return NextResponse.json(
-      await onboardingBrandImageDoneJson({
-        kind,
-        state: stateWithUsage,
-        imageDataUrls: polled.images,
-        job,
-      })
-    );
+    const payload = await handleBrandImageStatusRequest(state);
+    const failed =
+      payload &&
+      typeof payload === 'object' &&
+      (payload as { ok?: boolean; status?: string }).ok === false &&
+      (payload as { status?: string }).status === 'failed';
+    const httpStatus = failed
+      ? httpStatusForImageGenerationFailurePayload(
+          payload as Parameters<typeof httpStatusForImageGenerationFailurePayload>[0]
+        )
+      : 200;
+    return NextResponse.json(payload, { status: httpStatus });
   } catch (err) {
     await refundLegacyBrandImageUsage(job);
-    const classified =
-      err instanceof AiImageGenerationError
-        ? err
-        : new AiImageGenerationError('image_provider_error', err instanceof Error ? err.message : 'failed');
-    console.error('[onboarding/generate-images/status]', {
+    const classified = classifyBrandImageStatusError(err);
+    logBrandImageFailure('status_handler', {
       kind,
       jobId: brandImageJobLogId(job),
       runId: job.runId,
       ...brandImageErrorLogFields(classified.code),
       message: classified.message?.slice(0, 300),
     });
-    return NextResponse.json(imageGenerationFailurePayload(kind, state, classified.code));
+    const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
+      step: 'status_handler',
+      debugMessage: classified.message,
+    });
+    return NextResponse.json(failBody, {
+      status: httpStatusForImageGenerationFailurePayload(failBody),
+    });
   }
 }

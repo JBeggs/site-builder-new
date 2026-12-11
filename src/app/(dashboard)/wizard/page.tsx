@@ -307,7 +307,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
             />
 
             <div className="border-t pt-4">
-              <h3 className="mb-4 font-medium text-gray-900">Business Address</h3>
+              <h3 className="mb-4 font-medium text-[var(--foreground)]">Business Address</h3>
               <div className="space-y-4">
                 <Input
                   name="address_street"
@@ -380,9 +380,9 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
             />
 
             <div>
-              <label className="mb-3 block text-sm font-medium text-gray-700">
+              <label className="mb-3 block text-sm font-medium text-[var(--foreground)]">
                 Store Layout
-                <span className="ml-2 text-xs font-normal text-gray-500">(saved on this device only)</span>
+                <span className="ml-2 text-xs font-normal text-[var(--muted)]">(saved on this device only)</span>
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 {layouts.map((layout) => (
@@ -395,19 +395,19 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                       'rounded-lg border-2 p-4 text-left transition-colors',
                       storeLayout === layout.id
                         ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300',
+                        : 'border-[var(--border)] hover:border-[var(--border)]',
                       readOnly && 'cursor-not-allowed opacity-70'
                     )}
                   >
-                    <p className="font-medium text-gray-900">{layout.name}</p>
-                    <p className="mt-1 text-sm text-gray-500">{layout.description}</p>
+                    <p className="font-medium text-[var(--foreground)]">{layout.name}</p>
+                    <p className="mt-1 text-sm text-[var(--muted)]">{layout.description}</p>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-lg bg-gray-50 p-4">
-              <h4 className="mb-2 font-medium text-gray-900">Preview</h4>
+            <div className="rounded-lg bg-[var(--accent-soft)] p-4">
+              <h4 className="mb-2 font-medium text-[var(--foreground)]">Preview</h4>
               <div className="flex items-center gap-4">
                 {logoPreview ? (
                   <AppImage
@@ -429,7 +429,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                   <p className="font-semibold" style={{ color: formData.brand_color }}>
                     {formData.name || 'Your Store Name'}
                   </p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-[var(--muted)]">
                     {layouts.find((l) => l.id === storeLayout)?.name} layout
                   </p>
                 </div>
@@ -441,7 +441,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
       case 'products':
         return (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-[var(--muted)]">
               Add products now or skip this step — you can manage everything later from{' '}
               <span className="font-medium">Products</span> in the dashboard.
             </p>
@@ -452,25 +452,25 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
       case 'shipping':
         return (
           <div className="space-y-6">
-            <div className="rounded-lg border border-gray-200 p-6">
+            <div className="rounded-lg border border-[var(--border)] p-6">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-green-100">
                   <Truck className="h-6 w-6 text-green-600" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900">The Courier Guy</h3>
-                  <p className="mt-1 text-sm text-gray-500">
+                  <h3 className="font-semibold text-[var(--foreground)]">The Courier Guy</h3>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
                     Integrated shipping with real-time quotes and tracking.
                   </p>
-                  <p className="mt-2 text-sm text-gray-600">
+                  <p className="mt-2 text-sm text-[var(--muted)]">
                     Connect your Courier Guy credentials in the 3pillars backend admin when ready.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-lg border border-gray-200 p-6">
-              <h4 className="mb-4 font-medium text-gray-900">Delivery Options</h4>
+            <div className="rounded-lg border border-[var(--border)] p-6">
+              <h4 className="mb-4 font-medium text-[var(--foreground)]">Delivery Options</h4>
               <div className="space-y-3">
                 {['Standard Delivery', 'Express Delivery', 'PUDO Pickup Points', 'Collect In-Store'].map(
                   (option) => (
@@ -479,9 +479,9 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                         type="checkbox"
                         defaultChecked
                         disabled={readOnly}
-                        className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                        className="h-4 w-4 rounded border-[var(--border)] text-blue-600"
                       />
-                      <span className="text-gray-700">{option}</span>
+                      <span className="text-[var(--foreground)]">{option}</span>
                     </label>
                   )
                 )}
@@ -499,10 +499,10 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                   <CheckCircle className="h-10 w-10 text-green-600" />
                 </div>
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">
+              <h2 className="text-2xl font-bold text-[var(--foreground)]">
                 {editMode ? 'Review complete' : 'Your store is ready!'}
               </h2>
-              <p className="mt-2 text-gray-600">
+              <p className="mt-2 text-[var(--muted)]">
                 {editMode
                   ? 'Save company changes above, then publish to push your live storefront.'
                   : 'Publish when you are ready to provision your GitHub repo and Vercel site.'}
@@ -568,7 +568,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                         ? 'border-blue-600 bg-blue-600 text-white'
                         : isCompleted
                           ? 'border-green-500 bg-green-500 text-white'
-                          : 'border-gray-300 bg-white text-gray-400'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
                     )}
                   >
                     {isCompleted ? (
@@ -580,7 +580,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                   <span
                     className={cn(
                       'mt-2 hidden text-xs font-medium sm:block',
-                      isActive ? 'text-blue-600' : isCompleted ? 'text-green-600' : 'text-gray-500'
+                      isActive ? 'text-blue-600' : isCompleted ? 'text-green-600' : 'text-[var(--muted)]'
                     )}
                   >
                     {step.title}
@@ -590,7 +590,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
                   <div
                     className={cn(
                       'mx-2 h-0.5 flex-1',
-                      index < currentStep ? 'bg-green-500' : 'bg-gray-200'
+                      index < currentStep ? 'bg-green-500' : 'bg-[var(--accent-soft)]'
                     )}
                   />
                 )}
@@ -603,8 +603,8 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
       <Card>
         <CardContent className="py-6">
           <div className="mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">{steps[currentStep].title}</h2>
-            <p className="mt-1 text-gray-500">{steps[currentStep].description}</p>
+            <h2 className="text-xl font-semibold text-[var(--foreground)]">{steps[currentStep].title}</h2>
+            <p className="mt-1 text-[var(--muted)]">{steps[currentStep].description}</p>
           </div>
 
           {error && (
@@ -657,11 +657,11 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
         onCancel={() => setConfirmOpen(false)}
         isLoading={isLoading}
       >
-        <ul className="max-h-48 space-y-2 overflow-y-auto text-sm text-gray-700">
+        <ul className="max-h-48 space-y-2 overflow-y-auto text-sm text-[var(--foreground)]">
           {pendingChangeList.map((change) => (
-            <li key={change.label} className="rounded-md bg-gray-50 px-3 py-2">
-              <span className="font-medium text-gray-900">{change.label}</span>
-              <div className="mt-1 text-gray-600">
+            <li key={change.label} className="rounded-md bg-[var(--accent-soft)] px-3 py-2">
+              <span className="font-medium text-[var(--foreground)]">{change.label}</span>
+              <div className="mt-1 text-[var(--muted)]">
                 {change.from} → {change.to}
               </div>
             </li>
@@ -686,7 +686,7 @@ export default function WizardPage() {
   if (!company) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p className="text-gray-600">No company is linked to your account yet.</p>
+        <p className="text-[var(--muted)]">No company is linked to your account yet.</p>
       </div>
     );
   }

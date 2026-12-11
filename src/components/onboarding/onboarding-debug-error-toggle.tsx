@@ -11,24 +11,24 @@ export function OnboardingDebugErrorToggle({
   showDebugErrors: boolean;
   debug?: OnboardingClientDebugError | null;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   if (!showDebugErrors || !debug) return null;
   const line = formatOnboardingDebugErrorLine(debug);
   if (!line) return null;
 
   return (
-    <div className="mt-2">
+    <div className="mt-2" data-testid="onboarding-debug-error-line">
+      {open ? (
+        <p className="font-mono text-xs leading-snug text-[var(--muted)]">{line}</p>
+      ) : null}
       <button
         type="button"
-        className="text-xs font-medium text-[var(--muted)] underline-offset-2 hover:underline"
+        className="mt-1 text-xs font-medium text-[var(--muted)] underline-offset-2 hover:underline"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
         {open ? 'Hide technical details' : 'Show technical details'}
       </button>
-      {open ? (
-        <p className="mt-1 font-mono text-xs leading-snug text-[var(--muted)]">{line}</p>
-      ) : null}
     </div>
   );
 }

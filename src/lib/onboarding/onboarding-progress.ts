@@ -23,7 +23,7 @@ const BASE_SECTIONS: OnboardingProgressSection[] = [
   {
     id: 'account',
     label: 'Account',
-    phases: ['language', 'account_email', 'account_password'],
+    phases: ['language', 'choose_plan', 'account_email', 'account_names', 'account_password'],
   },
   {
     id: 'business',
@@ -58,7 +58,16 @@ const BASE_SECTIONS: OnboardingProgressSection[] = [
   {
     id: 'review',
     label: 'Review',
-    phases: ['review', 'complete'],
+    phases: [
+      'optional_extras',
+      'feature_consent',
+      'payments_providers',
+      'custom_domain_name',
+      'answer_review',
+      'open_chat',
+      'review',
+      'complete',
+    ],
   },
 ];
 

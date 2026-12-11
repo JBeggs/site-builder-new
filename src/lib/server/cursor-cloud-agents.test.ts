@@ -3,7 +3,10 @@ import { describe, it } from 'node:test';
 import {
   cursorRunFinishedOk,
   cursorRunStillRunning,
+  defaultCursorAgentModelIds,
+  listCursorArtifactItems,
   normalizeCursorRunPayload,
+  resolveCursorAgentModelId,
 } from './cursor-cloud-agents';
 
 describe('cursor cloud agents parsing', () => {
@@ -28,10 +31,31 @@ describe('cursor cloud agents parsing', () => {
     assert.match(parsed.error || '', /worker failed/);
   });
 
+  it('normalizes artifact list item path fields', () => {
+    const items = listCursorArtifactItems([
+      { name: 'artifacts/onboarding-brand/shop-logo-1.png' },
+      { file: 'artifacts/onboarding-brand/shop-logo-2.png' },
+      { path: 'artifacts/onboarding-brand/shop-logo-3.png' },
+    ]);
+    assert.equal(items.length, 3);
+    assert.ok(items.every((i) => i.path?.includes('shop-logo')));
+  });
+
   it('classifies running and finished statuses', () => {
     assert.ok(cursorRunStillRunning('RUNNING'));
     assert.ok(cursorRunFinishedOk('FINISHED'));
     assert.ok(cursorRunFinishedOk('SUCCEEDED'));
     assert.ok(!cursorRunFinishedOk('ERROR'));
+  });
+
+  it('uses a single composer-2.5 model path', () => {
+    const prev = process.env.CURSOR_MODEL_ID;
+    delete process.env.CURSOR_MODEL_ID;
+    assert.equal(resolveCursorAgentModelId(), 'composer-2.5');
+    assert.deepEqual(defaultCursorAgentModelIds(), ['composer-2.5']);
+    process.env.CURSOR_MODEL_ID = 'custom-model';
+    assert.equal(resolveCursorAgentModelId(), 'custom-model');
+    if (prev === undefined) delete process.env.CURSOR_MODEL_ID;
+    else process.env.CURSOR_MODEL_ID = prev;
   });
 });

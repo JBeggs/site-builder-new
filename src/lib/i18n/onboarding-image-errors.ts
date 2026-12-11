@@ -73,10 +73,38 @@ const TABLE: Record<ScriptedChatLang, Record<AiImageErrorCode, string>> = {
   xh: XH,
 };
 
+const EN_TIMEOUT_BANNER =
+  'Banner generation is taking longer than expected. Try again or skip for now.';
+const AF_TIMEOUT_BANNER =
+  'Banier-generering neem langer as verwag. Probeer weer of slaan vir eers oor.';
+const ZU_TIMEOUT_BANNER =
+  'Ukwenza isibhengezo kuthatha isikhathi eside kunokulindelekile. Zama futhi noma yeqa okwamanje.';
+const XH_TIMEOUT_BANNER =
+  'Ukwenza isibhengezo kuthatha ixesha elide kunokulindelekile. Zama kwakhona okanye yeqa okwangoku.';
+
+function timeoutMessage(lang: string | undefined, kind?: 'logo' | 'banner'): string {
+  const scripted = asScriptedChatLang(lang);
+  if (kind === 'banner') {
+    const bannerTable: Record<ScriptedChatLang, string> = {
+      en: EN_TIMEOUT_BANNER,
+      af: AF_TIMEOUT_BANNER,
+      zu: ZU_TIMEOUT_BANNER,
+      xh: XH_TIMEOUT_BANNER,
+    };
+    return bannerTable[scripted] ?? EN_TIMEOUT_BANNER;
+  }
+  const table = TABLE[scripted] ?? EN;
+  return table.image_timeout;
+}
+
 export function onboardingImageErrorMessage(
   lang: string | undefined,
-  code: AiImageErrorCode
+  code: AiImageErrorCode,
+  kind?: 'logo' | 'banner'
 ): string {
+  if (code === 'image_timeout') {
+    return timeoutMessage(lang, kind);
+  }
   const table = TABLE[asScriptedChatLang(lang)] ?? EN;
   return table[code] ?? EN[code];
 }

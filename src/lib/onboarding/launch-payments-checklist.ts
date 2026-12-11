@@ -11,10 +11,5 @@ export function launchPaymentsChecklistVisible(state: OnboardingState): boolean 
 }
 
 export function launchPaymentsProviderLabels(state: OnboardingState): string {
-  const choice = state.paymentProviderChoice;
-  if (!choice || choice === 'undecided') return 'Yoco / PayFast';
-  if (choice === 'both') return 'Yoco and PayFast';
-  if (choice === 'yoco') return 'Yoco';
-  if (choice === 'payfast') return 'PayFast';
-  return 'Yoco / PayFast';
+  return 'Yoco';
 }

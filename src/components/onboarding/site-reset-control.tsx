@@ -1,14 +1,75 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { auth } from '@/lib/api';
 import { SITE_RESET_FEE_ZAR } from '@/config/site-reset';
-import { clearOnboardingClientStorage } from '@/lib/onboarding/onboarding-reset';
+import {
+  clearOnboardingClientStorage,
+  deleteOnboardingProgressRequest,
+} from '@/lib/onboarding/onboarding-reset';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import {
+  isOwnerSessionExpiredError,
+  ownerFetch,
+  ownerLoginUrlWithNext,
+} from '@/lib/owner/owner-fetch';
+import { readOwnerApiCredentials } from '@/lib/owner/owner-auth-tokens';
+import type { SiteResetProgressStep } from '@/lib/server/site-reset-progress';
+import { SiteResetProgressScreen } from './site-reset-progress-screen';
 
-type Phase = 'none' | 'pending' | 'complete' | 'loading' | 'not_launched';
+type Phase =
+  | 'none'
+  | 'pending'
+  | 'approved'
+  | 'executing'
+  | 'complete'
+  | 'loading'
+  | 'not_launched'
+  | 'error';
+
+type ApiDebug = { showDebugErrors?: boolean; debugError?: { message?: string } };
+
+type StatusPayload = {
+  phase?: Phase;
+  message?: string;
+  redirectTo?: string;
+  error?: string;
+  step?: SiteResetProgressStep;
+  removeProducts?: boolean;
+} & ApiDebug;
+
+function debugDetailFrom(data: ApiDebug): string | null {
+  return data.showDebugErrors && data.debugError?.message ? data.debugError.message : null;
+}
+
+const SESSION_EXPIRED_MESSAGE = 'Your session expired — sign in again.';
+
+function isOwnerUnauthorized(status: number, error?: string): boolean {
+  if (status !== 401) return false;
+  return (
+    !error ||
+    error === 'Authentication required' ||
+    error === 'Owner authentication required' ||
+    error.includes('session expired')
+  );
+}
+
+function ownerUnauthorizedMessage(error?: string): string {
+  if (error && !isOwnerUnauthorized(401, error)) return error;
+  return SESSION_EXPIRED_MESSAGE;
+}
+
+async function finishOnboardingRedirect(router: ReturnType<typeof useRouter>, redirectTo?: string) {
+  clearOnboardingClientStorage();
+  try {
+    await deleteOnboardingProgressRequest();
+  } catch {
+    // draft may already be cleared during reset workflow
+  }
+  router.push(redirectTo || '/');
+}
 
 export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: string }) {
   const router = useRouter();
@@ -16,46 +77,151 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
   const [message, setMessage] = useState<string | null>(null);
   const [removeProducts, setRemoveProducts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [debugDetail, setDebugDetail] = useState<string | null>(null);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [activeStep, setActiveStep] = useState<SiteResetProgressStep>('claiming');
+  const [progressRemoveProducts, setProgressRemoveProducts] = useState(false);
+  const [progressError, setProgressError] = useState<string | null>(null);
+  const runStartedRef = useRef(false);
 
-  const headers = useCallback(() => {
-    const tokens = auth.getTokens();
-    const companyId = localStorage.getItem('company_id');
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-    if (companyId) h['X-Company-Id'] = companyId;
-    return h;
-  }, []);
+  const applyStatus = useCallback(
+    async (data: StatusPayload, resOk: boolean, resStatus: number) => {
+      if (!resOk) {
+        if (isOwnerUnauthorized(resStatus, data.error)) {
+          setSessionExpired(true);
+          setMessage(ownerUnauthorizedMessage(data.error));
+          setProgressOpen(false);
+          return;
+        }
+        setPhase('error');
+        setMessage(data.error || `Backend returned ${resStatus} for /api/onboarding/reset-status.`);
+        setDebugDetail(debugDetailFrom(data));
+        setProgressError(data.error || null);
+        setProgressOpen(true);
+        return;
+      }
+
+      setSessionExpired(false);
+      if (data.phase === 'not_launched') {
+        if (progressOpen) {
+          setPhase('complete');
+          setProgressOpen(false);
+          await finishOnboardingRedirect(router, data.redirectTo || '/');
+          return;
+        }
+        setPhase('not_launched');
+        setProgressOpen(false);
+        return;
+      }
+      if (data.phase === 'error') {
+        setPhase('error');
+        setMessage(data.message || data.error || 'Site reset failed.');
+        setDebugDetail(debugDetailFrom(data));
+        setProgressError(data.message || data.error || null);
+        setActiveStep((data.step as SiteResetProgressStep) || 'failed');
+        setProgressOpen(true);
+        return;
+      }
+      if (data.phase === 'complete') {
+        setPhase('complete');
+        setProgressOpen(false);
+        await finishOnboardingRedirect(router, data.redirectTo);
+        return;
+      }
+      if (data.phase === 'executing') {
+        setPhase('executing');
+        setProgressOpen(true);
+        setProgressError(null);
+        setDebugDetail(null);
+        if (data.step) setActiveStep(data.step);
+        if (typeof data.removeProducts === 'boolean') {
+          setProgressRemoveProducts(data.removeProducts);
+        }
+        return;
+      }
+      if (data.phase === 'approved') {
+        setPhase('approved');
+        setProgressOpen(true);
+        setProgressError(null);
+        setActiveStep('claiming');
+        if (typeof data.removeProducts === 'boolean') {
+          setProgressRemoveProducts(data.removeProducts);
+        }
+        return;
+      }
+      if (data.phase === 'pending') {
+        setPhase('pending');
+        setProgressOpen(false);
+        setMessage(data.message || uiString(chatLanguage, 'resetPendingMessage'));
+        return;
+      }
+      setPhase(data.phase === 'loading' ? 'none' : (data.phase ?? 'none'));
+      setMessage(data.message || null);
+      setProgressOpen(false);
+    },
+    [chatLanguage, router]
+  );
 
   const refreshStatus = useCallback(async () => {
-    const res = await fetch('/api/onboarding/reset-status', { headers: headers() });
-    const data = (await res.json()) as {
-      phase?: Phase;
-      message?: string;
-      redirectTo?: string;
-    };
-    if (data.phase === 'not_launched') {
-      setPhase('not_launched');
-      return;
+    try {
+      const res = await ownerFetch('/api/onboarding/reset-status');
+      const data = (await res.json()) as StatusPayload;
+      await applyStatus(data, res.ok, res.status);
+    } catch (e) {
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        setMessage(SESSION_EXPIRED_MESSAGE);
+        setProgressOpen(false);
+        return;
+      }
+      setPhase('error');
+      setMessage(e instanceof Error ? e.message : 'Reset status unavailable');
+      setProgressError(e instanceof Error ? e.message : 'Reset status unavailable');
+      setProgressOpen(true);
     }
-    if (data.phase === 'complete') {
-      setPhase('complete');
-      setMessage(data.message || null);
-      clearOnboardingClientStorage();
-      if (data.redirectTo) router.push(data.redirectTo);
-      return;
-    }
-    if (data.phase === 'pending') {
-      setPhase('pending');
-      setMessage(data.message || uiString(chatLanguage, 'resetPendingMessage'));
-      return;
-    }
-    setPhase(data.phase === 'loading' ? 'none' : (data.phase ?? 'none'));
-    setMessage(data.message || null);
-  }, [chatLanguage, headers, router]);
+  }, [applyStatus]);
 
   useEffect(() => {
     void refreshStatus();
   }, [refreshStatus]);
+
+  useEffect(() => {
+    if (!progressOpen || phase === 'complete' || phase === 'error') return;
+    const id = window.setInterval(() => {
+      void refreshStatus();
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [progressOpen, phase, refreshStatus]);
+
+  useEffect(() => {
+    if (phase !== 'approved' || runStartedRef.current) return;
+    runStartedRef.current = true;
+    void (async () => {
+      setProgressOpen(true);
+      setActiveStep('claiming');
+      try {
+        const res = await ownerFetch('/api/onboarding/reset-run', { method: 'POST' });
+        const data = (await res.json()) as StatusPayload & { ok?: boolean };
+        if (!res.ok) {
+          setPhase('error');
+          const errText =
+            data.error || `Backend returned ${res.status} for /api/onboarding/reset-run.`;
+          setMessage(errText);
+          setProgressError(errText);
+          setDebugDetail(debugDetailFrom(data));
+          return;
+        }
+        if (data.step) setActiveStep(data.step);
+        await refreshStatus();
+      } catch (e) {
+        const errText = e instanceof Error ? e.message : 'Site reset run failed.';
+        setPhase('error');
+        setMessage(errText);
+        setProgressError(errText);
+      }
+    })();
+  }, [phase, refreshStatus]);
 
   const requestReset = async () => {
     const confirmText = uiString(chatLanguage, 'resetConfirmDialog').replace(
@@ -63,19 +229,43 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       String(SITE_RESET_FEE_ZAR)
     );
     if (!window.confirm(confirmText)) return;
+    const creds = readOwnerApiCredentials();
+    if (!creds.access || !creds.companyId) {
+      setSessionExpired(true);
+      setMessage(SESSION_EXPIRED_MESSAGE);
+      return;
+    }
     setSubmitting(true);
+    setSessionExpired(false);
+    runStartedRef.current = false;
     try {
-      const res = await fetch('/api/onboarding/reset-request', {
+      const res = await ownerFetch('/api/onboarding/reset-request', {
         method: 'POST',
-        headers: headers(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ removeProducts }),
       });
-      const data = (await res.json()) as { message?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || 'Request failed');
+      const data = (await res.json()) as { message?: string; error?: string } & ApiDebug;
+      setDebugDetail(null);
+      if (!res.ok) {
+        if (isOwnerUnauthorized(res.status, data.error)) {
+          setSessionExpired(true);
+          throw new Error(ownerUnauthorizedMessage(data.error));
+        }
+        setDebugDetail(debugDetailFrom(data));
+        throw new Error(
+          data.error || `Backend returned ${res.status} for /api/onboarding/reset-request.`
+        );
+      }
       setPhase('pending');
       setMessage(data.message || uiString(chatLanguage, 'resetPendingMessage'));
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Request failed');
+      if (isOwnerSessionExpiredError(e)) {
+        setSessionExpired(true);
+        setMessage(SESSION_EXPIRED_MESSAGE);
+      } else {
+        setPhase('error');
+        setMessage(e instanceof Error ? e.message : 'Request failed');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -86,38 +276,67 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
   }
 
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-4 text-sm dark:border-amber-900 dark:bg-amber-950/30">
-      <p className="font-medium text-amber-950 dark:text-amber-100">
-        {uiString(chatLanguage, 'resetMySite')}
-      </p>
-      <p className="mt-1 text-amber-900/90 dark:text-amber-200/90">
-        {uiString(chatLanguage, 'resetExplain').replace('{fee}', String(SITE_RESET_FEE_ZAR))}
-      </p>
-      {phase === 'pending' || phase === 'complete' ? (
-        <p className="mt-3 font-medium text-amber-950 dark:text-amber-100">
-          {message || uiString(chatLanguage, 'resetPendingMessage')}
+    <>
+      {progressOpen ? (
+        <SiteResetProgressScreen
+          activeStep={activeStep}
+          removeProducts={progressRemoveProducts}
+          error={progressError}
+          debugDetail={debugDetail}
+        />
+      ) : null}
+      <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-4 text-sm dark:border-amber-900 dark:bg-amber-950/30">
+        <p className="font-medium text-amber-950 dark:text-amber-100">
+          {uiString(chatLanguage, 'resetMySite')}
         </p>
-      ) : (
-        <div className="mt-3 space-y-3">
-          <label className="flex items-center gap-2 text-amber-950 dark:text-amber-100">
-            <input
-              type="checkbox"
-              checked={removeProducts}
-              onChange={(e) => setRemoveProducts(e.target.checked)}
-            />
-            {uiString(chatLanguage, 'resetRemoveProducts')}
-          </label>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={submitting}
-            onClick={() => void requestReset()}
-          >
-            {uiString(chatLanguage, 'resetMySite')}
-          </Button>
-        </div>
-      )}
-    </div>
+        <p className="mt-1 text-amber-900/90 dark:text-amber-200/90">
+          {uiString(chatLanguage, 'resetExplain').replace('{fee}', String(SITE_RESET_FEE_ZAR))}
+        </p>
+        {sessionExpired ? (
+          <p className="mt-3 text-amber-950 dark:text-amber-100">
+            Your session expired — sign in again.{' '}
+            <Link href={ownerLoginUrlWithNext()} className="font-semibold underline">
+              Sign in
+            </Link>
+          </p>
+        ) : phase === 'error' && !progressOpen ? (
+          <div className="mt-3 space-y-2" role="alert">
+            <p className="font-medium text-amber-950 dark:text-amber-100">{message}</p>
+            {debugDetail ? (
+              <p className="break-words font-mono text-xs text-amber-900 dark:text-amber-200">
+                {debugDetail}
+              </p>
+            ) : null}
+          </div>
+        ) : phase === 'pending' ? (
+          <p className="mt-3 font-medium text-amber-950 dark:text-amber-100">
+            {message || uiString(chatLanguage, 'resetPendingMessage')}
+          </p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {message ? (
+              <p className="font-medium text-amber-950 dark:text-amber-100">{message}</p>
+            ) : null}
+            <label className="flex items-center gap-2 text-amber-950 dark:text-amber-100">
+              <input
+                type="checkbox"
+                checked={removeProducts}
+                onChange={(e) => setRemoveProducts(e.target.checked)}
+              />
+              {uiString(chatLanguage, 'resetRemoveProducts')}
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={submitting}
+              onClick={() => void requestReset()}
+            >
+              {uiString(chatLanguage, 'resetMySite')}
+            </Button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

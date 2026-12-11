@@ -1,4 +1,6 @@
 import { mockApiEnabled } from './mock-backend';
+import { readBackendErrorMessage } from './backend-http';
+import { fetchFailureMessage } from './fetch-error-message';
 
 /** Owner-requestable kinds — matches 3pillars `POST /api/v1/admin/tasks/request/`. */
 export type OwnerAdminTaskKind =
@@ -6,6 +8,8 @@ export type OwnerAdminTaskKind =
   | 'news_setup'
   | 'custom'
   | 'site_reset';
+
+const ADMIN_TASK_REQUEST_PATH = '/v1/admin/tasks/request/';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -18,11 +22,9 @@ export type RequestOwnerAdminTaskInput = {
   metadata?: Record<string, unknown>;
 };
 
-export type RequestOwnerAdminTaskResult = {
-  ok: boolean;
-  created: boolean;
-  taskId?: string;
-};
+export type RequestOwnerAdminTaskResult =
+  | { ok: true; created: boolean; taskId?: string }
+  | { ok: false; status: number; error: string; cause?: unknown };
 
 /**
  * Request platform admin help. Backend is idempotent (201 created / 200 duplicate).
@@ -38,8 +40,9 @@ export async function requestOwnerAdminTask(
       taskId: `mock-admin-task-${input.kind}`,
     };
   }
+  let res: Response;
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/tasks/request/`, {
+    res = await fetch(`${API_BASE_URL}${ADMIN_TASK_REQUEST_PATH}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -53,23 +56,30 @@ export async function requestOwnerAdminTask(
         metadata: input.metadata,
       }),
     });
-    const data = (await res.json().catch(() => ({}))) as {
-      task?: { id?: string };
-      created?: boolean;
-      error?: string;
-    };
-    if (!res.ok) {
-      return { ok: false, created: false };
-    }
-    const created = res.status === 201 || data.created === true;
+  } catch (err) {
     return {
-      ok: true,
-      created,
-      taskId: data.task?.id,
+      ok: false,
+      status: 502,
+      error: fetchFailureMessage(err, `Backend request failed for ${ADMIN_TASK_REQUEST_PATH}`),
+      cause: err,
     };
-  } catch {
-    return { ok: false, created: false };
   }
+
+  if (!res.ok) {
+    const error = await readBackendErrorMessage(res, ADMIN_TASK_REQUEST_PATH);
+    return { ok: false, status: res.status, error };
+  }
+
+  const data = (await res.json().catch(() => ({}))) as {
+    task?: { id?: string };
+    created?: boolean;
+  };
+  const created = res.status === 201 || data.created === true;
+  return {
+    ok: true,
+    created,
+    taskId: data.task?.id,
+  };
 }
 
 export function paymentPreferenceTaskTitle(choice: 'yoco' | 'payfast' | 'both'): string {

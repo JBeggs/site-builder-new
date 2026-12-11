@@ -1,35 +1,31 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  FileText,
-  Inbox,
-  LayoutDashboard,
-  Package,
-  Radio,
-  Settings2,
-  ShoppingCart,
-  Sparkles,
-  Store,
-} from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Clock, FileText, Package, Radio, Sparkles, Store } from 'lucide-react';
 import {
   OwnerLeadsPanel,
   OwnerOrdersPanel,
   OwnerSettingsPanel,
   OwnerStatsCard,
 } from '@/components/owner/owner-commerce-panels';
+import { OwnerSeoPanel } from '@/components/owner/owner-seo-panel';
 import { AiUsageWidget } from '@/components/owner/ai-usage-widget';
 import { AiUsageRingLive } from '@/components/ai/ai-usage-ring';
 import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import { auth } from '@/lib/api';
+import { ownerAuthHeaders, ownerFetch } from '@/lib/owner/owner-fetch';
 import type { SiteConfig } from '@/lib/site-config';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { PaymentProviderSetupNotice } from '@/components/owner/payment-provider-setup-notice';
+import { OwnerBillingReturnBanner } from '@/components/owner/owner-billing-return-banner';
+import { SuperuserStartOverControl } from '@/components/dashboard/superuser-start-over-control';
+import { StorefrontOwnerNav } from '@/components/storefront/storefront-owner-nav';
+import { OwnerSignOutButton } from '@/components/storefront/owner-sign-out-button';
+import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
 
 type Overview = {
   productCount: number;
@@ -39,33 +35,40 @@ type Overview = {
   brandColor: string;
 };
 
-type NavId = 'overview' | 'editor' | 'orders' | 'leads' | 'settings';
+type NavId = 'overview' | 'editor' | 'orders' | 'leads' | 'settings' | 'seo';
+
+const VALID_TABS: NavId[] = ['overview', 'editor', 'orders', 'leads', 'settings', 'seo'];
+
+function parseOwnerTab(value: string | undefined): NavId {
+  if (value && VALID_TABS.includes(value as NavId)) return value as NavId;
+  return 'overview';
+}
 
 export function OwnerDashboard({
   config,
   language,
+  initialTab,
 }: {
   config: SiteConfig;
   language: string;
+  initialTab?: string;
 }) {
-  const [nav, setNav] = useState<NavId>('editor');
+  const searchParams = useSearchParams();
+  const tabFromUrl = searchParams.get('tab') ?? initialTab;
+  const [nav, setNav] = useState<NavId>(parseOwnerTab(tabFromUrl));
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const headers = useCallback(() => {
-    const tokens = auth.getTokens();
-    const companyId = localStorage.getItem('company_id');
-    const h: Record<string, string> = {};
-    if (tokens?.access) h.Authorization = `Bearer ${tokens.access}`;
-    if (companyId) h['X-Company-Id'] = companyId;
-    return h;
-  }, []);
+  useEffect(() => {
+    setNav(parseOwnerTab(searchParams.get('tab') ?? initialTab));
+  }, [initialTab, searchParams]);
+
+  const headers = useCallback(() => ownerAuthHeaders(), []);
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/owner/overview', { headers: headers() });
+        const res = await ownerFetch('/api/owner/overview');
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load overview');
         setOverview(data);
@@ -75,27 +78,20 @@ export function OwnerDashboard({
     })();
   }, [headers]);
 
-  const navItems: { id: NavId; label: string; icon: typeof LayoutDashboard }[] = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'orders', label: 'Orders', icon: ShoppingCart },
-    { id: 'leads', label: 'Leads', icon: Inbox },
-    { id: 'settings', label: 'Commerce & SEO', icon: Settings2 },
-    { id: 'editor', label: 'AI editor', icon: Sparkles },
-  ];
-
   return (
-    <div className="min-h-screen bg-[var(--background)]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--background)]">
+      <a
+        href="#owner-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--foreground)] focus:shadow focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]"
+      >
+        Skip to owner content
+      </a>
+      <div className="mx-auto max-w-7xl px-4 pt-4">
+        <SuperuserStartOverControl />
+      </div>
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="rounded-lg border border-[var(--border)] p-2 text-[var(--foreground)] hover:bg-[var(--accent-soft)] md:hidden"
-              onClick={() => setMobileNavOpen((v) => !v)}
-              aria-label="Toggle menu"
-            >
-              <LayoutDashboard className="h-5 w-5" />
-            </button>
             <BrandMark color={config.brandColor} />
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
@@ -105,6 +101,7 @@ export function OwnerDashboard({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <OwnerSignOutButton />
             <ThemeToggle />
             <Link href="/">
               <Button variant="outline" size="sm" className="gap-1">
@@ -116,36 +113,19 @@ export function OwnerDashboard({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6">
-        <aside
-          className={cn(
-            'w-52 shrink-0 space-y-1',
-            mobileNavOpen ? 'block' : 'hidden md:block'
-          )}
-        >
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setNav(item.id);
-                setMobileNavOpen(false);
-              }}
-              className={cn(
-                'flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                nav === item.id
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'text-[var(--muted)] hover:bg-[var(--accent-soft)]/60 hover:text-[var(--foreground)]'
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </button>
-          ))}
-        </aside>
+      <Suspense fallback={null}>
+        <StorefrontOwnerNav />
+      </Suspense>
 
-        <main className="min-w-0 flex-1 space-y-6">
+      <main
+        id="owner-main"
+        tabIndex={-1}
+        className="mx-auto max-w-7xl space-y-6 px-4 py-6 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      >
           <PaymentProviderSetupNotice />
+          <Suspense fallback={null}>
+            <OwnerBillingReturnBanner />
+          </Suspense>
           {nav === 'overview' && (
             <>
               {loadError && (
@@ -153,7 +133,14 @@ export function OwnerDashboard({
               )}
               <OverviewCards overview={overview} config={config} />
               <AiUsageRingLive language={language} size="lg" ownerHeaders={headers} className="mb-2" />
-              <SiteResetControl chatLanguage={language} />
+              <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <summary className="cursor-pointer text-sm font-medium text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+                  Advanced
+                </summary>
+                <div className="mt-4">
+                  <SiteResetControl chatLanguage={language} />
+                </div>
+              </details>
               <AiUsageWidget />
               <OwnerStatsCard />
             </>
@@ -161,6 +148,7 @@ export function OwnerDashboard({
           {nav === 'orders' && <OwnerOrdersPanel />}
           {nav === 'leads' && <OwnerLeadsPanel />}
           {nav === 'settings' && <OwnerSettingsPanel />}
+          {nav === 'seo' && <OwnerSeoPanel />}
           {nav === 'editor' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -175,17 +163,18 @@ export function OwnerDashboard({
               <OwnerAiEditor language={language} ownerHeaders={headers} />
             </div>
           )}
-        </main>
-      </div>
+      </main>
     </div>
   );
 }
 
 function BrandMark({ color }: { color: string }) {
+  const { primary } = ensurePrimaryContrastForWhiteText(color);
   return (
     <span
       className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm"
-      style={{ backgroundColor: color }}
+      style={{ backgroundColor: primary }}
+      aria-hidden
     >
       SB
     </span>
@@ -221,7 +210,7 @@ function OverviewCards({
     {
       label: 'Last deploy',
       value: overview ? `v${overview.configVersion}` : `v${config.version}`,
-      icon: LayoutDashboard,
+      icon: Clock,
       hint: overview?.publishedAt
         ? new Date(overview.publishedAt).toLocaleString()
         : 'site-config version',
