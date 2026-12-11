@@ -138,6 +138,38 @@ test.describe.serial('storefront mock E2E flows', () => {
     await screenshotStep(page, 'storefront-search-desktop');
   });
 
+  test('(S6) about desktop gallery thumbnails are visible at 1280px', async ({ page }) => {
+    restoreLaunchedFixture();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/about');
+    await expect(page.locator('h1').first()).toContainText(/About Sunrise Bakery/i);
+    await page.getByTestId('storefront-cookie-dismiss').click().catch(() => undefined);
+    const row = page.getByTestId('about-desktop-gallery');
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    const thumbs = row.getByTestId('about-gallery-thumb');
+    const count = await thumbs.count();
+    expect(count).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < count; i++) {
+      const thumb = thumbs.nth(i);
+      await expect(thumb).toBeVisible();
+      const box = await thumb.boundingBox();
+      expect(box).toBeTruthy();
+      if (box) {
+        expect(box.width).toBeGreaterThanOrEqual(96);
+        expect(box.height).toBeGreaterThanOrEqual(96);
+      }
+    }
+    const feature = page.getByTestId('about-feature-image');
+    await expect(feature).toBeVisible();
+    const featureBox = await feature.boundingBox();
+    expect(featureBox).toBeTruthy();
+    if (featureBox) {
+      expect(featureBox.width).toBeGreaterThan(120);
+      expect(featureBox.height).toBeGreaterThan(90);
+    }
+    await screenshotStep(page, 'storefront-about-desktop-gallery');
+  });
+
   test('(S5c) manager bar does not overlap search when owner browses shop', async ({ page }) => {
     restoreLaunchedFixture();
     await loginAsOwner(page, '/');

@@ -5,17 +5,22 @@ import { buildAboutPageSections } from '@/lib/storefront/about-page-content';
 import { AppImage } from '@/components/ui/app-image';
 import { cn } from '@/lib/utils';
 
-function AboutGalleryThumb({ src }: { src: string }) {
+function AboutGalleryThumb({ src, layout }: { src: string; layout: 'mobile-row' | 'desktop-row' }) {
+  const desktop = layout === 'desktop-row';
   return (
     <div
-      className="relative aspect-[4/3] min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--border)] lg:max-w-[14rem] lg:flex-none"
+      data-testid="about-gallery-thumb"
+      className={cn(
+        'relative overflow-hidden rounded-xl border border-[var(--border)]',
+        desktop ? 'size-[7.5rem] shrink-0 sm:size-32' : 'aspect-[4/3] min-h-0 min-w-0 flex-1'
+      )}
     >
       <AppImage
         src={src}
         alt=""
         fill
         className="object-cover"
-        sizes="(max-width: 1024px) 33vw, 14rem"
+        sizes={desktop ? '128px' : '(max-width: 1024px) 33vw, 14rem'}
       />
     </div>
   );
@@ -39,13 +44,13 @@ export function HouseAboutPage({
 
   return (
     <article className="mx-auto w-full max-w-5xl space-y-8 sm:space-y-10">
-      <div className="space-y-4 lg:space-y-5">
       <div
         className={cn(
-          featureSrc && 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] lg:items-start lg:gap-8'
+          featureSrc &&
+            'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(12rem,20rem)] lg:items-center lg:gap-8'
         )}
       >
-        <header className="space-y-4">
+        <div className="space-y-4">
           {hero.imageUrl?.trim() ? (
             <div className="relative aspect-[21/9] max-h-56 w-full overflow-hidden rounded-2xl border border-[var(--border)] lg:hidden">
               <AppImage
@@ -66,24 +71,33 @@ export function HouseAboutPage({
           {heroImages.length > 0 ? (
             <div className="flex flex-row gap-2 lg:hidden">
               {heroImages.map((src, index) => (
-                <AboutGalleryThumb key={`${index}-${src.slice(0, 32)}`} src={src} />
+                <AboutGalleryThumb key={`${index}-${src.slice(0, 32)}`} src={src} layout="mobile-row" />
               ))}
             </div>
           ) : null}
-        </header>
+          {desktopGalleryRow.length > 0 ? (
+            <div
+              className="hidden flex-row flex-wrap gap-3 lg:flex"
+              data-testid="about-desktop-gallery"
+            >
+              {desktopGalleryRow.map((src, index) => (
+                <AboutGalleryThumb
+                  key={`lg-${index}-${src.slice(0, 32)}`}
+                  src={src}
+                  layout="desktop-row"
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
         {featureSrc ? (
-          <div className="relative hidden aspect-[4/3] min-h-0 overflow-hidden rounded-xl border border-[var(--border)] lg:block">
+          <div
+            className="relative hidden aspect-[4/3] min-h-0 w-full overflow-hidden rounded-xl border border-[var(--border)] lg:block"
+            data-testid="about-feature-image"
+          >
             <AppImage src={featureSrc} alt="" fill className="object-cover" sizes="20rem" />
           </div>
         ) : null}
-      </div>
-      {desktopGalleryRow.length > 0 ? (
-        <div className="hidden flex-row gap-3 lg:flex">
-          {desktopGalleryRow.map((src, index) => (
-            <AboutGalleryThumb key={`lg-${index}-${src.slice(0, 32)}`} src={src} />
-          ))}
-        </div>
-      ) : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
