@@ -35,7 +35,11 @@ export async function loadSiteConfigFromDisk(): Promise<SiteConfig | null> {
   const base = await loadBakedSiteConfigFromDisk();
   if (!base) return null;
   const overlay = await loadOwnerOverlayFromBackend(base.companyId);
-  return mergeOwnerOverlayIntoSiteConfig(base, overlay);
+  const merged = mergeOwnerOverlayIntoSiteConfig(base, overlay);
+  if (process.env.E2E_PLACEHOLDER_SITE === '1') {
+    return { ...merged, demoStorefrontNoImages: true };
+  }
+  return merged;
 }
 
 export async function readRawSiteConfigJson(): Promise<Record<string, unknown> | null> {
