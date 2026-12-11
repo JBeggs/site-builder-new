@@ -9,7 +9,6 @@ import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { CartButton, CartDrawer } from '@/components/cart/cart-drawer';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
-import { StorefrontHeaderAuthLinks } from '@/components/storefront/storefront-header-auth-links';
 import { AnnouncementBar } from '@/components/storefront/house/announcement-bar';
 import { StorefrontProductSearch } from '@/components/storefront/storefront-product-search';
 import { aboutPageEnabled, articlesPromoEnabled } from '@/lib/storefront/storefront-site';
@@ -19,7 +18,6 @@ import { useTheme } from '@/components/theme/theme-provider';
 import { brandLinkColor } from '@/lib/theme/brand-ui';
 import { useCart } from '@/components/cart/cart-provider';
 import { isStorefrontManagerHubPath } from '@/lib/storefront/storefront-manager-hub-path';
-import { useCanManageStorefront } from '@/lib/storefront/use-can-manage-storefront';
 
 export function HouseHeader({
   config,
@@ -41,8 +39,6 @@ export function HouseHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname() || '/';
   const showProductSearch = !isStorefrontManagerHubPath(pathname);
-  const { canManage } = useCanManageStorefront();
-  const showManagerBar = canManage && showProductSearch;
   const showArticles = articlesPromoEnabled(config) && hasArticles;
   const showAbout = aboutPageEnabled(config);
 
@@ -116,14 +112,6 @@ export function HouseHeader({
           </div>
         ) : null}
 
-        {showManagerBar ? (
-          <div
-            data-testid="storefront-manager-header-bar"
-            className="mt-3 w-full min-w-0 border-t border-[var(--border)] pt-3 md:mt-4"
-          >
-            <StorefrontHeaderAuthLinks className="w-full justify-start md:justify-end" />
-          </div>
-        ) : null}
       </div>
 
       {menuOpen && (
@@ -144,12 +132,6 @@ export function HouseHeader({
               </Link>
             ))}
             <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-3">
-              {canManage ? (
-                <StorefrontHeaderAuthLinks
-                  linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                  onNavigate={() => setMenuOpen(false)}
-                />
-              ) : null}
               <StorefrontAccountNav
                 brandColor={brandColor}
                 inline

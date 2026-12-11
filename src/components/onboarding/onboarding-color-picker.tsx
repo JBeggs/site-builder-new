@@ -104,6 +104,7 @@ export function OnboardingColorPicker({
               disabled={disabled}
               onClick={() => pickPalette(p.id)}
               title={p.name}
+              aria-label={uiString(lang, 'paletteSwatchAria').replace('{name}', p.name)}
               className={cn(
                 'relative h-11 w-full overflow-hidden rounded-lg border-2 transition focus:outline-none focus:ring-2 focus:ring-indigo-300',
                 selected ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-transparent hover:border-[var(--border)]'
@@ -134,6 +135,7 @@ export function OnboardingColorPicker({
                 className="h-10 w-10 rounded-xl border border-[var(--border)] shadow-sm"
                 style={{ backgroundColor: hex }}
                 title={hex}
+                aria-label={uiString(lang, 'paletteSwatchAria').replace('{name}', hex)}
                 onClick={() => {
                   setSelectedPaletteId(undefined);
                   setPrimaryAccessible(hex);
@@ -145,7 +147,7 @@ export function OnboardingColorPicker({
       )}
       <button
         type="button"
-        className="mt-3 text-xs font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400"
+        className="mt-3 inline-flex min-h-11 min-w-11 items-center px-2 text-xs font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400"
         onClick={() => setCustomOpen((v) => !v)}
       >
         {uiString(lang, customOpen ? 'customColoursHide' : 'customColoursShow')}

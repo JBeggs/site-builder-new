@@ -69,7 +69,10 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
                 <ul className="space-y-2 text-sm opacity-90">
                   {sectionLinks.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="hover:opacity-100">
+                      <Link
+                        href={link.href}
+                        className="inline-flex min-h-6 items-center py-1 hover:opacity-100"
+                      >
                         {link.label}
                       </Link>
                     </li>
@@ -81,7 +84,10 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
                 <ul className="space-y-2 text-sm opacity-90">
                   {newsBrowseLinks.map((link) => (
                     <li key={`${link.href}-${link.label}`}>
-                      <Link href={link.href} className="hover:opacity-100">
+                      <Link
+                        href={link.href}
+                        className="inline-flex min-h-6 items-center py-1 hover:opacity-100"
+                      >
                         {link.label}
                       </Link>
                     </li>
@@ -96,7 +102,10 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
                 <ul className="space-y-2 text-sm opacity-90">
                   {shopLinks.map((link) => (
                     <li key={link.label}>
-                      <Link href={link.href} className="hover:opacity-100">
+                      <Link
+                        href={link.href}
+                        className="inline-flex min-h-6 items-center py-1 hover:opacity-100"
+                      >
                         {link.label}
                       </Link>
                     </li>
@@ -108,7 +117,10 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
                 <ul className="space-y-2 text-sm opacity-90">
                   {serviceLinks.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="hover:opacity-100">
+                      <Link
+                        href={link.href}
+                        className="inline-flex min-h-6 items-center py-1 hover:opacity-100"
+                      >
                         {link.label}
                       </Link>
                     </li>

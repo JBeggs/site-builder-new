@@ -1502,13 +1502,16 @@ export function runScriptedOnboardingTurn(
         const awaiting = next.pageContentWriteAwaitingKey;
         const text = (slotInput || rawInput).trim();
         const langPage = next.chatLanguage;
-        const notes =
-          isPageContentSkipIntent(text, langPage) ||
-          isOnboardingSkipIntent(rawInput || '', langPage) ||
-          isPageContentWriteIntent(text, langPage)
-            ? undefined
-            : text || undefined;
-        next = applyPageHeroDraft(next, awaiting, notes);
+        if (isPageContentWriteIntent(text, langPage)) {
+          next = applyPageHeroDraft(next, awaiting, undefined);
+        } else {
+          const notes =
+            isPageContentSkipIntent(text, langPage) ||
+            isOnboardingSkipIntent(rawInput || '', langPage)
+              ? undefined
+              : text || undefined;
+          next = applyPageHeroDraft(next, awaiting, notes);
+        }
         next.pageContentWriteAwaitingKey = undefined;
         next.pageContentCollect = nextPageContentKey(next) || undefined;
         const nextKey = nextPageContentKey(next);

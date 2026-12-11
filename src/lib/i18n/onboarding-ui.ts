@@ -194,6 +194,19 @@ export type UiKey =
   | 'reviewHidePreview'
   | 'reviewClosePreview'
   | 'reviewLivePreview'
+  | 'billingIntervalAria'
+  | 'billingMonthly'
+  | 'billingAnnual'
+  | 'sendMessageAria'
+  | 'readRepliesAloudAria'
+  | 'themeToLight'
+  | 'themeToDark'
+  | 'previewLayoutSubtitle'
+  | 'progressSectionWord'
+  | 'progressStepWord'
+  | 'paletteSwatchAria'
+  | 'productDescriptionDraftRetail'
+  | 'productDescriptionDraftService'
   | 'reviewPreviewDialogTitle'
   | 'reviewTabListLabel'
   | 'reviewLaunchPaymentsChecklist'
@@ -704,6 +717,21 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewHidePreview: 'Hide preview',
   reviewClosePreview: 'Close preview',
   reviewLivePreview: 'Live preview',
+  billingIntervalAria: 'Billing interval',
+  billingMonthly: 'Monthly',
+  billingAnnual: 'Annual (2 months free)',
+  sendMessageAria: 'Send message',
+  readRepliesAloudAria: 'Read replies aloud',
+  themeToLight: 'Switch to light mode',
+  themeToDark: 'Switch to dark mode',
+  previewLayoutSubtitle: '{layout} · header & footer applied',
+  progressSectionWord: 'Section',
+  progressStepWord: 'Step',
+  paletteSwatchAria: 'Colour palette: {name}',
+  productDescriptionDraftRetail:
+    'Optional starting point for {product}: materials, sizing, or what is in the box ({topic}).',
+  productDescriptionDraftService:
+    "Optional starting point for {product}: what's included, duration, and how customers book ({topic}).",
   reviewPreviewDialogTitle: 'Site preview',
   reviewTabListLabel: 'Review sections',
   reviewLaunchPaymentsChecklist:
@@ -980,6 +1008,21 @@ const af: Record<UiKey, string> = {
   reviewHidePreview: 'Versteek voorskou',
   reviewClosePreview: 'Maak voorskou toe',
   reviewLivePreview: 'Lewendige voorskou',
+  billingIntervalAria: 'Faktuur-interval',
+  billingMonthly: 'Maandeliks',
+  billingAnnual: 'Jaarliks (2 maande gratis)',
+  sendMessageAria: 'Stuur boodskap',
+  readRepliesAloudAria: 'Lees antwoorde hardop',
+  themeToLight: 'Skakel oor na ligte modus',
+  themeToDark: 'Skakel oor na donker modus',
+  previewLayoutSubtitle: '{layout} · kop- en voetskrif toegepas',
+  progressSectionWord: 'Afdeling',
+  progressStepWord: 'Stap',
+  paletteSwatchAria: 'Kleurtema: {name}',
+  productDescriptionDraftRetail:
+    'Opsionele vertrekpunt vir {product}: materiale, groottes of wat in die boks is ({topic}).',
+  productDescriptionDraftService:
+    'Opsionele vertrekpunt vir {product}: wat ingesluit is, duur en hoe klante bespreek ({topic}).',
   reviewPreviewDialogTitle: 'Werfvoorskou',
   reviewTabListLabel: 'Hersiening-afdelings',
   reviewLaunchPaymentsChecklist:
@@ -1254,6 +1297,21 @@ const zu: Record<UiKey, string> = {
   reviewHidePreview: 'Fihla ukubuka kuqala',
   reviewClosePreview: 'Vala ukubuka kuqala',
   reviewLivePreview: 'Ukubuka kuqala bukhoma',
+  billingIntervalAria: 'Isikhathi sebhili',
+  billingMonthly: 'Nyanga zonke',
+  billingAnnual: 'Ngonyaka (izinyanga ezimbili zamahhala)',
+  sendMessageAria: 'Thumela umlayezo',
+  readRepliesAloudAria: 'Funda izimpendulo ziphose',
+  themeToLight: 'Shintshela kumodi ekhanyayo',
+  themeToDark: 'Shintshela kumodi emnyama',
+  previewLayoutSubtitle: '{layout} · iheda ne-footer zisetshenzisiwe',
+  progressSectionWord: 'Isigaba',
+  progressStepWord: 'Isinyathelo',
+  paletteSwatchAria: 'Iphalethi yemibala: {name}',
+  productDescriptionDraftRetail:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: izinto, izinhluko, noma okusebhokisini ({topic}).',
+  productDescriptionDraftService:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: okufakiwe, isikhathi, nokubhuka kwamakhasimende ({topic}).',
   reviewPreviewDialogTitle: 'Ukubuka kwesayithi',
   reviewTabListLabel: 'Izingxenye zokubuyekeza',
   reviewLaunchPaymentsChecklist:

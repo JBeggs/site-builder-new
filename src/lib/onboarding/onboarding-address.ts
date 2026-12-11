@@ -5,6 +5,16 @@ export const ADDRESS_SKIP_OPTION = 'Skip';
 
 const POSTAL_CODE_RE = /\b(\d{4})\b/;
 
+/** Title-case locality names for display (e.g. pretoria → Pretoria). */
+export function titleCaseLocality(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.replace(
+    /\S+/g,
+    (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+  );
+}
+
 export function parseAddressBlob(text: string): Partial<OnboardingAddressParts> {
   const cleaned = text.trim();
   if (!cleaned) return {};
@@ -116,7 +126,7 @@ export function applyAddressInput(
         next.suburb = text;
         break;
       case 'city':
-        next.city = text;
+        next.city = titleCaseLocality(text);
         break;
       case 'postal': {
         const m = text.match(POSTAL_CODE_RE);

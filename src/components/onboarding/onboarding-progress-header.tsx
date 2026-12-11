@@ -2,6 +2,7 @@
 
 import { onboardingProgressForPhase } from '@/lib/onboarding/onboarding-progress';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 import { cn } from '@/lib/utils';
 
 export function OnboardingProgressHeader({
@@ -18,6 +19,8 @@ export function OnboardingProgressHeader({
     Math.round((stepInSection / Math.max(stepsInSection, 1)) * 100)
   );
 
+  const sectionWordFull = uiString(language, 'progressSectionWord');
+  const stepWordFull = uiString(language, 'progressStepWord');
   const sectionWord =
     language === 'af'
       ? 'Afd'
@@ -25,9 +28,9 @@ export function OnboardingProgressHeader({
         ? 'Isig'
         : language === 'xh'
           ? 'Icd'
-          : 'Sec';
+          : sectionWordFull.slice(0, 3);
   const stepWord =
-    language === 'af' ? 'St' : language === 'zu' ? 'Isin' : language === 'xh' ? 'Iny' : 'Step';
+    language === 'af' ? 'St' : language === 'zu' ? 'Isin' : language === 'xh' ? 'Iny' : stepWordFull.slice(0, 4);
 
   return (
     <div
@@ -39,7 +42,7 @@ export function OnboardingProgressHeader({
           <span className="max-[400px]:hidden">
             {sectionLabel}
             <span className="ml-1.5 font-normal text-[var(--muted)]">
-              · {sectionWord === 'Sec' ? 'Section' : sectionWord} {sectionIndex}/{sectionTotal}
+              · {sectionWordFull} {sectionIndex}/{sectionTotal}
             </span>
           </span>
           <span className="hidden max-[400px]:inline">
@@ -48,7 +51,7 @@ export function OnboardingProgressHeader({
           </span>
         </span>
         <span className="shrink-0 max-[400px]:hidden">
-          {stepWord === 'Step' ? 'Step' : stepWord} {stepInSection} / {stepsInSection}
+          {stepWordFull} {stepInSection} / {stepsInSection}
         </span>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-[var(--border)] sm:h-1.5">

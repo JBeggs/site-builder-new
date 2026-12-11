@@ -698,7 +698,7 @@ function FeaturesTab({
         <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
       ))}
       {featureSections.map((section) => {
-        const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+        const heading = featureConsentPlanSectionHeading(section.plan, siteMode, scripted);
         const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
         return (
           <section key={section.plan} className="space-y-2">
@@ -731,7 +731,9 @@ function FeaturesTab({
                   >
                     <div className="min-w-0 space-y-1">
                       <span className="font-medium">{explanation.title}</span>
-                      <p className="text-xs leading-relaxed text-[var(--muted)]">{f.description}</p>
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">
+                        {explanation.body}
+                      </p>
                       {siteLocked ? (
                         <p className="text-xs text-[var(--muted)]">
                           {f.newsOnly ? (

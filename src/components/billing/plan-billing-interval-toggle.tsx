@@ -2,21 +2,24 @@
 
 import { cn } from '@/lib/utils';
 import type { BillingInterval } from '@/config/billing-checkout';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 
 export function PlanBillingIntervalToggle({
   value,
   onChange,
   className,
+  lang = 'en',
 }: {
   value: BillingInterval;
   onChange: (interval: BillingInterval) => void;
   className?: string;
+  lang?: string;
 }) {
   return (
     <div
       className={cn('inline-flex rounded-lg border border-[var(--border)] p-0.5', className)}
       role="group"
-      aria-label="Billing interval"
+      aria-label={uiString(lang, 'billingIntervalAria')}
       data-testid="plan-billing-interval-toggle"
     >
       <IntervalButton
@@ -24,14 +27,14 @@ export function PlanBillingIntervalToggle({
         onClick={() => onChange('monthly')}
         testId="plan-interval-monthly"
       >
-        Monthly
+        {uiString(lang, 'billingMonthly')}
       </IntervalButton>
       <IntervalButton
         pressed={value === 'annual'}
         onClick={() => onChange('annual')}
         testId="plan-interval-annual"
       >
-        Annual (2 months free)
+        {uiString(lang, 'billingAnnual')}
       </IntervalButton>
     </div>
   );

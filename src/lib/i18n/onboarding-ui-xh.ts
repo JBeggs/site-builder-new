@@ -228,6 +228,21 @@ export const xh: Record<UiKey, string> = {
   reviewHidePreview: 'Fihla umboniso',
   reviewClosePreview: 'Vala umboniso',
   reviewLivePreview: 'Umboniso obukhoma',
+  billingIntervalAria: 'Ixesha lebhili',
+  billingMonthly: 'Ngenyanga',
+  billingAnnual: 'Ngonyaka (iinyanga ezimbini simahla)',
+  sendMessageAria: 'Thumela umyalezo',
+  readRepliesAloudAria: 'Funda iimpendulo ziphose',
+  themeToLight: 'Tshintshela kumodi ekhanyayo',
+  themeToDark: 'Tshintshela kumodi emnyama',
+  previewLayoutSubtitle: '{layout} · iheda ne-footer zisetyenzisiwe',
+  progressSectionWord: 'Icandelo',
+  progressStepWord: 'Inyathelo',
+  paletteSwatchAria: 'Iphalethi yemibala: {name}',
+  productDescriptionDraftRetail:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: izinto, ubungakanani, okanye okusebhokisini ({topic}).',
+  productDescriptionDraftService:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: okufakiwe, ixesha, nendlela yokubhuka ({topic}).',
   reviewPreviewDialogTitle: 'Umboniso wesayithi',
   reviewTabListLabel: 'Icandelo lophononongo',
   reviewLaunchPaymentsChecklist:

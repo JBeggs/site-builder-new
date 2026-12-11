@@ -34,7 +34,12 @@ export function OnboardingChatToolbar({
         </CardTitle>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <AiUsageRingLive language={chatLang} size="sm" className="max-[400px]:scale-90" />
-          <ThemeToggle compact className="sm:h-auto sm:w-auto sm:p-2" />
+          <ThemeToggle
+            compact
+            className="sm:h-auto sm:w-auto sm:p-2"
+            ariaLabelLight={uiString(chatLang, 'themeToLight')}
+            ariaLabelDark={uiString(chatLang, 'themeToDark')}
+          />
           {!siteLaunched && (
             <Button
               type="button"

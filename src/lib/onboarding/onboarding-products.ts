@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { assertCanAddProducts, buildProductLimitSnapshot } from '@/lib/commerce/product-limits';
 import { productLimitUserMessageLocalized } from '@/lib/i18n/onboarding-assistant-copy';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 import type { DraftProduct, OnboardingState, ProductCollectStep } from './types';
 
 export const PRODUCTS_ADD_LATER_OPTION = "I'll add products later";
@@ -16,11 +17,12 @@ export function isServiceOffering(state: OnboardingState): boolean {
 }
 
 export function buildDescriptionDraft(state: OnboardingState, productName: string): string {
+  const lang = state.chatLanguage || 'en';
   const topic = state.whatYouSell?.trim() || 'what you offer';
-  if (isServiceOffering(state)) {
-    return `Optional starting point for ${productName}: what's included, duration, and how customers book (${topic}).`;
-  }
-  return `Optional starting point for ${productName}: materials, sizing, or what is in the box (${topic}).`;
+  const key = isServiceOffering(state)
+    ? 'productDescriptionDraftService'
+    : 'productDescriptionDraftRetail';
+  return uiString(lang, key).replace('{product}', productName).replace('{topic}', topic);
 }
 
 export function isProductsPhaseComplete(state: OnboardingState): boolean {

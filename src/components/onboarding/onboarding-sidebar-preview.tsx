@@ -66,7 +66,7 @@ export function OnboardingSidebarPreview({
           {uiString(titleLang, 'reviewLivePreview')}
         </CardTitle>
         <p className="text-xs text-[var(--muted)]">
-          {entry.label} · header & footer applied
+          {uiString(titleLang, 'previewLayoutSubtitle').replace('{layout}', entry.label)}
         </p>
       </CardHeader>
       <CardContent>

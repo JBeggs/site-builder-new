@@ -30,6 +30,7 @@ import {
   shouldApplyOnboardingSession,
 } from '@/lib/onboarding/onboarding-transient';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { onboardingProgressSetupTitle } from '@/lib/i18n/onboarding-progress-sections';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import {
   languageQuickReplyLabels,
@@ -1268,7 +1269,10 @@ export function OnboardingApp() {
 
   if (!clientReady && !progressDemoActive()) {
     return (
-      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <OnboardingShell
+        progressHydrated={clientReady && progressHydrated}
+        setupTitle={onboardingProgressSetupTitle(chatLang)}
+      >
         <div className="mx-auto min-h-0 w-full max-w-6xl flex-1 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)] max-[400px]:rounded-none max-[400px]:border-x-0" />
       </OnboardingShell>
     );
@@ -1276,7 +1280,10 @@ export function OnboardingApp() {
 
   if (screen === 'review') {
     return (
-      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <OnboardingShell
+        progressHydrated={clientReady && progressHydrated}
+        setupTitle={onboardingProgressSetupTitle(chatLang)}
+      >
         <OnboardingReviewPanel
           lang={chatLang}
           state={state}
@@ -1322,7 +1329,10 @@ export function OnboardingApp() {
 
   if (screen === 'progress') {
     return (
-      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <OnboardingShell
+        progressHydrated={clientReady && progressHydrated}
+        setupTitle={onboardingProgressSetupTitle(chatLang)}
+      >
         <Card className="mx-auto max-w-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1412,7 +1422,10 @@ export function OnboardingApp() {
   }
 
   return (
-    <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+    <OnboardingShell
+      progressHydrated={clientReady && progressHydrated}
+      setupTitle={onboardingProgressSetupTitle(chatLang)}
+    >
       <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden sm:max-w-6xl">
         {siteLaunched && (
           <div className="mb-4 shrink-0 max-[400px]:mb-0 max-[400px]:px-3 max-[400px]:pt-3">
@@ -1762,7 +1775,7 @@ export function OnboardingApp() {
                 disabled={loading || launching || state.phase === 'account_password'}
                 placeholder={composerPlaceholder}
                 language={chatLang}
-                ariaLabel="Send message"
+                ariaLabel={uiString(chatLang, 'sendMessageAria')}
                 compactRow
                 trailing={
                   <div className="flex shrink-0 items-center gap-0.5">
@@ -1786,7 +1799,7 @@ export function OnboardingApp() {
                       disabled={
                         loading || !input.trim() || state.phase === 'account_password'
                       }
-                      aria-label="Send message"
+                      aria-label={uiString(chatLang, 'sendMessageAria')}
                     >
                       <Send className="h-4 w-4" aria-hidden />
                     </Button>
@@ -1818,7 +1831,10 @@ export function OnboardingApp() {
                   className="flex justify-between gap-3 border-b border-[var(--border)]/60 pb-2"
                 >
                   <span className="text-[var(--muted)]">{row.label}</span>
-                  <span className="text-right font-medium text-[var(--foreground)]">
+                  <span
+                    className="min-w-0 max-w-[58%] truncate text-right font-medium text-[var(--foreground)]"
+                    title={row.value || undefined}
+                  >
                     {row.value || '—'}
                   </span>
                 </div>
@@ -1897,9 +1913,11 @@ function StepDot({ state }: { state: string }) {
 function OnboardingShell({
   children,
   progressHydrated,
+  setupTitle,
 }: {
   children: React.ReactNode;
   progressHydrated?: boolean;
+  setupTitle: string;
 }) {
   return (
     <main
@@ -1910,7 +1928,7 @@ function OnboardingShell({
         'px-3 py-3 sm:px-4 sm:py-4 max-[400px]:p-0'
       )}
     >
-      <h1 className="sr-only">Set up your site</h1>
+      <h1 className="sr-only">{setupTitle}</h1>
       {children}
     </main>
   );

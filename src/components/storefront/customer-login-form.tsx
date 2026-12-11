@@ -101,7 +101,10 @@ export function CustomerLoginForm() {
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-[var(--border)] p-6">
         <p className="text-sm text-[var(--muted)]">
           New here?{' '}
-          <Link href="/account/signup" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+          <Link
+            href="/account/signup"
+            className="inline-flex min-h-11 min-w-11 items-center py-2 text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          >
             Create an account
           </Link>
         </p>
@@ -126,7 +129,7 @@ export function CustomerLoginForm() {
         </div>
         <Link
           href="/account/forgot-password"
-          className="text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          className="inline-flex min-h-11 items-center py-2 text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           Forgot password?
         </Link>

@@ -23,4 +23,4 @@ const HEADER_AUTH_LINK_IDS: StorefrontOwnerNavId[] = [
 
 export const STOREFRONT_OWNER_HEADER_AUTH_LINKS = STOREFRONT_OWNER_PRIMARY_NAV.filter((item) =>
   HEADER_AUTH_LINK_IDS.includes(item.id)
-).map((item) => ({ label: item.label, href: item.href }));
+).map((item) => ({ id: item.id, label: item.label, href: item.href }));

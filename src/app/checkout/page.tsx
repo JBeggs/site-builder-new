@@ -314,7 +314,7 @@ export default function CheckoutPage() {
                   <input
                     type="radio"
                     name="delivery"
-                    className="h-5 w-5 shrink-0 accent-[var(--accent)]"
+                    className="h-6 w-6 shrink-0 accent-[var(--accent)]"
                     checked={form.deliveryMethod === 'standard'}
                     onChange={() => setForm((f) => ({ ...f, deliveryMethod: 'standard' }))}
                   />
@@ -326,7 +326,7 @@ export default function CheckoutPage() {
                     <input
                       type="radio"
                       name="delivery"
-                      className="h-5 w-5 shrink-0 accent-[var(--accent)]"
+                      className="h-6 w-6 shrink-0 accent-[var(--accent)]"
                       checked={form.deliveryMethod === 'collect'}
                       onChange={() => setForm((f) => ({ ...f, deliveryMethod: 'collect' }))}
                     />
@@ -386,10 +386,14 @@ export default function CheckoutPage() {
                 <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
                   <h2 className="font-semibold">Payment</h2>
                   {visiblePaymentProviders.map((p) => (
-                    <label key={p} className="flex items-center gap-2 text-sm capitalize">
+                    <label
+                      key={p}
+                      className="flex min-h-11 items-center gap-3 text-sm capitalize"
+                    >
                       <input
                         type="radio"
                         name="payment"
+                        className="h-6 w-6 shrink-0 accent-[var(--accent)]"
                         checked={form.paymentMethod === p}
                         onChange={() => setForm((f) => ({ ...f, paymentMethod: p }))}
                       />

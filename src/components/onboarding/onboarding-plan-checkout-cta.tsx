@@ -55,6 +55,7 @@ export function OnboardingPlanCheckoutCta({
         <PlanBillingIntervalToggle
           value={interval}
           onChange={(next) => onIntervalChange(next)}
+          lang={scripted}
         />
       </div>
       <p className="text-xs text-[var(--muted)]">

@@ -1,6 +1,8 @@
 import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
 import { planPublicLabel } from '@/config/plan-display';
 import { PLAN_FEATURES, planFeatures } from '@/config/plan-features';
+import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { OWNER_FEATURE_CONSENT_LINKS } from './feature-consent-catalog';
 
 export type FeatureConsentPlanSectionHeading = {
@@ -16,8 +18,35 @@ export type FeatureConsentPlanSectionHeading = {
 /** Upgrade / billing entry point on the owner dashboard (AI plans widget). */
 export const FEATURE_CONSENT_UPGRADE_HREF = OWNER_FEATURE_CONSENT_LINKS.upgrade;
 
-function formatPlanPrice(zar: number): string {
-  return zar === 0 ? 'R0/month' : `R${zar.toLocaleString('en-US')}/month`;
+function formatPlanPrice(zar: number, lang: ScriptedChatLang): string {
+  const perMonth = { en: '/month', af: '/maand', zu: '/inyanga', xh: '/inyanga' }[lang];
+  return zar === 0 ? `R0${perMonth}` : `R${zar.toLocaleString('en-US')}${perMonth}`;
+}
+
+function keyLimitSummaryLocalized(
+  planId: AiPlanId,
+  siteMode: 'commerce' | 'news' | undefined,
+  lang: ScriptedChatLang
+): string {
+  const aiPlan = AI_PLANS[planId];
+  const caps = PLAN_FEATURES[planId];
+  if (!aiPlan || !caps) return '';
+  if (planId === 'news' || siteMode === 'news') {
+    const news: Record<ScriptedChatLang, string> = {
+      en: `News publisher · ${aiPlan.monthlyEdits.toLocaleString('en-US')} AI edits/month`,
+      af: `Nuuspubliseerder · ${aiPlan.monthlyEdits.toLocaleString('en-US')} KI-wysigings/maand`,
+      zu: `Umshicileli wezindaba · ${aiPlan.monthlyEdits.toLocaleString('en-US')} ukuhlela kwe-AI/inyanga`,
+      xh: `Umshicileli wemihla · ${aiPlan.monthlyEdits.toLocaleString('en-US')} ukuhlela kwe-AI/inyanga`,
+    };
+    return news[lang];
+  }
+  const commerce: Record<ScriptedChatLang, string> = {
+    en: `Up to ${caps.maxProducts} products · ${aiPlan.monthlyEdits} AI edits/month`,
+    af: `Tot ${caps.maxProducts} produkte · ${aiPlan.monthlyEdits} KI-wysigings/maand`,
+    zu: `Kufikela ku-${caps.maxProducts} imikhiqizo · ${aiPlan.monthlyEdits} ukuhlela kwe-AI/inyanga`,
+    xh: `Ukufikela kwiimveliso ezi-${caps.maxProducts} · ${aiPlan.monthlyEdits} ukuhlela kwe-AI/inyanga`,
+  };
+  return commerce[lang];
 }
 
 /**
@@ -26,8 +55,10 @@ function formatPlanPrice(zar: number): string {
  */
 export function featureConsentPlanSectionHeading(
   planId: AiPlanId,
-  siteMode?: 'commerce' | 'news'
+  siteMode?: 'commerce' | 'news',
+  lang?: string
 ): FeatureConsentPlanSectionHeading {
+  const scripted = asScriptedChatLang(lang);
   const aiPlan = AI_PLANS[planId];
   const caps = PLAN_FEATURES[planId];
   if (!aiPlan || !caps) {
@@ -45,16 +76,13 @@ export function featureConsentPlanSectionHeading(
   const priceConfigured =
     typeof priceZarMonthly === 'number' && priceZarMonthly === aiPlan.priceZar;
 
-  const keyLimitSummary =
-    planId === 'news' || siteMode === 'news'
-      ? `News publisher · ${aiPlan.monthlyEdits.toLocaleString('en-US')} AI edits/month`
-      : `Up to ${caps.maxProducts} products · ${aiPlan.monthlyEdits} AI edits/month`;
+  const keyLimitSummary = keyLimitSummaryLocalized(planId, siteMode, scripted);
 
   return {
     planId,
     label: planPublicLabel(planId),
     priceZarMonthly,
-    priceFormatted: formatPlanPrice(priceZarMonthly),
+    priceFormatted: formatPlanPrice(priceZarMonthly, scripted),
     keyLimitSummary,
     priceConfigured,
   };

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { applyAddressInput, titleCaseLocality } from './onboarding-address';
 import { runScriptedOnboardingTurn } from '@/lib/server/onboarding-script';
 import { emptyOnboardingState, type ChatMessage } from './types';
 
@@ -49,5 +50,11 @@ describe('onboarding address step', () => {
     const turn = runScriptedOnboardingTurn([userMsg('Online only, no street address')], state);
     assert.equal(turn.state.addressLine, 'Online only — no street address');
     assert.equal(turn.state.phase, 'contact');
+  });
+
+  it('title-cases city field for preview display', () => {
+    const next = applyAddressInput({}, 'pretoria', 'city');
+    assert.equal(next.city, 'Pretoria');
+    assert.equal(titleCaseLocality('cape town'), 'Cape Town');
   });
 });
