@@ -25,12 +25,13 @@ export function stripBrandImageFlightForLocalStorage(state: OnboardingState): On
 }
 
 export function shouldClearBrandImageJobBeforeStart(
-  _pending: 'logo' | 'banner',
+  pending: 'logo' | 'banner',
   job: OnboardingBrandImageCursorJob | undefined
 ): boolean {
   if (!job) return false;
   if (brandImageCursorJobIsStale(job)) return true;
-  return true;
+  if (job.kind !== pending) return true;
+  return false;
 }
 
 /** True when a non-stale job would block a new start for the same kind. */

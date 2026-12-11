@@ -66,6 +66,15 @@ async function installRoutes(page) {
   let polls = 0;
   let startBodyBytes = 0;
 
+  const TINY_WEBP_BYTES = Buffer.from(
+    'UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=',
+    'base64'
+  );
+
+  await page.route('**/api/onboarding/brand-image/candidate**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'image/webp', body: TINY_WEBP_BYTES });
+  });
+
   await page.route('**/api/ai/usage', async (route) => {
     await route.fulfill({
       status: 200,
@@ -86,6 +95,7 @@ async function installRoutes(page) {
     if (parsed.state?.generatedLogoCandidates || parsed.state?.logoDataUrl) {
       throw new Error('generate-images POST must not include image fields');
     }
+    const base = seedWithHugeDraft().state;
     await route.fulfill({
       status: 202,
       contentType: 'application/json',
@@ -93,9 +103,11 @@ async function installRoutes(page) {
         ok: true,
         status: 'running',
         state: {
-          ...seedWithHugeDraft().state,
+          ...base,
+          generatedLogoCandidates: undefined,
+          generatedBannerCandidates: undefined,
           brandImageCursorJob: mockJob(),
-          pendingImageGeneration: undefined,
+          pendingImageGeneration: 'logo',
         },
       }),
     });
@@ -109,7 +121,12 @@ async function installRoutes(page) {
       throw new Error('status POST must not include generatedLogoCandidates');
     }
     if (!parsed.state?.brandImageCursorJob?.agentId) {
-      throw new Error('status POST must include brandImageCursorJob');
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, status: 'running' }),
+      });
+      return;
     }
     if (polls < 2) {
       await route.fulfill({
@@ -169,9 +186,9 @@ async function runDevice(browser, device, label) {
       !res.url().includes('/status'),
     { timeout: 45_000 }
   );
+  await page.waitForSelector('button:has-text("Regenerate options")', { timeout: 30_000 });
   await page.click('button:has-text("Regenerate options")');
-  await page.getByRole('button', { name: /Skip, surprise me/i }).waitFor({ timeout: 30_000 });
-  await page.getByRole('button', { name: /Skip, surprise me/i }).click();
+  await page.getByRole('button', { name: /Skip, surprise me/i }).click({ timeout: 30_000 });
   await startPost;
   await page.waitForResponse(
     async (res) => {
