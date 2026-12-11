@@ -195,6 +195,10 @@ export const xh: Record<UiKey, string> = {
   brandImageProgressHint: 'Gcina eli thebhu livulekile ngelixa sisebenza.',
   brandImageProgressStillWorking: 'Sisasebenza — kufuphi ukuba sigqibe…',
   brandImageChatWorking: 'Siyenza imifanekiso…',
+  brandImagePricingNoteFree:
+    'Ilogo yakho yokuqala kunye nebhanara yephepha lokuqala zibandakanyiwe — esi sikhathi asisebenzisi uhlelo lwe-AI wenyanga.',
+  brandImagePricingNotePaid:
+    'Oku phinda wenze kusebenzisa enye ye-AI edits yakho yenyanga. Ufuna ngakumbi? Thelekisa iiplani okanye uthenge iiphakethe zekhredithi.',
   imageUploadInvalidType: 'Nceda ukhethe umfanekiso we-JPEG, PNG, GIF, okanye i-WebP.',
   imageErrorSkipLogo: 'Yeqa ilogo okwangoku',
   imageErrorSkipBanner: 'Yeqa ibhanara okwangoku',
@@ -222,6 +226,7 @@ export const xh: Record<UiKey, string> = {
   reviewTabProducts: 'Imveliso',
   reviewTabFeatures: 'Iimpawu',
   reviewTabPlan: 'Iplani',
+  reviewTabNeedsAttention: 'Idinga ingqalelo',
   reviewSave: 'Gcina',
   reviewSaved: 'Igciniwe',
   reviewShowPreview: 'Bonisa umboniso',

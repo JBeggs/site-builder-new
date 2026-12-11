@@ -22,7 +22,10 @@ import {
   readLegacyAuthTokens,
   readOwnerRefreshTokens,
 } from '@/lib/owner/owner-auth-tokens';
-import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
+import {
+  builtinStorefrontDemoProducts,
+  builtinStorefrontDemoProductsNoImages,
+} from '@/lib/storefront/builtin-storefront-products';
 import { normalizeApiList } from '@/lib/server/normalize-api-list';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
@@ -582,8 +585,11 @@ export const publicApi = {
     return fetchApi(`/v1/public/${slug}/company/seo/`, {}, false);
   },
 
-  async getProducts(slug: string): Promise<Product[]> {
-    if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
+  async getProducts(slug: string, opts?: { demoNoImages?: boolean }): Promise<Product[]> {
+    if (mockPublicEnabled()) {
+      if (opts?.demoNoImages) return builtinStorefrontDemoProductsNoImages();
+      return builtinStorefrontDemoProducts();
+    }
     const response = await fetchApi<unknown>(`/v1/public/${slug}/products/`, {}, false);
     return normalizeApiList<Product>(response);
   },

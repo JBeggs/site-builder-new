@@ -13,6 +13,7 @@ import {
 import { useCart } from '@/components/cart/cart-provider';
 import { useCartToast } from '@/components/cart/cart-toast-provider';
 import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
+import { StorefrontImagePlaceholder } from '@/components/storefront/storefront-image-placeholder';
 
 const NEW_PRODUCT_DAYS = 30;
 
@@ -108,9 +109,12 @@ export function ProductCard({
               ) : null}
             </>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-[var(--muted)]">
-              Photo coming soon
-            </div>
+            <StorefrontImagePlaceholder
+              variant="product"
+              alt={`${product.name} — illustrative placeholder`}
+              brandColor={brandColor}
+              className="absolute inset-0"
+            />
           )}
           {(showNew || showSale) && (
             <div className="absolute left-2 top-2 flex flex-col gap-1">

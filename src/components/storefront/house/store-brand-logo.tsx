@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { AppImage } from '@/components/ui/app-image';
-import { monogramFromName, trimBrandImageSrc } from '@/lib/storefront/storefront-site';
+import { trimBrandImageSrc } from '@/lib/storefront/storefront-site';
+import { StorefrontImagePlaceholder } from '@/components/storefront/storefront-image-placeholder';
 import { cn } from '@/lib/utils';
 
 export function StoreBrandLogo({
@@ -26,32 +27,24 @@ export function StoreBrandLogo({
 }) {
   const [failed, setFailed] = useState(false);
   const resolved = trimBrandImageSrc(src);
-  const monogram = monogramFromName(name);
   const showMonogram = !resolved || failed;
 
   if (showMonogram) {
     return (
-      <div
-        className={cn(
-          'flex shrink-0 items-center justify-center rounded-md text-sm font-bold',
-          variant === 'header'
-            ? 'text-white'
-            : 'bg-[var(--surface)]/20 text-white',
-          monogramClassName,
-          className
-        )}
-        style={variant === 'header' && brandColor ? { backgroundColor: brandColor } : undefined}
-        aria-hidden
-      >
-        {monogram}
-      </div>
+      <StorefrontImagePlaceholder
+        variant="logo"
+        alt={`${name} logo`}
+        monogramName={name}
+        brandColor={brandColor || '#6366f1'}
+        className={cn('shrink-0 rounded-md', monogramClassName, className)}
+      />
     );
   }
 
   return (
     <AppImage
       src={resolved}
-      alt=""
+      alt={`${name} logo`}
       width={width}
       height={height}
       className={cn('shrink-0 rounded-md object-cover', className)}

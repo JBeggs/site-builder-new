@@ -2,7 +2,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-cp "$ROOT/e2e/fixtures/site-config.json" "$ROOT/site-config.json"
+if [[ "${E2E_KEEP_SITE_CONFIG:-}" != "1" ]]; then
+  cp "$ROOT/e2e/fixtures/site-config.json" "$ROOT/site-config.json"
+fi
 export NODE_ENV=production
 export VERCEL=1
 export AI_USAGE_BACKEND=true

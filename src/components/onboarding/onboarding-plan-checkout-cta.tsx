@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import type { AiPlanId } from '@/config/ai-allowances';
 import { planCheckoutEligible } from '@/config/billing-checkout';
-import { planPublicLabel, formatPlanPriceLine } from '@/config/plan-display';
+import { formatPlanPriceLine, planPublicLabelLocalized } from '@/config/plan-display';
 import { hostLabelForPlanCheckout } from '@/lib/billing/plan-checkout-domain';
 import { PlanBillingIntervalToggle } from '@/components/billing/plan-billing-interval-toggle';
 import { startOwnerPlanCheckout } from '@/lib/client/plan-checkout-client';
@@ -61,7 +61,7 @@ export function OnboardingPlanCheckoutCta({
       <p className="text-xs text-[var(--muted)]">
         {uiString(scripted, 'planCheckoutYocoHint').replace(
           '{plan}',
-          planPublicLabel(planId)
+          planPublicLabelLocalized(planId, scripted)
         )}
       </p>
       {error ? (

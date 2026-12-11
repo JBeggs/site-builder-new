@@ -192,6 +192,8 @@ export interface OnboardingState {
   bannerDescribeRegenerate?: boolean;
   /** While on logo_describe after Regenerate — Skip keeps existing notes. */
   logoDescribeRegenerate?: boolean;
+  /** Successful logo/banner generation jobs (first of each kind is free). */
+  brandImageGenerationCompleted?: { logo?: boolean; banner?: boolean };
   /** Signed API thumbnail URLs — not inline base64. */
   generatedLogoCandidates?: string[];
   generatedBannerCandidates?: string[];

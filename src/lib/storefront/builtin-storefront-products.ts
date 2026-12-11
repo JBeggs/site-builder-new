@@ -35,3 +35,10 @@ export const BUILTIN_STOREFRONT_DEMO_PRODUCTS: Product[] = [
 export function builtinStorefrontDemoProducts(): Product[] {
   return BUILTIN_STOREFRONT_DEMO_PRODUCTS.map((p) => ({ ...p }));
 }
+
+export function builtinStorefrontDemoProductsNoImages(): Product[] {
+  return BUILTIN_STOREFRONT_DEMO_PRODUCTS.map((p) => {
+    const { image: _image, images: _images, ...rest } = p;
+    return { ...rest, image: '' };
+  });
+}

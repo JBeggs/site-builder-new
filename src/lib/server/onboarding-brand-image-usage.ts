@@ -1,4 +1,5 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { isBrandImageFreeUsageKey } from '@/lib/onboarding/brand-image-generation-billing';
 import {
   brandImageJobLogId,
   type OnboardingBrandImageCursorJob,
@@ -25,8 +26,12 @@ export async function commitBrandImageGenerationUsage(
     | 'backendCommitted'
     | 'backendRefundAmounts'
     | 'onboardingSessionToken'
+    | 'chargesUsage'
   >
 ): Promise<{ usageCommitted: true } & AiEditReservation> {
+  if (!usageKey || isBrandImageFreeUsageKey(usageKey) || job?.chargesUsage === false) {
+    return { usageCommitted: true, consumptionId: '', backendCommitted: false };
+  }
   if (job?.usageCommitted) {
     return {
       usageCommitted: true,

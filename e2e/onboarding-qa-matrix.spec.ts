@@ -25,20 +25,20 @@ test.afterEach(() => {
 });
 
 async function selectLanguage(page: import('@playwright/test').Page, lang: 'en' | 'zu') {
-  const label = lang === 'zu' ? /^isiZulu$/i : /^English$/i;
   await expect(page.getByTestId('onboarding-progress-hydrated')).toBeAttached({ timeout: 60_000 });
   await expect(page.getByText(/Welcome|Siyakwamukela/i)).toBeVisible({ timeout: 30_000 });
-  if (lang === 'zu') {
-    await page.evaluate(() => {
-      const btn = [...document.querySelectorAll('button')].find((b) =>
-        /isizulu/i.test(b.textContent || '')
-      );
-      btn?.click();
-    });
-  } else {
-    await page.getByRole('button', { name: label }).click({ timeout: 30_000 });
-  }
+  await page.getByTestId(`onboarding-language-${lang}`).click({ timeout: 30_000 });
   await expect(page.getByTestId('onboarding-selectable-plans')).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(
+    (code) => {
+      const raw = localStorage.getItem('sitebuilder_onboarding_progress_v1');
+      if (!raw) return false;
+      const prog = JSON.parse(raw) as { state?: { chatLanguage?: string; phase?: string } };
+      return prog.state?.chatLanguage === code && prog.state?.phase !== 'language';
+    },
+    lang,
+    { timeout: 30_000 }
+  );
 }
 
 async function sendComposer(page: import('@playwright/test').Page, text: string, lang: 'en' | 'zu') {
@@ -84,6 +84,11 @@ async function driveWizardToLaunchBoundary(
     screen: 'chat',
   });
   await saveOwnerPassword(page, password);
+  await page.reload();
+  await gotoOnboardingHome(page);
+  await expect(page.locator('input[autocomplete="new-password"]')).toHaveCount(0, {
+    timeout: 20_000,
+  });
 
   const nearLaunch = {
     phase: 'review',
@@ -121,17 +126,14 @@ async function driveWizardToLaunchBoundary(
     featureConsent: { storefront_cookie_notice: true },
     answerReview: { completed: true },
   };
-  await page.request.put('/api/onboarding/progress', {
-    data: { state: nearLaunch, messages: [], screen: 'review' },
+  await putWizardProgress(page, {
+    state: nearLaunch,
+    messages: [],
+    screen: 'review',
   });
-  await page.reload();
-  await gotoOnboardingHome(page);
   if (lang === 'zu') {
-    const planTab = page.getByRole('tab', { name: /uhlelo|plan/i });
-    if (await planTab.isVisible().catch(() => false)) {
-      await planTab.click();
-      await assertNoZuEnglishLeaks(page);
-    }
+    await page.getByTestId('onboarding-review-tab-plan').click();
+    await assertNoZuEnglishLeaks(page);
   }
 
   await expect(page.getByRole('button', { name: /launch my site|qalisa isayithi yami/i })).toBeVisible({
@@ -152,35 +154,11 @@ for (const lang of ['en', 'zu'] as const) {
       await driveWizardToLaunchBoundary(page, lang);
 
       if (lang === 'zu') {
+        await page.getByTestId('onboarding-review-tab-features').click();
         await assertNoZuEnglishLeaks(page);
-        await page.getByRole('button', { name: /jump|buyekeza|review/i }).click().catch(() => {});
-        const featuresTab = page.getByRole('tab', { name: /imisebenzi|features/i });
-        if (await featuresTab.isVisible().catch(() => false)) {
-          await featuresTab.click();
-          await expect(page.getByText(/R0\/inyanga|R0\/month/i)).not.toBeVisible();
-        }
+        await expect(page.getByText(/R0\/month/i)).toHaveCount(0);
       }
 
-      if (lang === 'en' && vp.width === 1280) {
-        const pwd = 'RefreshKeepPass1!';
-        await putWizardProgress(page, {
-          state: {
-            phase: 'account_password',
-            chatLanguage: lang,
-            email: 'refresh@e2e.test',
-            companyName: 'Refresh Co',
-            billingPlanId: 'free',
-            firstName: 'Refresh',
-            lastName: 'Owner',
-          },
-          messages: [],
-          screen: 'chat',
-        });
-        await saveOwnerPassword(page, pwd);
-        await page.reload();
-        await gotoOnboardingHome(page);
-        await expect(page.locator('input[autocomplete="new-password"]')).toHaveCount(0);
-      }
     });
   }
 }

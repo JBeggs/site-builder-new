@@ -106,9 +106,7 @@ const ZU_ENGLISH_LEAKS = [
 ];
 
 export async function assertNoZuEnglishLeaks(page: Page) {
-  const scope = page.locator(
-    '[data-testid="onboarding-review-panel"], [data-testid="onboarding-chat-card"]'
-  ).first();
+  const scope = page.getByTestId('onboarding-review-panel');
   await scope.waitFor({ state: 'visible', timeout: 15_000 });
   const body = await scope.innerText();
   for (const re of ZU_ENGLISH_LEAKS) {

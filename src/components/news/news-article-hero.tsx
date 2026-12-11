@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AppImage } from '@/components/ui/app-image';
+import { StorefrontImagePlaceholder } from '@/components/storefront/storefront-image-placeholder';
 import { cn } from '@/lib/utils';
 
 export function NewsArticleHero({
@@ -10,19 +11,22 @@ export function NewsArticleHero({
   brandColor,
   variant = 'article',
   priority = false,
+  secondaryColor,
 }: {
   src?: string;
   title: string;
   brandColor: string;
   variant?: 'article' | 'card';
   priority?: boolean;
+  secondaryColor?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(src?.trim()) && !failed;
+  const placeholderAlt = `${title} — article image placeholder`;
 
   if (variant === 'card') {
     return (
-      <div className="relative min-h-[14rem] w-full min-w-0 overflow-hidden bg-[var(--image-placeholder)]">
+      <div className="relative min-h-[14rem] w-full min-w-0 overflow-hidden bg-[var(--surface)]">
         {showImage ? (
           <AppImage
             src={src!}
@@ -34,15 +38,13 @@ export function NewsArticleHero({
             onError={() => setFailed(true)}
           />
         ) : (
-          <div
-            className="flex h-full min-h-[14rem] items-end p-6 text-white"
-            style={{
-              background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColor}cc 45%, #1f2937 100%)`,
-            }}
-            aria-hidden
-          >
-            <span className="line-clamp-4 text-lg font-semibold opacity-90">{title}</span>
-          </div>
+          <StorefrontImagePlaceholder
+            variant="news"
+            alt={placeholderAlt}
+            brandColor={brandColor}
+            secondaryColor={secondaryColor}
+            className="min-h-[14rem]"
+          />
         )}
       </div>
     );
@@ -62,14 +64,12 @@ export function NewsArticleHero({
     );
   }
   return (
-    <div
-      className="mt-6 flex min-h-[12rem] max-w-full items-end rounded-xl p-6 text-white md:min-h-[16rem]"
-      style={{
-        background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColor}cc 45%, #1f2937 100%)`,
-      }}
-      aria-hidden
-    >
-      <span className="line-clamp-3 text-lg font-semibold opacity-90">{title}</span>
-    </div>
+    <StorefrontImagePlaceholder
+      variant="news"
+      alt={placeholderAlt}
+      brandColor={brandColor}
+      secondaryColor={secondaryColor}
+      className="mt-6 min-h-[12rem] rounded-xl md:min-h-[16rem]"
+    />
   );
 }

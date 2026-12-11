@@ -171,6 +171,8 @@ export type UiKey =
   | 'brandImageProgressHint'
   | 'brandImageProgressStillWorking'
   | 'brandImageChatWorking'
+  | 'brandImagePricingNoteFree'
+  | 'brandImagePricingNotePaid'
   | 'imageUploadInvalidType'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
@@ -188,6 +190,7 @@ export type UiKey =
   | 'reviewTabProducts'
   | 'reviewTabFeatures'
   | 'reviewTabPlan'
+  | 'reviewTabNeedsAttention'
   | 'reviewSave'
   | 'reviewSaved'
   | 'reviewShowPreview'
@@ -422,6 +425,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandImageProgressHint',
   'brandImageProgressStillWorking',
   'brandImageChatWorking',
+  'brandImagePricingNoteFree',
+  'brandImagePricingNotePaid',
   'imageUploadInvalidType',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
@@ -439,6 +444,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewTabProducts',
   'reviewTabFeatures',
   'reviewTabPlan',
+  'reviewTabNeedsAttention',
   'reviewSave',
   'reviewSaved',
   'reviewShowPreview',
@@ -684,6 +690,10 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandImageProgressHint: 'Keep this tab open while we work.',
   brandImageProgressStillWorking: 'Still working — almost there…',
   brandImageChatWorking: 'Generating images…',
+  brandImagePricingNoteFree:
+    'Your first logo and first homepage banner are included — this run does not use a monthly AI edit.',
+  brandImagePricingNotePaid:
+    'This regeneration uses one of your monthly AI edits. Need more? Compare plans or buy credit packs anytime.',
   imageUploadInvalidType: 'Please choose a JPEG, PNG, GIF, or WebP image.',
   imageErrorSkipLogo: 'Skip logo for now',
   imageErrorSkipBanner: 'Skip banner for now',
@@ -711,6 +721,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewTabProducts: 'Products',
   reviewTabFeatures: 'Features',
   reviewTabPlan: 'Plan',
+  reviewTabNeedsAttention: 'Needs attention',
   reviewSave: 'Save',
   reviewSaved: 'Saved',
   reviewShowPreview: 'Show preview',
@@ -975,6 +986,10 @@ const af: Record<UiKey, string> = {
   brandImageProgressHint: 'Hou hierdie oortjie oop terwyl ons werk.',
   brandImageProgressStillWorking: 'Nog besig — amper klaar…',
   brandImageChatWorking: 'Genereer beelde…',
+  brandImagePricingNoteFree:
+    'Jou eerste logo en eerste tuisblad-banier is ingesluit — hierdie run gebruik nie ’n maandelikse KI-wysiging nie.',
+  brandImagePricingNotePaid:
+    'Hierdie hergenereer gebruik een van jou maandelikse KI-wysigings. Meer nodig? Vergelyk planne of koop kredietpakkette.',
   imageUploadInvalidType: "Kies 'n JPEG-, PNG-, GIF- of WebP-beeld.",
   imageErrorSkipLogo: 'Slaan logo vir eers oor',
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
@@ -1002,6 +1017,7 @@ const af: Record<UiKey, string> = {
   reviewTabProducts: 'Produkte',
   reviewTabFeatures: 'Kenmerke',
   reviewTabPlan: 'Plan',
+  reviewTabNeedsAttention: 'Benodig aandag',
   reviewSave: 'Stoor',
   reviewSaved: 'Gestoor',
   reviewShowPreview: 'Wys voorskou',
@@ -1264,6 +1280,10 @@ const zu: Record<UiKey, string> = {
   brandImageProgressHint: 'Gcina leli thebhu livuliwe ngesikhathi sisebenza.',
   brandImageProgressStillWorking: 'Sisasebenza — cishe silile…',
   brandImageChatWorking: 'Sikhiqiza izithombe…',
+  brandImagePricingNoteFree:
+    'Ilogo lakho lokuqala kanye nebhanera yekhasi lokuqala zifakiwe — lesi sikhathi asisetshenzisi ukuhlela kwe-AI kwanyanga.',
+  brandImagePricingNotePaid:
+    'Lokhu kuphinda ukwenza kusebenzisa okukodwa kwama-edit akho e-AI anyanga zonke. Udinga okuningi? Qhathanisa izinhlelo noma uthenge amaphakethe ekhredithi.',
   imageUploadInvalidType: 'Khetha isithombe se-JPEG, PNG, GIF, noma WebP.',
   imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
@@ -1291,6 +1311,7 @@ const zu: Record<UiKey, string> = {
   reviewTabProducts: 'Imikhiqizo',
   reviewTabFeatures: 'Izici',
   reviewTabPlan: 'Iplani',
+  reviewTabNeedsAttention: 'Idinga ukunakwa',
   reviewSave: 'Londoloza',
   reviewSaved: 'Kulondoloziwe',
   reviewShowPreview: 'Bonisa ukubuka kuqala',

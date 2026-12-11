@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { AppImage } from '@/components/ui/app-image';
 import { cn } from '@/lib/utils';
+import { StorefrontImagePlaceholder } from '@/components/storefront/storefront-image-placeholder';
 
 export function ProductGallery({
   images,
@@ -23,14 +24,12 @@ export function ProductGallery({
         {main ? (
           <AppImage src={main} alt={name} fill className="object-cover" />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-[var(--muted)]">
-            <div
-              className="h-10 w-10 rounded-full opacity-40"
-              style={{ backgroundColor: brandColor }}
-              aria-hidden
-            />
-            Product photo coming soon
-          </div>
+          <StorefrontImagePlaceholder
+            variant="product"
+            alt={`${name} — illustrative placeholder`}
+            brandColor={brandColor}
+            className="absolute inset-0"
+          />
         )}
       </div>
       {list.length > 1 && (

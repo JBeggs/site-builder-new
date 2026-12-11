@@ -76,7 +76,7 @@ export function StorefrontShell({
       setLoading(true);
       try {
         const [p, c] = await Promise.all([
-          publicApi.getProducts(slug),
+          publicApi.getProducts(slug, { demoNoImages: config.demoStorefrontNoImages }),
           publicApi.getCategories(slug),
         ]);
         setProducts(p);

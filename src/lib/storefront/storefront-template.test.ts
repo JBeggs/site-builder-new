@@ -33,15 +33,21 @@ describe('built-in storefront template (onboarding publish)', () => {
     assert.ok(!/builder_subdomain_branding/i.test(combined));
   });
 
-  it('published storefront headers use visible manager auth links component', () => {
+  it('published storefront surfaces owner admin bar above chrome', () => {
     const root = path.dirname(fileURLToPath(import.meta.url));
-    const headerPaths = [
+    const frame = readFileSync(
+      path.join(root, '../../components/storefront/storefront-frame.tsx'),
+      'utf8'
+    );
+    assert.match(frame, /StorefrontOwnerAdminBar/);
+    const headers = [
       '../../components/storefront/house/house-header.tsx',
       '../../components/storefront/house/house-news-header.tsx',
-    ].map((p) => path.join(root, p));
-    const combined = headerPaths.map((p) => readFileSync(p, 'utf8')).join('\n');
-    assert.match(combined, /StorefrontHeaderAuthLinks/);
-    assert.match(combined, /StorefrontManagerHeaderLinks|storefront-header-auth-links/);
+    ]
+      .map((p) => path.join(root, p))
+      .map((p) => readFileSync(p, 'utf8'))
+      .join('\n');
+    assert.doesNotMatch(headers, /StorefrontManagerHeaderLinks/);
   });
 
   it('builtin footer auth renders Login link for any configured site', () => {

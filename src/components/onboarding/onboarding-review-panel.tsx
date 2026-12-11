@@ -53,7 +53,7 @@ import {
   ownerEmailRegistrationStamp,
 } from '@/lib/onboarding/onboarding-registration-tokens';
 import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
-import { planPublicLabel, formatPlanPriceLine } from '@/config/plan-display';
+import { formatPlanPriceLine, planPublicLabelLocalized } from '@/config/plan-display';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -236,7 +236,7 @@ export function OnboardingReviewPanel({
                       'h-2 w-2 rounded-full',
                       tab === id ? 'bg-amber-300' : 'bg-amber-500'
                     )}
-                    aria-label="Needs attention"
+                    aria-label={uiString(lang, 'reviewTabNeedsAttention')}
                   />
                 )}
               </button>
@@ -874,7 +874,7 @@ function PlanTab({
         <p className="text-sm font-medium text-[var(--foreground)]">
           {uiString(scripted, 'reviewPlanCurrentLabel').replace(
             '{plan}',
-            planPublicLabel(planId)
+            planPublicLabelLocalized(planId, scripted)
           )}
         </p>
         <p className="mt-1 text-sm text-[var(--muted)]">

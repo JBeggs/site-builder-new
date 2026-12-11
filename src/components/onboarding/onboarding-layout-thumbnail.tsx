@@ -17,6 +17,8 @@ export type LayoutThumbnailOwnerContent = {
   heroIntro?: string;
   primaryCta?: string;
   products?: { name: string; price?: string }[];
+  /** Placeholder tile label when draft has no products (localized). */
+  placeholderProductLabel?: string;
 };
 
 /** Mini full-page homepage wireframes for the layout picker (matches storefront layout families). */
@@ -152,9 +154,13 @@ function OwnerProductTiles({
   count?: number;
 }) {
   const products = ownerContent?.products;
+  const placeholder = ownerContent?.placeholderProductLabel ?? 'Item';
   const tiles = products?.length
     ? products.slice(0, count)
-    : Array.from({ length: count }, (_, i) => ({ name: `Item ${i + 1}`, price: undefined }));
+    : Array.from({ length: count }, (_, i) => ({
+        name: `${placeholder} ${i + 1}`,
+        price: undefined,
+      }));
 
   return (
     <>

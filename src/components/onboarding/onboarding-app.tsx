@@ -91,6 +91,7 @@ import { useOnboardingVisualViewport } from '@/lib/onboarding/use-onboarding-vis
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
 import { ONBOARDING_CHANGE_PLAN_TOKEN } from '@/lib/onboarding/onboarding-plan-selection';
 import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
+import { brandImageGenerationChargesUsage } from '@/lib/onboarding/brand-image-generation-billing';
 import { REGEN_BANNER_TOKEN } from '@/lib/onboarding/onboarding-banner-generation-turn';
 import type { AiPlanId } from '@/config/ai-allowances';
 import { planDisplayTitle } from '@/lib/onboarding/onboarding-plan-selection';
@@ -1611,6 +1612,11 @@ export function OnboardingApp() {
                 kind={activeBrandImageGenerationKind(state)!}
                 language={chatLang}
                 startedAt={brandImageStartedAt}
+                chargesUsage={
+                  state.brandImageCursorJob
+                    ? state.brandImageCursorJob.chargesUsage !== false
+                    : brandImageGenerationChargesUsage(state, activeBrandImageGenerationKind(state)!)
+                }
               />
             ) : null}
             {brandImageErrorVisible && state.imageGenerationError && (

@@ -7,6 +7,7 @@ import { NewsletterSignup } from '@/components/storefront/newsletter-signup';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
 import { NewsEmptyPanel } from '@/components/news/news-empty-panel';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
+import { StorefrontImagePlaceholder } from '@/components/storefront/storefront-image-placeholder';
 import { AppImage } from '@/components/ui/app-image';
 import { NewsCategoryLabel } from '@/components/news/news-category-label';
 import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
@@ -46,14 +47,12 @@ function ArticleCard({
               className="object-cover transition group-hover:scale-[1.02]"
             />
           ) : (
-            <div
-              className="flex h-full items-end p-4 text-sm font-medium text-white"
-              style={{
-                background: `linear-gradient(135deg, ${article.category?.color || brandColor}, #374151)`,
-              }}
-            >
-              {article.title}
-            </div>
+            <StorefrontImagePlaceholder
+              variant="news"
+              alt={`${article.title} — article image placeholder`}
+              brandColor={article.category?.color || brandColor}
+              className="absolute inset-0"
+            />
           )}
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'crypto';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { markBrandImageGenerationCompleted } from '@/lib/onboarding/brand-image-generation-billing';
 import {
   createCursorCloudAgent,
   cursorApiConfigured,
@@ -40,6 +41,8 @@ export type OnboardingBrandImageCursorJob = {
   modelUsed: string;
   startedAt: number;
   usageKey: string;
+  /** When false, the job is the complimentary first logo or banner generation. */
+  chargesUsage?: boolean;
   /** Legacy reserve-on-start; refunded on failure when present. */
   consumptionId?: string;
   backendCommitted?: boolean;
@@ -180,6 +183,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
   ownerLogoNotes?: string;
   ownerBannerNotes?: string;
   usageKey: string;
+  chargesUsage?: boolean;
 }): Promise<OnboardingBrandImageCursorJob> {
   const fileStem = slugStem(params.businessName);
   const brandColor = params.brandColor || '#4F46E5';
@@ -229,6 +233,7 @@ export async function startOnboardingBrandImageCursorJob(params: {
       modelUsed: launched.modelUsed,
       startedAt: Date.now(),
       usageKey: params.usageKey,
+      chargesUsage: params.chargesUsage !== false,
     };
   } catch (err) {
     throw classifyCursorAgentCreateFailure(err);
@@ -402,15 +407,16 @@ export function stateAfterBrandImages(
     imageGenerationError: undefined,
     brandImageCandidateSetId: candidateSetId,
   };
+  const completed = markBrandImageGenerationCompleted(base, kind);
   if (kind === 'logo') {
     return {
-      ...base,
+      ...completed,
       generatedLogoCandidates: previewUrls,
       brandingStep: 'logo_pick',
     };
   }
   return {
-    ...base,
+    ...completed,
     generatedBannerCandidates: previewUrls,
     brandingStep: 'banner_pick',
   };

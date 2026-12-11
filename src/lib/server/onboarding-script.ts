@@ -137,8 +137,11 @@ import {
   isNewsSite,
 } from '@/lib/onboarding/onboarding-news';
 import {
+  brandImageGenerationChargesUsage,
+  brandImageGenerationPricingNote,
+} from '@/lib/onboarding/brand-image-generation-billing';
+import {
   formatPaidExtrasSummary,
-  imageGenerationPricingNote,
   recordPaidExtra,
   reviewFeatureToPricingId,
 } from '@/lib/onboarding/onboarding-pricing';
@@ -367,10 +370,11 @@ function startLogoImageGenerationTurn(
   langCode: ScriptedChatLang,
   notes: string | undefined
 ) {
-  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
-  const prepared = prepareLogoGenerationState(withExtra, notes);
+  const charges = brandImageGenerationChargesUsage(next, 'logo');
+  const base = charges ? recordPaidExtra(next, 'ai_image_generation').state : next;
+  const prepared = prepareLogoGenerationState(base, notes);
   Object.assign(next, prepared);
-  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  const pricingNote = `\n\n${brandImageGenerationPricingNote(next.chatLanguage, charges)}`;
   return {
     assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
       kind: imageKindLabel(langCode, 'logo'),
@@ -385,10 +389,11 @@ function startBannerImageGenerationTurn(
   langCode: ScriptedChatLang,
   notes: string | undefined
 ) {
-  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
-  const prepared = prepareBannerGenerationState(withExtra, notes);
+  const charges = brandImageGenerationChargesUsage(next, 'banner');
+  const base = charges ? recordPaidExtra(next, 'ai_image_generation').state : next;
+  const prepared = prepareBannerGenerationState(base, notes);
   Object.assign(next, prepared);
-  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  const pricingNote = `\n\n${brandImageGenerationPricingNote(next.chatLanguage, charges)}`;
   return {
     assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
       kind: imageKindLabel(langCode, 'banner'),

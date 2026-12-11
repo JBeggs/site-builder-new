@@ -190,6 +190,8 @@ export const siteConfigSchema = z.object({
   news: newsSettingsSchema.optional(),
   /** Owner feature toggles; unset commerce page flags inherit free-tier defaults at runtime. */
   featureConsent: featureConsentSchema,
+  /** E2E/mock: serve demo catalog without product photos. */
+  demoStorefrontNoImages: z.boolean().optional(),
 });
 
 export type SiteConfigParsed = z.infer<typeof siteConfigSchema>;

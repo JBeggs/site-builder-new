@@ -6,8 +6,12 @@ import { assertOnboardingBrandImageEditAllowed } from '@/lib/server/onboarding-a
 import { commitBrandImageGenerationUsage } from '@/lib/server/onboarding-brand-image-usage';
 import { generateOnboardingBrandImages } from '@/lib/server/ai-image-client';
 import { AiImageGenerationError } from '@/lib/server/ai-image-errors';
-import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
 import { recordPaidExtra } from '@/lib/onboarding/onboarding-pricing';
+import {
+  brandImageFreeUsageKey,
+  brandImageGenerationChargesUsage,
+  brandImageGenerationPricingNote,
+} from '@/lib/onboarding/brand-image-generation-billing';
 import { mockApiEnabled } from '@/lib/server/mock-backend';
 import {
   cursorBrandImageAvailable,
@@ -66,6 +70,9 @@ export async function POST(request: Request) {
     ...stateForBrandImageStartRequest(body.state || emptyOnboardingState()),
   };
 
+  const chargesUsage = brandImageGenerationChargesUsage(state, kind);
+  const pricingNote = brandImageGenerationPricingNote(state.chatLanguage, chargesUsage);
+
   const inFlightJob = (body.state as OnboardingState | undefined)?.brandImageCursorJob;
   if (inFlightJob && inFlightJob.kind === kind) {
     await clearBrandImageJobCache(inFlightJob);
@@ -75,7 +82,7 @@ export async function POST(request: Request) {
   const ownerLogoNotes = kind === 'logo' ? state.logoGenerationNotes : undefined;
   const ownerBannerNotes = kind === 'banner' ? state.bannerGenerationNotes : undefined;
 
-  let usageKey = '';
+  let usageKey = chargesUsage ? '' : brandImageFreeUsageKey(kind);
 
   try {
     if (!brandImageConfigured() && !mockApiEnabled()) {
@@ -86,35 +93,39 @@ export async function POST(request: Request) {
         envPresent: health.env,
         capabilities: health.capabilities,
       });
-      const body = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
+      const fail = imageGenerationFailurePayload(kind, state, 'image_api_key_missing', {
         step: 'start',
         debugMessage: 'CURSOR_API_KEY not configured',
       });
-      return NextResponse.json(body, {
-        status: httpStatusForImageGenerationFailurePayload(body),
+      return NextResponse.json(fail, {
+        status: httpStatusForImageGenerationFailurePayload(fail),
       });
     }
 
-    const allowance = await assertOnboardingBrandImageEditAllowed();
-    usageKey = allowance.usageKey;
-    if (!allowance.allowed) {
-      console.error('[onboarding/generate-images]', {
-        kind,
-        ...brandImageErrorLogFields('image_allowance_exceeded'),
-        monthlyUsed: allowance.status.monthlyUsed,
-        monthlyLimit: allowance.status.monthlyLimit,
-      });
-      const body = {
-        ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', {
-          step: 'start',
-          allowanceExceeded: true,
-          debugMessage: `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`,
-        }),
-        usage: allowance.status,
-      };
-      return NextResponse.json(body, {
-        status: httpStatusForImageGenerationFailurePayload(body),
-      });
+    let allowanceStatus: Awaited<ReturnType<typeof assertOnboardingBrandImageEditAllowed>>['status'] | undefined;
+    if (chargesUsage) {
+      const allowance = await assertOnboardingBrandImageEditAllowed();
+      usageKey = allowance.usageKey;
+      allowanceStatus = allowance.status;
+      if (!allowance.allowed) {
+        console.error('[onboarding/generate-images]', {
+          kind,
+          ...brandImageErrorLogFields('image_allowance_exceeded'),
+          monthlyUsed: allowance.status.monthlyUsed,
+          monthlyLimit: allowance.status.monthlyLimit,
+        });
+        const fail = {
+          ...imageGenerationFailurePayload(kind, state, 'image_allowance_exceeded', {
+            step: 'start',
+            allowanceExceeded: true,
+            debugMessage: `remaining=${allowance.status.totalRemaining} used=${allowance.status.monthlyUsed}/${allowance.status.monthlyLimit} credits=${allowance.status.creditBalance}`,
+          }),
+          usage: allowance.status,
+        };
+        return NextResponse.json(fail, {
+          status: httpStatusForImageGenerationFailurePayload(fail),
+        });
+      }
     }
 
     if (mockApiEnabled()) {
@@ -127,14 +138,21 @@ export async function POST(request: Request) {
         ownerBannerNotes,
         count: 3,
       });
-      await commitBrandImageGenerationUsage(usageKey);
-      const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+      if (chargesUsage) {
+        await commitBrandImageGenerationUsage(usageKey);
+      }
+      let nextState = state;
+      if (chargesUsage) {
+        const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+        nextState = withExtra;
+      }
       return NextResponse.json(
         await onboardingBrandImageDoneJson({
           kind,
-          state: withExtra,
+          state: nextState,
           imageDataUrls: images,
-          extra: { usage: allowance.status },
+          chargesUsage,
+          extra: allowanceStatus ? { usage: allowanceStatus } : undefined,
         })
       );
     }
@@ -149,9 +167,14 @@ export async function POST(request: Request) {
           ownerLogoNotes,
           ownerBannerNotes,
           usageKey,
+          chargesUsage,
         });
-        const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
-        const merged = mergeJobIntoState(withExtra, job);
+        let nextState = state;
+        if (chargesUsage) {
+          const { state: withExtra } = recordPaidExtra(state, 'ai_image_generation');
+          nextState = withExtra;
+        }
+        const merged = mergeJobIntoState(nextState, job);
         await writeBrandImageJobCache(job, {
           status: 'running',
           updatedAt: new Date().toISOString(),
@@ -162,13 +185,14 @@ export async function POST(request: Request) {
           jobId: brandImageJobLogId(job),
           runId: job.runId,
           modelUsed: job.modelUsed,
+          chargesUsage,
           ...brandRepoCreateLogFields(),
         });
         return NextResponse.json(
           attachOnboardingResponseMeta({
             ok: true,
             status: 'running',
-            pricingNote: imageGenerationPricingNote(),
+            pricingNote,
             state: merged,
           }),
           { status: 202 }
@@ -209,6 +233,7 @@ export async function POST(request: Request) {
       providerCode: classified.providerCode,
       providerMessage: classified.providerMessage?.slice(0, 200),
     });
+    logBrandImageFailure('start', { kind, code: classified.code, message: classified.message });
     const failBody = imageGenerationFailurePayload(kind, state, classified.code, {
       step: 'start',
       classified,

@@ -1,5 +1,5 @@
 import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
-import { planPublicLabel } from '@/config/plan-display';
+import { planPublicLabel, planPublicLabelLocalized } from '@/config/plan-display';
 import { PLAN_FEATURES, planFeatures } from '@/config/plan-features';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
@@ -80,7 +80,7 @@ export function featureConsentPlanSectionHeading(
 
   return {
     planId,
-    label: planPublicLabel(planId),
+    label: planPublicLabelLocalized(planId, scripted),
     priceZarMonthly,
     priceFormatted: formatPlanPrice(priceZarMonthly, scripted),
     keyLimitSummary,
