@@ -1,3 +1,3 @@
-# About happy chickens
+# About Happy Hen Poultry Farm
 
-Home & garden
+Agriculture / poultry farming - we sell live chickens and chicken feed

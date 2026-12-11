@@ -1,13 +1,107 @@
 {
-  "version": 1,
-  "configured": false,
-  "companyId": "122e452e-10a8-4646-ae18-880935f0ce96",
-  "companySlug": "happy-chickens-1",
+  "version": 1796983847166,
+  "configured": true,
+  "companyId": "8ed3d1ba-a139-4b5b-a1ed-e247613cd7e1",
+  "companySlug": "happy-hen-poultry-farm",
   "billingPlanId": "free",
-  "name": "happy chickens",
-  "layout": "story",
-  "brandColor": "#334155",
-  "logoUrl": "",
-  "description": "Home & garden",
-  "productRefs": []
+  "siteMode": "commerce",
+  "layout": "modern",
+  "headerVariant": "balanced",
+  "footerVariant": "standard",
+  "brandColor": "#2F5233",
+  "secondaryColor": "#b3471a",
+  "pageContent": {
+    "about": {
+      "title": "About",
+      "heading": "About Happy Hen Poultry Farm",
+      "intro": "Happy Hen Poultry Farm focuses on agriculture / poultry farming - we sell live chickens and chicken feed. We work with Backyard chicken keepers, schools and small-scale farmers in the Free State. Vaccinated layer pullets sold at every age from 4 weeks to point of lay, hardy local breeds, and quality feed, family-run in Bloemfontein. Based in Bloemfontein and the Free State, we are easy to reach when you need us. Our voice on this site is brand colours: warm amber (#b45309, #fbbf24)."
+    },
+    "contact": {
+      "title": "Contact",
+      "heading": "Contact Happy Hen Poultry Farm",
+      "intro": "Questions, quotes, or orders — reach Happy Hen Poultry Farm directly. Hours: Mon-Fri 08:00-17:00, Sat 08:00-13:00, Sun closed. We serve Bloemfontein and the Free State. Your next step: Order your birds today."
+    },
+    "shop": {
+      "title": "Shop",
+      "heading": "Products from Happy Hen Poultry Farm",
+      "intro": "Browse agriculture / poultry farming - we sell live chickens and chicken feed from Happy Hen Poultry Farm. Vaccinated layer pullets sold at every age from 4 weeks to point of lay, hardy local breeds, and quality feed, family-run in Bloemfontein. Ready to order your birds today?"
+    }
+  },
+  "logoUrl": "/images/brand/logo.png",
+  "siteIcons": {
+    "faviconUrl": "/images/brand/favicon.ico",
+    "iconUrl": "/images/brand/icon.png",
+    "appleTouchIconUrl": "/images/brand/apple-icon.png",
+    "icon192Url": "/images/brand/icon-192.png",
+    "icon512Url": "/images/brand/icon-512.png",
+    "manifestUrl": "/images/brand/site.webmanifest"
+  },
+  "name": "Happy Hen Poultry Farm",
+  "heroImageUrl": "/images/brand/hero-banner.png",
+  "description": "Agriculture / poultry farming - we sell live chickens and chicken feed",
+  "policyPages": {
+    "shipping": {
+      "body": "# Shipping\n\nWe ship orders from Happy Hen Poultry Farm. Delivery areas, timing, and any shipping fees are confirmed when you place your order.\n\nEmail: hello@happyhen.example · Phone: +27825550142\n\n_Update this page in your owner dashboard with your real shipping policy._"
+    },
+    "returns": {
+      "body": "# Returns & exchanges\n\nIf something isn't right with your order from Happy Hen Poultry Farm, contact us and we'll work through returns or exchanges fairly.\n\nEmail: hello@happyhen.example · Phone: +27825550142\n\n_Add your return window and steps here when you're ready._"
+    },
+    "faq": {
+      "body": "# Frequently asked questions\n\n**How do I place an order?**\nBrowse products, add items to your cart, and complete checkout or send your enquiry.\n\n**How can I reach Happy Hen Poultry Farm?**\nEmail: hello@happyhen.example · Phone: +27825550142\n\n_Add more questions and answers that match your shop._"
+    },
+    "privacy": {
+      "body": "# Privacy policy\n\nHappy Hen Poultry Farm respects your privacy. We use contact and order details only to fulfil orders and respond to enquiries.\n\nEmail: hello@happyhen.example · Phone: +27825550142\n\n_Customise this policy with your legal name and data practices._"
+    },
+    "terms": {
+      "body": "# Terms of service\n\nBy using Happy Hen Poultry Farm's website you agree to these terms. Product descriptions and prices may change; we aim to keep information accurate.\n\nEmail: hello@happyhen.example · Phone: +27825550142\n\n_Add terms your adviser recommends for your business._"
+    }
+  },
+  "about": "Agriculture / poultry farming - we sell live chickens and chicken feed",
+  "contact": {
+    "email": "hello@happyhen.example",
+    "phone": "+27825550142",
+    "addressLine": "Plot 42, Middelwater Road, Bainsvlei, Bloemfontein, 9338, Middelwater Road, ZA"
+  },
+  "productRefs": [],
+  "categoryId": "60498296-250d-4fd9-a377-d52044194ed9",
+  "publishedAt": "2026-12-11T10:10:47.166Z",
+  "deployId": "deploy-1796983847035",
+  "preferredLanguage": "en",
+  "preferredLanguageLabel": "English",
+  "commerce": {
+    "paymentProviders": [
+      "cash"
+    ],
+    "flatRateShippingZar": 0,
+    "collectionEnabled": true,
+    "courierGuyRates": false,
+    "onlineCheckoutEnabled": false,
+    "whatsappEmailEnquiriesEnabled": true
+  },
+  "seo": {
+    "ogImageUrl": "/images/brand/hero-banner.png",
+    "noIndex": false
+  },
+  "integrations": {
+    "newsletterProvider": "none"
+  },
+  "featureConsent": {
+    "whatsapp_email_enquiries": true,
+    "online_card_checkout": false,
+    "custom_domain": false,
+    "newsletter_signup": false,
+    "calcom_bookings": false,
+    "courier_guy_shipping": false,
+    "ai_assisted_edits": true,
+    "storefront_contact_form": true,
+    "storefront_about_page": true,
+    "storefront_shipping_page": true,
+    "storefront_returns_page": true,
+    "storefront_faq_page": true,
+    "storefront_privacy_page": true,
+    "storefront_terms_page": true,
+    "storefront_articles_promo": true,
+    "storefront_community_band": true,
+    "storefront_cookie_notice": true
+  }
 }
