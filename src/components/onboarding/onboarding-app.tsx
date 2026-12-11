@@ -1714,7 +1714,7 @@ export function OnboardingApp() {
             <ImageUploadLimitsHint
               id="onboarding-image-upload-limits"
               lang={imageUploadLang}
-              className="px-3 pt-2 text-xs text-[var(--muted)]"
+              className="px-3 pt-1 text-[11px] leading-snug text-[var(--muted)] sm:pt-2 sm:text-xs"
             />
             <input
               ref={logoFileRef}

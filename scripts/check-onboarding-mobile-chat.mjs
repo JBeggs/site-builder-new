@@ -9,7 +9,8 @@ import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs'
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const ARTIFACTS = process.env.ONBOARDING_MOBILE_ARTIFACTS || '/opt/cursor/artifacts';
-const MIN_MSG_AREA_RATIO = 0.55;
+/** Item 30 limits hint (~3% viewport on 320px); was 0.55 before limits line. */
+const MIN_MSG_AREA_RATIO = 0.52;
 
 const VIEWPORTS = [
   { width: 320, height: 568, name: 'iphone-se' },
