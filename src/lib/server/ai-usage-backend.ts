@@ -75,11 +75,15 @@ export async function backendGetAiUsage(auth: OwnerAiAuth): Promise<CompanyAiUsa
 
 export async function backendConsumeAiEdit(
   auth: OwnerAiAuth,
-  amount = 1
+  amount = 1,
+  requestId?: string
 ): Promise<BackendAiUsageSnapshot> {
   const res = await ownerFetch('/v1/companies/me/ai-usage/consume/', auth, {
     method: 'POST',
-    body: JSON.stringify({ amount }),
+    body: JSON.stringify({
+      amount,
+      ...(requestId ? { request_id: requestId } : {}),
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 402) throwIf402Company(auth.companyId, data);
@@ -109,7 +113,8 @@ const ONBOARDING_AI_REFUND_PATH = '/v1/onboarding/ai-usage/refund/';
 
 export async function backendRefundOnboardingAiEdit(
   sessionToken: string,
-  amounts: BackendAiRefundAmounts
+  amounts: BackendAiRefundAmounts,
+  requestId?: string
 ): Promise<void> {
   const res = await fetch(`${API_BASE_URL}${ONBOARDING_AI_REFUND_PATH}`, {
     method: 'POST',
@@ -121,6 +126,7 @@ export async function backendRefundOnboardingAiEdit(
       session_token: sessionToken,
       monthly_amount: amounts.monthly_amount,
       credits_amount: amounts.credits_amount,
+      ...(requestId ? { request_id: requestId } : {}),
     }),
   });
   if (!res.ok) {
@@ -131,13 +137,15 @@ export async function backendRefundOnboardingAiEdit(
 
 export async function backendRefundAiEdit(
   auth: OwnerAiAuth,
-  amounts: BackendAiRefundAmounts
+  amounts: BackendAiRefundAmounts,
+  requestId?: string
 ): Promise<void> {
   const res = await ownerFetch(OWNER_AI_REFUND_PATH, auth, {
     method: 'POST',
     body: JSON.stringify({
       monthly_amount: amounts.monthly_amount,
       credits_amount: amounts.credits_amount,
+      ...(requestId ? { request_id: requestId } : {}),
     }),
   });
   if (!res.ok) {
@@ -148,7 +156,8 @@ export async function backendRefundAiEdit(
 
 export async function backendConsumeOnboardingAiEdit(
   sessionToken: string,
-  amount = 1
+  amount = 1,
+  requestId?: string
 ): Promise<BackendAiUsageSnapshot> {
   const res = await fetch(`${API_BASE_URL}/v1/onboarding/ai-usage/consume/`, {
     method: 'POST',
@@ -156,7 +165,11 @@ export async function backendConsumeOnboardingAiEdit(
       'Content-Type': 'application/json',
       'X-Onboarding-AI-Token': sessionToken,
     },
-    body: JSON.stringify({ session_token: sessionToken, amount }),
+    body: JSON.stringify({
+      session_token: sessionToken,
+      amount,
+      ...(requestId ? { request_id: requestId } : {}),
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 402) {

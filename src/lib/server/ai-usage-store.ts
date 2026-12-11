@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mockApiEnabled } from './mock-backend';
 import type { OwnerAiAuth } from './ai-usage-backend';
 import {
@@ -24,6 +25,8 @@ import {
 export type { CompanyAiUsage, BackendAiUsageSnapshot } from './ai-usage-types';
 
 export type AiEditReservation = {
+  /** Idempotency key for backend consume/refund (UUID per AI request). */
+  requestId: string;
   consumptionId: string;
   backendCommitted?: boolean;
   backendRefundAmounts?: BackendAiRefundAmounts;
@@ -77,17 +80,20 @@ export async function reserveAiEdit(
   _source: string,
   onboardingToken?: string
 ): Promise<AiEditReservation> {
+  const requestId = randomUUID();
   if (usesBackendAiUsage(companyId, auth)) {
-    const snap = await backendConsumeAiEdit(auth, 1);
+    const snap = await backendConsumeAiEdit(auth, 1, requestId);
     return {
+      requestId,
       consumptionId: '',
       backendCommitted: true,
       backendRefundAmounts: backendRefundAmountsFromConsume(snap),
     };
   }
   if (usesBackendOnboardingAi() && onboardingToken) {
-    const snap = await backendConsumeOnboardingAiEdit(onboardingToken, 1);
+    const snap = await backendConsumeOnboardingAiEdit(onboardingToken, 1, requestId);
     return {
+      requestId,
       consumptionId: '',
       backendCommitted: true,
       backendRefundAmounts: backendRefundAmountsFromConsume(snap),
@@ -95,8 +101,8 @@ export async function reserveAiEdit(
     };
   }
   assertVercelAiUsageBackend();
-  const result = await localConsumeOneAiEdit(companyId);
-  return { consumptionId: result.consumptionId, backendCommitted: false };
+  const result = await localConsumeOneAiEdit(companyId, requestId);
+  return { requestId, consumptionId: result.consumptionId, backendCommitted: false };
 }
 
 export async function refundAiEdit(
@@ -105,11 +111,12 @@ export async function refundAiEdit(
   consumptionId: string,
   backendCommitted?: boolean,
   backendRefundAmounts?: BackendAiRefundAmounts,
-  onboardingSessionToken?: string
+  onboardingSessionToken?: string,
+  requestId?: string
 ): Promise<void> {
   if (usesBackendAiUsage(companyId, auth)) {
     if (backendCommitted && backendRefundAmounts) {
-      await backendRefundAiEdit(auth, backendRefundAmounts);
+      await backendRefundAiEdit(auth, backendRefundAmounts, requestId);
     }
     return;
   }
@@ -121,7 +128,7 @@ export async function refundAiEdit(
       if (!token) {
         throw new Error('Onboarding AI refund requires session token.');
       }
-      await backendRefundOnboardingAiEdit(token, backendRefundAmounts);
+      await backendRefundOnboardingAiEdit(token, backendRefundAmounts, requestId);
     }
     return;
   }

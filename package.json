@@ -10,7 +10,7 @@
     "check:publish-auth": "node scripts/publish-auth-check.mjs",
     "check:github-publish": "node scripts/github-publish-check.mjs",
     "check:vercel-context": "node scripts/vercel-context-check.mjs",
-    "test:ai-usage": "npx tsx --test src/lib/server/ai-usage-backend.test.ts src/lib/server/ai-usage-refund.test.ts src/lib/server/news-assist-metering.test.ts",
+    "test:ai-usage": "npx tsx --test src/lib/server/ai-usage-backend.test.ts src/lib/server/ai-usage-refund.test.ts src/lib/server/owner-ai-metering.test.ts src/lib/server/news-assist-metering.test.ts",
     "test:normalize-api": "npx tsx --test src/lib/server/normalize-api-list.test.ts",
     "test:storefront-template": "npx tsx --test src/lib/storefront/storefront-template.test.ts",
     "test:storefront-api": "npx tsx --test src/lib/server/storefront-public-api.test.ts",

@@ -63,7 +63,8 @@ export async function refundReservedAiEdit(
   consumptionId: string,
   backendCommitted?: boolean,
   backendRefundAmounts?: BackendAiRefundAmounts,
-  onboardingSessionToken?: string
+  onboardingSessionToken?: string,
+  requestId?: string
 ): Promise<void> {
   await refundAiEdit(
     companyOrSessionKey,
@@ -71,7 +72,8 @@ export async function refundReservedAiEdit(
     consumptionId,
     backendCommitted,
     backendRefundAmounts,
-    onboardingSessionToken
+    onboardingSessionToken,
+    requestId
   );
 }
 
@@ -86,7 +88,8 @@ export async function refundReservedAiReservation(
     reservation.consumptionId,
     reservation.backendCommitted,
     reservation.backendRefundAmounts,
-    reservation.onboardingSessionToken
+    reservation.onboardingSessionToken,
+    reservation.requestId
   );
 }
 

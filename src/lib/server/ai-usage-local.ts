@@ -94,7 +94,10 @@ export async function localSaveCompanyAiUsage(usage: CompanyAiUsage): Promise<vo
   await writeAll(all);
 }
 
-export async function localConsumeOneAiEdit(companyId: string): Promise<{
+export async function localConsumeOneAiEdit(
+  companyId: string,
+  consumptionId: string = randomUUID()
+): Promise<{
   usage: CompanyAiUsage;
   consumptionId: string;
 }> {
@@ -111,7 +114,6 @@ export async function localConsumeOneAiEdit(companyId: string): Promise<{
     usage.creditBalance = Math.max(0, usage.creditBalance - 1);
   }
   await localSaveCompanyAiUsage(usage);
-  const consumptionId = randomUUID();
   pendingRefunds.set(consumptionId, { companyId, kind });
   return { usage, consumptionId };
 }
