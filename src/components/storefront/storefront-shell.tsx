@@ -61,9 +61,7 @@ export function StorefrontShell({
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const demoNoImages =
-    Boolean(config.demoStorefrontNoImages) ||
-    (!config.logoUrl?.trim() && !config.heroImageUrl?.trim());
+  const demoNoImages = Boolean(config.demoStorefrontNoImages);
   const integrations = resolveIntegrationsForSite(config);
   const contactFormOn = featureConsentAccepted(config, 'storefront_contact_form');
   const bookingsOn =
