@@ -61,6 +61,9 @@ export function StorefrontShell({
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const demoNoImages =
+    Boolean(config.demoStorefrontNoImages) ||
+    (!config.logoUrl?.trim() && !config.heroImageUrl?.trim());
   const integrations = resolveIntegrationsForSite(config);
   const contactFormOn = featureConsentAccepted(config, 'storefront_contact_form');
   const bookingsOn =
@@ -76,7 +79,7 @@ export function StorefrontShell({
       setLoading(true);
       try {
         const [p, c] = await Promise.all([
-          publicApi.getProducts(slug, { demoNoImages: config.demoStorefrontNoImages }),
+          publicApi.getProducts(slug, { demoNoImages }),
           publicApi.getCategories(slug),
         ]);
         setProducts(p);
@@ -85,7 +88,7 @@ export function StorefrontShell({
         setLoading(false);
       }
     })();
-  }, [slug]);
+  }, [slug, demoNoImages]);
 
   useEffect(() => {
     if (!categorySlug || !categories.length) {

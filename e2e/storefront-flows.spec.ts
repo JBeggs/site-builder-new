@@ -175,7 +175,7 @@ test.describe.serial('storefront mock E2E flows', () => {
     await loginAsOwner(page, '/shop');
     await page.setViewportSize({ width: 390, height: 844 });
     const search = page.getByTestId('storefront-product-search');
-    const managerNav = page.locator('nav[aria-label="Store management"]');
+    const managerNav = page.getByTestId('storefront-owner-admin-bar');
     await expect(search).toBeVisible({ timeout: 30_000 });
     await expect(managerNav).toBeVisible();
     const searchBox = await search.boundingBox();
