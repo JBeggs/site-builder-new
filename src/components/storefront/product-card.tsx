@@ -142,7 +142,9 @@ export function ProductCard({
             </button>
           ) : null}
         </div>
-        <h3 className="mt-2 truncate font-semibold text-[var(--foreground)]">{product.name}</h3>
+        <h3 className="mt-2 line-clamp-2 min-h-[2.75rem] text-sm font-semibold leading-snug text-[var(--foreground)]">
+          {product.name}
+        </h3>
         <p className="mt-0.5 flex items-baseline gap-2 text-sm">
           <span className="font-bold text-[var(--foreground)]" style={{ color: brandColor }}>
             {formatCurrency(product.price)}

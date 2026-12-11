@@ -48,7 +48,7 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
             type="button"
             data-testid="storefront-announcement-dismiss"
             aria-label="Dismiss announcement"
-            className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             onClick={() => {
               localStorage.setItem(dismissKey(slug), '1');
               setDismissed(true);

@@ -127,14 +127,14 @@ export function StorefrontAccountNav({
         <div className={cn('flex flex-col gap-2', className)}>
           <Link
             href={BUILTIN_STOREFRONT_AUTH.customerLogin}
-            className="rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--foreground)]"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-center text-sm font-medium text-[var(--foreground)]"
             onClick={onNavigate}
           >
             Sign in
           </Link>
           <Link
             href={BUILTIN_STOREFRONT_AUTH.customerSignup}
-            className={signupClass}
+            className={cn(signupClass, 'inline-flex min-h-11 items-center justify-center px-4 py-2 text-center text-sm font-medium')}
             style={signupStyle}
             onClick={onNavigate}
           >

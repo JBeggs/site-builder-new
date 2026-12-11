@@ -49,8 +49,8 @@ export function contextPrompt(field: ContextCollectField, lang: ScriptedChatLang
   if (lang === 'zu') {
     return {
       target_customers: 'Ngubani amakhasimende akho afanele?',
-      tone: 'Iqembu lakho kufanele likhawule kanjani?',
-      usp: 'Yini ekwenza uhlukile ezikhungweni?',
+      tone: 'Ibhrendi yakho kufanele izwakale kanjani? (lobungane, lomqeqo, lwemfundo — noma chaza)',
+      usp: 'Yini eyenza ibhizinisi lakho lihluke kwabanye abathengisi? (izinto ezikhethekile zakho)',
       service_area: 'Usebenzela kuphi amakhasimende?',
       hours: 'Amahora okuvula noma ukutholakala? (noma Yeqa)',
       social: 'Izixhumanisi zokuxhumana (ngokuzithola) — namathisela i-URL noma Yeqa',

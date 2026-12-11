@@ -22,6 +22,7 @@ export function CustomerLoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next');
+  const ownerDestination = Boolean(next?.startsWith('/owner'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -87,9 +88,13 @@ export function CustomerLoginForm() {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--foreground)]">Sign in to shop</h1>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">
+          {ownerDestination ? 'Sign in to your site owner account' : 'Sign in to shop'}
+        </h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Use your shopper account to track orders and check out faster.
+          {ownerDestination
+            ? 'Use the email and password you chose when you launched this site.'
+            : 'Use your shopper account to track orders and check out faster.'}
         </p>
       </div>
 

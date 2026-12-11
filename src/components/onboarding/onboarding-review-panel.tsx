@@ -53,6 +53,7 @@ import {
   ownerEmailRegistrationStamp,
 } from '@/lib/onboarding/onboarding-registration-tokens';
 import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
+import { planPublicLabel, formatPlanPriceLine } from '@/config/plan-display';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -859,8 +860,30 @@ function PlanTab({
   state: OnboardingState;
   onChange: (state: OnboardingState) => void;
 }) {
+  const planId = (state.billingPlanId ?? 'free') as AiPlanId;
+  const interval = state.billingPlanInterval ?? 'monthly';
+  const scripted = asScriptedChatLang(lang);
   return (
     <div className="space-y-3">
+      <div
+        className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+        data-testid="onboarding-review-plan-summary"
+      >
+        <p className="text-sm font-medium text-[var(--foreground)]">
+          {uiString(scripted, 'reviewPlanCurrentLabel').replace(
+            '{plan}',
+            planPublicLabel(planId)
+          )}
+        </p>
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          {formatPlanPriceLine(planId, interval, scripted)}
+        </p>
+        {state.billingPlanCheckoutCompleted ? (
+          <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">
+            {uiString(scripted, 'reviewPlanPaidNote')}
+          </p>
+        ) : null}
+      </div>
       <OnboardingPlanCheckoutCta
         lang={lang}
         state={state}

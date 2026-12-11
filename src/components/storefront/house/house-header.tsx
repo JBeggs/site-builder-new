@@ -72,7 +72,7 @@ export function HouseHeader({
               monogramClassName="h-10 w-10 md:h-12 md:w-12"
             />
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-[var(--foreground)] md:text-xl">
+              <p className="line-clamp-2 text-base font-semibold leading-snug text-[var(--foreground)] md:text-xl">
                 {config.name}
               </p>
               {config.tagline ? (

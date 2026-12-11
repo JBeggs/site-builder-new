@@ -541,7 +541,7 @@ const LAYOUT_BLURB: Record<ScriptedChatLang, Record<StoreLayoutId, string>> = {
     story: 'Blaai-bare storie-afdelings met vloei.',
   },
   zu: {
-    modern: 'Amakhadi amakhulu, izinhlango eziwugwayi, afudumeze.',
+    modern: 'Amakhadi amakhulu, amakhona angqondene, okufudumele okucacile.',
     bold: 'Uhlobo olukhulu, izithunzi ezinamandla, umthelela omkhulu.',
     minimal: 'Isikhala kuqala, okuhlelekayo nokuthula.',
     classic: 'Igridi eminyene yemikhiqizo, isitolo esijwayelekile.',

@@ -14,6 +14,8 @@ export type UiKey =
   | 'shiftEnterNewLine'
   | 'reviewTitle'
   | 'reviewSubtitle'
+  | 'reviewPlanCurrentLabel'
+  | 'reviewPlanPaidNote'
   | 'ownerEmail'
   | 'ownerPassword'
   | 'companyName'
@@ -126,10 +128,13 @@ export type UiKey =
   | 'productsPricePrompt'
   | 'productsDescriptionPrompt'
   | 'productsDescriptionConfirmPrompt'
+  | 'productsCategoryPrompt'
   | 'productsPhotoPrompt'
+  | 'productsUploadPhoto'
   | 'productsStockPrompt'
   | 'productsAfterItemPrompt'
   | 'productsAddLater'
+  | 'productsDoneAdding'
   | 'productsAddAnother'
   | 'productsUseDraftDescription'
   | 'checkMyAnswers'
@@ -247,6 +252,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'shiftEnterNewLine',
   'reviewTitle',
   'reviewSubtitle',
+  'reviewPlanCurrentLabel',
+  'reviewPlanPaidNote',
   'ownerEmail',
   'ownerPassword',
   'companyName',
@@ -359,10 +366,13 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'productsPricePrompt',
   'productsDescriptionPrompt',
   'productsDescriptionConfirmPrompt',
+  'productsCategoryPrompt',
   'productsPhotoPrompt',
+  'productsUploadPhoto',
   'productsStockPrompt',
   'productsAfterItemPrompt',
   'productsAddLater',
+  'productsDoneAdding',
   'productsAddAnother',
   'productsUseDraftDescription',
   'checkMyAnswers',
@@ -482,7 +492,9 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   resetRemoveProducts: 'Also remove my products',
   shiftEnterNewLine: 'Shift+Enter for a new line',
   reviewTitle: 'Final review',
-  reviewSubtitle: 'Edit anything before we publish. Saved data is stored in English for your live site.',
+  reviewSubtitle: 'Edit anything before we publish. Your answers are saved as you typed them.',
+  reviewPlanCurrentLabel: 'Selected plan: {plan}',
+  reviewPlanPaidNote: 'Plan payment completed.',
   ownerEmail: 'Owner account email',
   ownerPassword: 'Owner password',
   companyName: 'Company name',
@@ -587,12 +599,16 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Describe it in your own words (a few sentences).',
   productsDescriptionConfirmPrompt:
     'Here is a draft description based only on what you typed. Edit in chat or tap Use this description.',
+  productsCategoryPrompt:
+    'Which category should this go in? Type a name (we create it if needed) or tap Skip.',
   productsPhotoPrompt:
-    'Optional: paste a product photo message if your chat supports image upload, or tap Skip.',
+    'Optional product photo: tap Upload photo, paste an https image link, or tap Skip.',
+  productsUploadPhoto: 'Upload product photo',
   productsStockPrompt:
     'Optional: note stock quantity or variants (e.g. Size S/M/L), or tap Skip.',
   productsAfterItemPrompt: 'Product saved. Add another product or finish setup.',
   productsAddLater: "I'll add products later",
+  productsDoneAdding: 'Done adding products',
   productsAddAnother: 'Add another product',
   productsUseDraftDescription: 'Use this description',
   moreLanguagesNeedAi:
@@ -751,7 +767,9 @@ const af: Record<UiKey, string> = {
   resetRemoveProducts: 'Verwyder ook my produkte',
   shiftEnterNewLine: 'Shift+Enter vir \'n nuwe reël',
   reviewTitle: 'Laaste hersiening',
-  reviewSubtitle: 'Wysig enige iets voor ons publiseer. Data word in Engels vir jou werf gestoor.',
+  reviewSubtitle: 'Wysig enige iets voor ons publiseer. Jou antwoorde word gestoor soos jy dit getik het.',
+  reviewPlanCurrentLabel: 'Geselekteerde plan: {plan}',
+  reviewPlanPaidNote: 'Planbetaling voltooi.',
   ownerEmail: 'Eienaars e-pos',
   ownerPassword: 'Eienaars wagwoord',
   companyName: 'Maatskappy naam',
@@ -879,12 +897,16 @@ const af: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Beskryf dit in jou eie woorde (\'n paar sinne).',
   productsDescriptionConfirmPrompt:
     'Hier is \'n konsep gebaseer op wat jy getik het. Wysig in die klets of tik Gebruik hierdie beskrywing.',
+  productsCategoryPrompt:
+    'In watter kategorie moet dit wees? Tik \'n naam (ons skep dit indien nodig) of tik Slaan oor.',
   productsPhotoPrompt:
-    'Opsioneel: plak \'n produktfoto-boodskap as jou klets dit ondersteun, of tik Slaan oor.',
+    'Opsionele produktfoto: tik Laai foto op, plak \'n https-skakel, of tik Slaan oor.',
+  productsUploadPhoto: 'Laai produkfoto op',
   productsStockPrompt:
     'Opsioneel: noem voorraad of variante (bv. Groottes S/M/L), of tik Slaan oor.',
   productsAfterItemPrompt: 'Produk gestoor. Voeg nog een by of voltooi opstel.',
   productsAddLater: 'Ek sal later produkte byvoeg',
+  productsDoneAdding: 'Klaar met produkte byvoeg',
   productsAddAnother: 'Voeg nog \'n produk by',
   productsUseDraftDescription: 'Gebruik hierdie beskrywing',
   moreLanguagesNeedAi:
@@ -1019,7 +1041,9 @@ const zu: Record<UiKey, string> = {
   resetRemoveProducts: 'Susa nemikhiqizo yami',
   shiftEnterNewLine: 'Shift+Enter umugqa omusha',
   reviewTitle: 'Ukubuyekeza kokugcina',
-  reviewSubtitle: 'Hlela ngaphambi kokushicilela. Idatha igcinwa ngesiNgisi kwisayithi.',
+  reviewSubtitle: 'Hlela ngaphambi kokushicilela. Izimpendulo zakho zigcinwa njengoba uzithayiphile.',
+  reviewPlanCurrentLabel: 'Uhlelo olukhethiwe: {plan}',
+  reviewPlanPaidNote: 'Inkokhelo yohlelo iqediwe.',
   ownerEmail: 'I-imeyili yomninimboni',
   ownerPassword: 'Iphasiwedi yomninimboni',
   companyName: 'Igama lenkampani',
@@ -1147,12 +1171,16 @@ const zu: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Chaza ngamagama akho (imisho embalwa).',
   productsDescriptionConfirmPrompt:
     'Nansi uhlaka olususelwe kuphela kuloko okuthayiphile. Hlela engxoxweni noma uthinte Sebenzisa le ncazelo.',
+  productsCategoryPrompt:
+    'Kusiphi isigaba lokufaka lokhu? Thayipha igama (sizodala uma kudingeka) noma uthinte Yeqa.',
   productsPhotoPrompt:
-    'Okungakhethwa: namathisela umlayezo wesithombe somkhiqizo uma ingxoxo yakho isekela, noma uthinte Yeqa.',
+    'Isithombe somkhiqizo esingakhethwa: uthinte Layisha isithombe, unamathisele i-https, noma uthinte Yeqa.',
+  productsUploadPhoto: 'Layisha isithombe somkhiqizo',
   productsStockPrompt:
     'Okungakhethwa: bhala inani lesitoko noma okuhlukile (isb. Usayizi S/M/L), noma uthinte Yeqa.',
   productsAfterItemPrompt: 'Umkhiqizo ulondoloziwe. Engeza omunye noma qeda ukusetha.',
   productsAddLater: 'Ngizongeza imikhiqizo kamuva',
+  productsDoneAdding: 'Ngiphelile ukungeza imikhiqizo',
   productsAddAnother: 'Engeza omunye umkhiqizo',
   productsUseDraftDescription: 'Sebenzisa le ncazelo',
   moreLanguagesNeedAi:

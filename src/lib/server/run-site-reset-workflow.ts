@@ -94,10 +94,11 @@ export async function runSiteResetWorkflow(params: {
     executedSteps: executed,
   });
 
-  const claim = await markSiteResetApplied(params.accessToken, params.companyId, taskId);
-  if (!claim.ok) {
-    await failSiteReset(params.companyId, taskId, removeProducts, claim.error);
+  const claimRaw = await markSiteResetApplied(params.accessToken, params.companyId, taskId);
+  if (!claimRaw.ok) {
+    return await failSiteReset(params.companyId, taskId, removeProducts, claimRaw.error);
   }
+  const claim = claimRaw;
 
   logInfo('claim result', {
     companyId: params.companyId,
@@ -230,10 +231,10 @@ export async function runSiteResetWorkflow(params: {
     executedSteps: executed,
   });
 
-  let publishResult;
-  try {
-    publishResult = await publishSiteResetConfigToRepository(configJson);
-  } catch (err) {
+    let publishResult: Awaited<ReturnType<typeof publishSiteResetConfigToRepository>>;
+    try {
+      publishResult = await publishSiteResetConfigToRepository(configJson);
+    } catch (err) {
     if (err instanceof SiteResetExecutionError) {
       logError('publish failed', {
         companyId: params.companyId,
@@ -251,7 +252,7 @@ export async function runSiteResetWorkflow(params: {
       throw err;
     }
     const debug = err instanceof Error ? err.message : String(err);
-    await failSiteReset(
+    return await failSiteReset(
       params.companyId,
       taskId,
       removeProducts,

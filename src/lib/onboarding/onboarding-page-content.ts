@@ -1,5 +1,5 @@
 import type { OnboardingState, PageHeroContent, PageContentKey } from './types';
-import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { asScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
@@ -33,7 +33,7 @@ export function pageContentPrompt(key: PageContentKey, lang: ScriptedChatLang): 
   const skip = localizeOnboardingOption(PAGE_CONTENT_SKIP, lang);
   const pageLabels: Record<ScriptedChatLang, Record<PageContentKey, string>> = {
     en: labels,
-    af: { about: 'Oor-ons-bladsy', contact: 'Kontakblad', shop: 'Produkte / winkelbladsy' },
+    af: { about: 'Oor-ons-bladsy', contact: 'Kontakbladsy', shop: 'Produkte / winkelbladsy' },
     zu: { about: 'Ikhasi mayelana', contact: 'Ikhasi lokuxhumana', shop: 'Imikhiqizo / isitolo' },
     xh: {
       about: 'Iphepha leNkcazo',
@@ -54,10 +54,258 @@ export function pageContentPrompt(key: PageContentKey, lang: ScriptedChatLang): 
 }
 
 function businessName(state: OnboardingState): string {
-  return state.companyName?.trim() || 'Our business';
+  return state.companyName?.trim() || pageLabel(state, 'defaultBusiness');
 }
 
-/** Rule-based copy — does not call AI or consume edits. */
+function pageLabel(state: OnboardingState, key: 'defaultBusiness'): string {
+  const lang = asScriptedChatLang(state.chatLanguage);
+  const t: Record<ScriptedChatLang, string> = {
+    en: 'Our business',
+    af: 'Ons besigheid',
+    zu: 'Ibhizinisi lethu',
+    xh: 'Ishishini lethu',
+  };
+  return t[lang];
+}
+
+function isBrandColourLeak(text: string): boolean {
+  const t = text.trim();
+  if (!t) return true;
+  return /brand.colou?r|#[0-9A-Fa-f]{3,8}|palette:|warm amber|indigo|rose\b/i.test(t);
+}
+
+/** Rule-based copy in the owner's chat language — does not call AI. */
+export function draftPageHero(
+  state: OnboardingState,
+  key: PageContentKey,
+  extraNotes?: string
+): PageHeroContent {
+  const lang = asScriptedChatLang(state.chatLanguage);
+  const name = businessName(state);
+  const tone = state.toneOfVoice?.trim();
+  const usp = state.uniqueSellingPoints?.trim();
+  const customers = state.targetCustomers?.trim();
+  const cta = state.primaryCta?.trim() || ctaDefault(lang);
+  const area = state.serviceArea?.trim() || state.addressLine?.trim();
+  const sell = state.whatYouSell?.trim() || state.description?.trim();
+
+  const notes = extraNotes?.trim();
+  if (key === 'about') {
+    const introParts = aboutIntroParts(lang, {
+      notes,
+      name,
+      sell,
+      customers,
+      usp,
+      area,
+      tone: tone && !isBrandColourLeak(tone) ? tone : undefined,
+    });
+    return {
+      title: aboutTitle(lang),
+      heading: aboutHeading(lang, name),
+      intro: introParts.join(' ') || aboutFallback(lang, name),
+    };
+  }
+
+  if (key === 'contact') {
+    const intro = contactIntroParts(lang, { name, hours: state.openingHours, area, cta });
+    return {
+      title: contactTitle(lang),
+      heading: contactHeading(lang, name),
+      intro,
+    };
+  }
+
+  const intro = shopIntroParts(lang, { name, sell, usp, cta });
+  return {
+    title: state.siteMode === 'news' ? sectionsTitle(lang) : shopTitle(lang),
+    heading:
+      state.siteMode === 'news' ? exploreHeading(lang, name) : productsHeading(lang, name),
+    intro: intro.filter(Boolean).join(' ') || shopFallback(lang, name),
+  };
+}
+
+function aboutTitle(lang: ScriptedChatLang): string {
+  return { en: 'About', af: 'Oor ons', zu: 'Mayelana', xh: 'Malunga' }[lang];
+}
+function aboutHeading(lang: ScriptedChatLang, name: string): string {
+  const p: Record<ScriptedChatLang, string> = {
+    en: `About ${name}`,
+    af: `Oor ${name}`,
+    zu: `Mayelana no-${name}`,
+    xh: `Malunga ne-${name}`,
+  };
+  return p[lang];
+}
+function contactTitle(lang: ScriptedChatLang): string {
+  return { en: 'Contact', af: 'Kontak', zu: 'Oxhumana nathi', xh: 'Qhagamshelana' }[lang];
+}
+function contactHeading(lang: ScriptedChatLang, name: string): string {
+  const p: Record<ScriptedChatLang, string> = {
+    en: `Contact ${name}`,
+    af: `Kontak ${name}`,
+    zu: `Xhumana no-${name}`,
+    xh: `Qhagamshelana ne-${name}`,
+  };
+  return p[lang];
+}
+function shopTitle(lang: ScriptedChatLang): string {
+  return { en: 'Shop', af: 'Winkel', zu: 'Isitolo', xh: 'Ivenkile' }[lang];
+}
+function sectionsTitle(lang: ScriptedChatLang): string {
+  return { en: 'Sections', af: 'Afdelings', zu: 'Izigaba', xh: 'Iindawo' }[lang];
+}
+function exploreHeading(lang: ScriptedChatLang, name: string): string {
+  const p: Record<ScriptedChatLang, string> = {
+    en: `Explore ${name}`,
+    af: `Verken ${name}`,
+    zu: `Hlola u-${name}`,
+    xh: `Jonga u-${name}`,
+  };
+  return p[lang];
+}
+function productsHeading(lang: ScriptedChatLang, name: string): string {
+  const p: Record<ScriptedChatLang, string> = {
+    en: `Products from ${name}`,
+    af: `Produkte van ${name}`,
+    zu: `Imikhiqizo evela ku-${name}`,
+    xh: `Imveliso ezivela ku-${name}`,
+  };
+  return p[lang];
+}
+function ctaDefault(lang: ScriptedChatLang): string {
+  return { en: 'Get in touch', af: 'Kontak ons', zu: 'Sithinte', xh: 'Siqhagamshelane' }[lang];
+}
+
+function aboutIntroParts(
+  lang: ScriptedChatLang,
+  p: {
+    notes?: string;
+    name: string;
+    sell?: string;
+    customers?: string;
+    usp?: string;
+    area?: string;
+    tone?: string;
+  }
+): string[] {
+  const s = (en: string, af: string, zu: string, xh: string) =>
+    ({ en, af, zu, xh })[lang];
+  return [
+    p.notes && (p.notes.endsWith('.') ? p.notes : `${p.notes}.`),
+    p.sell &&
+      s(
+        `${p.name} focuses on ${p.sell.replace(/\.$/, '')}.`,
+        `${p.name} fokus op ${p.sell.replace(/\.$/, '')}.`,
+        `U-${p.name} ugxile ku-${p.sell.replace(/\.$/, '')}.`,
+        `I-${p.name} igxile kwi-${p.sell.replace(/\.$/, '')}.`
+      ),
+    p.customers &&
+      s(
+        `We work with ${p.customers}.`,
+        `Ons werk saam met ${p.customers}.`,
+        `Sisebenzela ${p.customers}.`,
+        `Sisebenza no-${p.customers}.`
+      ),
+    p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
+    p.area &&
+      s(
+        `Based in ${p.area}, we are easy to reach when you need us.`,
+        `Gebaseer in ${p.area} — maklik om ons te bereik.`,
+        `Sihlala e-${p.area} futhi kulula ukusifinyelela.`,
+        `Sise-${p.area} kwaye kulula ukufikelela kuthi.`
+      ),
+    p.tone &&
+      s(
+        `Our voice on this site is ${p.tone}.`,
+        `Ons toon op die werf is ${p.tone}.`,
+        `Ilizwi lethu kwisayithi liyatholakala kanje: ${p.tone}.`,
+        `Ilizwi lethu kwesi siza lingakanje: ${p.tone}.`
+      ),
+  ].filter(Boolean) as string[];
+}
+
+function aboutFallback(lang: ScriptedChatLang, name: string): string {
+  return {
+    en: `${name} is building an online home for customers in South Africa.`,
+    af: `${name} bou ’n aanlyn tuiste vir klante in Suid-Afrika.`,
+    zu: `U-${name} wakha ikhaya le-intanethi lamakhasimende aseNingizimu Afrika.`,
+    xh: `I-${name} yakha ikhaya le-intanethi lamathengi aseMzantsi Afrika.`,
+  }[lang];
+}
+
+function contactIntroParts(
+  lang: ScriptedChatLang,
+  p: { name: string; hours?: string; area?: string; cta: string }
+): string {
+  const s = (en: string, af: string, zu: string, xh: string) =>
+    ({ en, af, zu, xh })[lang];
+  return [
+    s(
+      `Questions, quotes, or orders — reach ${p.name} directly.`,
+      `Vrae, kwotasies of bestellings — kontak ${p.name} direk.`,
+      `Imibuzo, izicelo noma ama-oda — xhumana no-${p.name} ngokuqondile.`,
+      `Imibuzo, izicelo okanye ii-odolo — qhagamshelana ne-${p.name} ngokuthe ngqo.`
+    ),
+    p.hours &&
+      s(
+        `Hours: ${p.hours}.`,
+        `Ure: ${p.hours}.`,
+        `Amahora: ${p.hours}.`,
+        `Iiyure: ${p.hours}.`
+      ),
+    p.area &&
+      s(
+        `We serve ${p.area}.`,
+        `Ons bedien ${p.area}.`,
+        `Sihlinzeka e-${p.area}.`,
+        `Sinikezela kwi-${p.area}.`
+      ),
+    s(
+      `Your next step: ${p.cta}.`,
+      `Jou volgende stap: ${p.cta}.`,
+      `Isinyathelo sakho esilandelayo: ${p.cta}.`,
+      `Inyathelo yakho elandelayo: ${p.cta}.`
+    ),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function shopIntroParts(
+  lang: ScriptedChatLang,
+  p: { name: string; sell?: string; usp?: string; cta: string }
+): string[] {
+  const s = (en: string, af: string, zu: string, xh: string) =>
+    ({ en, af, zu, xh })[lang];
+  return [
+    p.sell &&
+      s(
+        `Browse ${p.sell} from ${p.name}.`,
+        `Blaai deur ${p.sell} van ${p.name}.`,
+        `Buka ${p.sell} evela ku-${p.name}.`,
+        `Jonga ${p.sell} evela ku-${p.name}.`
+      ),
+    p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
+    p.cta &&
+      s(
+        `Ready to ${p.cta}?`,
+        `Gereed om ${p.cta}?`,
+        `Ukulungele uku-${p.cta}?`,
+        `Ukulungele uku-${p.cta}?`
+      ),
+  ].filter(Boolean) as string[];
+}
+
+function shopFallback(lang: ScriptedChatLang, name: string): string {
+  return {
+    en: `Discover what ${name} offers — quality and service you can trust.`,
+    af: `Ontdek wat ${name} bied — kwaliteit en diens wat jy kan vertrou.`,
+    zu: `Thola ukuthi u-${name} unikeza ini — ikhwalithi nesevisi ongayethemba.`,
+    xh: `Fumanisa okunikezwa yi-${name} — umgangatho kunye nenkonzo onokuyithemba.`,
+  }[lang];
+}
+
 export function pageContentWriteBriefPrompt(
   key: PageContentKey,
   lang: ScriptedChatLang
@@ -74,66 +322,6 @@ export function pageContentWriteBriefPrompt(
     xh: `Ukhetho: into ethile ye-**{page}**? (okanye cofa Yeka ukuba sidale ngokusuka kwiimpendulo zakho.)`,
   };
   return body[lang].replace('{page}', labels[key]);
-}
-
-export function draftPageHero(
-  state: OnboardingState,
-  key: PageContentKey,
-  extraNotes?: string
-): PageHeroContent {
-  const name = businessName(state);
-  const tone = state.toneOfVoice?.trim();
-  const usp = state.uniqueSellingPoints?.trim();
-  const customers = state.targetCustomers?.trim();
-  const cta = state.primaryCta?.trim() || 'Get in touch';
-  const area = state.serviceArea?.trim() || state.addressLine?.trim();
-  const sell = state.whatYouSell?.trim() || state.description?.trim();
-
-  const notes = extraNotes?.trim();
-  if (key === 'about') {
-    const introParts = [
-      notes && notes.endsWith('.') ? notes : notes ? `${notes}.` : '',
-      sell && `${name} focuses on ${sell.toLowerCase().replace(/\.$/, '')}.`,
-      customers && `We work with ${customers}.`,
-      usp && usp.endsWith('.') ? usp : usp ? `${usp}.` : '',
-      area && `Based in ${area}, we are easy to reach when you need us.`,
-      tone && `Our voice on this site is ${tone.toLowerCase()}.`,
-    ].filter(Boolean);
-    return {
-      title: `About`,
-      heading: `About ${name}`,
-      intro: introParts.join(' ') || `${name} is building an online home for customers in South Africa.`,
-    };
-  }
-
-  if (key === 'contact') {
-    const intro = [
-      `Questions, quotes, or orders — reach ${name} directly.`,
-      state.openingHours && `Hours: ${state.openingHours}.`,
-      area && `We serve ${area}.`,
-      `Your next step: ${cta}.`,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    return {
-      title: 'Contact',
-      heading: `Contact ${name}`,
-      intro,
-    };
-  }
-
-  const intro = [
-    sell && `Browse ${sell.toLowerCase()} from ${name}.`,
-    usp && `${usp}.`,
-    cta && `Ready to ${cta.toLowerCase()}?`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return {
-    title: state.siteMode === 'news' ? 'Sections' : 'Shop',
-    heading: state.siteMode === 'news' ? `Explore ${name}` : `Products from ${name}`,
-    intro: intro || `Discover what ${name} offers — quality and service you can trust.`,
-  };
 }
 
 export function applyPageHeroDraft(

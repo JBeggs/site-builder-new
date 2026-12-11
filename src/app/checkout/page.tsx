@@ -200,9 +200,12 @@ export default function CheckoutPage() {
   return (
     <div className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-8">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2 min-[360px]:flex-col sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-2xl font-bold text-[var(--foreground)]">Checkout</h1>
-          <Link href="/shop" className="text-sm text-[var(--accent)]">
+          <Link
+            href="/shop"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+          >
             ← Continue shopping
           </Link>
         </div>
@@ -307,10 +310,11 @@ export default function CheckoutPage() {
 
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
                 <h2 className="font-semibold">Delivery</h2>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex min-h-11 items-center gap-3 text-sm">
                   <input
                     type="radio"
                     name="delivery"
+                    className="h-5 w-5 shrink-0 accent-[var(--accent)]"
                     checked={form.deliveryMethod === 'standard'}
                     onChange={() => setForm((f) => ({ ...f, deliveryMethod: 'standard' }))}
                   />
@@ -318,10 +322,11 @@ export default function CheckoutPage() {
                   {commerce ? ` (R${commerce.flatRateShippingZar.toFixed(2)})` : ''}
                 </label>
                 {commerce?.collectionEnabled && (
-                  <label className="flex items-center gap-2 text-sm">
+                  <label className="flex min-h-11 items-center gap-3 text-sm">
                     <input
                       type="radio"
                       name="delivery"
+                      className="h-5 w-5 shrink-0 accent-[var(--accent)]"
                       checked={form.deliveryMethod === 'collect'}
                       onChange={() => setForm((f) => ({ ...f, deliveryMethod: 'collect' }))}
                     />
@@ -398,11 +403,13 @@ export default function CheckoutPage() {
             <div className="md:col-span-2 rounded-xl border border-[var(--border)] p-4 h-fit space-y-3">
               <h2 className="font-semibold">Order summary</h2>
               {cart.lines.map((l) => (
-                <div key={l.productId} className="flex justify-between text-sm">
-                  <span>
-                    {l.name} × {l.quantity}
+                <div key={l.productId} className="flex justify-between gap-3 text-sm">
+                  <span className="min-w-0">
+                    {l.name} · {formatCurrency(l.price)} × {l.quantity}
                   </span>
-                  <span>{formatCurrency((parseFloat(l.price) * l.quantity).toFixed(2))}</span>
+                  <span className="shrink-0 font-medium">
+                    {formatCurrency((parseFloat(l.price) * l.quantity).toFixed(2))}
+                  </span>
                 </div>
               ))}
               <Hr />

@@ -548,6 +548,13 @@ export function runScriptedOnboardingTurn(
             (l.code !== 'other' && input.toLowerCase().includes(l.label.toLowerCase()))
         );
         if (pick?.code === 'other') {
+          if (!aiConfigured()) {
+            return {
+              assistantMessage: uiString('en', 'moreLanguagesNeedAi'),
+              quickReplies: languageQuickReplyLabels(),
+              state: { ...next, chatLanguage: undefined, awaitingLanguageName: false },
+            };
+          }
           next.awaitingLanguageName = true;
           return {
             assistantMessage: assistantMessage('en', 'languageOtherPrompt'),
@@ -1603,7 +1610,12 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = 'category';
           step = 'category';
         } else if (val === '__skip_optional__') {
-          if (step === 'photo') {
+          if (step === 'category') {
+            draft.categoryName = undefined;
+            next.productDraft = draft;
+            next.productCollectStep = 'photo';
+            step = 'photo';
+          } else if (step === 'photo') {
             next.productCollectStep = 'stock';
             step = 'stock';
           } else if (step === 'stock') {
@@ -1629,7 +1641,9 @@ export function runScriptedOnboardingTurn(
           const parsedPrice = parsePrice(rawInput);
           if (!parsedPrice.price) {
             return {
-              assistantMessage: parsedPrice.error || uiString(langCode, 'productsPriceInvalid'),
+              assistantMessage:
+                parsedPrice.error ||
+                uiString(langCode, 'productsPricePrompt'),
               quickReplies: [],
               state: next,
             };
@@ -1654,12 +1668,8 @@ export function runScriptedOnboardingTurn(
           next.productDraft = draft;
           next.productCollectStep = 'category';
           step = 'category';
-        } else if (step === 'category') {
-          if (val === '__skip_optional__') {
-            draft.categoryName = undefined;
-          } else if (rawInput.trim()) {
-            draft.categoryName = rawInput.trim();
-          }
+        } else if (step === 'category' && rawInput.trim()) {
+          draft.categoryName = rawInput.trim();
           next.productDraft = draft;
           next.productCollectStep = 'photo';
           step = 'photo';
@@ -1672,7 +1682,7 @@ export function runScriptedOnboardingTurn(
             const url = parseHttpUrlInput(rawInput.trim());
             if (!url.ok) {
               return {
-                assistantMessage: url.message,
+                assistantMessage: uiString(langCode, 'productsPhotoPrompt'),
                 quickReplies: onboardingOptionsForPhase('products', next).options,
                 state: next,
               };

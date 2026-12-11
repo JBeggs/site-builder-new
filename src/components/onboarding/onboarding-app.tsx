@@ -67,8 +67,9 @@ import { fetchBrandImageCandidateDataUrl } from '@/lib/onboarding/onboarding-bra
 import {
   mergeOnboardingStates,
   sanitizeOnboardingMessagesForServer,
-  sanitizeOnboardingState,
+  prepareOnboardingStateForDraftPersistence,
 } from '@/lib/onboarding/sanitize-draft';
+import { putOnboardingProgressToServer } from '@/lib/onboarding/onboarding-progress-sync';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import {
@@ -250,6 +251,7 @@ export function OnboardingApp() {
   const hydratedServer = useRef(false);
   const logoFileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
+  const productFileRef = useRef<HTMLInputElement>(null);
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
   const launchInFlightRef = useRef(false);
@@ -328,7 +330,7 @@ export function OnboardingApp() {
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          state: sanitizeOnboardingState(draftState),
+          state: prepareOnboardingStateForDraftPersistence(draftState),
           messages: sanitizeOnboardingMessagesForServer(messages),
           screen,
         }),
@@ -845,6 +847,20 @@ export function OnboardingApp() {
     setMessages(nextMessages);
     setPasswordDraft('');
     saveOnboardingProgress({ state: nextState, messages: nextMessages, screen });
+    const tokens = auth.getTokens();
+    const companyId =
+      typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
+    try {
+      await putOnboardingProgressToServer({
+        state: nextState,
+        messages: nextMessages,
+        screen,
+        accessToken: tokens?.access,
+        companyId: companyId ?? undefined,
+      });
+    } catch {
+      // local progress saved; server draft is best-effort until owner auth
+    }
     await postChatTurn(nextMessages, nextState);
   }, [chatLang, loading, messages, passwordDraft, postChatTurn, screen, state]);
 
@@ -979,7 +995,7 @@ export function OnboardingApp() {
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          state: sanitizeOnboardingState(state),
+          state: prepareOnboardingStateForDraftPersistence(state),
           messages: sanitizeOnboardingMessagesForServer(messages),
           screen,
         }),
@@ -1636,6 +1652,13 @@ export function OnboardingApp() {
                   openBrandImageFilePicker('banner');
                   return;
                 }
+                if (
+                  canonical === uiString(chatLang, 'productsUploadPhoto') ||
+                  canonical === 'Upload product photo'
+                ) {
+                  productFileRef.current?.click();
+                  return;
+                }
                 void sendChat(label);
               }}
             />
@@ -1660,6 +1683,35 @@ export function OnboardingApp() {
                   const result = typeof reader.result === 'string' ? reader.result : '';
                   if (result && isAllowedOnboardingImageDataUrl(result)) {
                     void sendOnboardingImageUpload(result, 'logo');
+                  } else {
+                    setError(uiString(chatLang, 'imageUploadInvalidType'));
+                  }
+                };
+                reader.readAsDataURL(file);
+                e.target.value = '';
+              }}
+            />
+            <input
+              ref={productFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              className="hidden"
+              aria-hidden
+              tabIndex={-1}
+              onChange={(e) => {
+                e.stopPropagation();
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (!isAllowedOnboardingImageMime(file.type)) {
+                  setError(uiString(chatLang, 'imageUploadInvalidType'));
+                  e.target.value = '';
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const result = typeof reader.result === 'string' ? reader.result : '';
+                  if (result && isAllowedOnboardingImageDataUrl(result)) {
+                    void sendOnboardingImageUpload(result, 'product');
                   } else {
                     setError(uiString(chatLang, 'imageUploadInvalidType'));
                   }

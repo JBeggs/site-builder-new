@@ -248,14 +248,22 @@ export function onboardingOptionsForPhase(
     case 'products': {
       const step = state.productCollectStep || 'intro';
       const options: string[] = [];
-      if (step === 'intro' || step === 'after_item') {
+      if (step === 'intro') {
         options.push(uiString(state.chatLanguage, 'productsAddLater'));
       }
       if (step === 'after_item') {
+        if ((state.products?.length ?? 0) > 0) {
+          options.push(uiString(state.chatLanguage, 'productsDoneAdding'));
+        } else {
+          options.push(uiString(state.chatLanguage, 'productsAddLater'));
+        }
         options.push(uiString(state.chatLanguage, 'productsAddAnother'));
       }
       if (step === 'description_confirm') {
         options.push(uiString(state.chatLanguage, 'productsUseDraftDescription'));
+      }
+      if (step === 'photo') {
+        options.push(uiString(state.chatLanguage, 'productsUploadPhoto'));
       }
       if (step === 'category' || step === 'photo' || step === 'stock') {
         options.push(uiString(state.chatLanguage, 'contactSkipOption'));
@@ -337,6 +345,12 @@ export function normalizeOnboardingQuickReply(
   if (t === REGEN_BANNER_TOKEN) return REGEN_BANNER_TOKEN;
   if (t === 'Upload my logo') return '__upload_logo__';
   if (t === 'Upload my banner') return '__upload_banner__';
+  if (t === uiString(chatLanguage, 'productsUploadPhoto') || t === 'Upload product photo') {
+    return '__upload_product__';
+  }
+  if (t === uiString(chatLanguage, 'productsDoneAdding') || t === 'Done adding products') {
+    return '__products_later__';
+  }
   if (t === 'Use this logo') return ONBOARDING_USE_LOGO_TOKEN;
   if (t === 'Use this banner') return ONBOARDING_USE_BANNER_TOKEN;
   if (t === SOCIAL_FACEBOOK_INTENT) return '__social_facebook__';

@@ -12,7 +12,7 @@ export function OnboardingProgressHeader({
   language: string;
 }) {
   const { sectionLabel, sectionIndex, sectionTotal, stepInSection, stepsInSection } =
-    onboardingProgressForPhase(state);
+    onboardingProgressForPhase(state, language);
   const pct = Math.min(
     100,
     Math.round((stepInSection / Math.max(stepsInSection, 1)) * 100)

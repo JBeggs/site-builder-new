@@ -25,11 +25,6 @@ export default async function BlogPage() {
           <NewsArticlesLoadError message={loaded.message} debugDetail={loaded.debugDetail} />
         </div>
       ) : null}
-      {config.preferredLanguageLabel && (
-        <p className="mb-4 text-xs text-[var(--muted)]">
-          Chat language: {config.preferredLanguageLabel}
-        </p>
-      )}
       {loaded.ok && loaded.articles.length === 0 ? (
         <p className="text-[var(--muted)]">No posts yet.</p>
       ) : loaded.ok ? (
