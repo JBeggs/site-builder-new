@@ -18,6 +18,7 @@ import {
 import { readOwnerApiCredentials } from '@/lib/owner/owner-auth-tokens';
 import type { SiteResetProgressStep } from '@/lib/server/site-reset-progress';
 import { SiteResetProgressScreen } from './site-reset-progress-screen';
+import { shouldShowResetProgressOverlayForStatus } from '@/lib/site-reset/site-reset-progress-overlay';
 
 type Phase =
   | 'none'
@@ -88,9 +89,23 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
   const [publishCommitSha, setPublishCommitSha] = useState<string | null>(null);
   const [executedSteps, setExecutedSteps] = useState<SiteResetProgressStep[]>([]);
   const runStartedRef = useRef(false);
+  const resetActiveInTabRef = useRef(false);
+
+  const dismissProgressOverlay = useCallback(() => {
+    setProgressOpen(false);
+    resetActiveInTabRef.current = false;
+    runStartedRef.current = false;
+  }, []);
 
   const applyStatus = useCallback(
     async (data: StatusPayload, resOk: boolean, resStatus: number) => {
+      const overlayFromStatus = shouldShowResetProgressOverlayForStatus(
+        resetActiveInTabRef.current,
+        resOk,
+        data.phase,
+        data.step
+      );
+
       if (!resOk) {
         if (isOwnerUnauthorized(resStatus, data.error)) {
           setSessionExpired(true);
@@ -102,7 +117,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setMessage(data.error || `Backend returned ${resStatus} for /api/onboarding/reset-status.`);
         setDebugDetail(debugDetailFrom(data));
         setProgressError(data.error || null);
-        setProgressOpen(true);
+        setProgressOpen(overlayFromStatus);
         return;
       }
 
@@ -126,7 +141,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setActiveStep((data.step as SiteResetProgressStep) || 'failed');
         if (data.publishCommitSha) setPublishCommitSha(data.publishCommitSha);
         if (data.executedSteps) setExecutedSteps(data.executedSteps);
-        setProgressOpen(true);
+        setProgressOpen(overlayFromStatus);
         return;
       }
       if (data.phase === 'complete') {
@@ -137,11 +152,14 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       }
       if (data.phase === 'executing') {
         setPhase('executing');
-        setProgressOpen(true);
+        setProgressOpen(overlayFromStatus || resetActiveInTabRef.current);
         if (data.step === 'failed') {
           setPhase('error');
           setProgressError(data.error || data.message || 'Site reset failed.');
           setDebugDetail(debugDetailFrom(data));
+          setProgressOpen(
+            shouldShowResetProgressOverlayForStatus(resetActiveInTabRef.current, true, 'error', 'failed')
+          );
         } else {
           setProgressError(null);
           setDebugDetail(null);
@@ -193,7 +211,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       setPhase('error');
       setMessage(e instanceof Error ? e.message : 'Reset status unavailable');
       setProgressError(e instanceof Error ? e.message : 'Reset status unavailable');
-      setProgressOpen(true);
+      setProgressOpen(resetActiveInTabRef.current);
     }
   }, [applyStatus]);
 
@@ -212,6 +230,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
   useEffect(() => {
     if (phase !== 'approved' || runStartedRef.current) return;
     runStartedRef.current = true;
+    resetActiveInTabRef.current = true;
     void (async () => {
       setProgressOpen(true);
       setActiveStep('claiming');
@@ -225,6 +244,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
           setMessage(errText);
           setProgressError(errText);
           setDebugDetail(debugDetailFrom(data));
+          setProgressOpen(true);
           return;
         }
         if (data.step) setActiveStep(data.step);
@@ -236,6 +256,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
         setPhase('error');
         setMessage(errText);
         setProgressError(errText);
+        setProgressOpen(true);
       }
     })();
   }, [phase, refreshStatus]);
@@ -246,6 +267,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
       String(SITE_RESET_FEE_ZAR)
     );
     if (!window.confirm(confirmText)) return;
+    resetActiveInTabRef.current = true;
     const creds = readOwnerApiCredentials();
     if (!creds.access || !creds.companyId) {
       setSessionExpired(true);
@@ -302,6 +324,7 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
           debugDetail={debugDetail}
           publishCommitSha={publishCommitSha}
           executedSteps={executedSteps}
+          onDismiss={progressError ? dismissProgressOverlay : undefined}
         />
       ) : null}
       <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-4 text-sm dark:border-amber-900 dark:bg-amber-950/30">
@@ -319,13 +342,35 @@ export function SiteResetControl({ chatLanguage = 'en' }: { chatLanguage?: strin
             </Link>
           </p>
         ) : phase === 'error' && !progressOpen ? (
-          <div className="mt-3 space-y-2" role="alert">
-            <p className="font-medium text-amber-950 dark:text-amber-100">{message}</p>
-            {debugDetail ? (
-              <p className="break-words font-mono text-xs text-amber-900 dark:text-amber-200">
-                {debugDetail}
-              </p>
-            ) : null}
+          <div className="mt-3 space-y-3">
+            <div className="space-y-2" role="alert">
+              <p className="font-medium text-amber-950 dark:text-amber-100">{message}</p>
+              {debugDetail ? (
+                <p
+                  className="break-words font-mono text-xs text-amber-900 dark:text-amber-200"
+                  data-testid="site-reset-debug-error-line"
+                >
+                  {debugDetail}
+                </p>
+              ) : null}
+            </div>
+            <label className="flex items-center gap-2 text-amber-950 dark:text-amber-100">
+              <input
+                type="checkbox"
+                checked={removeProducts}
+                onChange={(e) => setRemoveProducts(e.target.checked)}
+              />
+              {uiString(chatLanguage, 'resetRemoveProducts')}
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={submitting}
+              onClick={() => void requestReset()}
+            >
+              {uiString(chatLanguage, 'resetMySite')}
+            </Button>
           </div>
         ) : phase === 'pending' ? (
           <p className="mt-3 font-medium text-amber-950 dark:text-amber-100">

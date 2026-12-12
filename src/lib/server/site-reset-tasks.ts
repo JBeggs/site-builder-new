@@ -51,6 +51,18 @@ export function mockMarkSiteResetApplied(taskId: string) {
   if (row) row.metadata.reset_applied = true;
 }
 
+/** E2E: task marked applied on server while site-config on disk stays published (stuck reset). */
+export function mockStuckSiteResetPublished(companyId: string): SiteResetTask | null {
+  const row = [...mockSiteResetTasks]
+    .reverse()
+    .find((t) => t.companyId === companyId && t.kind === 'site_reset');
+  if (!row) return null;
+  row.status = 'done';
+  row.metadata.approved = true;
+  row.metadata.reset_applied = true;
+  return { ...row };
+}
+
 export type SiteResetTaskLookup =
   | { ok: true; task: SiteResetTask | null }
   | { ok: false; status: number; error: string; cause?: unknown };

@@ -13,6 +13,10 @@ import { backendHttpErrorMessage, httpStatusFromBackendErrorMessage } from '@/li
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { siteResetLookupErrorResponse } from '@/lib/server/onboarding-reset-route-errors';
 import {
+  siteResetFailedStatusBody,
+  siteResetStuckPublishedStatusBody,
+} from '@/lib/server/site-reset-stuck-published';
+import {
   siteResetVercelWaitTimedOut,
   siteResetVercelWaitTimeoutUserMessage,
 } from '@/lib/server/site-reset-publish';
@@ -52,15 +56,12 @@ function progressResponse(
 ) {
   const { step, error, publishCommitSha, executedSteps } = progress;
   if (step === 'failed') {
-    return NextResponse.json({
-      phase: 'error' as const,
-      taskId,
-      message: error || 'Site reset failed.',
-      step,
-      removeProducts,
-      publishCommitSha,
-      executedSteps,
-    });
+    return NextResponse.json(
+      siteResetFailedStatusBody(taskId, removeProducts, error || 'Site reset failed.', step, {
+        publishCommitSha,
+        executedSteps,
+      })
+    );
   }
   if (step === 'complete') {
     return NextResponse.json({
@@ -198,14 +199,7 @@ export async function GET(request: Request) {
         '[site-reset] reset_applied but live site still published with no publish commit',
         { companyId: owner.companyId, taskId: task.id }
       );
-      return NextResponse.json({
-        phase: 'error' as const,
-        taskId: task.id,
-        message:
-          'This reset is already marked on our servers, but your live site is still published. Contact support so we can finish the reset.',
-        step: 'failed' as const,
-        removeProducts,
-      });
+      return NextResponse.json(siteResetStuckPublishedStatusBody(task.id, removeProducts));
     }
 
     if (isSiteResetPending(task)) {
