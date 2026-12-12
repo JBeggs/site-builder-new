@@ -16,6 +16,7 @@ import {
 } from '@/lib/onboarding/onboarding-generation-client';
 import { formatOnboardingDebugErrorLine } from '@/lib/onboarding/onboarding-debug-client';
 import { formatAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
+import { answerReviewFieldLabel } from '@/lib/onboarding/answer-review-copy';
 
 type ReviewAiStatus = 'none' | 'ok' | 'failed';
 
@@ -203,7 +204,9 @@ export function OnboardingAnswerReviewPanel({
                 key={p.id}
                 className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm"
               >
-                <p className="font-medium">{p.fieldLabel}</p>
+                <p className="font-medium">
+                  {p.fieldLabel || answerReviewFieldLabel(lang, p.field)}
+                </p>
                 <p className="mt-1 text-[var(--muted)]">{p.reason}</p>
                 <dl className="mt-2 grid gap-1 sm:grid-cols-2">
                   <div>
@@ -228,6 +231,7 @@ export function OnboardingAnswerReviewPanel({
                     type="button"
                     size="sm"
                     variant={decisions[p.id] === 'accepted' ? 'primary' : 'outline'}
+                    data-testid={`onboarding-answer-review-accept-${p.id}`}
                     onClick={() => decide(p.id, 'accepted')}
                   >
                     <Check className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewAccept')}
@@ -236,6 +240,7 @@ export function OnboardingAnswerReviewPanel({
                     type="button"
                     size="sm"
                     variant={decisions[p.id] === 'rejected' ? 'primary' : 'outline'}
+                    data-testid={`onboarding-answer-review-reject-${p.id}`}
                     onClick={() => decide(p.id, 'rejected')}
                   >
                     <X className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewReject')}
@@ -244,7 +249,7 @@ export function OnboardingAnswerReviewPanel({
               </div>
             ))}
           <div className="flex flex-wrap gap-3 border-t pt-4">
-            <Button variant="outline" onClick={onBack}>
+            <Button variant="outline" onClick={onBack} data-testid="onboarding-answer-review-back">
               {uiString(lang, 'backToChat')}
             </Button>
             {!loading && fatal && (
@@ -260,6 +265,7 @@ export function OnboardingAnswerReviewPanel({
             <Button
               type="button"
               disabled={loading || fatal}
+              data-testid="onboarding-answer-review-continue"
               onClick={() => {
                 if (proposals.length === 0) {
                   skipToReview();

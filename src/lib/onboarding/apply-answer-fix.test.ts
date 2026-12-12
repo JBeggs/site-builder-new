@@ -70,4 +70,29 @@ test('applyAcceptedAnswerFixes applies pageContent object JSON and plain intro t
   });
   assert.equal(next.pageContent?.about?.intro, 'We bake daily.');
   assert.equal(next.pageContent?.contact?.intro, 'Reach us anytime.');
+  assert.equal(next.aboutContent, 'We bake daily.');
+});
+
+test('applyAcceptedAnswerFixes sets aboutContent when about page intro fix is accepted', () => {
+  const state: OnboardingState = {
+    phase: 'answer_review',
+    pageContent: {
+      about: { title: 'About', heading: 'About us', intro: 'Old intro' },
+    },
+  };
+  const fix: AnswerFixProposal = {
+    id: 'about1',
+    source: 'rules',
+    field: 'pageContent.about',
+    fieldLabel: 'About',
+    currentValue: 'Old intro',
+    suggestedValue: JSON.stringify({
+      title: 'About',
+      heading: 'About us',
+      intro: 'Fresh intro for launch.',
+    }),
+    reason: 'Improve',
+  };
+  const next = applyAcceptedAnswerFixes(state, [fix], { about1: 'accepted' });
+  assert.equal(next.aboutContent, 'Fresh intro for launch.');
 });

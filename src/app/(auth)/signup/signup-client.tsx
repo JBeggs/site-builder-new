@@ -13,9 +13,12 @@ import {
   AuthTextLink,
   PasswordField,
 } from '@/components/auth/auth-page-layout';
+import { useStorefrontLang } from '@/lib/i18n/storefront-lang-context';
+import { sfString } from '@/lib/i18n/storefront-ui';
 
 export function SignupClient() {
   const router = useRouter();
+  const lang = useStorefrontLang();
   const { register } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
@@ -129,8 +132,8 @@ export function SignupClient() {
 
   return (
     <AuthPageLayout
-      title="Create account"
-      subtitle="Set up your business profile. You can launch your storefront from the setup wizard afterward."
+      title={sfString(lang, 'signupTitle')}
+      subtitle={sfString(lang, 'signupSubtitle')}
     >
       {successMessage ? (
         <div className="space-y-4">
@@ -148,7 +151,7 @@ export function SignupClient() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               name="first_name"
-              label="First name"
+              label={sfString(lang, 'signupFirstName')}
               value={formData.first_name}
               onChange={handleChange}
               placeholder="Jane"
@@ -156,7 +159,7 @@ export function SignupClient() {
             />
             <Input
               name="last_name"
-              label="Last name"
+              label={sfString(lang, 'signupLastName')}
               value={formData.last_name}
               onChange={handleChange}
               placeholder="Doe"
@@ -166,7 +169,7 @@ export function SignupClient() {
 
           <Input
             name="company_name"
-            label="Business name"
+            label={sfString(lang, 'signupCompanyName')}
             value={formData.company_name}
             onChange={handleChange}
             placeholder="Your business"
@@ -177,7 +180,7 @@ export function SignupClient() {
           <Input
             type="email"
             name="email"
-            label="Email"
+            label={sfString(lang, 'signupEmail')}
             value={formData.email}
             onChange={handleChange}
             onBlur={() => {
@@ -197,7 +200,7 @@ export function SignupClient() {
           <PasswordField
             id="signup-password"
             name="password"
-            label="Password"
+            label={sfString(lang, 'signupPassword')}
             value={formData.password}
             onChange={(v) => {
               setFormData((prev) => ({ ...prev, password: v }));
@@ -219,7 +222,7 @@ export function SignupClient() {
           <Input
             type={showPassword ? 'text' : 'password'}
             name="password2"
-            label="Confirm password"
+            label={sfString(lang, 'signupConfirmPassword')}
             value={formData.password2}
             onChange={handleChange}
             placeholder="Repeat password"
@@ -228,13 +231,16 @@ export function SignupClient() {
             error={fieldErrors.password2}
           />
 
-          <AuthPrimaryButton isLoading={isLoading}>Create account</AuthPrimaryButton>
+          <AuthPrimaryButton isLoading={isLoading}>
+            {sfString(lang, 'signupSubmit')}
+          </AuthPrimaryButton>
         </form>
       )}
 
       {!successMessage && (
         <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          Already registered? <AuthTextLink href="/login">Sign in</AuthTextLink>
+          {sfString(lang, 'signupHaveAccount')}{' '}
+          <AuthTextLink href="/login">{sfString(lang, 'signupLoginLink')}</AuthTextLink>
         </p>
       )}
     </AuthPageLayout>

@@ -1089,7 +1089,11 @@ export function OnboardingApp() {
       : undefined;
     return [
       { label: uiString(chatLang, 'companyName'), value: state.companyName },
-      { label: uiString(chatLang, 'whatYouSell'), value: state.whatYouSell },
+      {
+        label: uiString(chatLang, 'whatYouSell'),
+        value:
+          localizeOnboardingOption(state.whatYouSell ?? '', chatLang) || state.whatYouSell,
+      },
       { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail },
       { label: uiString(chatLang, 'reviewPhone'), value: state.contactPhone },
       { label: uiString(chatLang, 'address'), value: addressDisplay },

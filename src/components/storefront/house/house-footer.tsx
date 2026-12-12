@@ -14,6 +14,10 @@ import {
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
 import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
+import {
+  footerAddressLineForSite,
+  footerDescriptionForSite,
+} from '@/lib/storefront/storefront-copy';
 
 export function HouseFooter({ config }: { config: SiteConfig }) {
   const brandColor = config.brandColor || '#3B82F6';
@@ -26,6 +30,8 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
   const social = config.social || {};
 
   const shopLinks = isNews ? [] : commerceShopFooterLinks(config);
+  const footerDescription = footerDescriptionForSite(config);
+  const footerAddress = footerAddressLineForSite(config);
 
   return (
     <footer className="mt-auto text-white" style={{ backgroundColor: brandColor }}>
@@ -42,7 +48,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
               />
               <span className="text-lg font-semibold">{config.name}</span>
             </div>
-            <p className="mb-4 text-sm opacity-90">{config.description}</p>
+            <p className="mb-4 text-sm opacity-90">{footerDescription}</p>
             <div className="flex gap-3">
               {social.facebook && (
                 <a href={social.facebook} target="_blank" rel="noopener noreferrer" className="opacity-80 hover:opacity-100">
@@ -135,10 +141,10 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
           <div>
             <h3 className="mb-4 text-lg font-semibold">{sfString(lang, 'footerContact')}</h3>
             <div className="space-y-3 text-sm opacity-90">
-              {config.contact.addressLine && (
+              {footerAddress && (
                 <p className="flex gap-2">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                  {config.contact.addressLine}
+                  {footerAddress}
                 </p>
               )}
               {config.contact.phone && (

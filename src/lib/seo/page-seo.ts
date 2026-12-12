@@ -8,7 +8,7 @@ import {
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
 import { defaultDescriptionForStorefrontPage } from '@/lib/storefront/storefront-copy';
-import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
+import { sfString, storefrontLang, type SfKey } from '@/lib/i18n/storefront-ui';
 import type { Metadata } from 'next';
 
 export const OWNER_SEO_PAGE_IDS = [
@@ -137,12 +137,26 @@ export function defaultDescriptionForPage(
   ) {
     return defaultDescriptionForStorefrontPage(config, pageId);
   }
+  const lang = storefrontLang(config);
   const pageContent = config.pageContent;
   const intro =
     pageId === 'faq' || pageId === 'shipping' || pageId === 'returns'
       ? undefined
       : pageContent?.[pageId as keyof typeof pageContent]?.intro;
-  return intro || `${config.name} — ${pageId}`;
+  if (intro?.trim()) return intro.trim();
+  const footerKey: Partial<
+    Record<Exclude<OwnerSeoPageId, 'defaults' | 'home' | 'shop' | 'contact' | 'about'>, SfKey>
+  > = {
+    faq: 'footerFaq',
+    shipping: 'footerShipping',
+    returns: 'footerReturns',
+    privacy: 'footerPrivacy',
+    terms: 'footerTerms',
+    blog: 'footerAllStories',
+  };
+  const labelKey = footerKey[pageId as keyof typeof footerKey];
+  const label = labelKey ? sfString(lang, labelKey) : defaultTitleForPage(config, pageId);
+  return `${config.name} — ${label}`;
 }
 
 export function resolveStaticPageSeo(

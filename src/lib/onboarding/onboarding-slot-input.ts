@@ -1,4 +1,5 @@
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { SCRIPTED_CHAT_LANG_CODES } from '@/lib/i18n/scripted-chat-lang';
 import type { OnboardingState } from './types';
 
 const PASSWORD_SAVED_FALLBACK = /^password saved/i;
@@ -10,7 +11,7 @@ export function shouldIgnoreForSlotFilling(
 ): boolean {
   const t = text.trim();
   if (!t) return false;
-  for (const lang of ['en', 'af', 'zu'] as const) {
+  for (const lang of SCRIPTED_CHAT_LANG_CODES) {
     if (t === uiString(lang, 'passwordSaved')) return true;
   }
   if (PASSWORD_SAVED_FALLBACK.test(t)) return true;

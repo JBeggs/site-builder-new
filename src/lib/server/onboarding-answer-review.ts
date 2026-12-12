@@ -5,6 +5,8 @@ import { contactIsPhoneOnly } from '@/lib/onboarding/onboarding-contact';
 import { aiConfigured, chatCompletion } from './ai-client';
 import { redactStateForAiPrompt } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { coerceAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
+import { answerReviewFieldLabel } from '@/lib/onboarding/answer-review-copy';
+import { isKnownAnswerReviewField } from '@/lib/onboarding/answer-review-fields';
 
 export type AnswerReviewAiStatus = 'none' | 'ok' | 'failed';
 
@@ -61,15 +63,18 @@ Do not propose changing password. Max 8 fixes. Field paths: companyName, email, 
       reason: string;
     }[];
   };
-  return (parsed.fixes || []).map((f, i) => ({
-    id: `ai-${i}`,
-    source: 'ai' as const,
-    field: f.field,
-    fieldLabel: f.fieldLabel,
-    currentValue: coerceAnswerReviewProposalValue(f.currentValue, f.field),
-    suggestedValue: coerceAnswerReviewProposalValue(f.suggestedValue, f.field),
-    reason: f.reason || 'Suggested improvement',
-  }));
+  const lang = state.chatLanguage;
+  return (parsed.fixes || [])
+    .filter((f) => isKnownAnswerReviewField(f.field))
+    .map((f, i) => ({
+      id: `ai-${i}`,
+      source: 'ai' as const,
+      field: f.field,
+      fieldLabel: f.fieldLabel?.trim() || answerReviewFieldLabel(lang, f.field),
+      currentValue: coerceAnswerReviewProposalValue(f.currentValue, f.field),
+      suggestedValue: coerceAnswerReviewProposalValue(f.suggestedValue, f.field),
+      reason: f.reason || 'Suggested improvement',
+    }));
 }
 
 function dropContactEmailProposalsWhenPhoneOnly(

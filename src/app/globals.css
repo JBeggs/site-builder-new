@@ -124,6 +124,24 @@ body {
   .media-placeholder {
     background-color: var(--image-placeholder);
   }
+
+  .cookie-wrap-inline {
+    position: relative;
+    z-index: 30;
+  }
+
+  .cookie-wrap-fixed {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .cookie-wrap-fixed > * {
+    pointer-events: auto;
+  }
 }
 
 input[type="color"] {

@@ -8,19 +8,25 @@ import {
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 import { contactIsPhoneOnly } from './onboarding-contact';
 import { isScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { answerReviewFieldLabel } from './answer-review-copy';
 
 const PASSWORD_LIKE = /password saved|saved securely|•{3,}/i;
 const BOGUS_NAME = /^(test|asdf|dfdf|n\/a|none|password)/i;
 
 function push(
   list: AnswerFixProposal[],
-  proposal: Omit<AnswerFixProposal, 'id' | 'source'> & { source?: AnswerFixProposal['source'] }
+  state: OnboardingState,
+  proposal: Omit<AnswerFixProposal, 'id' | 'source' | 'fieldLabel'> & {
+    source?: AnswerFixProposal['source'];
+    fieldLabel?: string;
+  }
 ) {
   list.push({
     id: `fix-${list.length + 1}`,
     source: proposal.source ?? 'rules',
     field: proposal.field,
-    fieldLabel: proposal.fieldLabel,
+    fieldLabel:
+      proposal.fieldLabel ?? answerReviewFieldLabel(state.chatLanguage, proposal.field),
     currentValue: proposal.currentValue,
     suggestedValue: proposal.suggestedValue,
     reason: proposal.reason,
@@ -42,9 +48,8 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
   const fixes: AnswerFixProposal[] = [];
 
   if (state.email && !parseEmailInput(state.email).ok) {
-    push(fixes, {
+    push(fixes, state, {
       field: 'email',
-      fieldLabel: 'Owner account email',
       currentValue: state.email,
       suggestedValue: '',
       reason: 'This does not look like a valid email address.',
@@ -55,18 +60,16 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
     !parseEmailInput(state.contactEmail).ok &&
     !contactIsPhoneOnly(state)
   ) {
-    push(fixes, {
+    push(fixes, state, {
       field: 'contactEmail',
-      fieldLabel: 'Contact email',
       currentValue: state.contactEmail,
       suggestedValue: state.email && parseEmailInput(state.email).ok ? state.email : '',
       reason: 'Contact email should be a valid address customers can use.',
     });
   }
   if (state.contactPhone && !state.contactPhoneSkipped && !parseSaPhoneInput(state.contactPhone).ok) {
-    push(fixes, {
+    push(fixes, state, {
       field: 'contactPhone',
-      fieldLabel: 'Contact phone',
       currentValue: state.contactPhone,
       suggestedValue: '',
       reason: 'Use a South African number (0XXXXXXXXX or 27XXXXXXXXX).',
@@ -75,9 +78,8 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
 
   const name = state.companyName?.trim() || '';
   if (name && (PASSWORD_LIKE.test(name) || BOGUS_NAME.test(name))) {
-    push(fixes, {
+    push(fixes, state, {
       field: 'companyName',
-      fieldLabel: 'Company / site name',
       currentValue: name,
       suggestedValue: '',
       reason: 'This looks like a placeholder or a system message — not your business name.',
@@ -87,7 +89,7 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
   for (const row of socialFields(state)) {
     const v = row.value!.trim();
     if (!parseHttpUrlInput(v).ok) {
-      push(fixes, {
+      push(fixes, state, {
         field: row.key,
         fieldLabel: row.label,
         currentValue: v,
@@ -100,9 +102,8 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
   for (const key of ['about', 'contact', 'shop'] as const) {
     const hero = state.pageContent?.[key];
     if (!hero?.heading?.trim() || !hero?.intro?.trim()) {
-      push(fixes, {
+      push(fixes, state, {
         field: `pageContent.${key}`,
-        fieldLabel: `${key} page content`,
         currentValue:
           hero?.heading?.trim() || hero?.intro?.trim()
             ? [
@@ -132,9 +133,8 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
     /[àáâãäåæçèéêëìíîïñòóôõöùúûüý]/i.test(state.companyName) &&
     state.chatLanguage === 'en'
   ) {
-    push(fixes, {
+    push(fixes, state, {
       field: 'companyName',
-      fieldLabel: 'Company name (language)',
       currentValue: state.companyName,
       suggestedValue: state.companyName,
       reason: 'You chose English chat but the company name has accented characters — confirm it is correct.',
@@ -144,9 +144,8 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
   if (isFeatureConsentPhaseComplete(state)) {
     const consent = state.featureConsent || {};
     if (consent.online_card_checkout && consent.whatsapp_email_enquiries === false) {
-      push(fixes, {
+      push(fixes, state, {
         field: 'featureConsent',
-        fieldLabel: 'Feature choices',
         currentValue: 'Checkout on, enquiries off',
         suggestedValue: 'Turn on WhatsApp/email enquiries or disable checkout',
         reason: 'Without enquiries, Free-tier visitors may have no way to contact you about products.',

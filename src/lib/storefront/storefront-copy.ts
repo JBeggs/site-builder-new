@@ -1,5 +1,7 @@
 import type { SiteConfig } from '@/lib/site-config';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
+import { ONLINE_ONLY_ADDRESS_LINE } from '@/lib/onboarding/onboarding-address';
 
 export function defaultAnnouncementText(config: Pick<SiteConfig, 'preferredLanguage'>): string {
   return sfString(storefrontLang(config as SiteConfig), 'defaultAnnouncementText');
@@ -38,6 +40,31 @@ export function contactHeroDefaultSubline(
   return sfString(storefrontLang(config as SiteConfig), 'contactHeroDefaultSubline', {
     name: config.name,
   });
+}
+
+export function footerDescriptionForSite(
+  config: Pick<SiteConfig, 'name' | 'description' | 'pageContent' | 'preferredLanguage'>
+): string {
+  const lang = storefrontLang(config as SiteConfig);
+  const intro = config.pageContent?.about?.intro?.trim();
+  if (intro && intro.length > 16) {
+    return intro.length > 180 ? `${intro.slice(0, 177)}…` : intro;
+  }
+  const desc = config.description?.trim();
+  if (desc) return desc.length > 180 ? `${desc.slice(0, 177)}…` : desc;
+  return sfString(lang, 'learnMoreAbout', { name: config.name });
+}
+
+export function footerAddressLineForSite(
+  config: Pick<SiteConfig, 'contact' | 'preferredLanguage'>
+): string | undefined {
+  const raw = config.contact?.addressLine?.trim();
+  if (!raw) return undefined;
+  const lang = storefrontLang(config as SiteConfig);
+  if (raw === ONLINE_ONLY_ADDRESS_LINE) {
+    return localizeOnboardingOption(ONLINE_ONLY_ADDRESS_LINE, lang);
+  }
+  return localizeOnboardingOption(raw, lang) || raw;
 }
 
 export function defaultDescriptionForStorefrontPage(

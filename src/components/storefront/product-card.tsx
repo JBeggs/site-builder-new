@@ -39,7 +39,7 @@ export function ProductCard({
   brandColor,
   cartEnabled,
   className,
-  imageClassName = 'rounded-xl',
+  imageClassName,
   lang,
 }: {
   product: Product;

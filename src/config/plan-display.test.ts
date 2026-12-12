@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { formatPlanPriceLine, planPublicLabel } from './plan-display';
-import { formatZarAmount } from './zar-format';
+import { formatZaCount, formatZarAmount } from './zar-format';
 
 describe('planPublicLabel', () => {
   it('marks News as Beta', () => {
@@ -10,6 +10,7 @@ describe('planPublicLabel', () => {
   });
 
   it('formats ZAR with space thousands separator', () => {
+    assert.equal(formatZaCount(2500), '2 500');
     assert.equal(formatZarAmount(1298), 'R1 298');
     assert.equal(formatZarAmount(449), 'R449');
     assert.match(formatPlanPriceLine('business', 'monthly', 'en'), /R449\/mo/);

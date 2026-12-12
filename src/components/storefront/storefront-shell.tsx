@@ -186,10 +186,12 @@ export function StorefrontShell({
               />
               {searchQuery ? (
                 <p className="mb-4 text-sm text-[var(--muted)]">
-                  Showing results for &ldquo;{searchParams.get('q')}&rdquo;
+                  {sfString(storefrontLang(config), 'shopSearchResultsFor', {
+                    query: searchParams.get('q') || '',
+                  })}
                   {' · '}
                   <Link href="/shop" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-                    Clear search
+                    {sfString(storefrontLang(config), 'shopClearSearch')}
                   </Link>
                 </p>
               ) : null}
@@ -200,7 +202,7 @@ export function StorefrontShell({
                     brandColor={brandColor}
                     onClick={() => setSelectedCategory(null)}
                   >
-                    All
+                    {sfString(storefrontLang(config), 'shopFilterAll')}
                   </CategoryChip>
                   {categories.map((cat) => (
                     <CategoryChip
@@ -305,7 +307,10 @@ function ContactSection({
   const uiLang = storefrontLang(config);
   const greeting = resolveStorefrontPageHero(config, 'contact');
   const waHref = config.contact.phone
-    ? whatsappOrderHref(config.contact.phone, `Hi ${config.name}, I have a question.`)
+    ? whatsappOrderHref(
+        config.contact.phone,
+        sfString(uiLang, 'contactWhatsAppGreeting', { name: config.name })
+      )
     : null;
   const mailHref = config.contact.email
     ? mailtoOrderHref(config.contact.email, `Question for ${config.name}`)

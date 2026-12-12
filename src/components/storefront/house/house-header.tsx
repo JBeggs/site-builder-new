@@ -53,9 +53,9 @@ export function HouseHeader({
   if (showAbout) navItems.push({ href: '/about', label: sfString(lang, 'navAbout'), id: 'about' });
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)] shadow-sm">
+    <>
       <AnnouncementBar config={config} />
-
+      <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)] shadow-sm">
       <div className="mx-auto max-w-6xl px-4 py-3 md:py-4">
         <div className="flex items-center justify-between gap-3">
           <Link
@@ -169,6 +169,7 @@ export function HouseHeader({
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} brandColor={brandColor} />
       )}
     </header>
+    </>
   );
 }
 

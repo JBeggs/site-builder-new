@@ -166,6 +166,22 @@ export type SfKey =
   | 'searchProductsPlaceholder'
   | 'searchProductsAria'
   | 'searchSubmit'
+  | 'shopSearchResultsFor'
+  | 'shopClearSearch'
+  | 'shopFilterAll'
+  | 'contactWhatsAppGreeting'
+  | 'announcementDismiss'
+  | 'signupTitle'
+  | 'signupSubtitle'
+  | 'signupCompanyName'
+  | 'signupFirstName'
+  | 'signupLastName'
+  | 'signupEmail'
+  | 'signupPassword'
+  | 'signupConfirmPassword'
+  | 'signupSubmit'
+  | 'signupHaveAccount'
+  | 'signupLoginLink'
   | 'shopNoProductsMatch'
   | 'shopProductResultsSr'
   | 'shopAllProductsSr'
@@ -363,6 +379,22 @@ const EN: LangTable = {
   searchProductsPlaceholder: 'Search products',
   searchProductsAria: 'Search products',
   searchSubmit: 'Search',
+  shopSearchResultsFor: 'Showing results for "{query}"',
+  shopClearSearch: 'Clear search',
+  shopFilterAll: 'All',
+  contactWhatsAppGreeting: 'Hi {name}, I have a question.',
+  announcementDismiss: 'Dismiss announcement',
+  signupTitle: 'Create account',
+  signupSubtitle: 'Register to shop and manage orders.',
+  signupCompanyName: 'Business name',
+  signupFirstName: 'First name',
+  signupLastName: 'Last name',
+  signupEmail: 'Email',
+  signupPassword: 'Password',
+  signupConfirmPassword: 'Confirm password',
+  signupSubmit: 'Create account',
+  signupHaveAccount: 'Already have an account?',
+  signupLoginLink: 'Sign in',
   shopNoProductsMatch: 'No products match your filters yet.',
   shopProductResultsSr: 'Product results',
   shopAllProductsSr: 'All products',
@@ -562,6 +594,22 @@ const AF: LangTable = {
   searchProductsPlaceholder: 'Soek produkte',
   searchProductsAria: 'Soek produkte',
   searchSubmit: 'Soek',
+  shopSearchResultsFor: 'Resultate vir "{query}"',
+  shopClearSearch: 'Maak soektog skoon',
+  shopFilterAll: 'Alles',
+  contactWhatsAppGreeting: 'Hallo {name}, ek het ’n vraag.',
+  announcementDismiss: 'Sluit aankondiging',
+  signupTitle: 'Skep rekening',
+  signupSubtitle: 'Registreer om te koop en bestellings te bestuur.',
+  signupCompanyName: 'Besigheidsnaam',
+  signupFirstName: 'Voornaam',
+  signupLastName: 'Van',
+  signupEmail: 'E-pos',
+  signupPassword: 'Wagwoord',
+  signupConfirmPassword: 'Bevestig wagwoord',
+  signupSubmit: 'Skep rekening',
+  signupHaveAccount: 'Het jy reeds ’n rekening?',
+  signupLoginLink: 'Meld aan',
   shopNoProductsMatch: 'Geen produkte pas nog by jou filters nie.',
   shopProductResultsSr: 'Produkresultate',
   shopAllProductsSr: 'Alle produkte',
@@ -762,6 +810,22 @@ const ZU: LangTable = {
   searchProductsPlaceholder: 'Sesha imikhiqizo',
   searchProductsAria: 'Sesha imikhiqizo',
   searchSubmit: 'Sesha',
+  shopSearchResultsFor: 'Iziphumo ze-"{query}"',
+  shopClearSearch: 'Sula ukusesha',
+  shopFilterAll: 'Konke',
+  contactWhatsAppGreeting: 'Sawubona {name}, nginesibuzo.',
+  announcementDismiss: 'Vala isaziso',
+  signupTitle: 'Dala i-akhawunti',
+  signupSubtitle: 'Bhalisa ukuze uthenge futhi ulawule ama-oda.',
+  signupCompanyName: 'Igama lebhizinisi',
+  signupFirstName: 'Igama',
+  signupLastName: 'Isibongo',
+  signupEmail: 'I-imeyili',
+  signupPassword: 'Iphasiwedi',
+  signupConfirmPassword: 'Qinisekisa iphasiwedi',
+  signupSubmit: 'Dala i-akhawunti',
+  signupHaveAccount: 'Usuvele une-akhawunti?',
+  signupLoginLink: 'Ngena',
   shopNoProductsMatch: 'Ayikho imikhiqizo efana nezihlungi zakho okwamanje.',
   shopProductResultsSr: 'Imiphumela yemikhiqizo',
   shopAllProductsSr: 'Yonke imikhiqizo',
@@ -962,6 +1026,22 @@ const XH: LangTable = {
   searchProductsPlaceholder: 'Khangela iimveliso',
   searchProductsAria: 'Khangela iimveliso',
   searchSubmit: 'Khangela',
+  shopSearchResultsFor: 'Iziphumo ze-"{query}"',
+  shopClearSearch: 'Cima ukukhangela',
+  shopFilterAll: 'Zonke',
+  contactWhatsAppGreeting: 'Molo {name}, ndinesibuzo.',
+  announcementDismiss: 'Vala isaziso',
+  signupTitle: 'Yenza iakhawunti',
+  signupSubtitle: 'Bhalisa ukuze uthenge kwaye ulawule ii-odolo.',
+  signupCompanyName: 'Igama leshishini',
+  signupFirstName: 'Igama',
+  signupLastName: 'Ifani',
+  signupEmail: 'I-imeyile',
+  signupPassword: 'Iphasewedi',
+  signupConfirmPassword: 'Qinisekisa iphasewedi',
+  signupSubmit: 'Yenza iakhawunti',
+  signupHaveAccount: 'Sele unayo iakhawunti?',
+  signupLoginLink: 'Ngena',
   shopNoProductsMatch: 'Akukho mveliso ifanelana nezihluzi zakho okwangoku.',
   shopProductResultsSr: 'Iziphumo zemveliso',
   shopAllProductsSr: 'Zonke iimveliso',

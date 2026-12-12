@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import type { SiteConfig } from '@/lib/site-config';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 import { announcementTextForSite } from '@/lib/storefront/storefront-settings';
 import { utilityBarLinks } from '@/lib/storefront/storefront-site';
 
@@ -12,6 +13,7 @@ function dismissKey(slug: string): string {
 }
 
 export function AnnouncementBar({ config }: { config: SiteConfig }) {
+  const lang = storefrontLang(config);
   const slug = config.companySlug;
   const message = announcementTextForSite(config);
   const utility = utilityBarLinks(config);
@@ -47,7 +49,7 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
           <button
             type="button"
             data-testid="storefront-announcement-dismiss"
-            aria-label="Dismiss announcement"
+            aria-label={sfString(lang, 'announcementDismiss')}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             onClick={() => {
               localStorage.setItem(dismissKey(slug), '1');

@@ -1,16 +1,25 @@
 import type { OnboardingState } from './types';
 import type { AnswerFixProposal } from './onboarding-answer-review-types';
 import { pageHeroFromAnswerFixValue } from './onboarding-answer-review-values';
+import { propagateAnswerFixSideEffects } from './answer-fix-propagate';
 import { logAnswerReviewAcceptDiagnostics } from './onboarding-launch-diagnostics';
 
 function setByPath(state: OnboardingState, field: string, value: string): OnboardingState {
-  const next = {
+  const before = state;
+  const next: OnboardingState = {
     ...state,
     products: [...(state.products || [])],
     social: { ...(state.social || {}) },
   };
+
   if (field === 'companyName') next.companyName = value;
-  else if (field === 'email') next.email = value;
+  else if (field === 'whatYouSell') {
+    next.whatYouSell = value;
+    next.description = value;
+  } else if (field === 'description') {
+    next.description = value;
+    next.whatYouSell = value;
+  } else if (field === 'email') next.email = value;
   else if (field === 'contactEmail') next.contactEmail = value;
   else if (field === 'contactPhone') next.contactPhone = value;
   else if (field.startsWith('social.')) {
@@ -21,15 +30,18 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
     const pageKey = field.split('.')[1] as 'about' | 'contact' | 'shop';
     const existing = next.pageContent?.[pageKey];
     const parsed = pageHeroFromAnswerFixValue(field, value, existing);
-    if (parsed) {
-      next.pageContent = { ...next.pageContent, [pageKey]: parsed };
-      return next;
+    if (!parsed) return state;
+    next.pageContent = { ...next.pageContent, [pageKey]: parsed };
+    if (pageKey === 'about' && parsed.intro?.trim()) {
+      next.aboutContent = parsed.intro.trim();
     }
-    return state;
   } else if (field === 'featureConsent.newsletter_signup') {
     next.featureConsent = { ...next.featureConsent, newsletter_signup: false };
+  } else {
+    return state;
   }
-  return next;
+
+  return propagateAnswerFixSideEffects(next, field, value, before);
 }
 
 export function applySingleAnswerFix(

@@ -52,7 +52,7 @@ export function StorefrontFrame({
         <StorefrontOwnerAdminBar config={config} />
       </Suspense>
       {cookieNoticeEnabled(config) ? (
-        <div className="sm:hidden">
+        <div className="cookie-wrap-inline sm:hidden">
           <HouseCookieBanner
             lang={config.preferredLanguage}
             showPrivacyLink={policyPageEnabled(config, 'privacy')}
@@ -80,7 +80,7 @@ export function StorefrontFrame({
       </main>
       <HouseFooter config={config} />
       {cookieNoticeEnabled(config) ? (
-        <div className="hidden sm:block">
+        <div className="cookie-wrap-fixed hidden sm:block">
           <HouseCookieBanner
             lang={config.preferredLanguage}
             showPrivacyLink={policyPageEnabled(config, 'privacy')}

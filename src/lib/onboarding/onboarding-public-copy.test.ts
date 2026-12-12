@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { draftPageHero } from './onboarding-page-content';
 import { emptyOnboardingState } from './types';
-import { formatShopReadyCtaPhrase, isDeliveryScopeAreaLabel } from './onboarding-public-copy';
+import {
+  formatShopReadyCtaPhrase,
+  isDeliveryScopeAreaLabel,
+  xhLocative,
+} from './onboarding-public-copy';
 
 describe('onboarding public copy', () => {
   it('does not paste About notes into intro', () => {
@@ -51,5 +55,28 @@ describe('onboarding public copy', () => {
     assert.match(shop.intro, /Ready to shop\?/i);
     assert.doesNotMatch(shop.intro, /Ready to Shop now\?/);
     assert.equal(formatShopReadyCtaPhrase('en', 'Shop now'), 'Ready to shop?');
+  });
+
+  it('xhLocative prefixes place names for Xhosa footer templates', () => {
+    assert.equal(xhLocative('Kapa'), 'eKapa');
+    assert.equal(xhLocative('eKapa'), 'eKapa');
+    const state = {
+      ...emptyOnboardingState(),
+      companyName: 'Sunrise',
+      chatLanguage: 'xh' as const,
+      whatYouSell: 'Bread',
+      serviceArea: 'Kapa',
+      contextSkipped: {
+        target_customers: true,
+        tone: true,
+        usp: true,
+        hours: true,
+        social: true,
+        cta: true,
+      },
+    };
+    const about = draftPageHero(state, 'about');
+    assert.match(about.intro, /eKapa/);
+    assert.doesNotMatch(about.intro, /e-Kapa/);
   });
 });

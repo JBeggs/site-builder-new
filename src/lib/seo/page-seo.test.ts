@@ -9,6 +9,7 @@ import {
   resolveProductSeo,
   resolveStaticPageSeo,
   sitemapPathsForConfig,
+  defaultDescriptionForPage,
 } from './page-seo';
 import { buildStorefrontMetadata } from './page-seo';
 
@@ -172,6 +173,13 @@ describe('page seo', () => {
     });
     assert.equal(meta.alternates?.canonical, 'http://localhost:3000/about');
     assert.ok(meta.openGraph?.images?.length);
+  });
+
+  it('uses localized page labels in default descriptions (not raw page ids)', () => {
+    const desc = defaultDescriptionForPage(base, 'faq');
+    assert.match(desc, /Bakery Co/);
+    assert.doesNotMatch(desc, /— faq$/);
+    assert.match(desc, /FAQ/);
   });
 
   it('omits disabled policy routes from sitemap', () => {

@@ -5,6 +5,7 @@ import {
   formatShopReadyCtaPhrase,
   serviceAreaAboutSentence,
   serviceAreaContactSentence,
+  xhLocative,
 } from './onboarding-public-copy';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
@@ -48,9 +49,9 @@ export function pageContentPrompt(key: PageContentKey, lang: ScriptedChatLang): 
   };
   const body: Record<ScriptedChatLang, string> = {
     en: `Set the **{page}** title, hero heading, and intro. Type your own, tap **{write}** (free — we draft from what you told us, no AI edit), or **{skip}**.`,
-    af: `Stel die **{page}** titel, helde-opskrif en inleiding. Tik jou eie, of kies **{write}** (gratis) of **{skip}**.`,
-    zu: `Setha **{page}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **{write}** (mahhala) noma **{skip}**.`,
-    xh: `Misela **{page}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **{write}** (simahla) okanye **{skip}**.`,
+    af: `Stel die **{page}** titel, helde-opskrif en inleiding. Tik jou eie, of kies **{write}** (gratis — ons skryf van jou antwoorde, geen KI-redigering nie), of **{skip}**.`,
+    zu: `Setha **{page}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **{write}** (mahhala — sidala ngokusuka ezimpendulweni zakho, akukho ukuhlela kwe-AI), noma **{skip}**.`,
+    xh: `Misela **{page}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **{write}** (simahla — sidala ngokusuka kwiimpendulo zakho, akukho ukuhlela kwe-AI), okanye **{skip}**.`,
   };
   return body[lang]
     .replace('{page}', pageLabels[lang][key])
@@ -212,7 +213,11 @@ function aboutIntroParts(
         `${p.name} focuses on ${p.sell.replace(/\.$/, '')}.`,
         `${p.name} fokus op ${p.sell.replace(/\.$/, '')}.`,
         `U-${p.name} ugxile ku-${p.sell.replace(/\.$/, '')}.`,
-        `I-${p.name} igxile kwi-${p.sell.replace(/\.$/, '')}.`
+        `I-${p.name} igxile ${
+          p.area?.trim() === p.sell.trim()
+            ? xhLocative(p.sell.replace(/\.$/, ''))
+            : `kwi-${p.sell.replace(/\.$/, '')}`
+        }.`
       ),
     p.customers &&
       s(

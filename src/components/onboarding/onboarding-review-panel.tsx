@@ -499,8 +499,11 @@ function BusinessTab({
       <Field
         label={uiString(lang, 'whatYouSell')}
         textarea
-        value={state.whatYouSell}
-        onChange={(v) => onChange({ ...state, whatYouSell: v, description: v })}
+        value={localizeOnboardingOption(state.whatYouSell ?? '', lang) || state.whatYouSell}
+        onChange={(v) => {
+          const canonical = canonicalizeOnboardingOption(v, lang);
+          onChange({ ...state, whatYouSell: canonical, description: canonical });
+        }}
       />
       <Field label={uiString(lang, 'reviewIdealCustomers')} value={state.targetCustomers} onChange={(v) => onChange({ ...state, targetCustomers: v })} />
       <Field label={uiString(lang, 'reviewTone')} value={state.toneOfVoice} onChange={(v) => onChange({ ...state, toneOfVoice: v })} />

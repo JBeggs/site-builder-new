@@ -1,3 +1,11 @@
+/** Integer counts with space thousands separator (e.g. 2 500). */
+export function formatZaCount(n: number): string {
+  const rounded = Math.round(n);
+  const sign = rounded < 0 ? '-' : '';
+  const digits = Math.abs(rounded).toString();
+  return `${sign}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}`;
+}
+
 /** South African rand display: space as thousands separator (e.g. R1 298). */
 export function formatZarAmount(zar: number): string {
   const rounded = Math.round(zar);
