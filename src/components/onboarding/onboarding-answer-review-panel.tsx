@@ -137,7 +137,10 @@ export function OnboardingAnswerReviewPanel({
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-black/40 backdrop-blur-sm p-4 pt-16">
-      <Card className="mx-auto max-w-3xl border-[var(--border)] shadow-xl">
+      <Card
+        className="mx-auto max-w-3xl border-[var(--border)] shadow-xl"
+        data-testid="onboarding-answer-review-panel"
+      >
         <CardHeader>
           <CardTitle className="text-xl">{uiString(lang, 'checkMyAnswers')}</CardTitle>
           <p className="text-sm text-[var(--muted)]">{uiString(lang, 'answerReviewIntro')}</p>

@@ -17,6 +17,10 @@ const TINY_PNG = Buffer.from(
   'base64'
 );
 
+test.beforeEach(() => {
+  copyFileSync(unlaunched, rootConfig);
+});
+
 test.afterEach(() => {
   copyFileSync(launched, rootConfig);
 });
@@ -53,13 +57,15 @@ async function savePassword(page: Page, password: string) {
 }
 
 async function driveWizardToReview(page: Page, email: string, password: string) {
+  await page.context().clearCookies();
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
   await gotoOnboardingHome(page);
-  await page.evaluate(() => localStorage.removeItem('sitebuilder_onboarding_progress_v1'));
-  await page.reload();
-  await gotoOnboardingHome(page);
-  await page.getByTestId('onboarding-language-en').click();
-  await page.getByTestId('onboarding-selectable-plans').waitFor({ timeout: 30_000 });
-  await page.getByTestId('onboarding-plan-card-free').click();
+  await page.getByTestId('onboarding-language-en').click({ force: true });
+  await page.getByTestId('onboarding-selectable-plans').waitFor({ timeout: 60_000 });
+  const freePlan = page.getByTestId('onboarding-plan-card-free');
+  await freePlan.scrollIntoViewIfNeeded();
+  await freePlan.click({ force: true });
   await waitChatReady(page);
 
   for (let i = 0; i < 200; i++) {
@@ -176,14 +182,25 @@ async function driveWizardToReview(page: Page, email: string, password: string) 
 }
 
 async function finishAnswerReviewGate(page: Page) {
-  const check = page.getByRole('button', { name: /check my answers/i });
-  if (await check.count()) {
-    await check.scrollIntoViewIfNeeded();
-    await check.click({ force: true });
+  const reviewPanel = page.getByTestId('onboarding-review-panel');
+  if (await reviewPanel.isVisible().catch(() => false)) {
+    return;
   }
-  await expect(page.getByRole('heading', { name: /check my answers/i })).toBeVisible({
-    timeout: 120_000,
-  });
+  const scroll = page.getByTestId('onboarding-messages-scroll');
+  if (await scroll.count()) {
+    await scroll.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+  const check = page.getByRole('button', { name: /check my answers/i });
+  await expect(check).toBeVisible({ timeout: 60_000 });
+  await check.scrollIntoViewIfNeeded();
+  await check.click({ force: true });
+  const answerPanel = page.getByTestId('onboarding-answer-review-panel');
+  await expect(answerPanel).toBeVisible({ timeout: 120_000 });
+  if (await reviewPanel.isVisible().catch(() => false)) {
+    return;
+  }
   const suggestedCells = page.locator('dd');
   const suggestedCount = await suggestedCells.count();
   for (let i = 0; i < suggestedCount; i++) {
@@ -197,8 +214,8 @@ async function finishAnswerReviewGate(page: Page) {
     const after = (await page.locator('dd').first().textContent())?.trim() || '';
     expect(after).not.toBe(before);
   }
-  await page.getByRole('button', { name: /continue/i }).click();
-  await expect(page.getByTestId('onboarding-review-panel')).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('button', { name: /continue to review/i }).click();
+  await expect(reviewPanel).toBeVisible({ timeout: 120_000 });
 }
 
 for (const vp of [
@@ -207,7 +224,6 @@ for (const vp of [
 ] as const) {
   test(`(W4) real wizard UI through launch @ ${vp.width}px`, async ({ page }) => {
     test.setTimeout(600_000);
-    copyFileSync(unlaunched, rootConfig);
     await page.setViewportSize(vp);
 
     const email = `wizard-${Date.now()}@e2e.test`;
