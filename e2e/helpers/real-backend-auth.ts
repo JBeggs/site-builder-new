@@ -1,9 +1,8 @@
 import { readFileSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import type { Page } from '@playwright/test';
 
-const helperDir = path.dirname(fileURLToPath(import.meta.url));
+const helperDir = __dirname;
 
 function loadRealBackendCompanyFixture(): { companyId: string; companySlug: string } {
   const raw = readFileSync(
