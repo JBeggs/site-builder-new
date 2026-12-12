@@ -335,7 +335,7 @@ export function VoiceChatControls({
           size="sm"
           className="h-11 w-11 shrink-0 p-0"
           title="Read replies aloud"
-          aria-label="Read replies aloud"
+          aria-label={uiString(languageCode, 'readRepliesAloudAria')}
           onClick={() => onSpeakEnabledChange(!speakEnabled)}
         >
           {speakEnabled ? (

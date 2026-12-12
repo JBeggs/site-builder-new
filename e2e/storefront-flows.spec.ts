@@ -172,10 +172,10 @@ test.describe.serial('storefront mock E2E flows', () => {
 
   test('(S5c) manager bar does not overlap search when owner browses shop', async ({ page }) => {
     restoreLaunchedFixture();
-    await loginAsOwner(page, '/');
+    await loginAsOwner(page, '/shop');
     await page.setViewportSize({ width: 390, height: 844 });
     const search = page.getByTestId('storefront-product-search');
-    const managerNav = page.locator('nav[aria-label="Store management"]');
+    const managerNav = page.getByTestId('storefront-owner-admin-bar');
     await expect(search).toBeVisible({ timeout: 30_000 });
     await expect(managerNav).toBeVisible();
     const searchBox = await search.boundingBox();
@@ -183,7 +183,7 @@ test.describe.serial('storefront mock E2E flows', () => {
     expect(searchBox).toBeTruthy();
     expect(managerBox).toBeTruthy();
     if (searchBox && managerBox) {
-      expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(managerBox.y + 2);
+      expect(managerBox.y + managerBox.height).toBeLessThanOrEqual(searchBox.y + 2);
     }
     await screenshotStep(page, 'storefront-search-owner-no-overlap');
   });

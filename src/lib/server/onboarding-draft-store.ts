@@ -3,7 +3,8 @@ import path from 'path';
 import type { ChatMessage, OnboardingState } from '@/lib/onboarding/types';
 import {
   sanitizeOnboardingMessagesForServer,
-  sanitizeOnboardingState,
+  prepareOnboardingStateForDraftPersistence,
+  sanitizeOnboardingStateForClient,
   type OnboardingDraftPayload,
 } from '@/lib/onboarding/sanitize-draft';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
@@ -92,7 +93,7 @@ export async function saveOnboardingDraft(params: {
     );
   }
 
-  const sanitized = sanitizeOnboardingState(resolved);
+  const sanitized = prepareOnboardingStateForDraftPersistence(resolved);
   const payload: OnboardingDraftPayload = {
     version: 1,
     updatedAt: new Date().toISOString(),

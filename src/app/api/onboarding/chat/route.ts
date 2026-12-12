@@ -9,6 +9,7 @@ import {
   sanitizeMessagesForServer,
 } from '@/lib/onboarding/onboarding-chat-sanitize';
 import { applyOwnerEmailRegistrationPreflight } from '@/lib/server/onboarding-chat-registration';
+import { sanitizeOnboardingStateForClient } from '@/lib/onboarding/sanitize-draft';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { onboardingGenerationErrorFromUnknown } from '@/lib/server/onboarding-generation-error';
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       attachOnboardingResponseMeta({
         ...result,
+        state: sanitizeOnboardingStateForClient(result.state),
         assistantMessage,
         embedPricingPlans: result.embedPricingPlans,
         pricingPlansSelectable: result.pricingPlansSelectable,

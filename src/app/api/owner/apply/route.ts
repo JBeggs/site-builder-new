@@ -3,33 +3,18 @@ import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { ownerChangeSetSchema } from '@/lib/server/owner-change-schema';
 import { applyOwnerChangeSet } from '@/lib/server/owner-apply';
-import { aiConfigured } from '@/lib/server/ai-client';
 import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
-import {
-  aiAllowanceResponse,
-  isAiAllowanceError,
-  ownerAiAuth,
-  attemptRefundAfterAiFailure,
-  reserveOwnerAiEdit,
-} from '@/lib/server/ai-usage-guard';
-import type { AiEditReservation } from '@/lib/server/ai-usage-store';
+import { aiAllowanceResponse, isAiAllowanceError } from '@/lib/server/ai-usage-guard';
 import { ProductLimitError } from '@/lib/commerce/product-limits';
 
 export const maxDuration = 300;
 
+/** Applies owner change sets — no Gemini call; AI allowance is not consumed here. */
 export async function POST(request: Request) {
-  let reservation: AiEditReservation | undefined;
-  let auth: ReturnType<typeof ownerAiAuth> | undefined;
-
   try {
     const { owner } = await assertCanMutateSite(request);
     if (!owner) {
       return NextResponse.json({ error: 'Owner authentication required' }, { status: 401 });
-    }
-    auth = ownerAiAuth(owner);
-
-    if (aiConfigured()) {
-      reservation = await reserveOwnerAiEdit(auth, 'owner_apply');
     }
 
     const body = (await request.json()) as { changeSet: unknown };
@@ -41,9 +26,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
-    if (reservation && auth) {
-      await attemptRefundAfterAiFailure(auth.companyId, auth, reservation, err);
-    }
     if (err instanceof ProductLimitError) {
       return ownerRouteErrorResponse(err, {
         status: err.status,

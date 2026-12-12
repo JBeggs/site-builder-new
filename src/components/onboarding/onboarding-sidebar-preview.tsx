@@ -8,6 +8,7 @@ import {
   type LayoutThumbnailOwnerContent,
 } from '@/components/onboarding/onboarding-layout-thumbnail';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 
 export function OnboardingSidebarPreview({
   layout,
@@ -66,7 +67,10 @@ export function OnboardingSidebarPreview({
           {uiString(titleLang, 'reviewLivePreview')}
         </CardTitle>
         <p className="text-xs text-[var(--muted)]">
-          {entry.label} · header & footer applied
+          {uiString(titleLang, 'previewLayoutSubtitle').replace(
+            '{layout}',
+            localizeOnboardingOption(entry.label, titleLang)
+          )}
         </p>
       </CardHeader>
       <CardContent>

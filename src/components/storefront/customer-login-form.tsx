@@ -22,6 +22,7 @@ export function CustomerLoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next');
+  const ownerDestination = Boolean(next?.startsWith('/owner'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -87,16 +88,23 @@ export function CustomerLoginForm() {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--foreground)]">Sign in to shop</h1>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">
+          {ownerDestination ? 'Sign in to your site owner account' : 'Sign in to shop'}
+        </h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Use your shopper account to track orders and check out faster.
+          {ownerDestination
+            ? 'Use the email and password you chose when you launched this site.'
+            : 'Use your shopper account to track orders and check out faster.'}
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-[var(--border)] p-6">
         <p className="text-sm text-[var(--muted)]">
           New here?{' '}
-          <Link href="/account/signup" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+          <Link
+            href="/account/signup"
+            className="inline-flex min-h-11 min-w-11 items-center py-2 text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          >
             Create an account
           </Link>
         </p>
@@ -121,7 +129,7 @@ export function CustomerLoginForm() {
         </div>
         <Link
           href="/account/forgot-password"
-          className="text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+          className="inline-flex min-h-11 items-center py-2 text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
           Forgot password?
         </Link>

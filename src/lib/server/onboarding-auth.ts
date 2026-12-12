@@ -3,6 +3,7 @@ import {
   serverCheckRegistrationEmail,
   serverCreateCategory,
   serverGetCompany,
+  serverLaunchTenantCompany,
   serverListCategories,
   serverLogin,
   serverRegister,
@@ -40,7 +41,7 @@ function throwSiteBuilderProvisionMisconfigured(data?: unknown): never {
     status: 503,
     code: 'site_builder_secret_missing',
     userMessage:
-      'Launch cannot create owner accounts on 3Pillars until SITE_BUILDER_REGISTRATION_SECRET is configured on the site-builder host and matches the backend.',
+      'Launch cannot create your owner account yet because server setup is incomplete. Ask your host to enable automatic account approval, then try again.',
     data,
     launchStep: LAUNCH_STEP,
   });
@@ -59,7 +60,7 @@ function ownerFromRegister(
       status: 502,
       code: 'registration_failed',
       userMessage:
-        '3Pillars did not return session tokens after registration. Check SITE_BUILDER_REGISTRATION_SECRET matches the backend.',
+        'Registration did not finish — the server could not sign you in automatically. Try again, or sign in on the owner dashboard if you already have an account.',
       data: reg,
       launchStep: LAUNCH_STEP,
     });
@@ -74,17 +75,54 @@ function ownerFromRegister(
   }));
 }
 
+async function ownerFromSuperuserTenantLaunch(
+  accessToken: string,
+  state: OnboardingState
+): Promise<AuthenticatedOwner> {
+  if (!siteBuilderRegistrationConfigured()) {
+    throwSiteBuilderProvisionMisconfigured();
+  }
+  const email = state.email?.trim() || '';
+  const launched = await serverLaunchTenantCompany(accessToken, {
+    companyName: state.companyName || 'My Company',
+    companyEmail: state.contactEmail || email,
+  });
+  if (!launched.tenant_launched || !launched.company?.id) {
+    throw new BackendApiError({
+      status: 502,
+      code: 'tenant_launch_failed',
+      userMessage: 'Could not create your business on the server. Try again or contact support.',
+      data: launched,
+      launchStep: LAUNCH_STEP,
+    });
+  }
+  const companyId = launched.company.id;
+  const company = await serverGetCompany(accessToken, companyId);
+  return {
+    accessToken,
+    companyId,
+    company,
+    resumed: false,
+    emailVerificationPending: false,
+  };
+}
+
 async function loginOwnerWithPassword(
   email: string,
-  password: string
+  password: string,
+  state: OnboardingState
 ): Promise<AuthenticatedOwner> {
   const login = await serverLogin(email, password);
+  if (login.user?.is_superuser) {
+    return ownerFromSuperuserTenantLaunch(login.access, state);
+  }
   const companyId = login.company?.id;
   if (!companyId) {
     throw new BackendApiError({
-      status: 500,
-      code: 'authentication_required',
-      userMessage: 'Login succeeded but no company was returned. Contact support.',
+      status: 400,
+      code: 'company_context_required',
+      userMessage:
+        'Login succeeded but no company was returned. Contact support if you already launched a site.',
       launchStep: LAUNCH_STEP,
     });
   }
@@ -146,7 +184,7 @@ export async function authenticateOnboardingOwner(
   }
 
   try {
-    return await loginOwnerWithPassword(email, password);
+    return await loginOwnerWithPassword(email, password, state);
   } catch (err) {
     if (!(err instanceof BackendApiError)) {
       throw err;

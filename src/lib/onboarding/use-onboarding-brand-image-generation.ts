@@ -23,6 +23,7 @@ import {
   stateForBrandImageStatusRequest,
 } from './onboarding-brand-image-api-state';
 import { mapHttpStatusToImageErrorCode } from './brand-image-error-details';
+import { brandImageGenerationChargesUsage } from './brand-image-generation-billing';
 import {
   clearBrandImageCursorJobStorage,
   persistBrandImageCursorJob,
@@ -506,6 +507,25 @@ export function useOnboardingBrandImageGeneration({
     (async () => {
       setLoading(true);
       try {
+        const chargesUsage = brandImageGenerationChargesUsage(onboardingStateRef.current, pending);
+        if (!chargesUsage) {
+          const startBody = JSON.stringify({
+            kind: pending,
+            state: stateForBrandImageStartRequest(onboardingStateRef.current),
+          });
+          const res = await fetch('/api/onboarding/generate-images', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: startBody,
+          });
+          if (pendingStartTokenRef.current !== token) return;
+          const data = await parseGenerateImagesResponseRef.current(res);
+          if (!shouldApplyOnboardingSession(session, onboardingSessionRef.current)) return;
+          handleBrandImageApiResponseRef.current(pending, data, session);
+          return;
+        }
+
         const usageRes = await fetch('/api/ai/usage', { credentials: 'include' });
         let usage: {
           monthlyUsed?: number;

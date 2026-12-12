@@ -11,8 +11,7 @@ export type OnboardingDraftPayload = {
 
 const LOCAL_IMAGE_PLACEHOLDER = '[stored-in-browser]';
 
-/** Strip secrets and large image blobs before server draft sync (Vercel disk / GitHub). */
-export function sanitizeOnboardingState(state: OnboardingState): OnboardingState {
+function stripSecretsFromOnboardingState(state: OnboardingState): OnboardingState {
   const {
     password,
     accessToken,
@@ -74,6 +73,43 @@ export function sanitizeOnboardingState(state: OnboardingState): OnboardingState
       : {}),
     ...(logoDataUrl ? { logoStoredLocally: true as const } : {}),
     ...(bannerDataUrl ? { bannerStoredLocally: true as const } : {}),
+  };
+}
+
+/** Strip secrets and large image blobs from API/client payloads (never echo password). */
+export function sanitizeOnboardingStateForClient(state: OnboardingState): OnboardingState {
+  return stripSecretsFromOnboardingState(state);
+}
+
+/** @deprecated use sanitizeOnboardingStateForClient */
+export const sanitizeOnboardingState = sanitizeOnboardingStateForClient;
+
+/** Server draft file — keeps password server-side; still strips image blobs. */
+export function prepareOnboardingStateForDraftPersistence(state: OnboardingState): OnboardingState {
+  const {
+    logoDataUrl,
+    bannerDataUrl,
+    generatedLogoCandidates,
+    generatedBannerCandidates,
+    ...rest
+  } = state;
+  void logoDataUrl;
+  void bannerDataUrl;
+  void generatedLogoCandidates;
+  void generatedBannerCandidates;
+
+  const clientSafe = stripSecretsFromOnboardingState({
+    ...rest,
+    password: state.password,
+    accessToken: state.accessToken,
+    refreshToken: state.refreshToken,
+  });
+
+  return {
+    ...clientSafe,
+    password: state.password,
+    accessToken: state.accessToken,
+    refreshToken: state.refreshToken,
   };
 }
 

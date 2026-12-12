@@ -2,6 +2,7 @@ import type { OnboardingPhase, OnboardingState } from './types';
 import { isNewsSite } from './onboarding-news';
 import { isBusinessContextComplete, CONTEXT_FIELD_ORDER } from './onboarding-context';
 import { isPageContentComplete, PAGE_CONTENT_ORDER } from './onboarding-page-content';
+import { onboardingProgressSectionLabel } from '@/lib/i18n/onboarding-progress-sections';
 
 export type ProgressSectionId =
   | 'account'
@@ -122,7 +123,10 @@ function stepInSection(state: OnboardingState, section: OnboardingProgressSectio
   return 1;
 }
 
-export function onboardingProgressForPhase(state: OnboardingState): {
+export function onboardingProgressForPhase(
+  state: OnboardingState,
+  language?: string
+): {
   sectionLabel: string;
   sectionIndex: number;
   sectionTotal: number;
@@ -145,12 +149,26 @@ export function onboardingProgressForPhase(state: OnboardingState): {
     if (contains) {
       active = section;
       sectionIndex = i + 1;
-      sectionLabel = section.label;
+      sectionLabel = onboardingProgressSectionLabel(section.id, language);
       if (phase === 'business_context' && !isBusinessContextComplete(state)) {
-        sectionLabel = 'Business story';
+        const story: Record<string, string> = {
+          en: 'Business story',
+          af: 'Besigheidsverhaal',
+          zu: 'Indaba yebhizinisi',
+          xh: 'Ibali leshishini',
+        };
+        const lang = language === 'af' || language === 'zu' || language === 'xh' ? language : 'en';
+        sectionLabel = story[lang] ?? story.en;
       }
       if (phase === 'page_content' && !isPageContentComplete(state)) {
-        sectionLabel = 'Page copy';
+        const pages: Record<string, string> = {
+          en: 'Page copy',
+          af: 'Bladsyteks',
+          zu: 'Umbhalo wekhasi',
+          xh: 'Umbhalo wephepha',
+        };
+        const lang = language === 'af' || language === 'zu' || language === 'xh' ? language : 'en';
+        sectionLabel = pages[lang] ?? pages.en;
       }
       break;
     }

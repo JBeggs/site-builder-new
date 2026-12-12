@@ -43,7 +43,7 @@ async function siteTenant() {
 
 export type StorefrontManagerLoginPayload = TenantLoginPayload & {
   user: NonNullable<TenantLoginPayload['user']>;
-  company: NonNullable<TenantLoginPayload['company']>;
+  company?: NonNullable<TenantLoginPayload['company']>;
 };
 
 export type StorefrontSignInResult =
@@ -55,9 +55,20 @@ export type StorefrontSignInResult =
 
 function mockManagerOwnerPayload(
   data: TenantLoginPayload,
-  companyId: string,
-  companySlug: string
+  companyId: string | null,
+  companySlug: string | null
 ): StorefrontManagerLoginPayload {
+  const isOwner = Boolean(data.user?.is_owner ?? data.company?.is_owner);
+  const company =
+    companyId && companySlug
+      ? {
+          id: companyId,
+          slug: companySlug,
+          is_owner: isOwner,
+        }
+      : data.company?.id
+        ? data.company
+        : undefined;
   return {
     access: data.access,
     refresh: data.refresh,
@@ -65,15 +76,12 @@ function mockManagerOwnerPayload(
       email: data.user?.email || 'owner@example.com',
       first_name: data.user?.first_name,
       last_name: data.user?.last_name,
-      is_owner: true,
+      is_owner: isOwner,
       is_superuser: data.user?.is_superuser,
+      is_staff: data.user?.is_staff,
     },
-    company: {
-      id: companyId,
-      slug: companySlug,
-      is_owner: true,
-    },
-    profile: { role: 'business_owner', phone: data.profile?.phone },
+    company,
+    profile: { role: data.profile?.role ?? (data.user?.is_superuser ? 'admin' : 'business_owner'), phone: data.profile?.phone },
   };
 }
 
@@ -94,11 +102,11 @@ export async function storefrontSignIn(body: {
           user: {
             email: body.email,
             is_superuser: true,
-            is_owner: true,
+            is_staff: true,
           },
         },
-        config.companyId,
-        config.companySlug
+        null,
+        null
       );
       return { role: 'manager', owner };
     }
@@ -153,7 +161,24 @@ export async function storefrontSignIn(body: {
   const role = storefrontSignInRole(data);
   if (role === 'manager') {
     if (!data.company?.id) {
-      throw new StorefrontSignInError('Login response missing company', 502);
+      const isPlatformManager = Boolean(data.user?.is_superuser || data.user?.is_staff);
+      if (!isPlatformManager) {
+        throw new StorefrontSignInError('Login response missing company', 502);
+      }
+      if (!config.configured || !config.companyId || !config.companySlug) {
+        throw new StorefrontSignInError(
+          'Sign-in is missing company context for this site. Launch a new business from onboarding or open a deployed site.',
+          400
+        );
+      }
+      return {
+        role: 'manager',
+        owner: {
+          ...data,
+          user: data.user ?? { email: body.email },
+          company: { id: config.companyId, slug: config.companySlug },
+        },
+      };
     }
     return {
       role: 'manager',

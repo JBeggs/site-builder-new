@@ -53,6 +53,7 @@ import {
   ownerEmailRegistrationStamp,
 } from '@/lib/onboarding/onboarding-registration-tokens';
 import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
+import { formatPlanPriceLine, planPublicLabelLocalized } from '@/config/plan-display';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -235,7 +236,7 @@ export function OnboardingReviewPanel({
                       'h-2 w-2 rounded-full',
                       tab === id ? 'bg-amber-300' : 'bg-amber-500'
                     )}
-                    aria-label="Needs attention"
+                    aria-label={uiString(lang, 'reviewTabNeedsAttention')}
                   />
                 )}
               </button>
@@ -697,7 +698,7 @@ function FeaturesTab({
         <InlineSuggestion key={p.id} lang={lang} proposal={p} onAccept={() => onAccept(p)} />
       ))}
       {featureSections.map((section) => {
-        const heading = featureConsentPlanSectionHeading(section.plan, siteMode);
+        const heading = featureConsentPlanSectionHeading(section.plan, siteMode, scripted);
         const newsSectionOnCommerce = section.plan === 'news' && siteMode !== 'news';
         return (
           <section key={section.plan} className="space-y-2">
@@ -730,7 +731,9 @@ function FeaturesTab({
                   >
                     <div className="min-w-0 space-y-1">
                       <span className="font-medium">{explanation.title}</span>
-                      <p className="text-xs leading-relaxed text-[var(--muted)]">{f.description}</p>
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">
+                        {explanation.body}
+                      </p>
                       {siteLocked ? (
                         <p className="text-xs text-[var(--muted)]">
                           {f.newsOnly ? (
@@ -859,8 +862,30 @@ function PlanTab({
   state: OnboardingState;
   onChange: (state: OnboardingState) => void;
 }) {
+  const planId = (state.billingPlanId ?? 'free') as AiPlanId;
+  const interval = state.billingPlanInterval ?? 'monthly';
+  const scripted = asScriptedChatLang(lang);
   return (
     <div className="space-y-3">
+      <div
+        className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+        data-testid="onboarding-review-plan-summary"
+      >
+        <p className="text-sm font-medium text-[var(--foreground)]">
+          {uiString(scripted, 'reviewPlanCurrentLabel').replace(
+            '{plan}',
+            planPublicLabelLocalized(planId, scripted)
+          )}
+        </p>
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          {formatPlanPriceLine(planId, interval, scripted)}
+        </p>
+        {state.billingPlanCheckoutCompleted ? (
+          <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">
+            {uiString(scripted, 'reviewPlanPaidNote')}
+          </p>
+        ) : null}
+      </div>
       <OnboardingPlanCheckoutCta
         lang={lang}
         state={state}

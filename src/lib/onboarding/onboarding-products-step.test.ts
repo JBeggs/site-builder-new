@@ -42,6 +42,7 @@ describe('onboarding products — no suggested defaults', () => {
       userMsg('Use this description'),
       userMsg('Skip'),
       userMsg('Skip'),
+      userMsg('Skip'),
     ];
     for (const m of steps) {
       const turn = runScriptedOnboardingTurn([m], state);

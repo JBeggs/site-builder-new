@@ -25,20 +25,42 @@ const STEP_LABELS: Record<SiteResetProgressStep, string> = {
   failed: 'Reset failed',
 };
 
-export function siteResetStepLabel(step: SiteResetProgressStep): string {
-  return STEP_LABELS[step];
+export function siteResetStepLabel(
+  step: SiteResetProgressStep,
+  opts?: { publishCommitSha?: string | null }
+): string {
+  const base = STEP_LABELS[step];
+  if (step === 'publishing' && opts?.publishCommitSha?.trim()) {
+    const short = opts.publishCommitSha.trim().slice(0, 7);
+    return `${base} (${short})`;
+  }
+  return base;
 }
 
 export function siteResetStepStatus(
   step: SiteResetProgressStep,
   active: SiteResetProgressStep,
-  removeProducts: boolean
+  removeProducts: boolean,
+  opts?: {
+    publishCommitSha?: string | null;
+    executedSteps?: SiteResetProgressStep[] | null;
+  }
 ): 'complete' | 'current' | 'upcoming' {
   const order = siteResetStepsForUi(removeProducts);
+  const executed = opts?.executedSteps ?? [];
+
+  if (executed.includes(step)) return 'complete';
+  if (step === active && active !== 'failed' && active !== 'complete') return 'current';
+
+  if (active === 'failed' || active === 'complete') {
+    return 'upcoming';
+  }
+
   const activeIndex = order.indexOf(active);
   const stepIndex = order.indexOf(step);
-  if (stepIndex < 0) return 'upcoming';
-  if (stepIndex < activeIndex) return 'complete';
-  if (stepIndex === activeIndex) return 'current';
+  if (activeIndex < 0 || stepIndex < 0) return 'upcoming';
+  if (stepIndex < activeIndex && opts?.publishCommitSha && step === 'publishing') {
+    return 'complete';
+  }
   return 'upcoming';
 }

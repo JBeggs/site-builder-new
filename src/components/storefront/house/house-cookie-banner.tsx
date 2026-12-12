@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
@@ -18,6 +18,7 @@ function setCookiePad(pixels: string | null) {
 
 export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolean }) {
   const [visible, setVisible] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -29,12 +30,19 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
   }, []);
 
   useEffect(() => {
-    if (!visible) {
+    if (!visible || !barRef.current) {
       setCookiePad(null);
       return;
     }
-    setCookiePad('5.25rem');
-    return () => setCookiePad(null);
+    const el = barRef.current;
+    const syncPad = () => setCookiePad(`${el.offsetHeight}px`);
+    syncPad();
+    const ro = new ResizeObserver(syncPad);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      setCookiePad(null);
+    };
   }, [visible]);
 
   if (!visible) return null;
@@ -47,8 +55,9 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
 
   return (
     <div
+      ref={barRef}
       data-testid="storefront-cookie-banner"
-      className="fixed bottom-0 left-0 right-0 z-[60] border-t border-[var(--border)] bg-[var(--surface-elevated)]/98 px-3 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-sm sm:px-4 sm:py-3 dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)]"
+      className="fixed bottom-0 left-0 right-0 z-[60] border-t border-[var(--border)] bg-[var(--surface-elevated)]/98 px-3 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-sm sm:px-4 sm:py-2.5 dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)]"
       role="dialog"
       aria-label="Cookie notice"
     >

@@ -63,7 +63,11 @@ export function OnboardingSelectablePlanCards({
         <p className="text-xs font-medium leading-snug text-indigo-900/90 dark:text-indigo-100/90">
           {lead}
         </p>
-        <PlanBillingIntervalToggle value={interval} onChange={handleIntervalChange} />
+        <PlanBillingIntervalToggle
+          value={interval}
+          onChange={handleIntervalChange}
+          lang={language || 'en'}
+        />
       </div>
       <ul className="space-y-2" role="list">
         {plans.map((plan) => {

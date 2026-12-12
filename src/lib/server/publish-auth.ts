@@ -56,7 +56,7 @@ export async function tryMockOwnerContext(request: Request): Promise<{
   const companyId = request.headers.get('x-company-id');
   if (!authorization?.startsWith('Bearer ') || !companyId) return null;
   const accessToken = authorization.slice('Bearer '.length);
-  if (accessToken !== 'mock-access') return null;
+  if (accessToken !== 'mock-access' && accessToken !== 'mock-superuser') return null;
   const config = await loadSiteConfigFromDisk();
   const raw = config ? null : await readRawSiteConfigJson();
   const tenantId =

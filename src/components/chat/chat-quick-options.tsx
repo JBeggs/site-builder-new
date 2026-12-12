@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
 import { cn } from '@/lib/utils';
+
+function quickReplyTestId(label: string): string | undefined {
+  const code = LANGUAGE_OPTIONS.find((l) => l.label === label)?.code;
+  return code ? `onboarding-language-${code}` : undefined;
+}
 
 export type QuickOption = {
   label: string;
@@ -85,6 +91,7 @@ export function ChatQuickOptions({
               key={`${opt.label}-${i}`}
               type="button"
               disabled={disabled}
+              data-testid={quickReplyTestId(opt.label)}
               onClick={() => send(opt.label)}
               className={cn(
                 'chat-chip max-w-[min(100%,18rem)] min-h-11 shrink-0 truncate rounded-full px-3.5 py-2 text-xs font-medium shadow-sm transition-colors max-[400px]:min-h-11',

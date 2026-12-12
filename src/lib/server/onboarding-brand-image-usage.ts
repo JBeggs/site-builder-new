@@ -1,4 +1,5 @@
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { isBrandImageFreeUsageKey } from '@/lib/onboarding/brand-image-generation-billing';
 import {
   brandImageJobLogId,
   type OnboardingBrandImageCursorJob,
@@ -21,15 +22,21 @@ export async function commitBrandImageGenerationUsage(
     | 'agentId'
     | 'runId'
     | 'usageCommitted'
+    | 'requestId'
     | 'consumptionId'
     | 'backendCommitted'
     | 'backendRefundAmounts'
     | 'onboardingSessionToken'
+    | 'chargesUsage'
   >
 ): Promise<{ usageCommitted: true } & AiEditReservation> {
+  if (!usageKey || isBrandImageFreeUsageKey(usageKey) || job?.chargesUsage === false) {
+    return { usageCommitted: true, requestId: job?.requestId ?? '', consumptionId: '', backendCommitted: false };
+  }
   if (job?.usageCommitted) {
     return {
       usageCommitted: true,
+      requestId: job.requestId ?? '',
       consumptionId: job.consumptionId ?? '',
       backendCommitted: job.backendCommitted,
     };
@@ -37,6 +44,7 @@ export async function commitBrandImageGenerationUsage(
   if (job?.consumptionId) {
     return {
       usageCommitted: true,
+      requestId: job.requestId ?? '',
       consumptionId: job.consumptionId ?? '',
       backendCommitted: job.backendCommitted,
       backendRefundAmounts: job.backendRefundAmounts,
@@ -54,6 +62,7 @@ export async function commitBrandImageGenerationUsage(
       if (cached?.status === 'done' && cached.usageCommitted) {
         return {
           usageCommitted: true as const,
+          requestId: job.requestId ?? '',
           consumptionId: job.consumptionId ?? '',
           backendCommitted: job.backendCommitted,
           backendRefundAmounts: job.backendRefundAmounts,
@@ -83,6 +92,7 @@ export async function refundLegacyBrandImageUsage(
   job?: Pick<
     OnboardingBrandImageCursorJob,
     | 'usageKey'
+    | 'requestId'
     | 'consumptionId'
     | 'backendCommitted'
     | 'usageCommitted'
@@ -93,6 +103,7 @@ export async function refundLegacyBrandImageUsage(
   if (job?.usageCommitted) return;
   if (!job?.consumptionId && !job?.backendCommitted) return;
   await refundOnboardingBrandImageEdit(job.usageKey, {
+    requestId: job.requestId ?? '',
     consumptionId: job.consumptionId ?? '',
     backendCommitted: job.backendCommitted,
     backendRefundAmounts: job.backendRefundAmounts,
@@ -112,6 +123,7 @@ export function stateWithCommittedBrandImageUsage(
       brandImageCursorJob: {
         ...job,
         usageCommitted: true,
+        requestId: commit.requestId || job.requestId,
         consumptionId: commit.consumptionId || job.consumptionId,
         backendCommitted: commit.backendCommitted ?? job.backendCommitted,
         backendRefundAmounts: commit.backendRefundAmounts ?? job.backendRefundAmounts,

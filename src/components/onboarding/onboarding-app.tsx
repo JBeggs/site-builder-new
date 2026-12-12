@@ -30,6 +30,7 @@ import {
   shouldApplyOnboardingSession,
 } from '@/lib/onboarding/onboarding-transient';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { onboardingProgressSetupTitle } from '@/lib/i18n/onboarding-progress-sections';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import {
   languageQuickReplyLabels,
@@ -38,9 +39,13 @@ import {
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { dispatchAiUsageRefresh } from '@/lib/ai/ai-usage-events';
 import {
+  ONBOARDING_IMAGE_UPLOAD_ACCEPT,
   isAllowedOnboardingImageDataUrl,
-  isAllowedOnboardingImageMime,
+  validateImageUploadFile,
 } from '@/lib/onboarding/onboarding-image-file-validation';
+import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
+import { isScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
   activeBrandImageGenerationKind,
@@ -67,8 +72,9 @@ import { fetchBrandImageCandidateDataUrl } from '@/lib/onboarding/onboarding-bra
 import {
   mergeOnboardingStates,
   sanitizeOnboardingMessagesForServer,
-  sanitizeOnboardingState,
+  prepareOnboardingStateForDraftPersistence,
 } from '@/lib/onboarding/sanitize-draft';
+import { putOnboardingProgressToServer } from '@/lib/onboarding/onboarding-progress-sync';
 import { resolvePhaseFromAnswers } from '@/lib/onboarding/phase-resume';
 import { ensureLanguageFirst, mustChooseLanguageFirst } from '@/lib/onboarding/language-gate';
 import {
@@ -89,6 +95,7 @@ import { useOnboardingVisualViewport } from '@/lib/onboarding/use-onboarding-vis
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
 import { ONBOARDING_CHANGE_PLAN_TOKEN } from '@/lib/onboarding/onboarding-plan-selection';
 import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
+import { brandImageGenerationChargesUsage } from '@/lib/onboarding/brand-image-generation-billing';
 import { REGEN_BANNER_TOKEN } from '@/lib/onboarding/onboarding-banner-generation-turn';
 import type { AiPlanId } from '@/config/ai-allowances';
 import { planDisplayTitle } from '@/lib/onboarding/onboarding-plan-selection';
@@ -250,6 +257,7 @@ export function OnboardingApp() {
   const hydratedServer = useRef(false);
   const logoFileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
+  const productFileRef = useRef<HTMLInputElement>(null);
   const onboardingStateRef = useRef(state);
   onboardingStateRef.current = state;
   const launchInFlightRef = useRef(false);
@@ -328,7 +336,7 @@ export function OnboardingApp() {
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          state: sanitizeOnboardingState(draftState),
+          state: prepareOnboardingStateForDraftPersistence(draftState),
           messages: sanitizeOnboardingMessagesForServer(messages),
           screen,
         }),
@@ -718,6 +726,29 @@ export function OnboardingApp() {
     [chatLang, loading, messages, postChatTurn, screen, state]
   );
 
+  const imageUploadLang: ScriptedChatLang = isScriptedChatLang(chatLang) ? chatLang : 'en';
+
+  const processOnboardingImageFile = useCallback(
+    (file: File, kind: OnboardingImageUploadKind) => {
+      const checked = validateImageUploadFile(file);
+      if (!checked.ok) {
+        setError(imageUploadRejectAlertMessage(file.name, checked.reason, file.size, imageUploadLang));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (result && isAllowedOnboardingImageDataUrl(result)) {
+          void sendOnboardingImageUpload(result, kind);
+        } else {
+          setError(imageUploadRejectAlertMessage(file.name, 'type', file.size, imageUploadLang));
+        }
+      };
+      reader.readAsDataURL(file);
+    },
+    [imageUploadLang, sendOnboardingImageUpload]
+  );
+
   const sendChat = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
@@ -845,6 +876,20 @@ export function OnboardingApp() {
     setMessages(nextMessages);
     setPasswordDraft('');
     saveOnboardingProgress({ state: nextState, messages: nextMessages, screen });
+    const tokens = auth.getTokens();
+    const companyId =
+      typeof window !== 'undefined' ? localStorage.getItem('company_id') : null;
+    try {
+      await putOnboardingProgressToServer({
+        state: nextState,
+        messages: nextMessages,
+        screen,
+        accessToken: tokens?.access,
+        companyId: companyId ?? undefined,
+      });
+    } catch {
+      // local progress saved; server draft is best-effort until owner auth
+    }
     await postChatTurn(nextMessages, nextState);
   }, [chatLang, loading, messages, passwordDraft, postChatTurn, screen, state]);
 
@@ -979,7 +1024,7 @@ export function OnboardingApp() {
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          state: sanitizeOnboardingState(state),
+          state: prepareOnboardingStateForDraftPersistence(state),
           messages: sanitizeOnboardingMessagesForServer(messages),
           screen,
         }),
@@ -1252,7 +1297,10 @@ export function OnboardingApp() {
 
   if (!clientReady && !progressDemoActive()) {
     return (
-      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <OnboardingShell
+        progressHydrated={clientReady && progressHydrated}
+        setupTitle={onboardingProgressSetupTitle(chatLang)}
+      >
         <div className="mx-auto min-h-0 w-full max-w-6xl flex-1 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface)] max-[400px]:rounded-none max-[400px]:border-x-0" />
       </OnboardingShell>
     );
@@ -1260,7 +1308,10 @@ export function OnboardingApp() {
 
   if (screen === 'review') {
     return (
-      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <OnboardingShell
+        progressHydrated={clientReady && progressHydrated}
+        setupTitle={onboardingProgressSetupTitle(chatLang)}
+      >
         <OnboardingReviewPanel
           lang={chatLang}
           state={state}
@@ -1306,7 +1357,10 @@ export function OnboardingApp() {
 
   if (screen === 'progress') {
     return (
-      <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+      <OnboardingShell
+        progressHydrated={clientReady && progressHydrated}
+        setupTitle={onboardingProgressSetupTitle(chatLang)}
+      >
         <Card className="mx-auto max-w-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1342,7 +1396,10 @@ export function OnboardingApp() {
               </p>
             )}
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100">
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-100"
+              >
                 <p className="whitespace-pre-wrap">{error}</p>
                 <OnboardingDebugErrorToggle
                   showDebugErrors={showDebugErrors}
@@ -1396,7 +1453,10 @@ export function OnboardingApp() {
   }
 
   return (
-    <OnboardingShell progressHydrated={clientReady && progressHydrated}>
+    <OnboardingShell
+      progressHydrated={clientReady && progressHydrated}
+      setupTitle={onboardingProgressSetupTitle(chatLang)}
+    >
       <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-x-hidden sm:max-w-6xl">
         {siteLaunched && (
           <div className="mb-4 shrink-0 max-[400px]:mb-0 max-[400px]:px-3 max-[400px]:pt-3">
@@ -1582,6 +1642,11 @@ export function OnboardingApp() {
                 kind={activeBrandImageGenerationKind(state)!}
                 language={chatLang}
                 startedAt={brandImageStartedAt}
+                chargesUsage={
+                  state.brandImageCursorJob
+                    ? state.brandImageCursorJob.chargesUsage !== false
+                    : brandImageGenerationChargesUsage(state, activeBrandImageGenerationKind(state)!)
+                }
               />
             ) : null}
             {brandImageErrorVisible && state.imageGenerationError && (
@@ -1636,65 +1701,67 @@ export function OnboardingApp() {
                   openBrandImageFilePicker('banner');
                   return;
                 }
+                if (
+                  canonical === uiString(chatLang, 'productsUploadPhoto') ||
+                  canonical === 'Upload product photo'
+                ) {
+                  productFileRef.current?.click();
+                  return;
+                }
                 void sendChat(label);
               }}
+            />
+            <ImageUploadLimitsHint
+              id="onboarding-image-upload-limits"
+              lang={imageUploadLang}
+              className="px-3 pt-1 text-[11px] leading-snug text-[var(--muted)] sm:pt-2 sm:text-xs"
             />
             <input
               ref={logoFileRef}
               type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
+              accept={ONBOARDING_IMAGE_UPLOAD_ACCEPT}
               className="hidden"
               aria-hidden
               tabIndex={-1}
+              aria-describedby="onboarding-image-upload-limits"
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
-                if (!file) return;
-                if (!isAllowedOnboardingImageMime(file.type)) {
-                  setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  e.target.value = '';
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result && isAllowedOnboardingImageDataUrl(result)) {
-                    void sendOnboardingImageUpload(result, 'logo');
-                  } else {
-                    setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  }
-                };
-                reader.readAsDataURL(file);
                 e.target.value = '';
+                if (!file) return;
+                processOnboardingImageFile(file, 'logo');
+              }}
+            />
+            <input
+              ref={productFileRef}
+              type="file"
+              accept={ONBOARDING_IMAGE_UPLOAD_ACCEPT}
+              className="hidden"
+              aria-hidden
+              tabIndex={-1}
+              aria-describedby="onboarding-image-upload-limits"
+              onChange={(e) => {
+                e.stopPropagation();
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                processOnboardingImageFile(file, 'product');
               }}
             />
             <input
               ref={bannerFileRef}
               type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
+              accept={ONBOARDING_IMAGE_UPLOAD_ACCEPT}
               className="hidden"
               aria-hidden
               tabIndex={-1}
+              aria-describedby="onboarding-image-upload-limits"
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
-                if (!file) return;
-                if (!isAllowedOnboardingImageMime(file.type)) {
-                  setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  e.target.value = '';
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const result = typeof reader.result === 'string' ? reader.result : '';
-                  if (result && isAllowedOnboardingImageDataUrl(result)) {
-                    void sendOnboardingImageUpload(result, 'banner');
-                  } else {
-                    setError(uiString(chatLang, 'imageUploadInvalidType'));
-                  }
-                };
-                reader.readAsDataURL(file);
                 e.target.value = '';
+                if (!file) return;
+                processOnboardingImageFile(file, 'banner');
               }}
             />
             <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
@@ -1710,7 +1777,7 @@ export function OnboardingApp() {
                 disabled={loading || launching || state.phase === 'account_password'}
                 placeholder={composerPlaceholder}
                 language={chatLang}
-                ariaLabel="Send message"
+                ariaLabel={uiString(chatLang, 'sendMessageAria')}
                 compactRow
                 trailing={
                   <div className="flex shrink-0 items-center gap-0.5">
@@ -1734,7 +1801,7 @@ export function OnboardingApp() {
                       disabled={
                         loading || !input.trim() || state.phase === 'account_password'
                       }
-                      aria-label="Send message"
+                      aria-label={uiString(chatLang, 'sendMessageAria')}
                     >
                       <Send className="h-4 w-4" aria-hidden />
                     </Button>
@@ -1743,7 +1810,7 @@ export function OnboardingApp() {
               />
             </div>
             {error && (
-              <div className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">
+              <div role="alert" className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">
                 <p>{error}</p>
                 <OnboardingDebugErrorToggle
                   showDebugErrors={showDebugErrors}
@@ -1766,7 +1833,10 @@ export function OnboardingApp() {
                   className="flex justify-between gap-3 border-b border-[var(--border)]/60 pb-2"
                 >
                   <span className="text-[var(--muted)]">{row.label}</span>
-                  <span className="text-right font-medium text-[var(--foreground)]">
+                  <span
+                    className="min-w-0 max-w-[58%] truncate text-right font-medium text-[var(--foreground)]"
+                    title={row.value || undefined}
+                  >
                     {row.value || '—'}
                   </span>
                 </div>
@@ -1845,9 +1915,11 @@ function StepDot({ state }: { state: string }) {
 function OnboardingShell({
   children,
   progressHydrated,
+  setupTitle,
 }: {
   children: React.ReactNode;
   progressHydrated?: boolean;
+  setupTitle: string;
 }) {
   return (
     <main
@@ -1858,7 +1930,7 @@ function OnboardingShell({
         'px-3 py-3 sm:px-4 sm:py-4 max-[400px]:p-0'
       )}
     >
-      <h1 className="sr-only">Set up your site</h1>
+      <h1 className="sr-only">{setupTitle}</h1>
       {children}
     </main>
   );

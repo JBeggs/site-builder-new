@@ -12,7 +12,7 @@ import {
 } from './brand-image-generation';
 import { emptyOnboardingState } from './types';
 import { assistantMessage } from '@/lib/i18n/onboarding-assistant-copy';
-import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
+import { brandImageGenerationPricingNote } from '@/lib/onboarding/brand-image-generation-billing';
 import { readFileSync } from 'node:fs';
 
 describe('brand image generation UX helpers', () => {
@@ -90,11 +90,11 @@ describe('brand image generation UX helpers', () => {
 
   it('assistant wait copy precedes pricing note in logo generation turn', () => {
     const wait = assistantMessage('en', 'creatingImageOptions', { kind: 'logo' });
-    const note = imageGenerationPricingNote();
+    const note = brandImageGenerationPricingNote('en', false);
     const combined = `${wait}\n\n${note}`;
     assert.ok(combined.startsWith('Generating your'));
     assert.ok(combined.indexOf(wait) < combined.indexOf(note));
-    assert.ok(note.includes('monthly AI edits'));
+    assert.ok(note.includes('first logo'));
   });
 
   it('onboarding app hides quick replies while brand images generate', () => {

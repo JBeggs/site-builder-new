@@ -1,12 +1,14 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import type { SiteConfig } from '@/lib/site-config';
 import { HouseHeader } from '@/components/storefront/house/house-header';
 import { STOREFRONT_MAIN_PADDED_CLASS } from '@/lib/storefront/storefront-layout';
 import { HouseNewsHeader } from '@/components/storefront/house/house-news-header';
 import { HouseFooter } from '@/components/storefront/house/house-footer';
 import { HouseCookieBanner } from '@/components/storefront/house/house-cookie-banner';
+import { StorefrontDocumentLang } from '@/components/storefront/storefront-document-lang';
+import { StorefrontOwnerAdminBar } from '@/components/storefront/storefront-owner-admin-bar';
 import {
   cookieNoticeEnabled,
   policyPageEnabled,
@@ -44,6 +46,10 @@ export function StorefrontFrame({
 
   return (
     <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)] pb-[var(--storefront-cookie-pad,0px)]">
+      <StorefrontDocumentLang lang={config.preferredLanguage} />
+      <Suspense fallback={null}>
+        <StorefrontOwnerAdminBar config={config} />
+      </Suspense>
       {isNews ? (
         <HouseNewsHeader config={config} activeNav={activeNav} />
       ) : (

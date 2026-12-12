@@ -39,27 +39,33 @@ export function CartDrawer({
             cart.lines.map((line) => (
               <div key={line.productId} className="flex gap-3 rounded-xl border border-[var(--border)] p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-[var(--foreground)]">{line.name}</p>
+                  <Link
+                    href={`/shop/${line.slug}`}
+                    onClick={onClose}
+                    className="font-medium text-[var(--foreground)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                  >
+                    {line.name}
+                  </Link>
                   <p className="text-sm" style={{ color: brandColor }}>
                     {formatCurrency(line.price)}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <button
                       type="button"
-                      className="rounded border border-[var(--border)] p-1"
+                      className="flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]"
                       onClick={() => void updateQuantity(line.productId, line.quantity - 1)}
                       aria-label="Decrease"
                     >
-                      <Minus className="h-3 w-3" />
+                      <Minus className="h-4 w-4" />
                     </button>
                     <span className="text-sm w-6 text-center">{line.quantity}</span>
                     <button
                       type="button"
-                      className="rounded border border-[var(--border)] p-1"
+                      className="flex h-11 w-11 items-center justify-center rounded border border-[var(--border)]"
                       onClick={() => void updateQuantity(line.productId, line.quantity + 1)}
                       aria-label="Increase"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="h-4 w-4" />
                     </button>
                     <button
                       type="button"

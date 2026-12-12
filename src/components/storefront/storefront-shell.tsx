@@ -40,6 +40,8 @@ interface StorefrontShellProps {
   hasArticles?: boolean;
   articlesPromoError?: { message: string; debugDetail: string | null } | null;
   cartEnabled?: boolean;
+  initialProducts?: Product[];
+  initialCategories?: Category[];
 }
 
 export function StorefrontShell({
@@ -50,6 +52,8 @@ export function StorefrontShell({
   hasArticles = false,
   articlesPromoError = null,
   cartEnabled = false,
+  initialProducts,
+  initialCategories,
 }: StorefrontShellProps) {
   const brandColor = config.brandColor || '#3B82F6';
   const slug = demoSlug || config.companySlug;
@@ -57,10 +61,11 @@ export function StorefrontShell({
   const searchQuery = view === 'shop' ? (searchParams.get('q') || '').trim().toLowerCase() : '';
   const categorySlug = view === 'shop' ? searchParams.get('category') : null;
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>(initialProducts ?? []);
+  const [categories, setCategories] = useState<Category[]>(initialCategories ?? []);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!(initialProducts && initialProducts.length > 0));
+  const demoNoImages = Boolean(config.demoStorefrontNoImages);
   const integrations = resolveIntegrationsForSite(config);
   const contactFormOn = featureConsentAccepted(config, 'storefront_contact_form');
   const bookingsOn =
@@ -72,11 +77,15 @@ export function StorefrontShell({
       setLoading(false);
       return;
     }
+    if (initialProducts && initialProducts.length > 0) {
+      setLoading(false);
+      return;
+    }
     (async () => {
       setLoading(true);
       try {
         const [p, c] = await Promise.all([
-          publicApi.getProducts(slug),
+          publicApi.getProducts(slug, { demoNoImages }),
           publicApi.getCategories(slug),
         ]);
         setProducts(p);
@@ -85,7 +94,7 @@ export function StorefrontShell({
         setLoading(false);
       }
     })();
-  }, [slug]);
+  }, [slug, demoNoImages, initialProducts]);
 
   useEffect(() => {
     if (!categorySlug || !categories.length) {

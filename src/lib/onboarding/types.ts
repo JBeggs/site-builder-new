@@ -61,6 +61,7 @@ export type ProductCollectStep =
   | 'price'
   | 'description'
   | 'description_confirm'
+  | 'category'
   | 'photo'
   | 'stock'
   | 'after_item';
@@ -74,6 +75,7 @@ export interface ProductDraftFields {
   imageDataUrl?: string;
   stockNote?: string;
   variantsNote?: string;
+  categoryName?: string;
 }
 
 export interface DraftProduct {
@@ -81,6 +83,7 @@ export interface DraftProduct {
   name: string;
   description: string;
   price: string;
+  categoryName?: string;
   imageDataUrl?: string;
   stockNote?: string;
   variantsNote?: string;
@@ -189,6 +192,8 @@ export interface OnboardingState {
   bannerDescribeRegenerate?: boolean;
   /** While on logo_describe after Regenerate — Skip keeps existing notes. */
   logoDescribeRegenerate?: boolean;
+  /** Successful logo/banner generation jobs (first of each kind is free). */
+  brandImageGenerationCompleted?: { logo?: boolean; banner?: boolean };
   /** Signed API thumbnail URLs — not inline base64. */
   generatedLogoCandidates?: string[];
   generatedBannerCandidates?: string[];

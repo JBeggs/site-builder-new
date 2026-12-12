@@ -7,13 +7,17 @@ import { cn } from '@/lib/utils';
 export function ThemeToggle({
   className,
   compact,
+  ariaLabelLight = 'Switch to light mode',
+  ariaLabelDark = 'Switch to dark mode',
 }: {
   className?: string;
   /** Slightly larger 44px touch target (e.g. onboarding mobile header). */
   compact?: boolean;
+  ariaLabelLight?: string;
+  ariaLabelDark?: string;
 }) {
   const { resolvedDark, toggleTheme } = useTheme();
-  const label = resolvedDark ? 'Switch to light mode' : 'Switch to dark mode';
+  const label = resolvedDark ? ariaLabelLight : ariaLabelDark;
 
   return (
     <button

@@ -7,7 +7,6 @@ import type { SiteConfig } from '@/lib/site-config';
 import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { StorefrontAccountNav } from '@/components/storefront/storefront-account-nav';
-import { StorefrontHeaderAuthLinks } from '@/components/storefront/storefront-header-auth-links';
 import { cn } from '@/lib/utils';
 import type { StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { aboutPageEnabled, policyPageEnabled } from '@/lib/storefront/storefront-site';
@@ -104,10 +103,7 @@ export function HouseNewsHeader({
               </Link>
             ))}
           </nav>
-          <div className="flex min-w-0 max-w-[min(100%,32rem)] items-center gap-2">
-            <StorefrontHeaderAuthLinks className="min-w-0 flex-1" />
-            <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
-          </div>
+          <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
           <ThemeToggle className="shrink-0" />
         </div>
 
@@ -148,10 +144,6 @@ export function HouseNewsHeader({
               </Link>
             ))}
             <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-3">
-              <StorefrontHeaderAuthLinks
-                linkClassName="block rounded-lg px-3 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
-                onNavigate={() => setMenuOpen(false)}
-              />
               <StorefrontAccountNav
                 brandColor={brandColor}
                 inline

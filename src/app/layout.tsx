@@ -29,13 +29,28 @@ export const viewport = {
   viewportFit: 'cover' as const,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const config = await loadSiteConfigFromDisk();
+  const deployedTenant =
+    config?.configured && config.companyId && config.companySlug
+      ? { companyId: config.companyId, companySlug: config.companySlug }
+      : null;
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      {...(deployedTenant
+        ? {
+            'data-deployed-company-id': deployedTenant.companyId,
+            'data-deployed-company-slug': deployedTenant.companySlug,
+          }
+        : {})}
+    >
       <head>
         <ThemeScript />
       </head>

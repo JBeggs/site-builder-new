@@ -9,8 +9,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { NewsArticle } from '@/lib/news/article-types';
 import { ownerFetch } from '@/lib/owner/owner-fetch';
+import { FileUpload } from '@/components/ui/file-upload';
 
-export default function NewsDashboardPage() {
+export function OwnerNewsroomPageClient() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -18,6 +19,7 @@ export default function NewsDashboardPage() {
   const [status, setStatus] = useState<'draft' | 'published' | 'scheduled'>('draft');
   const [scheduledAt, setScheduledAt] = useState('');
   const [composerUrl, setComposerUrl] = useState<string | null>(null);
+  const [heroPreview, setHeroPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -85,7 +87,7 @@ export default function NewsDashboardPage() {
   }
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8">
       <PageHeader title="Newsroom" description="Write, schedule, and publish articles." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -116,9 +118,20 @@ export default function NewsDashboardPage() {
               placeholder="Story body (HTML ok)"
               rows={10}
             />
+            <FileUpload
+              label="Hero image (optional)"
+              accept="image/jpeg,image/png,image/webp,image/svg+xml"
+              preview={heroPreview}
+              onFileSelect={(file) => {
+                setHeroPreview(URL.createObjectURL(file));
+              }}
+              onRemove={() => {
+                setHeroPreview(null);
+              }}
+            />
             <div className="flex flex-wrap gap-2">
               <select
-                className="rounded border px-2 py-1 text-sm"
+                className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm text-[var(--foreground)]"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as typeof status)}
               >
@@ -127,7 +140,11 @@ export default function NewsDashboardPage() {
                 <option value="published">Published</option>
               </select>
               {status === 'scheduled' && (
-                <Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
+                <Input
+                  type="datetime-local"
+                  value={scheduledAt}
+                  onChange={(e) => setScheduledAt(e.target.value)}
+                />
               )}
             </div>
             <div className="flex gap-2">
@@ -139,7 +156,7 @@ export default function NewsDashboardPage() {
               </Button>
             </div>
             {composerUrl && (
-              <Link href={composerUrl} className="text-sm font-medium text-blue-600 hover:underline">
+              <Link href={composerUrl} className="text-sm font-medium text-[var(--accent)] hover:underline">
                 Open social composer for this story →
               </Link>
             )}
@@ -151,7 +168,7 @@ export default function NewsDashboardPage() {
           <CardTitle className="text-base">Stories</CardTitle>
         </CardHeader>
         <CardContent>
-          <ul className="divide-y text-sm">
+          <ul className="divide-y divide-[var(--border)] text-sm">
             {articles.map((a) => (
               <li key={a.id} className="flex justify-between py-2">
                 <span>{a.title}</span>

@@ -98,8 +98,16 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
       push(fixes, {
         field: `pageContent.${key}`,
         fieldLabel: `${key} page content`,
-        currentValue: JSON.stringify(hero || {}),
-        suggestedValue: '',
+        currentValue:
+          hero?.heading?.trim() || hero?.intro?.trim()
+            ? [
+                hero?.heading?.trim() ? `Heading: ${hero.heading.trim()}` : '',
+                hero?.intro?.trim() ? `Intro: ${hero.intro.trim()}` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : '(empty)',
+        suggestedValue: hero?.heading?.trim() && !hero?.intro?.trim() ? hero.heading.trim() : '',
         reason: `Missing heading or intro for the ${key} page — add copy before launch.`,
       });
     }

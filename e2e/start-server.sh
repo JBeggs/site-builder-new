@@ -2,12 +2,15 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-cp "$ROOT/e2e/fixtures/site-config.json" "$ROOT/site-config.json"
+if [[ "${E2E_KEEP_SITE_CONFIG:-}" != "1" ]]; then
+  cp "$ROOT/e2e/fixtures/site-config.json" "$ROOT/site-config.json"
+fi
 export NODE_ENV=production
 export VERCEL=1
 export AI_USAGE_BACKEND=true
 export MOCK_API=true
 export NEXT_PUBLIC_MOCK_API=true
+export SITE_BUILDER_REGISTRATION_SECRET="${SITE_BUILDER_REGISTRATION_SECRET:-e2e-site-builder-registration-secret}"
 export SHOW_DEBUG_ERRORS=true
 export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
 export AI_MODEL="${AI_MODEL:-gemini-2.5-flash}"

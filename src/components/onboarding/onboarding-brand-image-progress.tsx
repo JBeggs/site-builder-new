@@ -3,17 +3,19 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { uiString } from '@/lib/i18n/onboarding-ui';
-import { imageGenerationPricingNote } from '@/lib/onboarding/onboarding-pricing';
+import { brandImageGenerationPricingNote } from '@/lib/onboarding/brand-image-generation-billing';
 import { BRAND_IMAGE_SLOW_HINT_MS } from '@/lib/onboarding/brand-image-generation';
 
 export function OnboardingBrandImageProgress({
   kind,
   language,
   startedAt,
+  chargesUsage = true,
 }: {
   kind: 'logo' | 'banner';
   language: string;
   startedAt?: number;
+  chargesUsage?: boolean;
 }) {
   const titleKey = kind === 'logo' ? 'brandImageProgressLogo' : 'brandImageProgressBanner';
   const [showSlowHint, setShowSlowHint] = useState(() => {
@@ -38,7 +40,7 @@ export function OnboardingBrandImageProgress({
     return () => window.clearTimeout(id);
   }, [startedAt]);
 
-  const pricingNote = imageGenerationPricingNote();
+  const pricingNote = brandImageGenerationPricingNote(language, chargesUsage);
 
   return (
     <div

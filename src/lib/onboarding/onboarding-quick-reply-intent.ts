@@ -129,6 +129,9 @@ export function interpretQuickReply(
     if (isContactSkipIntent(label, lang) || t === '__contact_skip__') {
       return { kind: 'value', value: '__contact_skip__' };
     }
+    if (/^(email|phone|both|imeyili|ifoni)(\s*[,/&]|\s+and\s+)(email|phone|both|imeyili|ifoni)?$/i.test(t)) {
+      return { kind: 'value', value: '__contact_email_and_phone__' };
+    }
     const contactEmail = parseEmailInput(label.trim());
     if (contactEmail.ok && isExampleOwnerEmail(contactEmail.value)) {
       return { kind: 'ask_typed', reason: 'email' };

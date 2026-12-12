@@ -195,7 +195,7 @@ export function pricingPlanCardLines(
         'Ons mees volledige opsie vir uitgewers',
       ],
       zu: [
-        'Isayithi sombhikishi wezindaba (Beta)',
+        'Isayithi sokushicilela izindaba (Beta)',
         `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} ukulungisa nge-AI kokubhala, izithombe nezokuxhumana`,
         'Izigaba, abahleli kunethayiphi yemagazini',
         'Inketho yethu ephelele kakhulu kubashicileli',

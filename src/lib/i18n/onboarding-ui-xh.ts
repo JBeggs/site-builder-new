@@ -15,7 +15,9 @@ export const xh: Record<UiKey, string> = {
   shiftEnterNewLine: 'Shift+Enter umjikelo omtsha',
   reviewTitle: 'Uphononongo lokugqibela',
   reviewSubtitle:
-    'Hlela nantoni na ngaphambi kokupapasha. Iinkcukacha zigcinwa ngesiNgesi kwisayithi ebukhoma.',
+    'Hlela nantoni na ngaphambi kokupapasha. Iimpendulo zakho zigcinwa njengoko uzichwethezileyo.',
+  reviewPlanCurrentLabel: 'Isicwangciso esikhethiweyo: {plan}',
+  reviewPlanPaidNote: 'Intlawulo yesicwangciso igqityiwe.',
   ownerEmail: 'I-imeyile ye-akhawunti yomnini',
   ownerPassword: 'Iphasiwedi yomnini',
   companyName: 'Igama lenkampani',
@@ -120,12 +122,16 @@ export const xh: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Chaza ngamagama akho (imivakalancinci embalwa).',
   productsDescriptionConfirmPrompt:
     'Nanku uhlahlo olusiseko oluvela kuphela kwento oyichwethezileyo. Hlela encokweni okanye cofa Sebenzisa le nkcazo.',
+  productsCategoryPrompt:
+    'Luhlobo luphi olufanele ukuba kulona? Chwetheza igama (siza lidalele) okanye ucofe Yeka.',
   productsPhotoPrompt:
-    'Ukungafuneki: namathisela umyalezo wefoto yomkhiqizo ukuba incoko yakho ivumela, okanye cofa Yeqa.',
+    'Ifoto yomkhiqizo engafunekiyo: cofa Layisha ifoto, namathisela i-https, okanye cofa Yeqa.',
+  productsUploadPhoto: 'Layisha ifoto yomkhiqizo',
   productsStockPrompt:
     'Ukungafuneki: bhala ubungakanani besitokhwe okanye iinguqu (umz. Usayizi S/M/L), okanye cofa Yeqa.',
   productsAfterItemPrompt: 'Umkhiqizo ugcinwe. Yongeza omnye okanye gqiba ukuseta.',
   productsAddLater: 'Ndiza kongeza imikhiqizo kamva',
+  productsDoneAdding: 'Ngigqibile ukongeza imikhiqizo',
   productsAddAnother: 'Yongeza omnye umkhiqizo',
   productsUseDraftDescription: 'Sebenzisa le nkcazo',
   moreLanguagesNeedAi:
@@ -189,6 +195,10 @@ export const xh: Record<UiKey, string> = {
   brandImageProgressHint: 'Gcina eli thebhu livulekile ngelixa sisebenza.',
   brandImageProgressStillWorking: 'Sisasebenza — kufuphi ukuba sigqibe…',
   brandImageChatWorking: 'Siyenza imifanekiso…',
+  brandImagePricingNoteFree:
+    'Ilogo yakho yokuqala kunye nebhanara yephepha lokuqala zibandakanyiwe — esi sikhathi asisebenzisi uhlelo lwe-AI wenyanga.',
+  brandImagePricingNotePaid:
+    'Oku phinda wenze kusebenzisa enye ye-AI edits yakho yenyanga. Ufuna ngakumbi? Thelekisa iiplani okanye uthenge iiphakethe zekhredithi.',
   imageUploadInvalidType: 'Nceda ukhethe umfanekiso we-JPEG, PNG, GIF, okanye i-WebP.',
   imageErrorSkipLogo: 'Yeqa ilogo okwangoku',
   imageErrorSkipBanner: 'Yeqa ibhanara okwangoku',
@@ -216,12 +226,28 @@ export const xh: Record<UiKey, string> = {
   reviewTabProducts: 'Imveliso',
   reviewTabFeatures: 'Iimpawu',
   reviewTabPlan: 'Iplani',
+  reviewTabNeedsAttention: 'Idinga ingqalelo',
   reviewSave: 'Gcina',
   reviewSaved: 'Igciniwe',
   reviewShowPreview: 'Bonisa umboniso',
   reviewHidePreview: 'Fihla umboniso',
   reviewClosePreview: 'Vala umboniso',
   reviewLivePreview: 'Umboniso obukhoma',
+  billingIntervalAria: 'Ixesha lebhili',
+  billingMonthly: 'Ngenyanga',
+  billingAnnual: 'Ngonyaka (iinyanga ezimbini simahla)',
+  sendMessageAria: 'Thumela umyalezo',
+  readRepliesAloudAria: 'Funda iimpendulo ziphose',
+  themeToLight: 'Tshintshela kumodi ekhanyayo',
+  themeToDark: 'Tshintshela kumodi emnyama',
+  previewLayoutSubtitle: '{layout} · iheda ne-footer zisetyenzisiwe',
+  progressSectionWord: 'Icandelo',
+  progressStepWord: 'Inyathelo',
+  paletteSwatchAria: 'Iphalethi yemibala: {name}',
+  productDescriptionDraftRetail:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: izinto, ubungakanani, okanye okusebhokisini ({topic}).',
+  productDescriptionDraftService:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: okufakiwe, ixesha, nendlela yokubhuka ({topic}).',
   reviewPreviewDialogTitle: 'Umboniso wesayithi',
   reviewTabListLabel: 'Icandelo lophononongo',
   reviewLaunchPaymentsChecklist:

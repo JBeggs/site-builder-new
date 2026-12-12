@@ -137,8 +137,11 @@ import {
   isNewsSite,
 } from '@/lib/onboarding/onboarding-news';
 import {
+  brandImageGenerationChargesUsage,
+  brandImageGenerationPricingNote,
+} from '@/lib/onboarding/brand-image-generation-billing';
+import {
   formatPaidExtrasSummary,
-  imageGenerationPricingNote,
   recordPaidExtra,
   reviewFeatureToPricingId,
 } from '@/lib/onboarding/onboarding-pricing';
@@ -153,6 +156,7 @@ import {
   planSwitchButtonLabel,
 } from '@/lib/onboarding/onboarding-plan-selection';
 import { assertCanAddProducts } from '@/lib/commerce/product-limits';
+import { parseZarPriceInput } from '@/lib/commerce/parse-zar-price';
 import {
   advanceToAnswerReviewBody,
   assistantMessage,
@@ -175,9 +179,10 @@ function lastUserMessage(messages: ChatMessage[]): string {
   return '';
 }
 
-function parsePrice(text: string): string | null {
-  const m = text.match(/(\d+(?:\.\d{1,2})?)/);
-  return m ? m[1] : null;
+function parsePrice(text: string): { price?: string; error?: string } {
+  const parsed = parseZarPriceInput(text);
+  if (!parsed.ok) return { error: parsed.message };
+  return { price: parsed.value };
 }
 
 function scriptedLang(state: OnboardingState): ScriptedChatLang {
@@ -267,6 +272,8 @@ function productStepPrompt(lang: ScriptedChatLang, state: OnboardingState, step:
       const draft = state.productDraft?.descriptionDraft || '';
       return `${uiString(lang, 'productsDescriptionConfirmPrompt')}\n\n${draft}`;
     }
+    case 'category':
+      return uiString(lang, 'productsCategoryPrompt');
     case 'photo':
       return uiString(lang, 'productsPhotoPrompt');
     case 'stock':
@@ -363,10 +370,11 @@ function startLogoImageGenerationTurn(
   langCode: ScriptedChatLang,
   notes: string | undefined
 ) {
-  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
-  const prepared = prepareLogoGenerationState(withExtra, notes);
+  const charges = brandImageGenerationChargesUsage(next, 'logo');
+  const base = charges ? recordPaidExtra(next, 'ai_image_generation').state : next;
+  const prepared = prepareLogoGenerationState(base, notes);
   Object.assign(next, prepared);
-  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  const pricingNote = `\n\n${brandImageGenerationPricingNote(next.chatLanguage, charges)}`;
   return {
     assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
       kind: imageKindLabel(langCode, 'logo'),
@@ -381,10 +389,11 @@ function startBannerImageGenerationTurn(
   langCode: ScriptedChatLang,
   notes: string | undefined
 ) {
-  const { state: withExtra } = recordPaidExtra(next, 'ai_image_generation');
-  const prepared = prepareBannerGenerationState(withExtra, notes);
+  const charges = brandImageGenerationChargesUsage(next, 'banner');
+  const base = charges ? recordPaidExtra(next, 'ai_image_generation').state : next;
+  const prepared = prepareBannerGenerationState(base, notes);
   Object.assign(next, prepared);
-  const pricingNote = `\n\n${imageGenerationPricingNote()}`;
+  const pricingNote = `\n\n${brandImageGenerationPricingNote(next.chatLanguage, charges)}`;
   return {
     assistantMessage: `${assistantMessage(langCode, 'creatingImageOptions', {
       kind: imageKindLabel(langCode, 'banner'),
@@ -544,6 +553,13 @@ export function runScriptedOnboardingTurn(
             (l.code !== 'other' && input.toLowerCase().includes(l.label.toLowerCase()))
         );
         if (pick?.code === 'other') {
+          if (!aiConfigured()) {
+            return {
+              assistantMessage: uiString('en', 'moreLanguagesNeedAi'),
+              quickReplies: languageQuickReplyLabels(),
+              state: { ...next, chatLanguage: undefined, awaitingLanguageName: false },
+            };
+          }
           next.awaitingLanguageName = true;
           return {
             assistantMessage: assistantMessage('en', 'languageOtherPrompt'),
@@ -730,7 +746,7 @@ export function runScriptedOnboardingTurn(
         );
       }
       return {
-        assistantMessage: uiString(langCode, 'accountPasswordPrompt'),
+        assistantMessage: '',
         quickReplies: [],
         state: next,
       };
@@ -980,6 +996,9 @@ export function runScriptedOnboardingTurn(
 
       if (rawInput && intent?.kind === 'value' && intent.value === '__use_owner_email__') {
         next.contactEmail = next.email;
+        next.contactCollectField = 'phone';
+      } else if (rawInput && intent?.kind === 'value' && intent.value === '__contact_email_and_phone__') {
+        if (!next.contactEmail && next.email) next.contactEmail = next.email;
         next.contactCollectField = 'phone';
       } else if (rawInput && intent?.kind === 'value' && intent.value === '__contact_skip__') {
         if (next.contactCollectField === 'phone') {
@@ -1488,13 +1507,16 @@ export function runScriptedOnboardingTurn(
         const awaiting = next.pageContentWriteAwaitingKey;
         const text = (slotInput || rawInput).trim();
         const langPage = next.chatLanguage;
-        const notes =
-          isPageContentSkipIntent(text, langPage) ||
-          isOnboardingSkipIntent(rawInput || '', langPage) ||
-          isPageContentWriteIntent(text, langPage)
-            ? undefined
-            : text || undefined;
-        next = applyPageHeroDraft(next, awaiting, notes);
+        if (isPageContentWriteIntent(text, langPage)) {
+          next = applyPageHeroDraft(next, awaiting, undefined);
+        } else {
+          const notes =
+            isPageContentSkipIntent(text, langPage) ||
+            isOnboardingSkipIntent(rawInput || '', langPage)
+              ? undefined
+              : text || undefined;
+          next = applyPageHeroDraft(next, awaiting, notes);
+        }
         next.pageContentWriteAwaitingKey = undefined;
         next.pageContentCollect = nextPageContentKey(next) || undefined;
         const nextKey = nextPageContentKey(next);
@@ -1593,10 +1615,15 @@ export function runScriptedOnboardingTurn(
         ) {
           draft.description = draft.descriptionDraft || draft.description;
           next.productDraft = draft;
-          next.productCollectStep = 'photo';
-          step = 'photo';
+          next.productCollectStep = 'category';
+          step = 'category';
         } else if (val === '__skip_optional__') {
-          if (step === 'photo') {
+          if (step === 'category') {
+            draft.categoryName = undefined;
+            next.productDraft = draft;
+            next.productCollectStep = 'photo';
+            step = 'photo';
+          } else if (step === 'photo') {
             next.productCollectStep = 'stock';
             step = 'stock';
           } else if (step === 'stock') {
@@ -1619,15 +1646,17 @@ export function runScriptedOnboardingTurn(
           next.productCollectStep = 'price';
           step = 'price';
         } else if (step === 'price') {
-          const price = parsePrice(rawInput);
-          if (!price) {
+          const parsedPrice = parsePrice(rawInput);
+          if (!parsedPrice.price) {
             return {
-              assistantMessage: uiString(langCode, 'productsPricePrompt'),
+              assistantMessage:
+                parsedPrice.error ||
+                uiString(langCode, 'productsPricePrompt'),
               quickReplies: [],
               state: next,
             };
           }
-          draft.price = price;
+          draft.price = parsedPrice.price;
           draft.descriptionDraft = buildDescriptionDraft(
             next,
             draft.name?.trim() || 'this item'
@@ -1645,6 +1674,11 @@ export function runScriptedOnboardingTurn(
           draft.description =
             rawInput.trim() || draft.ownerDescriptionInput?.trim() || draft.descriptionDraft?.trim() || '';
           next.productDraft = draft;
+          next.productCollectStep = 'category';
+          step = 'category';
+        } else if (step === 'category' && rawInput.trim()) {
+          draft.categoryName = rawInput.trim();
+          next.productDraft = draft;
           next.productCollectStep = 'photo';
           step = 'photo';
         } else if (step === 'photo') {
@@ -1652,6 +1686,16 @@ export function runScriptedOnboardingTurn(
             draft.imageDataUrl = rawInput;
           } else if (rawInput === ONBOARDING_PRODUCT_IMAGE_TOKEN && next.productDraft?.imageDataUrl) {
             draft.imageDataUrl = next.productDraft.imageDataUrl;
+          } else if (rawInput.trim()) {
+            const url = parseHttpUrlInput(rawInput.trim());
+            if (!url.ok) {
+              return {
+                assistantMessage: uiString(langCode, 'productsPhotoPrompt'),
+                quickReplies: onboardingOptionsForPhase('products', next).options,
+                state: next,
+              };
+            }
+            draft.imageDataUrl = url.value;
           }
           next.productDraft = draft;
           next.productCollectStep = 'stock';

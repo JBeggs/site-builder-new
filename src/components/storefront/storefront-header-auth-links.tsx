@@ -65,14 +65,7 @@ export function StorefrontHeaderAuthLinks({
     'text-sm font-semibold text-[var(--muted)] hover:text-[var(--foreground)]';
 
   if (canManage) {
-    return (
-      <StorefrontManagerHeaderLinks
-        className={className}
-        linkClassName={linkClassName}
-        onNavigate={onNavigate}
-        layout={linkClassName?.includes('block') ? 'stack' : 'row'}
-      />
-    );
+    return null;
   }
 
   if (isAuthenticated) {

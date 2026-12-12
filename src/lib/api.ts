@@ -16,16 +16,34 @@ import { notifyAuthSessionExpired } from './auth-events';
 import { storeAuthSessionMeta, clearAuthSessionMeta } from './auth-session';
 import { getCustomerSession, getCustomerTokens } from '@/lib/customer-auth/storage';
 import { resolveOwnerApiCredentials } from '@/lib/owner-api-session';
+import { readDeployedSiteTenantFromDom } from '@/lib/owner/deployed-site-tenant';
 import {
   clearOwnerAuthSession,
   persistOwnerAuthTokens,
   readLegacyAuthTokens,
   readOwnerRefreshTokens,
 } from '@/lib/owner/owner-auth-tokens';
-import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
+import {
+  builtinStorefrontDemoProducts,
+  builtinStorefrontDemoProductsNoImages,
+} from '@/lib/storefront/builtin-storefront-products';
 import { normalizeApiList } from '@/lib/server/normalize-api-list';
+import { validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
+import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+
+function assertClientImageUploadAllowed(file: File, endpoint: string): void {
+  const checked = validateImageUploadFile(file);
+  if (checked.ok) return;
+  const status = checked.reason === 'size' ? 413 : 415;
+  const code = checked.reason === 'size' ? 'FILE_TOO_LARGE' : 'INVALID_IMAGE_FORMAT';
+  const message = imageUploadRejectAlertMessage(file.name, checked.reason, file.size, 'en');
+  throw new ApiError(`Backend returned ${status} for ${endpoint}.`, status, {
+    success: false,
+    error: { code, message },
+  }, endpoint);
+}
 
 export class ApiError extends Error {
   status: number;
@@ -62,6 +80,7 @@ function getStoredCompanyId(): string | null {
       customerSession: getCustomerSession(),
       authTokens: readLegacyAuthTokens(),
       legacyCompanyId: localStorage.getItem('company_id'),
+      deployedSiteTenant: readDeployedSiteTenantFromDom(),
     }).companyId ?? null
   );
 }
@@ -76,6 +95,7 @@ export function getOwnerApiCredentials(): { access: string | null; companyId: st
     customerSession: getCustomerSession(),
     authTokens: readLegacyAuthTokens(),
     legacyCompanyId: localStorage.getItem('company_id'),
+    deployedSiteTenant: readDeployedSiteTenantFromDom(),
   });
 }
 
@@ -324,13 +344,31 @@ export const companies = {
 
   async getCurrent(): Promise<Company> {
     if (mockPublicEnabled()) {
+      const { companyId } = getOwnerApiCredentials();
+      if (!companyId) {
+        throw new ApiError(
+          'Backend returned 400 for /v1/companies/me/.',
+          400,
+          { code: 'COMPANY_CONTEXT_REQUIRED' },
+          '/v1/companies/me/'
+        );
+      }
       return {
-        id: '00000000-0000-4000-8000-000000000101',
+        id: companyId,
         slug: 'demo-bakery',
         name: 'Sunrise Bakery',
         email: 'hello@sunrisebakery.test',
         is_owner: true,
       } as Company;
+    }
+    const companyId = getStoredCompanyId();
+    if (!companyId) {
+      throw new ApiError(
+        'Backend returned 400 for /v1/companies/me/.',
+        400,
+        { code: 'COMPANY_CONTEXT_REQUIRED' },
+        '/v1/companies/me/'
+      );
     }
     const response = await fetchApi<
       Company | { success?: boolean; data?: Company }
@@ -435,6 +473,8 @@ export const products = {
 
 export const productImages = {
   async upload(file: File): Promise<ProductImageUpload> {
+    const uploadPath = '/v1/products/images/upload/';
+    assertClientImageUploadAllowed(file, uploadPath);
     if (
       mockPublicEnabled() &&
       typeof window !== 'undefined' &&
@@ -453,10 +493,12 @@ export const productImages = {
         body: formData,
       });
       if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
         throw new ApiError(
           `Backend returned ${response.status} for /api/test/e2e/product-image-upload.`,
           response.status,
-          {}
+          data,
+          '/api/test/e2e/product-image-upload'
         );
       }
       return (await response.json()) as ProductImageUpload;
@@ -481,7 +523,6 @@ export const productImages = {
       body: formData,
     });
 
-    const uploadPath = '/v1/products/images/upload/';
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       throw new ApiError(
@@ -526,6 +567,10 @@ function inferMediaType(file: File): Media['media_type'] {
 
 export const media = {
   async upload(file: File): Promise<Media> {
+    const mediaPath = '/news/media/';
+    if (inferMediaType(file) === 'image') {
+      assertClientImageUploadAllowed(file, mediaPath);
+    }
     const tokens = getStoredTokens();
     const companyId = getStoredCompanyId();
     
@@ -550,18 +595,12 @@ export const media = {
 
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      const fieldErrors =
-        data.error && typeof data.error === 'object'
-          ? (data.error as Record<string, unknown>)
-          : data;
-      const firstFieldMessage = Object.values(fieldErrors).find(
-        (v) => Array.isArray(v) && v.length > 0
-      ) as string[] | undefined;
-      const message =
-        (typeof data.detail === 'string' ? data.detail : null) ||
-        (firstFieldMessage ? firstFieldMessage[0] : null) ||
-        'Upload failed';
-      throw new ApiError(message, response.status, data);
+      throw new ApiError(
+        `Backend returned ${response.status} for ${mediaPath}.`,
+        response.status,
+        data,
+        mediaPath
+      );
     }
 
     return response.json();
@@ -582,8 +621,11 @@ export const publicApi = {
     return fetchApi(`/v1/public/${slug}/company/seo/`, {}, false);
   },
 
-  async getProducts(slug: string): Promise<Product[]> {
-    if (mockPublicEnabled()) return builtinStorefrontDemoProducts();
+  async getProducts(slug: string, opts?: { demoNoImages?: boolean }): Promise<Product[]> {
+    if (mockPublicEnabled()) {
+      if (opts?.demoNoImages) return builtinStorefrontDemoProductsNoImages();
+      return builtinStorefrontDemoProducts();
+    }
     const response = await fetchApi<unknown>(`/v1/public/${slug}/products/`, {}, false);
     return normalizeApiList<Product>(response);
   },

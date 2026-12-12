@@ -6,6 +6,8 @@ import { OnboardingApp } from '@/components/onboarding/onboarding-app';
 import { StorefrontShell } from './storefront-shell';
 import { articlesPromoEnabled } from '@/lib/storefront/storefront-site';
 import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
+import { fetchPublicCategories, fetchPublicProducts } from '@/lib/server/public-api';
+import type { Category, Product } from '@/lib/types';
 import { NewsArticlesLoadError } from '@/components/news/news-articles-load-error';
 import { StorefrontFrame, type StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { StorefrontProviders } from '@/components/storefront/storefront-providers';
@@ -44,6 +46,13 @@ export async function StorefrontPage({ view }: { view: View }) {
 
   const cartEnabled = storefrontCartEnabled(effectiveStorefrontCommerce(resolveCommerceForSite(config)));
 
+  let initialProducts: Product[] | undefined;
+  let initialCategories: Category[] | undefined;
+  if (view === 'shop' || view === 'about') {
+    initialProducts = await fetchPublicProducts(config.companySlug);
+    initialCategories = await fetchPublicCategories(config.companySlug);
+  }
+
   return (
     <StorefrontProviders cartEnabled={cartEnabled}>
       <SiteAnalytics gaId={gaId} vercelAnalytics={analytics.vercelAnalytics} />
@@ -61,6 +70,8 @@ export async function StorefrontPage({ view }: { view: View }) {
           hasArticles={homeArticles.length > 0}
           articlesPromoError={articlesPromoError}
           cartEnabled={cartEnabled}
+          initialProducts={initialProducts}
+          initialCategories={initialCategories}
         />
       </Suspense>
     </StorefrontProviders>

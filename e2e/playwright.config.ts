@@ -1,8 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 
-const root = path.join(__dirname, '..');
-
 export default defineConfig({
   testDir: path.join(__dirname),
   testMatch: '**/*.spec.ts',
@@ -19,13 +17,37 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],
   },
-  webServer: {
-    command: `bash ${path.join(__dirname, 'start-server.sh')}`,
-    url: 'http://127.0.0.1:3010',
-    reuseExistingServer: !!process.env.PLAYWRIGHT_REUSE_SERVER,
-    timeout: 600_000,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    {
+      command: `bash ${path.join(__dirname, 'start-server.sh')}`,
+      url: 'http://127.0.0.1:3010',
+      reuseExistingServer: false,
+      timeout: 600_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+    {
+      command: `bash ${path.join(__dirname, 'start-server-placeholders.sh')}`,
+      url: 'http://127.0.0.1:3014',
+      reuseExistingServer: false,
+      timeout: 600_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
+  projects: [
+    {
+      name: 'placeholders',
+      testMatch: '**/storefront-image-placeholders.spec.ts',
+      use: {
+        baseURL: 'http://127.0.0.1:3014',
+        ...devices['Desktop Chrome'],
+      },
+    },
+    {
+      name: 'chromium',
+      testIgnore: ['**/real-backend-*.spec.ts', '**/storefront-image-placeholders.spec.ts'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 });

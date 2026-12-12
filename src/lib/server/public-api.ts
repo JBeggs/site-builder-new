@@ -1,5 +1,9 @@
 import type { Category, Product } from '@/lib/types';
-import { builtinStorefrontDemoProducts } from '@/lib/storefront/builtin-storefront-products';
+import {
+  builtinStorefrontDemoProducts,
+  builtinStorefrontDemoProductsNoImages,
+} from '@/lib/storefront/builtin-storefront-products';
+import { loadSiteConfigFromDisk } from './load-site-config';
 import { mockApiEnabled, mockBackend } from './mock-backend';
 import { normalizeApiList } from './normalize-api-list';
 
@@ -18,8 +22,10 @@ async function fetchJsonList<T>(path: string): Promise<T[]> {
   }
 }
 
-function demoProductsFallback(): Product[] {
+async function demoProductsFallback(): Promise<Product[]> {
   if (mockApiEnabled() || process.env.NODE_ENV === 'development') {
+    const cfg = await loadSiteConfigFromDisk();
+    if (cfg?.demoStorefrontNoImages) return builtinStorefrontDemoProductsNoImages();
     return builtinStorefrontDemoProducts();
   }
   return [];
@@ -41,6 +47,13 @@ export async function fetchPublicProducts(slug: string): Promise<Product[]> {
     throw new Error(e2eSitemapProductsThrowMessage);
   }
   if (mockApiEnabled()) {
+    if (process.env.E2E_PLACEHOLDER_SITE === '1') {
+      return builtinStorefrontDemoProductsNoImages();
+    }
+    const cfg = await loadSiteConfigFromDisk();
+    if (cfg?.demoStorefrontNoImages) {
+      return builtinStorefrontDemoProductsNoImages();
+    }
     const rows = await mockBackend.publicProducts(slug);
     const normalized = normalizeApiList<Product>(rows);
     if (normalized.length > 0) return normalized;

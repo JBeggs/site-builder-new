@@ -14,6 +14,8 @@ export type UiKey =
   | 'shiftEnterNewLine'
   | 'reviewTitle'
   | 'reviewSubtitle'
+  | 'reviewPlanCurrentLabel'
+  | 'reviewPlanPaidNote'
   | 'ownerEmail'
   | 'ownerPassword'
   | 'companyName'
@@ -126,10 +128,13 @@ export type UiKey =
   | 'productsPricePrompt'
   | 'productsDescriptionPrompt'
   | 'productsDescriptionConfirmPrompt'
+  | 'productsCategoryPrompt'
   | 'productsPhotoPrompt'
+  | 'productsUploadPhoto'
   | 'productsStockPrompt'
   | 'productsAfterItemPrompt'
   | 'productsAddLater'
+  | 'productsDoneAdding'
   | 'productsAddAnother'
   | 'productsUseDraftDescription'
   | 'checkMyAnswers'
@@ -166,6 +171,8 @@ export type UiKey =
   | 'brandImageProgressHint'
   | 'brandImageProgressStillWorking'
   | 'brandImageChatWorking'
+  | 'brandImagePricingNoteFree'
+  | 'brandImagePricingNotePaid'
   | 'imageUploadInvalidType'
   | 'accountPasswordFieldHint'
   | 'reviewSectionBusiness'
@@ -183,12 +190,26 @@ export type UiKey =
   | 'reviewTabProducts'
   | 'reviewTabFeatures'
   | 'reviewTabPlan'
+  | 'reviewTabNeedsAttention'
   | 'reviewSave'
   | 'reviewSaved'
   | 'reviewShowPreview'
   | 'reviewHidePreview'
   | 'reviewClosePreview'
   | 'reviewLivePreview'
+  | 'billingIntervalAria'
+  | 'billingMonthly'
+  | 'billingAnnual'
+  | 'sendMessageAria'
+  | 'readRepliesAloudAria'
+  | 'themeToLight'
+  | 'themeToDark'
+  | 'previewLayoutSubtitle'
+  | 'progressSectionWord'
+  | 'progressStepWord'
+  | 'paletteSwatchAria'
+  | 'productDescriptionDraftRetail'
+  | 'productDescriptionDraftService'
   | 'reviewPreviewDialogTitle'
   | 'reviewTabListLabel'
   | 'reviewLaunchPaymentsChecklist'
@@ -247,6 +268,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'shiftEnterNewLine',
   'reviewTitle',
   'reviewSubtitle',
+  'reviewPlanCurrentLabel',
+  'reviewPlanPaidNote',
   'ownerEmail',
   'ownerPassword',
   'companyName',
@@ -359,10 +382,13 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'productsPricePrompt',
   'productsDescriptionPrompt',
   'productsDescriptionConfirmPrompt',
+  'productsCategoryPrompt',
   'productsPhotoPrompt',
+  'productsUploadPhoto',
   'productsStockPrompt',
   'productsAfterItemPrompt',
   'productsAddLater',
+  'productsDoneAdding',
   'productsAddAnother',
   'productsUseDraftDescription',
   'checkMyAnswers',
@@ -399,6 +425,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'brandImageProgressHint',
   'brandImageProgressStillWorking',
   'brandImageChatWorking',
+  'brandImagePricingNoteFree',
+  'brandImagePricingNotePaid',
   'imageUploadInvalidType',
   'accountPasswordFieldHint',
   'reviewSectionBusiness',
@@ -416,6 +444,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'reviewTabProducts',
   'reviewTabFeatures',
   'reviewTabPlan',
+  'reviewTabNeedsAttention',
   'reviewSave',
   'reviewSaved',
   'reviewShowPreview',
@@ -482,7 +511,9 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   resetRemoveProducts: 'Also remove my products',
   shiftEnterNewLine: 'Shift+Enter for a new line',
   reviewTitle: 'Final review',
-  reviewSubtitle: 'Edit anything before we publish. Saved data is stored in English for your live site.',
+  reviewSubtitle: 'Edit anything before we publish. Your answers are saved as you typed them.',
+  reviewPlanCurrentLabel: 'Selected plan: {plan}',
+  reviewPlanPaidNote: 'Plan payment completed.',
   ownerEmail: 'Owner account email',
   ownerPassword: 'Owner password',
   companyName: 'Company name',
@@ -587,12 +618,16 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Describe it in your own words (a few sentences).',
   productsDescriptionConfirmPrompt:
     'Here is a draft description based only on what you typed. Edit in chat or tap Use this description.',
+  productsCategoryPrompt:
+    'Which category should this go in? Type a name (we create it if needed) or tap Skip.',
   productsPhotoPrompt:
-    'Optional: paste a product photo message if your chat supports image upload, or tap Skip.',
+    'Optional product photo: tap Upload photo, paste an https image link, or tap Skip.',
+  productsUploadPhoto: 'Upload product photo',
   productsStockPrompt:
     'Optional: note stock quantity or variants (e.g. Size S/M/L), or tap Skip.',
   productsAfterItemPrompt: 'Product saved. Add another product or finish setup.',
   productsAddLater: "I'll add products later",
+  productsDoneAdding: 'Done adding products',
   productsAddAnother: 'Add another product',
   productsUseDraftDescription: 'Use this description',
   moreLanguagesNeedAi:
@@ -655,6 +690,10 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   brandImageProgressHint: 'Keep this tab open while we work.',
   brandImageProgressStillWorking: 'Still working — almost there…',
   brandImageChatWorking: 'Generating images…',
+  brandImagePricingNoteFree:
+    'Your first logo and first homepage banner are included — this run does not use a monthly AI edit.',
+  brandImagePricingNotePaid:
+    'This regeneration uses one of your monthly AI edits. Need more? Compare plans or buy credit packs anytime.',
   imageUploadInvalidType: 'Please choose a JPEG, PNG, GIF, or WebP image.',
   imageErrorSkipLogo: 'Skip logo for now',
   imageErrorSkipBanner: 'Skip banner for now',
@@ -682,12 +721,28 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   reviewTabProducts: 'Products',
   reviewTabFeatures: 'Features',
   reviewTabPlan: 'Plan',
+  reviewTabNeedsAttention: 'Needs attention',
   reviewSave: 'Save',
   reviewSaved: 'Saved',
   reviewShowPreview: 'Show preview',
   reviewHidePreview: 'Hide preview',
   reviewClosePreview: 'Close preview',
   reviewLivePreview: 'Live preview',
+  billingIntervalAria: 'Billing interval',
+  billingMonthly: 'Monthly',
+  billingAnnual: 'Annual (2 months free)',
+  sendMessageAria: 'Send message',
+  readRepliesAloudAria: 'Read replies aloud',
+  themeToLight: 'Switch to light mode',
+  themeToDark: 'Switch to dark mode',
+  previewLayoutSubtitle: '{layout} · header & footer applied',
+  progressSectionWord: 'Section',
+  progressStepWord: 'Step',
+  paletteSwatchAria: 'Colour palette: {name}',
+  productDescriptionDraftRetail:
+    'Optional starting point for {product}: materials, sizing, or what is in the box ({topic}).',
+  productDescriptionDraftService:
+    "Optional starting point for {product}: what's included, duration, and how customers book ({topic}).",
   reviewPreviewDialogTitle: 'Site preview',
   reviewTabListLabel: 'Review sections',
   reviewLaunchPaymentsChecklist:
@@ -751,7 +806,9 @@ const af: Record<UiKey, string> = {
   resetRemoveProducts: 'Verwyder ook my produkte',
   shiftEnterNewLine: 'Shift+Enter vir \'n nuwe reël',
   reviewTitle: 'Laaste hersiening',
-  reviewSubtitle: 'Wysig enige iets voor ons publiseer. Data word in Engels vir jou werf gestoor.',
+  reviewSubtitle: 'Wysig enige iets voor ons publiseer. Jou antwoorde word gestoor soos jy dit getik het.',
+  reviewPlanCurrentLabel: 'Geselekteerde plan: {plan}',
+  reviewPlanPaidNote: 'Planbetaling voltooi.',
   ownerEmail: 'Eienaars e-pos',
   ownerPassword: 'Eienaars wagwoord',
   companyName: 'Maatskappy naam',
@@ -879,12 +936,16 @@ const af: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Beskryf dit in jou eie woorde (\'n paar sinne).',
   productsDescriptionConfirmPrompt:
     'Hier is \'n konsep gebaseer op wat jy getik het. Wysig in die klets of tik Gebruik hierdie beskrywing.',
+  productsCategoryPrompt:
+    'In watter kategorie moet dit wees? Tik \'n naam (ons skep dit indien nodig) of tik Slaan oor.',
   productsPhotoPrompt:
-    'Opsioneel: plak \'n produktfoto-boodskap as jou klets dit ondersteun, of tik Slaan oor.',
+    'Opsionele produktfoto: tik Laai foto op, plak \'n https-skakel, of tik Slaan oor.',
+  productsUploadPhoto: 'Laai produkfoto op',
   productsStockPrompt:
     'Opsioneel: noem voorraad of variante (bv. Groottes S/M/L), of tik Slaan oor.',
   productsAfterItemPrompt: 'Produk gestoor. Voeg nog een by of voltooi opstel.',
   productsAddLater: 'Ek sal later produkte byvoeg',
+  productsDoneAdding: 'Klaar met produkte byvoeg',
   productsAddAnother: 'Voeg nog \'n produk by',
   productsUseDraftDescription: 'Gebruik hierdie beskrywing',
   moreLanguagesNeedAi:
@@ -925,6 +986,10 @@ const af: Record<UiKey, string> = {
   brandImageProgressHint: 'Hou hierdie oortjie oop terwyl ons werk.',
   brandImageProgressStillWorking: 'Nog besig — amper klaar…',
   brandImageChatWorking: 'Genereer beelde…',
+  brandImagePricingNoteFree:
+    'Jou eerste logo en eerste tuisblad-banier is ingesluit — hierdie run gebruik nie ’n maandelikse KI-wysiging nie.',
+  brandImagePricingNotePaid:
+    'Hierdie hergenereer gebruik een van jou maandelikse KI-wysigings. Meer nodig? Vergelyk planne of koop kredietpakkette.',
   imageUploadInvalidType: "Kies 'n JPEG-, PNG-, GIF- of WebP-beeld.",
   imageErrorSkipLogo: 'Slaan logo vir eers oor',
   imageErrorSkipBanner: 'Slaan banier vir eers oor',
@@ -952,12 +1017,28 @@ const af: Record<UiKey, string> = {
   reviewTabProducts: 'Produkte',
   reviewTabFeatures: 'Kenmerke',
   reviewTabPlan: 'Plan',
+  reviewTabNeedsAttention: 'Benodig aandag',
   reviewSave: 'Stoor',
   reviewSaved: 'Gestoor',
   reviewShowPreview: 'Wys voorskou',
   reviewHidePreview: 'Versteek voorskou',
   reviewClosePreview: 'Maak voorskou toe',
   reviewLivePreview: 'Lewendige voorskou',
+  billingIntervalAria: 'Faktuur-interval',
+  billingMonthly: 'Maandeliks',
+  billingAnnual: 'Jaarliks (2 maande gratis)',
+  sendMessageAria: 'Stuur boodskap',
+  readRepliesAloudAria: 'Lees antwoorde hardop',
+  themeToLight: 'Skakel oor na ligte modus',
+  themeToDark: 'Skakel oor na donker modus',
+  previewLayoutSubtitle: '{layout} · kop- en voetskrif toegepas',
+  progressSectionWord: 'Afdeling',
+  progressStepWord: 'Stap',
+  paletteSwatchAria: 'Kleurtema: {name}',
+  productDescriptionDraftRetail:
+    'Opsionele vertrekpunt vir {product}: materiale, groottes of wat in die boks is ({topic}).',
+  productDescriptionDraftService:
+    'Opsionele vertrekpunt vir {product}: wat ingesluit is, duur en hoe klante bespreek ({topic}).',
   reviewPreviewDialogTitle: 'Werfvoorskou',
   reviewTabListLabel: 'Hersiening-afdelings',
   reviewLaunchPaymentsChecklist:
@@ -1019,7 +1100,9 @@ const zu: Record<UiKey, string> = {
   resetRemoveProducts: 'Susa nemikhiqizo yami',
   shiftEnterNewLine: 'Shift+Enter umugqa omusha',
   reviewTitle: 'Ukubuyekeza kokugcina',
-  reviewSubtitle: 'Hlela ngaphambi kokushicilela. Idatha igcinwa ngesiNgisi kwisayithi.',
+  reviewSubtitle: 'Hlela ngaphambi kokushicilela. Izimpendulo zakho zigcinwa njengoba uzithayiphile.',
+  reviewPlanCurrentLabel: 'Uhlelo olukhethiwe: {plan}',
+  reviewPlanPaidNote: 'Inkokhelo yohlelo iqediwe.',
   ownerEmail: 'I-imeyili yomninimboni',
   ownerPassword: 'Iphasiwedi yomninimboni',
   companyName: 'Igama lenkampani',
@@ -1147,12 +1230,16 @@ const zu: Record<UiKey, string> = {
   productsDescriptionPrompt: 'Chaza ngamagama akho (imisho embalwa).',
   productsDescriptionConfirmPrompt:
     'Nansi uhlaka olususelwe kuphela kuloko okuthayiphile. Hlela engxoxweni noma uthinte Sebenzisa le ncazelo.',
+  productsCategoryPrompt:
+    'Kusiphi isigaba lokufaka lokhu? Thayipha igama (sizodala uma kudingeka) noma uthinte Yeqa.',
   productsPhotoPrompt:
-    'Okungakhethwa: namathisela umlayezo wesithombe somkhiqizo uma ingxoxo yakho isekela, noma uthinte Yeqa.',
+    'Isithombe somkhiqizo esingakhethwa: uthinte Layisha isithombe, unamathisele i-https, noma uthinte Yeqa.',
+  productsUploadPhoto: 'Layisha isithombe somkhiqizo',
   productsStockPrompt:
     'Okungakhethwa: bhala inani lesitoko noma okuhlukile (isb. Usayizi S/M/L), noma uthinte Yeqa.',
   productsAfterItemPrompt: 'Umkhiqizo ulondoloziwe. Engeza omunye noma qeda ukusetha.',
   productsAddLater: 'Ngizongeza imikhiqizo kamuva',
+  productsDoneAdding: 'Ngiphelile ukungeza imikhiqizo',
   productsAddAnother: 'Engeza omunye umkhiqizo',
   productsUseDraftDescription: 'Sebenzisa le ncazelo',
   moreLanguagesNeedAi:
@@ -1193,6 +1280,10 @@ const zu: Record<UiKey, string> = {
   brandImageProgressHint: 'Gcina leli thebhu livuliwe ngesikhathi sisebenza.',
   brandImageProgressStillWorking: 'Sisasebenza — cishe silile…',
   brandImageChatWorking: 'Sikhiqiza izithombe…',
+  brandImagePricingNoteFree:
+    'Ilogo lakho lokuqala kanye nebhanera yekhasi lokuqala zifakiwe — lesi sikhathi asisetshenzisi ukuhlela kwe-AI kwanyanga.',
+  brandImagePricingNotePaid:
+    'Lokhu kuphinda ukwenza kusebenzisa okukodwa kwama-edit akho e-AI anyanga zonke. Udinga okuningi? Qhathanisa izinhlelo noma uthenge amaphakethe ekhredithi.',
   imageUploadInvalidType: 'Khetha isithombe se-JPEG, PNG, GIF, noma WebP.',
   imageErrorSkipLogo: 'Yeqa ilogo okwamanje',
   imageErrorSkipBanner: 'Yeqa ibhanera okwamanje',
@@ -1220,12 +1311,28 @@ const zu: Record<UiKey, string> = {
   reviewTabProducts: 'Imikhiqizo',
   reviewTabFeatures: 'Izici',
   reviewTabPlan: 'Iplani',
+  reviewTabNeedsAttention: 'Idinga ukunakwa',
   reviewSave: 'Londoloza',
   reviewSaved: 'Kulondoloziwe',
   reviewShowPreview: 'Bonisa ukubuka kuqala',
   reviewHidePreview: 'Fihla ukubuka kuqala',
   reviewClosePreview: 'Vala ukubuka kuqala',
   reviewLivePreview: 'Ukubuka kuqala bukhoma',
+  billingIntervalAria: 'Isikhathi sebhili',
+  billingMonthly: 'Nyanga zonke',
+  billingAnnual: 'Ngonyaka (izinyanga ezimbili zamahhala)',
+  sendMessageAria: 'Thumela umlayezo',
+  readRepliesAloudAria: 'Funda izimpendulo ziphose',
+  themeToLight: 'Shintshela kumodi ekhanyayo',
+  themeToDark: 'Shintshela kumodi emnyama',
+  previewLayoutSubtitle: '{layout} · iheda ne-footer zisetshenzisiwe',
+  progressSectionWord: 'Isigaba',
+  progressStepWord: 'Isinyathelo',
+  paletteSwatchAria: 'Iphalethi yemibala: {name}',
+  productDescriptionDraftRetail:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: izinto, izinhluko, noma okusebhokisini ({topic}).',
+  productDescriptionDraftService:
+    'Indawo yokuqala ongakhetha kuyo ye-{product}: okufakiwe, isikhathi, nokubhuka kwamakhasimende ({topic}).',
   reviewPreviewDialogTitle: 'Ukubuka kwesayithi',
   reviewTabListLabel: 'Izingxenye zokubuyekeza',
   reviewLaunchPaymentsChecklist:

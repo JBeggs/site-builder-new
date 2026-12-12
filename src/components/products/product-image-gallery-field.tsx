@@ -1,11 +1,14 @@
 'use client';
 
-import { useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ImagePlus, Star, Trash2 } from 'lucide-react';
 import { AppImage } from '@/components/ui/app-image';
 import { Button } from '@/components/ui/button';
 import { MAX_PRODUCT_GALLERY_IMAGES } from '@/lib/products/product-gallery-urls';
 import { cn } from '@/lib/utils';
+import { IMAGE_UPLOAD_ACCEPT_ATTR, partitionImageUploadFiles } from '@/lib/uploads/image-upload-policy';
+import { imageUploadRejectAlerts } from '@/lib/i18n/image-upload-messages';
+import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
 
 export type ProductGallerySlot = {
   key: string;
@@ -38,14 +41,22 @@ export function ProductImageGalleryField({
   error,
 }: ProductImageGalleryFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const limitsHintId = useId();
+  const inputId = useId();
+  const [uploadAlerts, setUploadAlerts] = useState<string[]>([]);
   const remaining = MAX_PRODUCT_GALLERY_IMAGES - slots.length;
 
   const addFiles = (files: FileList | null) => {
     if (!files?.length || disabled) return;
+  const { accepted, rejected } = partitionImageUploadFiles(Array.from(files));
+    if (rejected.length) {
+      setUploadAlerts(imageUploadRejectAlerts(rejected, 'en'));
+    } else {
+      setUploadAlerts([]);
+    }
     const next = [...slots];
-    for (const file of Array.from(files)) {
+    for (const file of accepted) {
       if (next.length >= MAX_PRODUCT_GALLERY_IMAGES) break;
-      if (!file.type.startsWith('image/')) continue;
       next.push({
         key: newSlotKey(),
         previewUrl: URL.createObjectURL(file),
@@ -139,12 +150,20 @@ export function ProductImageGalleryField({
       ) : (
         <p className="text-sm text-[var(--muted)]">Add at least one product photo.</p>
       )}
+      <ImageUploadLimitsHint id={limitsHintId} />
       <GalleryAddButton
         disabled={disabled || remaining <= 0}
         remaining={remaining}
         inputRef={inputRef}
+        inputId={inputId}
+        limitsHintId={limitsHintId}
         onPick={addFiles}
       />
+      {uploadAlerts.map((msg) => (
+        <p key={msg} role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {msg}
+        </p>
+      ))}
       {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
     </div>
   );
@@ -154,11 +173,15 @@ function GalleryAddButton({
   disabled,
   remaining,
   inputRef,
+  inputId,
+  limitsHintId,
   onPick,
 }: {
   disabled?: boolean;
   remaining: number;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  inputId: string;
+  limitsHintId: string;
   onPick: (files: FileList | null) => void;
 }) {
   if (remaining <= 0) {
@@ -172,9 +195,11 @@ function GalleryAddButton({
   return (
     <>
       <input
+        id={inputId}
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={IMAGE_UPLOAD_ACCEPT_ATTR}
+        aria-describedby={limitsHintId}
         multiple
         className="sr-only"
         disabled={disabled}

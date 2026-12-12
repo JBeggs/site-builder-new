@@ -69,10 +69,7 @@ describe('refundAiEdit after backend consume', () => {
     mock.method(global, 'fetch', async (url: unknown, init?: RequestInit) => {
       const path = String(url);
       urls.push(path);
-      if (path.includes('/ai-usage/consume/')) {
-        return Response.json(usageSnap);
-      }
-      if (path.includes('/ai-usage/refund/')) {
+      if (path.includes('/ai-usage/consume/') || path.includes('/ai-usage/refund/')) {
         bodies.push(JSON.parse(String(init?.body)));
         return Response.json(usageSnap);
       }
@@ -88,11 +85,24 @@ describe('refundAiEdit after backend consume', () => {
       auth,
       reserved.consumptionId,
       reserved.backendCommitted,
-      reserved.backendRefundAmounts
+      reserved.backendRefundAmounts,
+      undefined,
+      reserved.requestId
     );
 
     assert.equal(urls.filter((u) => u.includes('/refund/')).length, 1);
-    assert.deepEqual(bodies[0], { monthly_amount: 1, credits_amount: 0 });
+    assert.equal(bodies.length, 2);
+    const consumeBody = bodies[0] as { request_id?: string };
+    const refundBody = bodies[1] as {
+      monthly_amount: number;
+      credits_amount: number;
+      request_id?: string;
+    };
+    assert.ok(consumeBody.request_id);
+    assert.equal(refundBody.monthly_amount, 1);
+    assert.equal(refundBody.credits_amount, 0);
+    assert.equal(refundBody.request_id, consumeBody.request_id);
+    assert.equal(refundBody.request_id, reserved.requestId);
   });
 
   it('posts onboarding refund with session token when backendCommitted without owner auth', async () => {

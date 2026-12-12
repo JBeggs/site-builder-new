@@ -363,7 +363,7 @@ function WizardFlow({ company, setCompany, canManageCompany }: WizardFlowProps) 
           <div className="space-y-6">
             <FileUpload
               label="Logo"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/svg+xml"
               onFileSelect={handleLogoSelect}
               preview={logoPreview}
               onRemove={handleLogoRemove}

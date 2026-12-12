@@ -60,7 +60,9 @@ test.describe.serial('owner mock E2E flows', () => {
       mimeType: 'image/png',
       buffer: png,
     }));
-    await page.locator('input[type="file"][accept="image/*"]').setInputFiles(files);
+    await page
+      .locator('input[type="file"][accept="image/jpeg,image/png,image/webp,image/svg+xml"]')
+      .setInputFiles(files);
     await expect(page.getByText('5 / 5')).toBeVisible({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Add product' }).click();
     await expect(page.getByText('E2E Five Gallery')).toBeVisible({ timeout: 30_000 });
@@ -97,6 +99,16 @@ test.describe.serial('owner mock E2E flows', () => {
     await expect(page.getByTestId('onboarding-debug-error-line')).toBeVisible();
     await expect(page.getByTestId('onboarding-debug-error-line')).toContainText('boom');
     await screenshotStep(page, 'flow-6-debug-error-boom');
+  });
+
+  test('(3a) superuser login has no JWT company; session uses deployed tenant', async ({ page }) => {
+    restoreLaunchedFixture();
+    await loginAsSuperuser(page, '/owner');
+    const session = await page.evaluate(() => {
+      const raw = localStorage.getItem('store_customer_session');
+      return raw ? (JSON.parse(raw) as { companyId?: string }) : null;
+    });
+    expect(session?.companyId).toBe(E2E_COMPANY_ID);
   });
 
   test('(3) superuser start over DELETE progress succeeds', async ({ page }) => {
@@ -182,4 +194,5 @@ test.describe.serial('owner mock E2E flows', () => {
     });
     await screenshotStep(page, 'flow-2-reset-onboarding');
   });
+
 });

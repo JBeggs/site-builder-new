@@ -139,14 +139,32 @@ export async function provisionBackendAfterAuth(
           );
           imageUrl = media.file_url;
         }
-      } else if (company.logo_url?.trim()) {
-        imageUrl = company.logo_url.trim();
+      } else if (draft.imageDataUrl?.startsWith('http')) {
+        imageUrl = draft.imageDataUrl.trim();
+      }
+      let productCategoryId = categoryId;
+      const categoryLabel = draft.categoryName?.trim();
+      if (categoryLabel) {
+        const slug = categoryLabel
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        if (slug) {
+          const { serverGetOrCreateCategoryBySlug } = await import('./backend-server');
+          const cat = await serverGetOrCreateCategoryBySlug(
+            accessToken,
+            companyId,
+            slug,
+            categoryLabel
+          );
+          productCategoryId = cat.id;
+        }
       }
       const productBody: Parameters<typeof serverCreateProduct>[2] = {
         name: draft.name,
         description: draft.description,
         price: draft.price,
-        category: categoryId,
+        category: productCategoryId,
       };
       if (imageUrl) productBody.image = imageUrl;
       try {

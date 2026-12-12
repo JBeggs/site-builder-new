@@ -137,18 +137,39 @@ const mockSiteSettingsByCompany = new Map<
 
 function ensureMockStorefrontCatalog() {
   if (!mockApiEnabled() || mockProducts.length > 0) return;
-  mockProducts.push({
-    id: '00000000-0000-4000-8000-000000000301',
-    slug: 'sourdough-loaf',
-    name: 'Sourdough Loaf',
-    description: 'Fresh daily loaf.',
-    price: '45.00',
-    image: 'https://placehold.co/600x600/png?text=Bread',
-    category: 'shop',
-    status: 'active',
-    in_stock: true,
-    featured: false,
-  });
+  const placeholderCatalog = process.env.E2E_PLACEHOLDER_SITE === '1';
+  const productImage = placeholderCatalog
+    ? ''
+    : 'https://placehold.co/600x600/1f2633/a9b6c8/png?text=Sourdough';
+  const secondImage = placeholderCatalog
+    ? ''
+    : 'https://placehold.co/600x600/1f2633/a9b6c8/png?text=Croissant';
+  mockProducts.push(
+    {
+      id: '00000000-0000-4000-8000-000000000301',
+      slug: 'sourdough-loaf',
+      name: 'Sourdough Loaf',
+      description: 'Fresh daily loaf.',
+      price: '45.00',
+      image: productImage,
+      category: 'shop',
+      status: 'active',
+      in_stock: true,
+      featured: true,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000302',
+      slug: 'butter-croissant',
+      name: 'Butter Croissant',
+      description: 'Flaky, buttery classic.',
+      price: '28.00',
+      image: secondImage,
+      category: 'shop',
+      status: 'active',
+      in_stock: true,
+      featured: false,
+    }
+  );
 }
 
 type MockCustomer = {
@@ -186,6 +207,20 @@ function ensureMockE2EStoreOwner() {
 function scenario(): string {
   return process.env.MOCK_AUTH_SCENARIO || 'happy';
 }
+
+export const MOCK_SUPERUSER_EMAIL = 'superuser@sunrise.test';
+
+export function isMockSuperuserEmail(email: string): boolean {
+  return email.trim().toLowerCase() === MOCK_SUPERUSER_EMAIL;
+}
+
+/** Existing tenant the platform superuser belongs to (member, not owner) — unchanged by launch. */
+export const mockSuperuserMemberCompany = {
+  id: '8ed3d1ba-10a8-4646-ae18-880935f0ce96',
+  slug: 'happy-hen-poultry',
+  name: 'Happy Hen Poultry Farm',
+  email: 'farm@happy-hen.test',
+};
 
 export const mockBackend = {
   async register(input?: { email?: string }) {
@@ -236,6 +271,9 @@ export const mockBackend = {
     };
   },
   checkRegistrationEmail(email: string) {
+    if (isMockSuperuserEmail(email)) {
+      return { registered: true, status: 'existing' };
+    }
     if (
       registeredEmails.has(email) ||
       scenario() === 'wrong_password_existing' ||
@@ -246,6 +284,17 @@ export const mockBackend = {
     return { registered: false, status: 'available' };
   },
   async login(email: string) {
+    if (isMockSuperuserEmail(email)) {
+      return {
+        access: 'mock-superuser',
+        refresh: 'mock-refresh',
+        user: { id: 2, email, is_superuser: true, is_staff: true },
+        company: {
+          id: mockSuperuserMemberCompany.id,
+          slug: mockSuperuserMemberCompany.slug,
+        },
+      };
+    }
     const siteBuilderLaunch = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
     if (
       !siteBuilderLaunch &&
@@ -271,7 +320,128 @@ export const mockBackend = {
       company: { id: mockCompany.id, slug: mockCompany.slug },
     };
   },
-  async getCompany() {
+  launchTenant(
+    accessToken: string,
+    body: { company_name: string; company_email: string },
+    siteBuilderSecret: string | undefined
+  ) {
+    const expected = process.env.SITE_BUILDER_REGISTRATION_SECRET?.trim();
+    if (!expected || siteBuilderSecret?.trim() !== expected) {
+      throw new BackendApiError({
+        status: 403,
+        code: 'forbidden',
+        userMessage: 'Site builder secret required',
+      });
+    }
+    if (accessToken !== 'mock-superuser') {
+      throw new BackendApiError({
+        status: 403,
+        code: 'forbidden',
+        userMessage: 'Only platform superusers can launch tenants',
+      });
+    }
+    mockCompany.name = body.company_name.trim() || mockCompany.name;
+    mockCompany.email = body.company_email.trim() || mockCompany.email;
+    return {
+      message: 'Tenant launched (mock)',
+      account_created: false,
+      account_linked: false,
+      tenant_launched: true,
+      user: {
+        id: 2,
+        email: MOCK_SUPERUSER_EMAIL,
+        is_superuser: true,
+        is_staff: true,
+      },
+      company: {
+        id: mockCompany.id,
+        name: mockCompany.name,
+        slug: mockCompany.slug,
+        email: mockCompany.email,
+        phone: mockCompany.phone,
+        logo: mockCompany.logo_url,
+        status: 'active' as const,
+        is_owner: false,
+      },
+    };
+  },
+  companyCurrent(accessToken: string, companyId?: string | null) {
+    const tenantId = companyId?.trim();
+    if (!tenantId) {
+      throw new BackendApiError({
+        status: 400,
+        code: 'COMPANY_CONTEXT_REQUIRED',
+        userMessage: 'Company context is required',
+      });
+    }
+    if (accessToken === 'mock-superuser') {
+      return {
+        email: MOCK_SUPERUSER_EMAIL,
+        user: {
+          email: MOCK_SUPERUSER_EMAIL,
+          is_superuser: true,
+          is_staff: true,
+        },
+      };
+    }
+    if (accessToken === 'mock-access') {
+      if (tenantId !== mockCompany.id) {
+        throw new BackendApiError({
+          status: 404,
+          code: 'not_found',
+          userMessage: 'Company not found',
+        });
+      }
+      return {
+        email: mockCompany.email,
+        is_owner: true,
+        user: {
+          email: mockCompany.email,
+          is_superuser: false,
+          is_staff: false,
+          is_owner: true,
+        },
+      };
+    }
+    throw new BackendApiError({
+      status: 401,
+      code: 'unauthorized',
+      userMessage: 'Unauthorized',
+    });
+  },
+  listCompanies(accessToken: string) {
+    if (accessToken !== 'mock-superuser') {
+      throw new BackendApiError({
+        status: 403,
+        code: 'forbidden',
+        userMessage: 'Forbidden',
+      });
+    }
+    return { results: [mockCompany] };
+  },
+  async getCompany(companyId?: string) {
+    if (companyId === mockSuperuserMemberCompany.id) {
+      return {
+        id: mockSuperuserMemberCompany.id,
+        slug: mockSuperuserMemberCompany.slug,
+        name: mockSuperuserMemberCompany.name,
+        email: mockSuperuserMemberCompany.email,
+        phone: mockCompany.phone,
+        description: 'Member tenant (not modified by site-builder onboarding launch).',
+        brand_color: mockCompany.brand_color,
+        logo_url: mockCompany.logo_url,
+        address_street: mockCompany.address_street,
+        address_city: mockCompany.address_city,
+        address_country: mockCompany.address_country,
+      };
+    }
+    if (companyId && companyId !== mockCompany.id) {
+      throw new BackendApiError({
+        status: 404,
+        code: 'not_found',
+        userMessage: 'Company not found',
+      });
+    }
     return mockCompany;
   },
   async patchCompany(patch: Record<string, unknown>) {

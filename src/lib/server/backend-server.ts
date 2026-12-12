@@ -3,6 +3,11 @@ import { mockApiEnabled, mockBackend } from './mock-backend';
 import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
 import { billingPlanIdForOwnerCatalog, ownerProductCount } from './product-limit-context';
 import { normalizeApiList } from './normalize-api-list';
+import { validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
+import {
+  imageUploadServerSizeError,
+  imageUploadServerTypeError,
+} from '@/lib/i18n/image-upload-messages';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -152,16 +157,63 @@ export async function serverCheckRegistrationEmail(email: string): Promise<{
   return normalizeRegistrationEmailCheck(data);
 }
 
-export async function serverLogin(email: string, password: string) {
+export type ServerLoginResult = {
+  access: string;
+  refresh: string;
+  company?: { id: string; slug: string };
+  user?: { is_superuser?: boolean; is_staff?: boolean };
+};
+
+export async function serverLogin(email: string, password: string): Promise<ServerLoginResult> {
   if (mockApiEnabled()) return mockBackend.login(email);
-  return apiFetch<{
-    access: string;
-    refresh: string;
-    company?: { id: string; slug: string };
-  }>('/auth/login/', {
+  return apiFetch<ServerLoginResult>('/auth/login/', {
     method: 'POST',
     headers: siteBuilderRegistrationHeaders(),
     body: JSON.stringify({ email, password }),
+  });
+}
+
+export type ServerLaunchTenantResult = {
+  message: string;
+  account_created: boolean;
+  account_linked: boolean;
+  tenant_launched: boolean;
+  user: { id?: number; email?: string; is_superuser?: boolean };
+  company: {
+    id: string;
+    name: string;
+    slug: string;
+    email: string;
+    phone?: string;
+    logo?: string;
+    status: string;
+    is_owner: boolean;
+  };
+};
+
+export async function serverLaunchTenantCompany(
+  accessToken: string,
+  input: { companyName: string; companyEmail: string }
+): Promise<ServerLaunchTenantResult> {
+  const secret = process.env.SITE_BUILDER_REGISTRATION_SECRET?.trim();
+  if (mockApiEnabled()) {
+    return mockBackend.launchTenant(
+      accessToken,
+      {
+        company_name: input.companyName,
+        company_email: input.companyEmail,
+      },
+      secret
+    );
+  }
+  return apiFetch<ServerLaunchTenantResult>('/v1/companies/launch/', {
+    method: 'POST',
+    accessToken,
+    headers: siteBuilderRegistrationHeaders(),
+    body: JSON.stringify({
+      company_name: input.companyName,
+      company_email: input.companyEmail,
+    }),
   });
 }
 
@@ -186,6 +238,20 @@ export async function serverUploadMedia(
   filename: string,
   mimeType: string
 ) {
+  if (mimeType.startsWith('image/')) {
+    const checked = validateImageUploadFile({
+      name: filename,
+      type: mimeType,
+      size: fileBytes.byteLength,
+    });
+    if (!checked.ok) {
+      const err =
+        checked.reason === 'size'
+          ? imageUploadServerSizeError()
+          : imageUploadServerTypeError();
+      throw new Error(err);
+    }
+  }
   if (mockApiEnabled()) {
     return {
       id: 'mock-media-id',
@@ -316,7 +382,7 @@ export async function serverGetCompany(
   accessToken: string,
   companyId: string
 ) {
-  if (mockApiEnabled()) return mockBackend.getCompany();
+  if (mockApiEnabled()) return mockBackend.getCompany(companyId);
   return apiFetch<{
     id: string;
     slug: string;
