@@ -1,5 +1,5 @@
 import type { SiteConfig } from '@/lib/site-config';
-import { DEFAULT_ANNOUNCEMENT_TEXT } from '@/lib/storefront/storefront-copy';
+import { defaultAnnouncementText } from '@/lib/storefront/storefront-copy';
 
 export type StorefrontSiteSettings = {
   announcementText?: string;
@@ -19,7 +19,7 @@ export function announcementTextForSite(config: SiteConfig): string {
   const collectionOnly =
     Boolean(commerce?.collectionEnabled) && (commerce?.flatRateShippingZar ?? 0) === 0;
   if (collectionOnly) return '';
-  return DEFAULT_ANNOUNCEMENT_TEXT;
+  return defaultAnnouncementText(config);
 }
 
 export function trustNotesForSite(config: SiteConfig): string[] {

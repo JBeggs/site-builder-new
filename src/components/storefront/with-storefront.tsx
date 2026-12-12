@@ -17,6 +17,7 @@ import { effectiveStorefrontCommerce } from '@/lib/commerce/storefront-commerce-
 import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import { SiteAnalytics } from '@/components/analytics/site-analytics';
 import { mergeAnalyticsSettings } from '@/lib/site-config-commerce';
+import { storefrontLang } from '@/lib/i18n/storefront-ui';
 
 type View = 'home' | 'shop' | 'about' | 'contact';
 
@@ -54,7 +55,7 @@ export async function StorefrontPage({ view }: { view: View }) {
   }
 
   return (
-    <StorefrontProviders cartEnabled={cartEnabled}>
+    <StorefrontProviders cartEnabled={cartEnabled} lang={storefrontLang(config)}>
       <SiteAnalytics gaId={gaId} vercelAnalytics={analytics.vercelAnalytics} />
       <Suspense
         fallback={
@@ -105,7 +106,7 @@ export async function StorefrontChildPage({
   const cartEnabled = storefrontCartEnabled(effectiveStorefrontCommerce(resolveCommerceForSite(config)));
 
   return (
-    <StorefrontProviders cartEnabled={cartEnabled}>
+    <StorefrontProviders cartEnabled={cartEnabled} lang={storefrontLang(config)}>
       <SiteAnalytics gaId={gaId} vercelAnalytics={analytics.vercelAnalytics} />
       <StorefrontFrame
         config={config}

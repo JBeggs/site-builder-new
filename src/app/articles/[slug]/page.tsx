@@ -11,6 +11,7 @@ import { ArticleShareRow } from '@/components/news/article-share-row';
 import { newsArticleJsonLd } from '@/lib/news/news-seo';
 import { NewsArticleHero } from '@/components/news/news-article-hero';
 import { NewsCategoryLabel } from '@/components/news/news-category-label';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,18 +61,19 @@ export default async function NewsArticlePage({
   const articleUrl = `${siteUrl}/articles/${article.slug}`;
   const jsonLd = newsArticleJsonLd(article, config, siteUrl);
   const brandColor = config.brandColor || '#DC2626';
+  const lang = storefrontLang(config);
 
   return (
     <StorefrontChildPage activeNav="articles" mainClassName="mx-auto max-w-3xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
+      <nav className="mb-6 text-sm text-[var(--muted)]" aria-label={sfString(lang, 'breadcrumbAria')}>
         <ol className="flex flex-wrap items-center gap-2">
           <li>
             <Link
               href="/"
               className="inline-flex min-h-6 items-center rounded px-0.5 py-1 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
-              Home
+              {sfString(lang, 'navHome')}
             </Link>
           </li>
           <li aria-hidden>/</li>
@@ -80,7 +82,7 @@ export default async function NewsArticlePage({
               href="/articles"
               className="inline-flex min-h-6 items-center rounded px-0.5 py-1 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
-              Articles
+              {sfString(lang, 'navArticles')}
             </Link>
           </li>
           {article.category ? (

@@ -20,6 +20,8 @@ import {
   enquiryCheckoutOnly,
   storefrontCartEnabled,
 } from '@/lib/store/storefront-cart-policy';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { useStorefrontLang } from '@/lib/i18n/storefront-lang-context';
 
 type CommercePublic = {
   paymentProviders: PaymentMethod[];
@@ -33,6 +35,7 @@ type CommercePublic = {
 };
 
 export default function CheckoutPage() {
+  const lang = useStorefrontLang();
   const { cart, loading } = useCart();
   const { isAuthenticated, profile } = useCustomerAuth();
   const router = useRouter();
@@ -145,7 +148,7 @@ export default function CheckoutPage() {
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Checkout failed');
+      if (!res.ok) throw new Error(data.error || sfString(lang, 'checkoutFailed'));
       if (data.customerSession) {
         setCustomerSession(data.customerSession as CustomerSession);
       }
@@ -167,14 +170,14 @@ export default function CheckoutPage() {
       }
       router.push(`/checkout/success?order=${data.order.orderNumber}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout failed');
+      setError(err instanceof Error ? err.message : sfString(lang, 'checkoutFailed'));
     } finally {
       setSubmitting(false);
     }
   }
 
   if (loading || !commerce) {
-    return <p className="p-8 text-center text-[var(--muted)]">Loading cart…</p>;
+    return <p className="p-8 text-center text-[var(--muted)]">{sfString(lang, 'loadingCart')}</p>;
   }
 
   const cartAllowed = storefrontCartEnabled(commerce);
@@ -184,13 +187,10 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-screen bg-[var(--background)] px-4 py-10">
         <div className="mx-auto max-w-lg space-y-4 text-center">
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Checkout</h1>
-          <p className="text-[var(--muted)]">
-            Cart and checkout are not available on this site. Please contact the shop to place an
-            order.
-          </p>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">{sfString(lang, 'checkoutTitle')}</h1>
+          <p className="text-[var(--muted)]">{sfString(lang, 'cartCheckoutDisabled')}</p>
           <Link href="/contact" className="inline-flex min-h-6 items-center text-sm text-[var(--accent)] underline">
-            Go to contact page
+            {sfString(lang, 'goToContactPage')}
           </Link>
         </div>
       </div>
@@ -201,17 +201,17 @@ export default function CheckoutPage() {
     <div className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-8">
         <div className="flex flex-col gap-2 min-[360px]:flex-col sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Checkout</h1>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">{sfString(lang, 'checkoutTitle')}</h1>
           <Link
             href="/shop"
             className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline-offset-2 hover:underline"
           >
-            ← Continue shopping
+            {sfString(lang, 'continueShopping')}
           </Link>
         </div>
 
         {cart.lines.length === 0 ? (
-          <p className="text-[var(--muted)]">Your cart is empty.</p>
+          <p className="text-[var(--muted)]">{sfString(lang, 'cartEmpty')}</p>
         ) : (
           <form
             onSubmit={enquiryOnly ? (e) => e.preventDefault() : onSubmit}
@@ -220,19 +220,19 @@ export default function CheckoutPage() {
             <div className="md:col-span-3 space-y-6">
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-semibold">Contact</h2>
+                  <h2 className="font-semibold">{sfString(lang, 'sectionContact')}</h2>
                   {!isAuthenticated && (
                     <Link
                       href={BUILTIN_STOREFRONT_AUTH.checkoutLogin}
                       className="text-sm text-[var(--accent)] underline"
                     >
-                      Already have an account? Log in
+                      {sfString(lang, 'alreadyHaveAccountLogin')}
                     </Link>
                   )}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Input
-                    placeholder="First name"
+                    placeholder={sfString(lang, 'placeholderFirstName')}
                     required
                     value={form.customer.firstName}
                     onChange={(e) =>
@@ -243,7 +243,7 @@ export default function CheckoutPage() {
                     }
                   />
                   <Input
-                    placeholder="Last name"
+                    placeholder={sfString(lang, 'placeholderLastName')}
                     required
                     value={form.customer.lastName}
                     onChange={(e) =>
@@ -255,7 +255,7 @@ export default function CheckoutPage() {
                   />
                   <Input
                     type="email"
-                    placeholder="Email"
+                    placeholder={sfString(lang, 'placeholderEmail')}
                     required
                     className="sm:col-span-2"
                     value={form.customer.email}
@@ -267,7 +267,7 @@ export default function CheckoutPage() {
                     }
                   />
                   <Input
-                    placeholder="Phone"
+                    placeholder={sfString(lang, 'placeholderPhone')}
                     className="sm:col-span-2"
                     value={form.customer.phone}
                     onChange={(e) =>
@@ -280,7 +280,7 @@ export default function CheckoutPage() {
                 </div>
                 <textarea
                   className="min-h-[80px] w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm sm:col-span-2"
-                  placeholder="Order notes (optional)"
+                  placeholder={sfString(lang, 'orderNotesOptional')}
                   value={form.notes}
                   onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 />
@@ -292,12 +292,12 @@ export default function CheckoutPage() {
                         checked={createAccount}
                         onChange={(e) => setCreateAccount(e.target.checked)}
                       />
-                      Create an account for faster checkout next time
+                      {sfString(lang, 'createAccountForCheckout')}
                     </label>
                     {createAccount && (
                       <Input
                         type="password"
-                        label="Choose a password"
+                        label={sfString(lang, 'labelChoosePassword')}
                         autoComplete="new-password"
                         required
                         value={accountPassword}
@@ -309,7 +309,7 @@ export default function CheckoutPage() {
               </section>
 
               <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
-                <h2 className="font-semibold">Delivery</h2>
+                <h2 className="font-semibold">{sfString(lang, 'sectionDelivery')}</h2>
                 <label className="flex min-h-11 items-center gap-3 text-sm">
                   <input
                     type="radio"
@@ -318,7 +318,7 @@ export default function CheckoutPage() {
                     checked={form.deliveryMethod === 'standard'}
                     onChange={() => setForm((f) => ({ ...f, deliveryMethod: 'standard' }))}
                   />
-                  Flat-rate shipping
+                  {sfString(lang, 'flatRateShippingOption')}
                   {commerce ? ` (R${commerce.flatRateShippingZar.toFixed(2)})` : ''}
                 </label>
                 {commerce?.collectionEnabled && (
@@ -330,13 +330,13 @@ export default function CheckoutPage() {
                       checked={form.deliveryMethod === 'collect'}
                       onChange={() => setForm((f) => ({ ...f, deliveryMethod: 'collect' }))}
                     />
-                    Collection (free)
+                    {sfString(lang, 'collectionFreeOption')}
                   </label>
                 )}
                 {form.deliveryMethod === 'standard' && (
                   <div className="grid gap-3 pt-2">
                     <Input
-                      placeholder="Street address"
+                      placeholder={sfString(lang, 'placeholderStreetAddress')}
                       required
                       value={form.shippingAddress.street}
                       onChange={(e) =>
@@ -348,7 +348,7 @@ export default function CheckoutPage() {
                     />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Input
-                        placeholder="City"
+                        placeholder={sfString(lang, 'placeholderCity')}
                         required
                         value={form.shippingAddress.city}
                         onChange={(e) =>
@@ -359,7 +359,7 @@ export default function CheckoutPage() {
                         }
                       />
                       <Input
-                        placeholder="Postal code"
+                        placeholder={sfString(lang, 'placeholderPostalCode')}
                         required
                         value={form.shippingAddress.postalCode}
                         onChange={(e) =>
@@ -377,14 +377,14 @@ export default function CheckoutPage() {
                 )}
                 {commerce?.courierGuyRates && (
                   <p className="text-xs text-[var(--muted)]">
-                    Courier Guy live rates appear when you have connected shipping in owner settings.
+                    {sfString(lang, 'courierGuyRatesHint')}
                   </p>
                 )}
               </section>
 
               {!enquiryOnly && (
                 <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
-                  <h2 className="font-semibold">Payment</h2>
+                  <h2 className="font-semibold">{sfString(lang, 'sectionPayment')}</h2>
                   {visiblePaymentProviders.map((p) => (
                     <label
                       key={p}
@@ -397,7 +397,11 @@ export default function CheckoutPage() {
                         checked={form.paymentMethod === p}
                         onChange={() => setForm((f) => ({ ...f, paymentMethod: p }))}
                       />
-                      {p === 'yoco' ? 'Yoco card checkout' : p === 'payfast' ? 'PayFast (redirect)' : p}
+                      {p === 'yoco'
+                        ? sfString(lang, 'paymentYoco')
+                        : p === 'payfast'
+                          ? sfString(lang, 'paymentPayfast')
+                          : p}
                     </label>
                   ))}
                 </section>
@@ -405,7 +409,7 @@ export default function CheckoutPage() {
             </div>
 
             <div className="md:col-span-2 rounded-xl border border-[var(--border)] p-4 h-fit space-y-3">
-              <h2 className="font-semibold">Order summary</h2>
+              <h2 className="font-semibold">{sfString(lang, 'orderSummary')}</h2>
               {cart.lines.map((l) => (
                 <div key={l.productId} className="flex justify-between gap-3 text-sm">
                   <span className="min-w-0">
@@ -418,7 +422,7 @@ export default function CheckoutPage() {
               ))}
               <Hr />
               <div className="flex justify-between text-sm">
-                <span>Shipping</span>
+                <span>{sfString(lang, 'labelShipping')}</span>
                 <span>
                   {form.deliveryMethod === 'collect'
                     ? 'R0.00'
@@ -427,7 +431,7 @@ export default function CheckoutPage() {
               </div>
               <Hr />
               <div className="flex justify-between font-semibold">
-                <span>Total</span>
+                <span>{sfString(lang, 'labelTotal')}</span>
                 <span>{formatCurrency(cart.total)}</span>
               </div>
               {enquiryOnly ? (
@@ -446,7 +450,7 @@ export default function CheckoutPage() {
                 <>
                   {error && <p className="text-sm text-red-600">{error}</p>}
                   <Button type="submit" className="w-full" disabled={submitting}>
-                    {submitting ? 'Placing order…' : 'Place order'}
+                    {submitting ? sfString(lang, 'placingOrder') : sfString(lang, 'placeOrder')}
                   </Button>
                 </>
               )}

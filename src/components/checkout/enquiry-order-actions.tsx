@@ -8,6 +8,8 @@ import {
   whatsappOrderHref,
 } from '@/lib/store/order-enquiry-message';
 import { formatCurrency } from '@/lib/utils';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { useStorefrontLang } from '@/lib/i18n/storefront-lang-context';
 
 type CustomerFields = {
   firstName: string;
@@ -37,6 +39,7 @@ export function EnquiryOrderActions({
   contactPhone?: string | null;
   contactEmail?: string | null;
 }) {
+  const lang = useStorefrontLang();
   const message = buildOrderEnquiryMessage({
     lines,
     customer,
@@ -51,35 +54,33 @@ export function EnquiryOrderActions({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-[var(--muted)]">
-        Send your order to the shop — no online payment on this site.
-      </p>
+      <p className="text-sm text-[var(--muted)]">{sfString(lang, 'enquiryNoOnlinePayment')}</p>
       {wa ? (
         <a
           href={wa}
           target="_blank"
           rel="noreferrer"
           className="flex w-full items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium text-white"
-          style={{ backgroundColor: '#25D366' }}
+          style={{ backgroundColor: '#25D366' }} // ui-styling-allow WhatsApp brand green
         >
-          Send order via WhatsApp
+          {sfString(lang, 'sendOrderViaWhatsApp')}
         </a>
       ) : (
-        <p className="text-xs text-[var(--muted)]">WhatsApp unavailable — add a phone number in site contact settings.</p>
+        <p className="text-xs text-[var(--muted)]">{sfString(lang, 'whatsAppUnavailableHint')}</p>
       )}
       {mail ? (
         <a
           href={mail}
           className="flex w-full items-center justify-center rounded-md border border-[var(--border)] px-4 py-2.5 text-sm font-medium"
         >
-          Send order via email
+          {sfString(lang, 'sendOrderViaEmail')}
         </a>
       ) : (
         <Link
           href="/contact"
           className="flex w-full items-center justify-center rounded-md border border-[var(--border)] px-4 py-2.5 text-sm font-medium"
         >
-          Contact the shop
+          {sfString(lang, 'contactTheShop')}
         </Link>
       )}
     </div>

@@ -1,5 +1,6 @@
 import type { SiteConfig } from '@/lib/site-config';
 import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 export type AboutPageSection =
   | { id: 'story'; title: string; body: string }
@@ -37,6 +38,7 @@ export function buildAboutPageSections(
   featureImageUrl?: string;
   galleryImageUrls: string[];
 } {
+  const lang = storefrontLang(config);
   const hero = resolveStorefrontPageHero(config, 'about');
   const longAbout = norm(config.about);
   const intro = aboutHeroIntroDistinct(hero.heading, hero.subline, longAbout);
@@ -45,12 +47,16 @@ export function buildAboutPageSections(
   const sections: AboutPageSection[] = [];
 
   if (longAbout && longAbout !== norm(intro) && longAbout !== norm(hero.heading)) {
-    sections.push({ id: 'story', title: 'Our story', body: longAbout });
+    sections.push({ id: 'story', title: sfString(lang, 'aboutSectionOurStory'), body: longAbout });
   }
 
   const trust = norm(config.storefront?.trustNotes);
   if (trust && trust !== longAbout && trust !== norm(intro)) {
-    sections.push({ id: 'values', title: 'What we stand for', body: trust });
+    sections.push({
+      id: 'values',
+      title: sfString(lang, 'aboutSectionWhatWeStandFor'),
+      body: trust,
+    });
   }
 
   const email = norm(config.contact?.email);
@@ -59,10 +65,10 @@ export function buildAboutPageSections(
   const hours = norm(config.storefront?.contactHours);
   const social: { label: string; href: string }[] = [];
   const socialMap: Record<string, string | undefined> = {
-    Instagram: config.social?.instagram,
-    Facebook: config.social?.facebook,
-    Website: config.social?.website,
-    LinkedIn: config.social?.linkedin,
+    [sfString(lang, 'socialInstagram')]: config.social?.instagram,
+    [sfString(lang, 'socialFacebook')]: config.social?.facebook,
+    [sfString(lang, 'socialWebsite')]: config.social?.website,
+    [sfString(lang, 'socialLinkedIn')]: config.social?.linkedin,
   };
   for (const [label, href] of Object.entries(socialMap)) {
     const url = norm(href);
@@ -72,7 +78,7 @@ export function buildAboutPageSections(
   if (email || phone || addressLine || hours || social.length > 0) {
     sections.push({
       id: 'visit',
-      title: 'Visit & contact',
+      title: sfString(lang, 'aboutSectionVisitContact'),
       email: email || undefined,
       phone: phone || undefined,
       addressLine: addressLine || undefined,

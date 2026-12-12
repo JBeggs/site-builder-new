@@ -15,6 +15,7 @@ import {
 } from '@/lib/storefront/storefront-layout';
 import type { Product } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +54,7 @@ export default async function ProductDetailPage({
 
   const jsonLd = productJsonLd(product, config);
   const related = relatedForProduct(product, products);
+  const lang = storefrontLang(config);
 
   return (
     <>
@@ -65,17 +67,17 @@ export default async function ProductDetailPage({
         activeNav="shop"
         mainClassName={`${STOREFRONT_MAIN_PADDED_CLASS} pb-24 md:pb-10`}
       >
-        <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
+        <nav className="mb-6 text-sm text-[var(--muted)]" aria-label={sfString(lang, 'breadcrumbAria')}>
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link href="/" className={cn(STOREFRONT_TAP_LINK_CLASS, 'hover:text-[var(--foreground)]')}>
-                Home
+                {sfString(lang, 'navHome')}
               </Link>
             </li>
             <li aria-hidden>/</li>
             <li>
               <Link href="/shop" className={cn(STOREFRONT_TAP_LINK_CLASS, 'hover:text-[var(--foreground)]')}>
-                Products
+                {sfString(lang, 'navProducts')}
               </Link>
             </li>
             <li aria-hidden>/</li>

@@ -20,7 +20,10 @@ export function buildPolicyPagesForConfig(
   const out: NonNullable<SiteConfig['policyPages']> = {};
   for (const slug of SLUGS) {
     if (consent?.[CONSENT_FOR_SLUG[slug]] === true) {
-      out[slug] = { body: defaultPolicyBody(slug, config) };
+      const body = defaultPolicyBody(slug, config);
+      if (body.trim()) {
+        out[slug] = { body };
+      }
     }
   }
   return Object.keys(out).length ? out : undefined;

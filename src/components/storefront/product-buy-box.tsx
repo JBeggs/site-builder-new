@@ -17,6 +17,7 @@ import { storefrontCartEnabled } from '@/lib/store/storefront-cart-policy';
 import { trustNotesForSite } from '@/lib/storefront/storefront-settings';
 import { mailtoOrderHref, whatsappOrderHref } from '@/lib/store/order-enquiry-message';
 import { ProductCard } from '@/components/storefront/product-card';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 export function ProductBuyBox({
   product,
   config,
@@ -26,6 +27,7 @@ export function ProductBuyBox({
   config: SiteConfig;
   relatedProducts: Product[];
 }) {
+  const lang = storefrontLang(config);
   const brandColor = config.brandColor || '#3B82F6';
   const commerce = effectiveStorefrontCommerce(resolveCommerceForSite(config));
   const cartOn = storefrontCartEnabled(commerce);
@@ -44,7 +46,10 @@ export function ProductBuyBox({
     product.compare_at_price &&
     Number.parseFloat(product.compare_at_price) > Number.parseFloat(product.price);
 
-  const enquiryMessage = `Hi, I'd like to enquire about ${product.name} (${formatCurrency(product.price)}).`;
+  const enquiryMessage = sfString(lang, 'productEnquiryMessage', {
+    name: product.name,
+    price: formatCurrency(product.price),
+  });
   const waHref = config.contact.phone ? whatsappOrderHref(config.contact.phone, enquiryMessage) : null;
   const mailHref = config.contact.email
     ? mailtoOrderHref(config.contact.email, enquiryMessage)
@@ -81,16 +86,16 @@ export function ProductBuyBox({
 
         <p className="text-sm font-medium text-[var(--foreground)]">
           {inStock ? (
-            <span className="text-[var(--accent)]">In stock</span>
+            <span className="text-[var(--accent)]">{sfString(lang, 'inStock')}</span>
           ) : (
-            <span className="text-[var(--muted)]">Out of stock</span>
+            <span className="text-[var(--muted)]">{sfString(lang, 'outOfStock')}</span>
           )}
         </p>
 
         {cartOn ? (
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm text-[var(--muted)]">
-              Qty
+              {sfString(lang, 'qtyLabel')}
               <input
                 type="number"
                 min={1}
@@ -108,7 +113,7 @@ export function ProductBuyBox({
               isLoading={adding}
               onClick={() => void addToCart()}
             >
-              Add to cart
+              {sfString(lang, 'addToCart')}
             </Button>
           </div>
         ) : enquiryOn ? (
@@ -122,7 +127,7 @@ export function ProductBuyBox({
                 style={{ backgroundColor: brandColor }}
               >
                 <MessageCircle className="h-4 w-4" aria-hidden />
-                Order on WhatsApp
+                {sfString(lang, 'orderOnWhatsApp')}
               </a>
             ) : null}
             {mailHref ? (
@@ -131,7 +136,7 @@ export function ProductBuyBox({
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
                 <Mail className="h-4 w-4" aria-hidden />
-                Email enquiry
+                {sfString(lang, 'emailEnquiry')}
               </a>
             ) : null}
             {!waHref && !mailHref ? (
@@ -139,7 +144,7 @@ export function ProductBuyBox({
                 href="/contact"
                 className="inline-flex items-center justify-center rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
-                Contact us to order
+                {sfString(lang, 'contactUsToOrder')}
               </Link>
             ) : null}
           </div>
@@ -148,7 +153,7 @@ export function ProductBuyBox({
             href="/contact"
             className="inline-flex items-center justify-center rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
-            Contact us to order
+            {sfString(lang, 'contactUsToOrder')}
           </Link>
         )}
 
@@ -161,6 +166,7 @@ export function ProductBuyBox({
         ) : null}
 
         <ProductDetailAccordion
+          lang={lang}
           description={product.description}
           shippingPage={shippingPage}
           flatShipping={flatShipping}
@@ -171,6 +177,7 @@ export function ProductBuyBox({
       {cartOn && inStock ? (
         <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg md:hidden">
           <StickyMobileBuyBar
+            lang={lang}
             price={product.price}
             brandColor={brandColor}
             adding={adding}
@@ -181,7 +188,7 @@ export function ProductBuyBox({
 
       {relatedProducts.length > 0 ? (
         <section className="mt-16 border-t border-[var(--border)] pt-10">
-          <h2 className="text-xl font-bold text-[var(--foreground)]">You may also like</h2>
+          <h2 className="text-xl font-bold text-[var(--foreground)]">{sfString(lang, 'youMayAlsoLike')}</h2>
           <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} brandColor={brandColor} cartEnabled={cartOn} />
@@ -194,11 +201,13 @@ export function ProductBuyBox({
 }
 
 function ProductDetailAccordion({
+  lang,
   description,
   shippingPage,
   flatShipping,
   collectionEnabled,
 }: {
+  lang: ReturnType<typeof storefrontLang>;
   description?: string;
   shippingPage: boolean;
   flatShipping: number;
@@ -208,28 +217,32 @@ function ProductDetailAccordion({
     <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
       <details className="group p-4" open>
         <summary className="cursor-pointer list-none font-semibold text-[var(--foreground)] marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-          Product details
+          {sfString(lang, 'productDetails')}
         </summary>
         <p className="mt-3 whitespace-pre-wrap text-sm text-[var(--muted)]">
-          {description?.trim() || 'No additional details yet.'}
+          {description?.trim() || sfString(lang, 'noAdditionalDetails')}
         </p>
       </details>
       {(shippingPage || flatShipping > 0 || collectionEnabled) && (
         <details className="group p-4">
           <summary className="cursor-pointer list-none font-semibold text-[var(--foreground)] marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-            Shipping & delivery
+            {sfString(lang, 'shippingDelivery')}
           </summary>
           <ul className="mt-3 space-y-1 text-sm text-[var(--muted)]">
             {flatShipping > 0 ? (
-              <li>Flat-rate shipping: {formatCurrency(String(flatShipping))}</li>
+              <li>
+                {sfString(lang, 'flatRateShippingLine', {
+                  amount: formatCurrency(String(flatShipping)),
+                })}
+              </li>
             ) : (
-              <li>Shipping rates shown at checkout.</li>
+              <li>{sfString(lang, 'shippingRatesAtCheckout')}</li>
             )}
-            {collectionEnabled ? <li>Collection available at checkout.</li> : null}
+            {collectionEnabled ? <li>{sfString(lang, 'collectionAtCheckout')}</li> : null}
             {shippingPage ? (
               <li>
                 <Link href="/shipping" className="inline-flex min-h-6 items-center text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-                  Full shipping policy
+                  {sfString(lang, 'fullShippingPolicy')}
                 </Link>
               </li>
             ) : null}
@@ -241,11 +254,13 @@ function ProductDetailAccordion({
 }
 
 function StickyMobileBuyBar({
+  lang,
   price,
   brandColor,
   adding,
   onAdd,
 }: {
+  lang: ReturnType<typeof storefrontLang>;
   price: string;
   brandColor: string;
   adding: boolean;
@@ -262,7 +277,7 @@ function StickyMobileBuyBar({
         isLoading={adding}
         onClick={onAdd}
       >
-        Add to cart
+        {sfString(lang, 'addToCart')}
       </Button>
     </div>
   );

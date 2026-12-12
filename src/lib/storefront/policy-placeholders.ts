@@ -1,33 +1,47 @@
 import type { SiteConfig } from '@/lib/site-config';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 import type { StorefrontPolicySlug } from './storefront-site';
 
-type PolicyInput = Pick<SiteConfig, 'name' | 'contact'>;
+type PolicyInput = Pick<SiteConfig, 'name' | 'contact' | 'preferredLanguage'>;
 
-function contactLine(config: PolicyInput): string {
-  const bits = [
-    config.contact.email ? `Email: ${config.contact.email}` : null,
-    config.contact.phone ? `Phone: ${config.contact.phone}` : null,
-  ].filter(Boolean);
-  return bits.length ? bits.join(' · ') : 'Use the contact details on this site to reach us.';
+const OWNER_PLACEHOLDER_LINE =
+  /^(?:_(?:Add more questions|Update this page|Add your return|Customise this policy|Add terms your adviser).*)$/i;
+
+export function isPolicyOwnerPlaceholderLine(line: string): boolean {
+  return OWNER_PLACEHOLDER_LINE.test(line.trim());
 }
 
+export function sanitizePolicyBody(body: string): string {
+  return body
+    .split('\n')
+    .filter((line) => !isPolicyOwnerPlaceholderLine(line))
+    .join('\n')
+    .trim();
+}
+
+function contactLine(config: PolicyInput): string {
+  const lang = storefrontLang(config as SiteConfig);
+  const bits = [
+    config.contact.email ? sfString(lang, 'policyContactEmail', { email: config.contact.email }) : null,
+    config.contact.phone ? sfString(lang, 'policyContactPhone', { phone: config.contact.phone }) : null,
+  ].filter(Boolean);
+  return bits.length ? bits.join(' · ') : sfString(lang, 'policyContactFallback');
+}
+
+const POLICY_MARKDOWN_KEY: Record<StorefrontPolicySlug, 'policyShippingMarkdown' | 'policyReturnsMarkdown' | 'policyFaqMarkdown' | 'policyPrivacyMarkdown' | 'policyTermsMarkdown'> = {
+  shipping: 'policyShippingMarkdown',
+  returns: 'policyReturnsMarkdown',
+  faq: 'policyFaqMarkdown',
+  privacy: 'policyPrivacyMarkdown',
+  terms: 'policyTermsMarkdown',
+};
+
 export function defaultPolicyBody(slug: StorefrontPolicySlug, config: PolicyInput): string {
+  const lang = storefrontLang(config as SiteConfig);
   const shop = config.name;
   const contact = contactLine(config);
-  switch (slug) {
-    case 'shipping':
-      return `# Shipping\n\nWe ship orders from ${shop}. Delivery areas, timing, and any shipping fees are confirmed when you place your order.\n\n${contact}\n\n_Update this page in your owner dashboard with your real shipping policy._`;
-    case 'returns':
-      return `# Returns & exchanges\n\nIf something isn't right with your order from ${shop}, contact us and we'll work through returns or exchanges fairly.\n\n${contact}\n\n_Add your return window and steps here when you're ready._`;
-    case 'faq':
-      return `# Frequently asked questions\n\n**How do I place an order?**\nBrowse products, add items to your cart, and complete checkout or send your enquiry.\n\n**How can I reach ${shop}?**\n${contact}\n\n_Add more questions and answers that match your shop._`;
-    case 'privacy':
-      return `# Privacy policy\n\n${shop} respects your privacy. We use contact and order details only to fulfil orders and respond to enquiries.\n\n${contact}\n\n_Customise this policy with your legal name and data practices._`;
-    case 'terms':
-      return `# Terms of service\n\nBy using ${shop}'s website you agree to these terms. Product descriptions and prices may change; we aim to keep information accurate.\n\n${contact}\n\n_Add terms your adviser recommends for your business._`;
-    default:
-      return '';
-  }
+  const key = POLICY_MARKDOWN_KEY[slug];
+  return sanitizePolicyBody(sfString(lang, key, { shop, contact }));
 }
 
 export function policyBodyFromConfig(
@@ -35,6 +49,6 @@ export function policyBodyFromConfig(
   slug: StorefrontPolicySlug
 ): string {
   const stored = config.policyPages?.[slug]?.body;
-  if (stored?.trim()) return stored.trim();
+  if (stored?.trim()) return sanitizePolicyBody(stored.trim());
   return defaultPolicyBody(slug, config);
 }

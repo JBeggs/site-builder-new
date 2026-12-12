@@ -14,10 +14,13 @@ import {
 import { clearCustomerSession } from '@/lib/customer-auth/storage';
 import { getStorefrontBearerToken } from '@/lib/storefront/storefront-session-sync';
 import { storefrontPostAuthDestination } from '@/lib/storefront/storefront-post-auth';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { useStorefrontLang } from '@/lib/i18n/storefront-lang-context';
 
 type LoginView = 'checking' | 'form' | 'redirecting';
 
 export function CustomerLoginForm() {
+  const lang = useStorefrontLang();
   const { login } = useCustomerAuth();
   const router = useRouter();
   const params = useSearchParams();
@@ -49,7 +52,7 @@ export function CustomerLoginForm() {
       } catch (err) {
         if (cancelled) return;
         clearCustomerSession();
-        setError(err instanceof Error ? err.message : 'Could not verify your session');
+        setError(err instanceof Error ? err.message : sfString(lang, 'sessionVerifyFailed'));
         setView('form');
       }
     })();
@@ -69,7 +72,7 @@ export function CustomerLoginForm() {
       setView('redirecting');
       router.replace(destination);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : sfString(lang, 'loginFailed'));
       setView('form');
     } finally {
       setLoading(false);
@@ -80,7 +83,7 @@ export function CustomerLoginForm() {
     return (
       <div className="mx-auto max-w-md py-12 text-center text-sm text-[var(--muted)]">
         <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" aria-hidden />
-        {view === 'checking' ? 'Checking your account…' : 'Redirecting…'}
+        {view === 'checking' ? sfString(lang, 'checkingAccount') : sfString(lang, 'redirecting')}
       </div>
     );
   }
@@ -89,30 +92,34 @@ export function CustomerLoginForm() {
     <div className="mx-auto max-w-md space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[var(--foreground)]">
-          {ownerDestination ? 'Sign in to your site owner account' : 'Sign in to shop'}
+          {ownerDestination ? sfString(lang, 'signInOwnerTitle') : sfString(lang, 'signInShopTitle')}
         </h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          {ownerDestination
-            ? 'Use the email and password you chose when you launched this site.'
-            : 'Use your shopper account to track orders and check out faster.'}
+          {ownerDestination ? sfString(lang, 'signInOwnerSubtitle') : sfString(lang, 'signInShopSubtitle')}
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-[var(--border)] p-6">
         <p className="text-sm text-[var(--muted)]">
-          New here?{' '}
+          {sfString(lang, 'newHere')}{' '}
           <Link
             href="/account/signup"
             className="inline-flex min-h-11 min-w-11 items-center py-2 text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
-            Create an account
+            {sfString(lang, 'createAccountLink')}
           </Link>
         </p>
-        <Input type="email" label="Email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input
+          type="email"
+          label={sfString(lang, 'labelEmail')}
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
         <div className="relative">
           <Input
             type={showPassword ? 'text' : 'password'}
-            label="Password"
+            label={sfString(lang, 'labelPassword')}
             required
             autoComplete="current-password"
             value={password}
@@ -122,7 +129,7 @@ export function CustomerLoginForm() {
             type="button"
             className="absolute right-2 top-[2.1rem] rounded p-1 text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-label={showPassword ? sfString(lang, 'hidePassword') : sfString(lang, 'showPassword')}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -131,11 +138,11 @@ export function CustomerLoginForm() {
           href="/account/forgot-password"
           className="inline-flex min-h-11 items-center py-2 text-sm font-medium text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         >
-          Forgot password?
+          {sfString(lang, 'forgotPassword')}
         </Link>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <Button type="submit" className="w-full" disabled={loading} isLoading={loading}>
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? sfString(lang, 'signingIn') : sfString(lang, 'signInButton')}
         </Button>
       </form>
     </div>

@@ -4,6 +4,7 @@ import type { SiteConfig } from '@/lib/site-config';
 import { buildAboutPageSections } from '@/lib/storefront/about-page-content';
 import { AppImage } from '@/components/ui/app-image';
 import { cn } from '@/lib/utils';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 function AboutGalleryThumb({ src, layout }: { src: string; layout: 'mobile-row' | 'desktop-row' }) {
   const desktop = layout === 'desktop-row';
@@ -37,6 +38,7 @@ export function HouseAboutPage({
     config,
     galleryImageUrls
   );
+  const lang = storefrontLang(config);
   const brandColor = config.brandColor || '#3B82F6';
   const heroImages = images.slice(0, 3);
   const featureSrc = featureImageUrl?.trim() || heroImages[0];
@@ -140,7 +142,7 @@ export function HouseAboutPage({
                 ) : null}
                 {section.hours ? (
                   <li className="break-words text-[var(--foreground)]">
-                    <span className="font-semibold">Hours: </span>
+                    <span className="font-semibold">{sfString(lang, 'aboutHoursLabel')} </span>
                     <span className="text-[var(--muted)]">{section.hours}</span>
                   </li>
                 ) : null}

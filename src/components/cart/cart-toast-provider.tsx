@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import { ShoppingBag } from 'lucide-react';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { useStorefrontLang } from '@/lib/i18n/storefront-lang-context';
 
 type CartToastContextValue = {
   notifyAdded: (productName: string) => void;
@@ -18,6 +20,7 @@ type CartToastContextValue = {
 const CartToastContext = createContext<CartToastContextValue | null>(null);
 
 export function CartToastProvider({ children }: { children: ReactNode }) {
+  const lang = useStorefrontLang();
   const [visible, setVisible] = useState(false);
   const [label, setLabel] = useState('');
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,7 +43,7 @@ export function CartToastProvider({ children }: { children: ReactNode }) {
           className="pointer-events-none fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] shadow-lg"
         >
           <ShoppingBag className="h-4 w-4 text-[var(--accent)]" aria-hidden />
-          <span>Added {label} to cart</span>
+          <span>{sfString(lang, 'addedProductToCart', { name: label })}</span>
         </div>
       ) : null}
     </CartToastContext.Provider>
