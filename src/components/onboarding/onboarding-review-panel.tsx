@@ -42,6 +42,7 @@ import {
   launchPaymentsProviderLabels,
 } from '@/lib/onboarding/launch-payments-checklist';
 import { applySingleAnswerFix } from '@/lib/onboarding/apply-answer-fix';
+import { formatAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
 import {
   reviewFieldElementId,
   type ReviewFocusTarget,
@@ -427,7 +428,8 @@ function InlineSuggestion({
       <p className="mt-1 text-amber-900/90 dark:text-amber-200/90">{proposal.reason}</p>
       {proposal.suggestedValue && (
         <p className="mt-1 text-xs text-[var(--muted)]">
-          {uiString(lang, 'answerReviewSuggested')}: {proposal.suggestedValue}
+          {uiString(lang, 'answerReviewSuggested')}:{' '}
+          {formatAnswerReviewProposalValue(proposal.suggestedValue, proposal.field)}
         </p>
       )}
       {proposal.suggestedValue && (

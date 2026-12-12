@@ -56,6 +56,7 @@ import {
 import { useOnboardingBrandImageGeneration } from '@/lib/onboarding/use-onboarding-brand-image-generation';
 import { resolveOnboardingScreenAfterTurn } from '@/lib/onboarding/onboarding-screen-after-turn';
 import { OnboardingOptionalExtrasPanel } from '@/components/onboarding/onboarding-optional-extras-panel';
+import { OPTIONAL_EXTRAS_SKIP_TOKEN } from '@/lib/onboarding/optional-extras';
 import { OnboardingImageGenerationError } from '@/components/onboarding/onboarding-image-generation-error';
 import { ChatQuickOptions } from '@/components/chat/chat-quick-options';
 import {
@@ -138,6 +139,10 @@ import {
 import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
 import { mergeOnboardingStatePreservingBrowserFields } from '@/lib/onboarding/onboarding-browser-owned-state';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
+import {
+  buildOnboardingLaunchDiagnostics,
+  logOnboardingLaunchDiagnostics,
+} from '@/lib/onboarding/onboarding-launch-diagnostics';
 import {
   clearOwnerLaunchSession,
   mergeOwnerLaunchSessionIntoState,
@@ -557,19 +562,22 @@ export function OnboardingApp() {
         ingestOnboardingApiMeta(data);
         setError(null);
         setErrorDebug(null);
-        const assistantMsg: ChatMessage = {
-          id: uid(),
-          role: 'assistant',
-          content: data.assistantMessage ?? '',
-          createdAt: Date.now(),
-          embedPricingPlans: data.embedPricingPlans,
-          pricingPlansSelectable: data.pricingPlansSelectable,
-          pricingPlans: data.pricingPlans as ChatMessage['pricingPlans'],
-          pricingPlansLead: data.pricingPlansLead,
-          selectedBillingPlanId:
-            data.selectedBillingPlanId ?? (data.state as OnboardingState)?.billingPlanId,
-        };
-        const withAssistant = [...uiMessages, assistantMsg];
+        const assistantText = data.assistantMessage?.trim() ?? '';
+        const assistantMsg: ChatMessage | null = assistantText
+          ? {
+              id: uid(),
+              role: 'assistant',
+              content: assistantText,
+              createdAt: Date.now(),
+              embedPricingPlans: data.embedPricingPlans,
+              pricingPlansSelectable: data.pricingPlansSelectable,
+              pricingPlans: data.pricingPlans as ChatMessage['pricingPlans'],
+              pricingPlansLead: data.pricingPlansLead,
+              selectedBillingPlanId:
+                data.selectedBillingPlanId ?? (data.state as OnboardingState)?.billingPlanId,
+            }
+          : null;
+        const withAssistant = assistantMsg ? [...uiMessages, assistantMsg] : uiMessages;
         const lastScriptedUser = [...apiMessages].reverse().find((m) => m.role === 'user');
         const userOutbound = lastScriptedUser?.content ?? '';
         let nextOnboardingState = mergeOnboardingStatePreservingBrowserFields(
@@ -668,7 +676,10 @@ export function OnboardingApp() {
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
-        content: uiString(chatLang, 'optionalExtrasContinue'),
+        content:
+          outboundToken === OPTIONAL_EXTRAS_SKIP_TOKEN
+            ? uiString(chatLang, 'optionalExtrasSkip')
+            : uiString(chatLang, 'optionalExtrasContinue'),
         createdAt: Date.now(),
       };
       const nextMessages = [...messages, userMsg];
@@ -1108,8 +1119,18 @@ export function OnboardingApp() {
     setLaunchInfo(null);
     setErrorDebug(null);
     setLaunchErrorCode(null);
+    const liveState = onboardingStateRef.current;
     const launchState = mergeOwnerLaunchSessionIntoState(
-      resolveOnboardingStateForLaunch(onboardingStateRef.current)
+      resolveOnboardingStateForLaunch(liveState)
+    );
+    const persistedBeforeLaunch = loadOnboardingProgress();
+    logOnboardingLaunchDiagnostics(
+      buildOnboardingLaunchDiagnostics({
+        step: 'confirm_request',
+        inMemory: liveState,
+        persisted: persistedBeforeLaunch?.state,
+        merged: launchState,
+      })
     );
     setState(launchState);
     try {

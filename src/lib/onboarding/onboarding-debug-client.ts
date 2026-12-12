@@ -1,4 +1,5 @@
 import type { OnboardingApiMeta, OnboardingClientDebugError } from './onboarding-debug-types';
+import { formatLaunchDiagnosticsForHumans } from './onboarding-launch-diagnostics';
 
 export function debugErrorFromApi(
   showDebugErrors: boolean,
@@ -38,6 +39,9 @@ export function formatOnboardingDebugErrorLine(debug: OnboardingClientDebugError
     parts.push(`body=${debug.upstreamBody.trim()}`);
   } else if (debug.message?.trim()) {
     parts.push(debug.message.trim());
+  }
+  if (debug.launchDiagnostics) {
+    parts.push(formatLaunchDiagnosticsForHumans(debug.launchDiagnostics));
   }
   return parts.join(' · ');
 }

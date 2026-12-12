@@ -15,6 +15,7 @@ import {
   onboardingFailureDebug,
 } from '@/lib/onboarding/onboarding-generation-client';
 import { formatOnboardingDebugErrorLine } from '@/lib/onboarding/onboarding-debug-client';
+import { formatAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
 
 type ReviewAiStatus = 'none' | 'ok' | 'failed';
 
@@ -173,13 +174,17 @@ export function OnboardingAnswerReviewPanel({
                     <dt className="text-xs uppercase text-[var(--muted)]">
                       {uiString(lang, 'answerReviewCurrent')}
                     </dt>
-                    <dd className="break-words">{p.currentValue || '—'}</dd>
+                    <dd className="break-words">
+                      {formatAnswerReviewProposalValue(p.currentValue, p.field) || '—'}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs uppercase text-[var(--muted)]">
                       {uiString(lang, 'answerReviewSuggested')}
                     </dt>
-                    <dd className="break-words">{p.suggestedValue || '—'}</dd>
+                    <dd className="break-words">
+                      {formatAnswerReviewProposalValue(p.suggestedValue, p.field) || '—'}
+                    </dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex gap-2">

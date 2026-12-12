@@ -34,3 +34,40 @@ test('applyAcceptedAnswerFixes updates only accepted fields', () => {
   assert.equal(next.companyName, 'New Name');
   assert.equal(next.contactEmail, undefined);
 });
+
+test('applyAcceptedAnswerFixes applies pageContent object JSON and plain intro text', () => {
+  const state: OnboardingState = {
+    phase: 'answer_review',
+    pageContent: {
+      about: { title: 'About', heading: 'Old', intro: 'Old intro' },
+    },
+  };
+  const objectFix: AnswerFixProposal = {
+    id: 'pc1',
+    source: 'ai',
+    field: 'pageContent.about',
+    fieldLabel: 'About',
+    currentValue: '{}',
+    suggestedValue: JSON.stringify({
+      title: 'About',
+      heading: 'About us',
+      intro: 'We bake daily.',
+    }),
+    reason: 'Improve copy',
+  };
+  const plainFix: AnswerFixProposal = {
+    id: 'pc2',
+    source: 'rules',
+    field: 'pageContent.contact',
+    fieldLabel: 'Contact',
+    currentValue: '(empty)',
+    suggestedValue: 'Reach us anytime.',
+    reason: 'Missing intro',
+  };
+  const next = applyAcceptedAnswerFixes(state, [objectFix, plainFix], {
+    pc1: 'accepted',
+    pc2: 'accepted',
+  });
+  assert.equal(next.pageContent?.about?.intro, 'We bake daily.');
+  assert.equal(next.pageContent?.contact?.intro, 'Reach us anytime.');
+});

@@ -3,9 +3,10 @@ import { isOwnerEmailContactLabel } from './onboarding-quick-reply-policy';
 
 export function isContactComplete(state: OnboardingState): boolean {
   if (state.contactStepSkipped) return true;
-  if (!state.contactEmail?.trim()) return false;
-  if (state.contactPhone?.trim()) return true;
-  if (state.contactPhoneSkipped) return true;
+  const hasEmail = Boolean(state.contactEmail?.trim());
+  const hasPhone = Boolean(state.contactPhone?.trim());
+  if (hasPhone) return true;
+  if (hasEmail && state.contactPhoneSkipped) return true;
   return false;
 }
 

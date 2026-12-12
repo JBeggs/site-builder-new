@@ -255,7 +255,7 @@ test('(W2) existing-account token advances past email step', async ({ request })
   const data = (await res.json()) as {
     state?: { phase?: string; ownerEmailUseExistingAccount?: boolean };
   };
-  expect(data.state?.phase).toBe('account_names');
+  expect(data.state?.phase).toBe('account_password');
   expect(data.state?.ownerEmailUseExistingAccount).toBe(true);
 });
 

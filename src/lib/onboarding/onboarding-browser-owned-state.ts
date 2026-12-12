@@ -1,6 +1,10 @@
 import type { OnboardingState } from './types';
 import type { ProductDraftFields } from './types';
 import { mergeOnboardingBrandImagesIntoState } from './onboarding-brand-image-merge';
+import {
+  analyzeProductImageMerge,
+  logProductImageMergeDiagnostics,
+} from './onboarding-launch-diagnostics';
 
 export const ONBOARDING_BROWSER_IMAGE_PLACEHOLDER = '[stored-in-browser]';
 
@@ -24,13 +28,22 @@ function mergeProductDraftImage(
 
 function mergeProductListImages(
   browserProducts: OnboardingState['products'],
-  serverProducts: OnboardingState['products']
+  serverProducts: OnboardingState['products'],
+  browserDraftImage?: string
 ): OnboardingState['products'] {
   const byId = new Map(browserProducts.map((p) => [p.localId, p]));
   return serverProducts.map((sp) => {
     const bp = byId.get(sp.localId);
     if (bp?.imageDataUrl && isBrowserImagePlaceholder(sp.imageDataUrl)) {
       return { ...sp, imageDataUrl: bp.imageDataUrl };
+    }
+    if (
+      !bp &&
+      sp.imageDataUrl === ONBOARDING_BROWSER_IMAGE_PLACEHOLDER &&
+      browserDraftImage &&
+      !isBrowserImagePlaceholder(browserDraftImage)
+    ) {
+      return { ...sp, imageDataUrl: browserDraftImage };
     }
     return sp;
   });
@@ -45,12 +58,21 @@ export function mergeOnboardingStatePreservingBrowserFields(
   serverState: OnboardingState
 ): OnboardingState {
   const merged = mergeOnboardingBrandImagesIntoState(serverState, browserState);
+  const products = mergeProductListImages(
+    browserState.products,
+    merged.products,
+    browserState.productDraft?.imageDataUrl
+  );
+  const productImageMerge = analyzeProductImageMerge(browserState, products);
+  if (productImageMerge?.draftPhotoUnmatched) {
+    logProductImageMergeDiagnostics(productImageMerge);
+  }
   return {
     ...merged,
     password: browserState.password,
     accessToken: browserState.accessToken,
     refreshToken: browserState.refreshToken,
-    products: mergeProductListImages(browserState.products, merged.products),
+    products,
     productDraft: mergeProductDraftImage(browserState.productDraft, merged.productDraft),
   };
 }

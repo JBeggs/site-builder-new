@@ -1,0 +1,238 @@
+import { test, expect, type Page } from '@playwright/test';
+import { copyFileSync } from 'fs';
+import path from 'path';
+import {
+  BRAND_COLORS_CONTINUE,
+  LAYOUT_CONTINUE,
+} from '../src/lib/onboarding/brand-colors-protocol';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
+import { readWizardPhase } from './helpers/wizard-chat';
+
+const launched = path.join(__dirname, 'fixtures', 'site-config.json');
+const unlaunched = path.join(__dirname, 'fixtures', 'site-config-unlaunched.json');
+const rootConfig = path.join(__dirname, '..', 'site-config.json');
+
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+test.afterEach(() => {
+  copyFileSync(launched, rootConfig);
+});
+
+async function waitChatReady(page: Page) {
+  await page.getByTestId('onboarding-progress-hydrated').waitFor({ timeout: 120_000 });
+  await expect(page.getByTestId('onboarding-chat-card')).toBeVisible();
+}
+
+async function sendChat(page: Page, text: string) {
+  const area = page.locator('textarea').first();
+  await expect(area).toBeVisible({ timeout: 30_000 });
+  await area.fill(text);
+  await page.getByRole('button', { name: /send message/i }).click();
+  await waitChatReady(page);
+}
+
+async function readProductStep(page: Page): Promise<string | undefined> {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem('sitebuilder_onboarding_progress_v1');
+    if (!raw) return undefined;
+    const prog = JSON.parse(raw) as { state?: { productCollectStep?: string } };
+    return prog.state?.productCollectStep;
+  });
+}
+
+async function savePassword(page: Page, password: string) {
+  const field = page.locator('input[type="password"][autocomplete="new-password"]');
+  await expect(field).toBeVisible({ timeout: 30_000 });
+  await field.fill(password);
+  await page.getByRole('button', { name: /save password/i }).click();
+  await expect(field).toHaveCount(0, { timeout: 30_000 });
+  await waitChatReady(page);
+}
+
+async function driveWizardToReview(page: Page, email: string, password: string) {
+  await gotoOnboardingHome(page);
+  await page.evaluate(() => localStorage.removeItem('sitebuilder_onboarding_progress_v1'));
+  await page.reload();
+  await gotoOnboardingHome(page);
+  await page.getByTestId('onboarding-language-en').click();
+  await page.getByTestId('onboarding-selectable-plans').waitFor({ timeout: 30_000 });
+  await page.getByTestId('onboarding-plan-card-free').click();
+  await waitChatReady(page);
+
+  for (let i = 0; i < 200; i++) {
+    const phase = await readWizardPhase(page);
+    if (phase === 'review' || phase === 'open_chat') break;
+
+    if (phase === 'account_email') {
+      await sendChat(page, email);
+      continue;
+    }
+    if (phase === 'account_names') {
+      await sendChat(page, 'Sam Tester');
+      continue;
+    }
+    if (phase === 'account_password') {
+      await savePassword(page, password);
+      continue;
+    }
+    if (phase === 'company_name') {
+      await sendChat(page, 'test');
+      continue;
+    }
+    if (phase === 'what_you_sell') {
+      await sendChat(page, 'Artisan bread');
+      continue;
+    }
+    if (phase === 'business_context') {
+      await sendChat(page, 'Skip');
+      continue;
+    }
+    if (phase === 'address') {
+      const online = page.getByRole('button', { name: /online only/i });
+      if (await online.isVisible().catch(() => false)) {
+        await online.click();
+        await waitChatReady(page);
+      } else {
+        await sendChat(page, 'Online only, no street address');
+      }
+      continue;
+    }
+    if (phase === 'contact') {
+      await sendChat(page, '0827000123');
+      continue;
+    }
+    if (phase === 'brand_colors') {
+      const picker = page.getByTestId('onboarding-color-picker-panel');
+      if (await picker.isVisible().catch(() => false)) {
+        await picker.getByRole('button', { name: /continue|use these colours/i }).first().click();
+        await waitChatReady(page);
+      } else {
+        await sendChat(page, BRAND_COLORS_CONTINUE);
+      }
+      continue;
+    }
+    if (phase === 'logo') {
+      await sendChat(page, 'Skip logo for now');
+      continue;
+    }
+    if (phase === 'layout') {
+      const useLayout = page.getByRole('button', { name: /use this layout/i });
+      if (await useLayout.isVisible().catch(() => false)) {
+        await useLayout.click();
+        await waitChatReady(page);
+      } else {
+        const layoutConfirmed = await page.evaluate(() => {
+          const raw = localStorage.getItem('sitebuilder_onboarding_progress_v1');
+          if (!raw) return false;
+          const prog = JSON.parse(raw) as { state?: { layoutConfirmed?: boolean } };
+          return Boolean(prog.state?.layoutConfirmed);
+        });
+        if (layoutConfirmed) {
+          await sendChat(page, LAYOUT_CONTINUE);
+        }
+      }
+      continue;
+    }
+    if (phase === 'page_content') {
+      await sendChat(page, 'Skip');
+      continue;
+    }
+    if (phase === 'products') {
+      const step = await readProductStep(page);
+      if (!step || step === 'intro') {
+        await sendChat(page, 'E2E Loaf');
+      } else if (step === 'price') {
+        await sendChat(page, '45');
+      } else if (step === 'description' || step === 'description_confirm') {
+        await sendChat(page, 'Fresh loaf baked daily.');
+      } else if (step === 'category') {
+        await sendChat(page, 'Skip');
+      } else if (step === 'photo') {
+        const dataUrl = `data:image/png;base64,${TINY_PNG.toString('base64')}`;
+        await sendChat(page, dataUrl);
+      } else if (step === 'stock') {
+        await sendChat(page, '10');
+      } else if (step === 'after_item') {
+        await sendChat(page, 'Done adding products');
+      } else {
+        await sendChat(page, 'Skip');
+      }
+      continue;
+    }
+    if (phase === 'optional_extras' || phase === 'feature_consent') {
+      await page.getByRole('button', { name: /skip for now/i }).click();
+      await waitChatReady(page);
+      continue;
+    }
+    await page.waitForTimeout(400);
+  }
+
+  await expect
+    .poll(async () => readWizardPhase(page), { timeout: 240_000 })
+    .toMatch(/open_chat|review/);
+}
+
+async function finishAnswerReviewGate(page: Page) {
+  const check = page.getByRole('button', { name: /check my answers/i });
+  if (await check.count()) {
+    await check.scrollIntoViewIfNeeded();
+    await check.click({ force: true });
+  }
+  await expect(page.getByRole('heading', { name: /check my answers/i })).toBeVisible({
+    timeout: 120_000,
+  });
+  const suggestedCells = page.locator('dd');
+  const suggestedCount = await suggestedCells.count();
+  for (let i = 0; i < suggestedCount; i++) {
+    const text = (await suggestedCells.nth(i).textContent())?.trim() || '';
+    expect(text).not.toContain('[object Object]');
+  }
+  const accept = page.getByRole('button', { name: /^accept$/i }).first();
+  if (await accept.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    const before = (await page.locator('dd').first().textContent())?.trim() || '';
+    await accept.click();
+    const after = (await page.locator('dd').first().textContent())?.trim() || '';
+    expect(after).not.toBe(before);
+  }
+  await page.getByRole('button', { name: /continue/i }).click();
+  await expect(page.getByTestId('onboarding-review-panel')).toBeVisible({ timeout: 120_000 });
+}
+
+for (const vp of [
+  { width: 1280, height: 900 },
+  { width: 375, height: 812 },
+] as const) {
+  test(`(W4) real wizard UI through launch @ ${vp.width}px`, async ({ page }) => {
+    test.setTimeout(600_000);
+    copyFileSync(unlaunched, rootConfig);
+    await page.setViewportSize(vp);
+
+    const email = `wizard-${Date.now()}@e2e.test`;
+    const password = 'WizardPass1234';
+
+    await driveWizardToReview(page, email, password);
+    await finishAnswerReviewGate(page);
+
+    const confirmPromise = page.waitForRequest(
+      (req) => req.url().includes('/api/onboarding/confirm') && req.method() === 'POST'
+    );
+    await page.getByRole('button', { name: /launch my site/i }).click();
+    const confirmReq = await confirmPromise;
+    const body = confirmReq.postDataJSON() as {
+      state?: {
+        password?: string;
+        accessToken?: string;
+        products?: { imageDataUrl?: string }[];
+      };
+    };
+    const launchPassword = body.state?.password?.trim();
+    const launchToken = body.state?.accessToken?.trim();
+    expect(launchPassword || launchToken).toBeTruthy();
+    const imageUrl = body.state?.products?.[0]?.imageDataUrl || '';
+    expect(imageUrl).toMatch(/^data:image\//);
+    expect(imageUrl).not.toContain('[stored-in-browser]');
+  });
+}

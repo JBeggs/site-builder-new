@@ -3,6 +3,7 @@ import type { AnswerFixProposal } from '@/lib/onboarding/onboarding-answer-revie
 import { ruleBasedAnswerFixes } from '@/lib/onboarding/onboarding-answer-audit';
 import { aiConfigured, chatCompletion } from './ai-client';
 import { redactStateForAiPrompt } from '@/lib/onboarding/onboarding-chat-sanitize';
+import { coerceAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
 
 export type AnswerReviewAiStatus = 'none' | 'ok' | 'failed';
 
@@ -61,8 +62,8 @@ Do not propose changing password. Max 8 fixes. Field paths: companyName, email, 
     source: 'ai' as const,
     field: f.field,
     fieldLabel: f.fieldLabel,
-    currentValue: String(f.currentValue ?? ''),
-    suggestedValue: String(f.suggestedValue ?? ''),
+    currentValue: coerceAnswerReviewProposalValue(f.currentValue, f.field),
+    suggestedValue: coerceAnswerReviewProposalValue(f.suggestedValue, f.field),
     reason: f.reason || 'Suggested improvement',
   }));
 }

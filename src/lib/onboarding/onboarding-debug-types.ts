@@ -1,3 +1,5 @@
+import type { OnboardingLaunchDiagnosticsFlags } from './onboarding-launch-diagnostics';
+
 export type OnboardingClientDebugError = {
   /** HTTP status on our onboarding API route (e.g. POST /api/onboarding/confirm). */
   httpStatus?: number;
@@ -11,6 +13,8 @@ export type OnboardingClientDebugError = {
   /** HTTP status returned by 3Pillars (or mock backend). */
   upstreamHttpStatus?: number;
   upstreamBody?: string;
+  /** Launch path presence flags (no secret values). */
+  launchDiagnostics?: OnboardingLaunchDiagnosticsFlags;
 };
 
 export type OnboardingApiMeta = {

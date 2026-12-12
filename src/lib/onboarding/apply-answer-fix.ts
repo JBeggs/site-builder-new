@@ -1,5 +1,7 @@
 import type { OnboardingState } from './types';
 import type { AnswerFixProposal } from './onboarding-answer-review-types';
+import { pageHeroFromAnswerFixValue } from './onboarding-answer-review-values';
+import { logAnswerReviewAcceptDiagnostics } from './onboarding-launch-diagnostics';
 
 function setByPath(state: OnboardingState, field: string, value: string): OnboardingState {
   const next = {
@@ -17,13 +19,13 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
     else if (next.social) delete next.social[key];
   } else if (field.startsWith('pageContent.')) {
     const pageKey = field.split('.')[1] as 'about' | 'contact' | 'shop';
-    const existing = next.pageContent?.[pageKey] || {};
-    try {
-      const parsed = JSON.parse(value) as typeof existing;
+    const existing = next.pageContent?.[pageKey];
+    const parsed = pageHeroFromAnswerFixValue(field, value, existing);
+    if (parsed) {
       next.pageContent = { ...next.pageContent, [pageKey]: parsed };
-    } catch {
-      /* skip malformed */
+      return next;
     }
+    return state;
   } else if (field === 'featureConsent.newsletter_signup') {
     next.featureConsent = { ...next.featureConsent, newsletter_signup: false };
   }
@@ -35,9 +37,25 @@ export function applySingleAnswerFix(
   proposal: AnswerFixProposal
 ): OnboardingState {
   if (!proposal.suggestedValue && !proposal.field.startsWith('pageContent')) {
+    logAnswerReviewAcceptDiagnostics({
+      step: 'answer_review_accept',
+      proposalId: proposal.id,
+      field: proposal.field,
+      applied: false,
+      reason: 'empty_suggested_value',
+    });
     return state;
   }
-  return setByPath(state, proposal.field, proposal.suggestedValue);
+  const next = setByPath(state, proposal.field, proposal.suggestedValue);
+  const applied = next !== state;
+  logAnswerReviewAcceptDiagnostics({
+    step: 'answer_review_accept',
+    proposalId: proposal.id,
+    field: proposal.field,
+    applied,
+    reason: applied ? undefined : 'set_by_path_no_change',
+  });
+  return next;
 }
 
 export function applyAcceptedAnswerFixes(

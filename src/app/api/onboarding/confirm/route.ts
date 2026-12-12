@@ -30,10 +30,21 @@ import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
 import { WRONG_ACCOUNT_LAUNCH_CODE } from '@/lib/server/onboarding-launch-mode';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { getOrCreateOnboardingAiToken } from '@/lib/server/ai-usage-guard';
+import {
+  analyzeProductImageMerge,
+  buildOnboardingLaunchDiagnostics,
+  formatLaunchDiagnosticsForHumans,
+  launchAuthenticationFailureReason,
+  logOnboardingLaunchDiagnostics,
+} from '@/lib/onboarding/onboarding-launch-diagnostics';
 
 export const maxDuration = 300;
 
-function authErrorResponse(err: BackendApiError, state: OnboardingState) {
+function authErrorResponse(
+  err: BackendApiError,
+  state: OnboardingState,
+  launchDiagnostics?: ReturnType<typeof buildOnboardingLaunchDiagnostics>
+) {
   const hasAuthenticatedSession = Boolean(state.accessToken && state.backendCompanyId);
   const resume =
     hasAuthenticatedSession ||
@@ -51,7 +62,13 @@ function authErrorResponse(err: BackendApiError, state: OnboardingState) {
         resume,
         state: resume ? state : undefined,
       },
-      backendApiErrorToOnboardingDebug(err, 'account_setup'),
+      {
+        ...backendApiErrorToOnboardingDebug(err, 'account_setup'),
+        launchDiagnostics,
+        message: launchDiagnostics
+          ? formatLaunchDiagnosticsForHumans(launchDiagnostics)
+          : undefined,
+      },
       err
     ),
     { status }
@@ -172,16 +189,37 @@ export async function POST(request: Request) {
 
     const sessionToken = await getOrCreateOnboardingAiToken();
     const draft = await loadOnboardingDraftFromDisk(sessionToken);
-    state = mergeOnboardingStateForConfirm(
-      {
-        ...body.state,
-        accessToken: body.accessToken || body.state.accessToken,
-        backendCompanyId: body.companyId || body.state.backendCompanyId,
-      },
-      draft?.state
-    );
+    const requestBodyState = {
+      ...body.state,
+      accessToken: body.accessToken || body.state.accessToken,
+      backendCompanyId: body.companyId || body.state.backendCompanyId,
+    };
+    state = mergeOnboardingStateForConfirm(requestBodyState, draft?.state);
 
-    const owner = await authenticateOnboardingOwner(state);
+    const productImageMerge = analyzeProductImageMerge(requestBodyState, state.products);
+    let launchDiagnostics = buildOnboardingLaunchDiagnostics({
+      step: 'account_setup',
+      requestBody: requestBodyState,
+      serverDraft: draft?.state,
+      merged: state,
+      productImageMerge,
+    });
+    logOnboardingLaunchDiagnostics(launchDiagnostics);
+
+    let owner;
+    try {
+      owner = await authenticateOnboardingOwner(state);
+    } catch (authErr) {
+      if (authErr instanceof BackendApiError && authErr.code === 'authentication_required') {
+        launchDiagnostics = {
+          ...launchDiagnostics,
+          failureReason: launchAuthenticationFailureReason(launchDiagnostics),
+        };
+        logOnboardingLaunchDiagnostics(launchDiagnostics);
+        return authErrorResponse(authErr, state, launchDiagnostics);
+      }
+      throw authErr;
+    }
     state = {
       ...state,
       accessToken: owner.accessToken,
@@ -227,6 +265,11 @@ export async function POST(request: Request) {
     }
 
     await clearOnboardingDraft(sessionToken);
+
+    logOnboardingLaunchDiagnostics({
+      ...launchDiagnostics,
+      step: 'launch_complete',
+    });
 
     return NextResponse.json(
       attachOnboardingResponseMeta({

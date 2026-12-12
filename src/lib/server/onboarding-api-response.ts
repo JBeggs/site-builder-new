@@ -1,4 +1,5 @@
 import type { OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
+import type { OnboardingLaunchDiagnosticsFlags } from '@/lib/onboarding/onboarding-launch-diagnostics';
 import { debugInputFromThrown } from './http-debug-from-thrown';
 import { sanitizeOnboardingDebugMessage } from './sanitize-onboarding-debug-message';
 import { showDebugErrorsEnabled } from './show-debug-errors';
@@ -14,6 +15,7 @@ export type OnboardingDebugInput = {
   upstreamPath?: string;
   upstreamHttpStatus?: number;
   upstreamBody?: string;
+  launchDiagnostics?: OnboardingLaunchDiagnosticsFlags;
 };
 
 export function buildOnboardingClientDebugError(
@@ -29,6 +31,7 @@ export function buildOnboardingClientDebugError(
     upstreamPath: input.upstreamPath,
     upstreamHttpStatus: input.upstreamHttpStatus,
     upstreamBody: input.upstreamBody,
+    launchDiagnostics: input.launchDiagnostics,
   };
 }
 
