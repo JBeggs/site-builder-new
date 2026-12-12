@@ -80,7 +80,11 @@ export function ProductCard({
       <div className="absolute right-1 top-1 z-20 flex flex-col items-end gap-1">
         <ManagerProductEditLink productId={product.id} />
       </div>
-      <Link href={`/shop/${product.slug}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-xl">
+      <Link
+        href={`/shop/${product.slug}`}
+        aria-label={product.name?.trim() || 'View product'}
+        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-xl"
+      >
         <div
           className={cn(
             'media-placeholder relative overflow-hidden bg-[var(--accent-soft)]',

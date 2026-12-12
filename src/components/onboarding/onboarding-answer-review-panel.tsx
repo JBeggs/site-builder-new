@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -39,69 +39,103 @@ export function OnboardingAnswerReviewPanel({
   const { showDebugErrors, ingestOnboardingApiMeta } = useOnboardingShowDebugErrors();
   const [proposals, setProposals] = useState<AnswerFixProposal[]>([]);
   const [decisions, setDecisions] = useState<Record<string, 'accepted' | 'rejected'>>({});
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const loadGeneration = useRef(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setFatal(false);
-    setFatalDebug(null);
-    setAiStatus('none');
-    try {
-      const res = await fetch('/api/onboarding/answer-review', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state }),
-      });
-      const data = (await res.json()) as OnboardingApiMeta & {
-        proposals?: AnswerFixProposal[];
-        aiStatus?: ReviewAiStatus;
-        errorCode?: string;
-        error?: string;
-      };
-      ingestOnboardingApiMeta(data);
-      if (res.ok && data.proposals) {
-        setProposals(data.proposals);
-        setAiStatus(data.aiStatus ?? 'none');
-        setFatal(false);
-        return;
-      }
-      const friendly = data.error || 'Answer review failed. Please try again.';
-      logOnboardingGenerationFailure('answer_review', {
-        httpStatus: res.status,
-        code: data.errorCode,
-        message: data.debugError?.message || friendly,
-      });
+  const runReview = useCallback(
+    async (generation: number) => {
+      setLoading(true);
+      setFatal(false);
+      setFatalDebug(null);
+      setAiStatus('none');
       setProposals([]);
-      setFatal(true);
-      setFatalDebug(
-        onboardingFailureDebug(showDebugErrors || Boolean(data.showDebugErrors), {
-          ...data,
+      try {
+        const res = await fetch('/api/onboarding/answer-review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: stateRef.current }),
+        });
+        if (generation !== loadGeneration.current) return;
+        const data = (await res.json()) as OnboardingApiMeta & {
+          proposals?: AnswerFixProposal[];
+          aiStatus?: ReviewAiStatus;
+          errorCode?: string;
+          error?: string;
+        };
+        ingestOnboardingApiMeta(data);
+        if (res.ok && data.proposals) {
+          if (data.aiStatus === 'failed') {
+            const friendly = data.error || 'Answer review failed. Please try again.';
+            logOnboardingGenerationFailure('answer_review', {
+              httpStatus: res.status,
+              code: data.errorCode,
+              message: data.debugError?.message || friendly,
+            });
+            setFatal(true);
+            setFatalDebug(
+              onboardingFailureDebug(showDebugErrors || Boolean(data.showDebugErrors), {
+                ...data,
+                httpStatus: res.status,
+                error: friendly,
+              }) ?? null
+            );
+            return;
+          }
+          setProposals(data.proposals);
+          setAiStatus(data.aiStatus ?? 'none');
+          setFatal(false);
+          return;
+        }
+        const friendly = data.error || 'Answer review failed. Please try again.';
+        logOnboardingGenerationFailure('answer_review', {
           httpStatus: res.status,
-          error: friendly,
-        }) ?? null
-      );
-    } catch (err) {
-      logOnboardingGenerationFailure('answer_review', {
-        code: 'network_error',
-        message: err instanceof Error ? err.message : String(err),
-      });
-      setProposals([]);
-      setFatal(true);
-      setFatalDebug(
-        showDebugErrors
-          ? {
-              step: 'answer_review',
-              code: 'network_error',
-              message: err instanceof Error ? err.message.slice(0, 200) : 'network_error',
-            }
-          : null
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [ingestOnboardingApiMeta, showDebugErrors, state]);
+          code: data.errorCode,
+          message: data.debugError?.message || friendly,
+        });
+        setFatal(true);
+        setFatalDebug(
+          onboardingFailureDebug(showDebugErrors || Boolean(data.showDebugErrors), {
+            ...data,
+            httpStatus: res.status,
+            error: friendly,
+          }) ?? null
+        );
+      } catch (err) {
+        if (generation !== loadGeneration.current) return;
+        logOnboardingGenerationFailure('answer_review', {
+          code: 'network_error',
+          message: err instanceof Error ? err.message : String(err),
+        });
+        setFatal(true);
+        setFatalDebug(
+          showDebugErrors
+            ? {
+                step: 'answer_review',
+                code: 'network_error',
+                message: err instanceof Error ? err.message.slice(0, 200) : 'network_error',
+              }
+            : null
+        );
+      } finally {
+        if (generation === loadGeneration.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [ingestOnboardingApiMeta, showDebugErrors]
+  );
+
+  const load = useCallback(() => {
+    const generation = ++loadGeneration.current;
+    void runReview(generation);
+  }, [runReview]);
 
   useEffect(() => {
-    void load();
+    load();
+    return () => {
+      loadGeneration.current += 1;
+    };
   }, [load]);
 
   const decide = (id: string, decision: 'accepted' | 'rejected') => {
@@ -215,7 +249,7 @@ export function OnboardingAnswerReviewPanel({
               {uiString(lang, 'backToChat')}
             </Button>
             {!loading && fatal && (
-              <Button type="button" variant="outline" onClick={() => void load()}>
+              <Button type="button" variant="outline" onClick={() => load()}>
                 {uiString(lang, 'answerReviewTryAgain')}
               </Button>
             )}
@@ -226,9 +260,9 @@ export function OnboardingAnswerReviewPanel({
             )}
             <Button
               type="button"
-              disabled={loading}
+              disabled={loading || fatal}
               onClick={() => {
-                if (proposals.length === 0 || fatal) {
+                if (proposals.length === 0) {
                   skipToReview();
                   return;
                 }

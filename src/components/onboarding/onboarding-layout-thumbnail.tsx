@@ -16,7 +16,7 @@ export type LayoutThumbnailOwnerContent = {
   heroHeading?: string;
   heroIntro?: string;
   primaryCta?: string;
-  products?: { name: string; price?: string }[];
+  products?: { name: string; price?: string; imageDataUrl?: string }[];
   /** Placeholder tile label when draft has no products (localized). */
   placeholderProductLabel?: string;
 };
@@ -160,6 +160,7 @@ function OwnerProductTiles({
     : Array.from({ length: count }, (_, i) => ({
         name: `${placeholder} ${i + 1}`,
         price: undefined,
+        imageDataUrl: undefined as string | undefined,
       }));
 
   return (
@@ -170,12 +171,21 @@ function OwnerProductTiles({
           className="flex flex-col gap-0.5 rounded-lg border border-[var(--border)] p-1 shadow-sm"
           style={{ backgroundColor: `${accent}14` }}
         >
-          <div
-            className="aspect-[4/3] rounded-md"
-            style={{
-              background: `linear-gradient(145deg, ${primary}22, ${accent}33)`,
-            }}
-          />
+          {p.imageDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- tiny draft preview thumbnail
+            <img
+              src={p.imageDataUrl}
+              alt=""
+              className="aspect-[4/3] w-full rounded-md object-cover"
+            />
+          ) : (
+            <div
+              className="aspect-[4/3] rounded-md"
+              style={{
+                background: `linear-gradient(145deg, ${primary}22, ${accent}33)`,
+              }}
+            />
+          )}
           <span className="truncate text-[6px] font-medium text-[var(--foreground)]">
             {p.name}
           </span>

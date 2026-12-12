@@ -18,6 +18,7 @@ import { useTheme } from '@/components/theme/theme-provider';
 import { brandLinkColor } from '@/lib/theme/brand-ui';
 import { useCart } from '@/components/cart/cart-provider';
 import { isStorefrontManagerHubPath } from '@/lib/storefront/storefront-manager-hub-path';
+import { STOREFRONT_TAP_LINK_CLASS } from '@/lib/storefront/storefront-layout';
 
 export function HouseHeader({
   config,
@@ -191,7 +192,8 @@ function DesktopHeaderNav({
             key={item.href}
             href={item.href}
             className={cn(
-              'text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded',
+              STOREFRONT_TAP_LINK_CLASS,
+              'text-sm font-medium transition-colors',
               activeNav === item.id
                 ? 'text-[var(--foreground)]'
                 : 'text-[var(--muted)] hover:text-[var(--foreground)]'

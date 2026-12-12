@@ -592,6 +592,7 @@ export function OnboardingApp() {
           previousPhase: state.phase,
           nextPhase: nextOnboardingState.phase,
           userOutbound,
+          answerReviewCompleted: Boolean(nextOnboardingState.answerReview?.completed),
         }) as Screen;
         setState(nextOnboardingState);
         setMessages(withAssistant);
@@ -1701,6 +1702,19 @@ export function OnboardingApp() {
                 }
               />
             )}
+            {screen === 'chat' &&
+            !state.answerReview?.completed &&
+            (state.phase === 'open_chat' || state.phase === 'review') ? (
+              <div className="border-t border-[var(--border)]/60 bg-[var(--surface)] px-3 py-2 lg:hidden">
+                <Button
+                  type="button"
+                  className="w-full min-h-11"
+                  onClick={() => goToScreen('answer_review')}
+                >
+                  {uiString(chatLang, 'checkMyAnswers')}
+                </Button>
+              </div>
+            ) : null}
             <ChatQuickOptions
               hint={phaseOptions.hint}
               options={

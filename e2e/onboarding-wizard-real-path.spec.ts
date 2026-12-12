@@ -192,12 +192,23 @@ async function finishAnswerReviewGate(page: Page) {
       el.scrollTop = el.scrollHeight;
     });
   }
+  // Desktop: sidebar "Check my answers" (hidden below lg). Mobile: visible CTA or chat quick reply.
   const check = page.getByRole('button', { name: /check my answers/i });
-  await expect(check).toBeVisible({ timeout: 60_000 });
-  await check.scrollIntoViewIfNeeded();
-  await check.click({ force: true });
+  const backToReview = page
+    .getByRole('button', { name: /^(back|jump) to review panel$/i })
+    .last();
+  await expect(check.or(backToReview).first()).toBeVisible({ timeout: 60_000 });
+  const entry = (await check.isVisible().catch(() => false)) ? check : backToReview;
+  await entry.scrollIntoViewIfNeeded();
+  await entry.click();
   const answerPanel = page.getByTestId('onboarding-answer-review-panel');
-  await expect(answerPanel).toBeVisible({ timeout: 120_000 });
+  await expect(answerPanel.or(reviewPanel).first()).toBeVisible({ timeout: 120_000 });
+  console.log(
+    '[W4] after review entry: answerPanel=',
+    await answerPanel.isVisible(),
+    'reviewPanel=',
+    await reviewPanel.isVisible()
+  );
   if (await reviewPanel.isVisible().catch(() => false)) {
     return;
   }
@@ -237,6 +248,11 @@ for (const vp of [
     );
     await page.getByRole('button', { name: /launch my site/i }).click();
     const confirmReq = await confirmPromise;
+    const confirmRes = await confirmReq.response();
+    const confirmText = (await confirmRes?.text()) || '';
+    console.log('[W4] confirm response', vp.width, confirmRes?.status(), confirmText.slice(0, 200));
+    expect(confirmText).not.toContain('answer_review_required');
+    expect(confirmRes?.status()).toBe(200);
     const body = confirmReq.postDataJSON() as {
       state?: {
         password?: string;

@@ -12,6 +12,7 @@ import type { StorefrontNavId } from '@/components/storefront/storefront-frame';
 import { aboutPageEnabled, policyPageEnabled } from '@/lib/storefront/storefront-site';
 import { useTheme } from '@/components/theme/theme-provider';
 import { brandLinkColor } from '@/lib/theme/brand-ui';
+import { STOREFRONT_TAP_LINK_CLASS } from '@/lib/storefront/storefront-layout';
 
 export function HouseNewsHeader({
   config,
@@ -51,7 +52,11 @@ export function HouseNewsHeader({
           </span>
           <nav className="flex shrink-0 items-center gap-4">
             {utility.map((link) => (
-              <Link key={link.href} href={link.href} className="opacity-90 hover:opacity-100">
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(STOREFRONT_TAP_LINK_CLASS, 'opacity-90 hover:opacity-100')}
+              >
                 {link.label}
               </Link>
             ))}
@@ -88,6 +93,7 @@ export function HouseNewsHeader({
                 key={`${item.href}-${item.label}`}
                 href={item.href}
                 className={cn(
+                  STOREFRONT_TAP_LINK_CLASS,
                   'text-sm font-medium transition-colors',
                   activeNav === item.id
                     ? 'text-[var(--foreground)]'

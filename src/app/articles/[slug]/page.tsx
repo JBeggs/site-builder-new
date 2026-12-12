@@ -67,13 +67,19 @@ export default async function NewsArticlePage({
       <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-2">
           <li>
-            <Link href="/" className="hover:text-[var(--foreground)]">
+            <Link
+              href="/"
+              className="inline-flex min-h-6 items-center rounded px-0.5 py-1 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            >
               Home
             </Link>
           </li>
           <li aria-hidden>/</li>
           <li>
-            <Link href="/articles" className="hover:text-[var(--foreground)]">
+            <Link
+              href="/articles"
+              className="inline-flex min-h-6 items-center rounded px-0.5 py-1 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            >
               Articles
             </Link>
           </li>
@@ -83,7 +89,7 @@ export default async function NewsArticlePage({
               <li>
                 <Link
                   href={`/category/${article.category.slug}`}
-                  className="hover:text-[var(--foreground)]"
+                  className="inline-flex min-h-6 items-center rounded px-0.5 py-1 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                 >
                   {article.category.name}
                 </Link>

@@ -11,6 +11,21 @@ export function resolveOnboardingScreenAfterTurn(input: {
   previousPhase: OnboardingPhase;
   nextPhase: OnboardingPhase;
   userOutbound: string;
+  /** When false, "review" is not reachable yet: launch requires Check my answers first. */
+  answerReviewCompleted?: boolean;
+}): OnboardingScreen {
+  const screen = resolveScreen(input);
+  if (screen === 'review' && input.answerReviewCompleted === false) {
+    return 'answer_review';
+  }
+  return screen;
+}
+
+function resolveScreen(input: {
+  currentScreen: OnboardingScreen;
+  previousPhase: OnboardingPhase;
+  nextPhase: OnboardingPhase;
+  userOutbound: string;
 }): OnboardingScreen {
   const { currentScreen, previousPhase, nextPhase, userOutbound } = input;
   const askedReview = /go to review/i.test(userOutbound);

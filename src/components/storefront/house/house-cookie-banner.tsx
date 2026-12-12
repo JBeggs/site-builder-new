@@ -35,7 +35,10 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
       return;
     }
     const el = barRef.current;
-    const syncPad = () => setCookiePad(`${el.offsetHeight}px`);
+    const syncPad = () => {
+      const extra = 12;
+      setCookiePad(`calc(${el.offsetHeight + extra}px + env(safe-area-inset-bottom, 0px))`);
+    };
     syncPad();
     const ro = new ResizeObserver(syncPad);
     ro.observe(el);
@@ -57,18 +60,21 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
     <div
       ref={barRef}
       data-testid="storefront-cookie-banner"
-      className="fixed bottom-0 left-0 right-0 z-[60] border-t border-[var(--border)] bg-[var(--surface-elevated)]/98 px-3 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-sm sm:px-4 sm:py-2.5 dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)]"
+      className="fixed bottom-0 left-0 right-0 z-[60] border-t border-[var(--border)] bg-[var(--surface-elevated)]/98 px-3 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-sm max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-2 dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)]"
       role="dialog"
       aria-label="Cookie notice"
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <p className="text-xs leading-snug text-[var(--muted)] sm:text-sm">
+      <div className="mx-auto flex max-w-6xl max-sm:flex-row max-sm:items-center max-sm:gap-2 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <p className="min-w-0 flex-1 text-[11px] leading-snug text-[var(--muted)] sm:text-sm line-clamp-3 sm:line-clamp-none">
           We use essential cookies to run this shop
           {showPrivacyLink ? (
             <>
               {' '}
               and optional analytics if enabled. See our{' '}
-              <Link href="/privacy" className="font-medium text-[var(--foreground)] underline">
+              <Link
+                href="/privacy"
+                className="inline-flex min-h-6 items-center font-medium text-[var(--foreground)] underline"
+              >
                 privacy policy
               </Link>
               .
@@ -80,7 +86,7 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
         <Button
           type="button"
           size="sm"
-          className="min-h-11 shrink-0 self-start sm:self-center"
+          className="min-h-11 shrink-0 self-center sm:self-center"
           data-testid="storefront-cookie-dismiss"
           onClick={dismiss}
         >

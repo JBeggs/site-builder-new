@@ -32,7 +32,11 @@ export function onboardingOwnerPreviewContent(
   const products = (state.products ?? [])
     .filter((p) => p.name?.trim())
     .slice(0, 4)
-    .map((p) => ({ name: p.name.trim(), price: p.price }));
+    .map((p) => ({
+      name: p.name.trim(),
+      price: p.price,
+      imageDataUrl: p.imageDataUrl,
+    }));
 
   return {
     companyName: state.companyName?.trim() || defaults.company,

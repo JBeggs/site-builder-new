@@ -19,6 +19,7 @@ describe('resolveOnboardingScreenAfterTurn', () => {
       previousPhase: 'open_chat',
       nextPhase: 'review',
       userOutbound: 'go to review',
+      answerReviewCompleted: true,
     });
     assert.equal(screen, 'review');
   });
@@ -31,5 +32,32 @@ describe('resolveOnboardingScreenAfterTurn', () => {
       userOutbound: 'Continue to review',
     });
     assert.equal(screen, 'review');
+  });
+});
+
+describe('resolveOnboardingScreenAfterTurn answer-review gate', () => {
+  it('opens Check my answers instead of review when the answer review is not completed', () => {
+    assert.equal(
+      resolveOnboardingScreenAfterTurn({
+        currentScreen: 'chat',
+        previousPhase: 'open_chat',
+        nextPhase: 'review',
+        userOutbound: 'go to review',
+        answerReviewCompleted: false,
+      }),
+      'answer_review'
+    );
+  });
+  it('opens review once the answer review is completed', () => {
+    assert.equal(
+      resolveOnboardingScreenAfterTurn({
+        currentScreen: 'chat',
+        previousPhase: 'open_chat',
+        nextPhase: 'review',
+        userOutbound: 'go to review',
+        answerReviewCompleted: true,
+      }),
+      'review'
+    );
   });
 });

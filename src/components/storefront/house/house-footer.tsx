@@ -173,12 +173,12 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
           </p>
           <div className="flex flex-wrap gap-4 text-sm opacity-80">
             {policyPageEnabled(config, 'privacy') && (
-              <Link href="/privacy" className="hover:opacity-100">
+              <Link href="/privacy" className="inline-flex min-h-6 items-center py-1 hover:opacity-100">
                 Privacy
               </Link>
             )}
             {policyPageEnabled(config, 'terms') && (
-              <Link href="/terms" className="hover:opacity-100">
+              <Link href="/terms" className="inline-flex min-h-6 items-center py-1 hover:opacity-100">
                 Terms
               </Link>
             )}

@@ -9,8 +9,12 @@ import Script from 'next/script';
 import { productJsonLd } from '@/lib/seo/metadata';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { productGalleryImageUrls } from '@/lib/products/product-gallery-urls';
-import { STOREFRONT_MAIN_PADDED_CLASS } from '@/lib/storefront/storefront-layout';
+import {
+  STOREFRONT_MAIN_PADDED_CLASS,
+  STOREFRONT_TAP_LINK_CLASS,
+} from '@/lib/storefront/storefront-layout';
 import type { Product } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,13 +68,13 @@ export default async function ProductDetailPage({
         <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
-              <Link href="/" className="hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded">
+              <Link href="/" className={cn(STOREFRONT_TAP_LINK_CLASS, 'hover:text-[var(--foreground)]')}>
                 Home
               </Link>
             </li>
             <li aria-hidden>/</li>
             <li>
-              <Link href="/shop" className="hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded">
+              <Link href="/shop" className={cn(STOREFRONT_TAP_LINK_CLASS, 'hover:text-[var(--foreground)]')}>
                 Products
               </Link>
             </li>
