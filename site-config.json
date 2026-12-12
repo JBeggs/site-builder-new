@@ -1,14 +1,118 @@
 {
-  "version": 1,
-  "configured": false,
-  "companyId": "00000000-0000-4000-8000-000000000101",
-  "companySlug": "demo-bakery",
+  "version": 1797089049737,
+  "configured": true,
+  "companyId": "84c53212-e57b-4c79-8a2a-8445a4113b6e",
+  "companySlug": "e2e-wizard-1212i",
   "billingPlanId": "free",
-  "layout": "modern",
   "siteMode": "commerce",
-  "brandColor": "#6366f1",
-  "name": "Sunrise Bakery",
-  "description": "Not launched yet.",
-  "productRefs": [],
-  "preferredLanguage": "en"
+  "layout": "modern",
+  "headerVariant": "balanced",
+  "footerVariant": "standard",
+  "brandColor": "#4F46E5",
+  "secondaryColor": "#818CF8",
+  "pageContent": {
+    "about": {
+      "title": "Malunga",
+      "heading": "Malunga ne-E2E Wizard 1212i",
+      "intro": "I-E2E Wizard 1212i igxile kwi-Home & garden. Sisebenza no-Abalimi basekhaya nabathandi bezityalo kuwo wonke uMzantsi Afrika abafuna izityalo ezilula zangaphakathi. Zonke izityalo zethu zikhuliswe apha ekhaya kwaye ziza nekhadi lokunakekela. Siyakuthumela kwilizwe lonke eMzantsi Afrika."
+    },
+    "contact": {
+      "title": "Qhagamshelana",
+      "heading": "Qhagamshelana ne-E2E Wizard 1212i",
+      "intro": "Imibuzo, izicelo okanye ii-odolo — qhagamshelana ne-E2E Wizard 1212i ngokuthe ngqo. Iiyure: NgoMvulo ukuya ngoLwesihlanu 9-5. Sinikezela kwabathengi kwilizwe lonke eMzantsi Afrika. Inyathelo yakho elandelayo: Thenga ngoku."
+    },
+    "shop": {
+      "title": "Ivenkile",
+      "heading": "Imveliso ezivela ku-E2E Wizard 1212i",
+      "intro": "Jonga Ikhaya negadi evela ku-E2E Wizard 1212i. Zonke izityalo zethu zikhuliswe apha ekhaya kwyae ziza nekhadi lokunakekela. Ukulungele uku-thenga ngoku?"
+    }
+  },
+  "logoUrl": "/images/brand/logo.png",
+  "siteIcons": {
+    "faviconUrl": "/images/brand/favicon.ico",
+    "iconUrl": "/images/brand/icon.png",
+    "appleTouchIconUrl": "/images/brand/apple-icon.png",
+    "icon192Url": "/images/brand/icon-192.png",
+    "icon512Url": "/images/brand/icon-512.png",
+    "manifestUrl": "/images/brand/site.webmanifest"
+  },
+  "name": "E2E Wizard 1212i",
+  "heroImageUrl": "/images/brand/hero-banner.png",
+  "description": "Home & garden",
+  "policyPages": {
+    "shipping": {
+      "body": "# Shipping\n\nWe ship orders from E2E Wizard 1212i. Delivery areas, timing, and any shipping fees are confirmed when you place your order.\n\nPhone: +27825550177"
+    },
+    "returns": {
+      "body": "# Returns & exchanges\n\nIf something isn't right with your order from E2E Wizard 1212i, contact us and we'll work through returns or exchanges fairly.\n\nPhone: +27825550177"
+    },
+    "faq": {
+      "body": "# Frequently asked questions\n\n**How do I place an order?**\nBrowse products, add items to your cart, and complete checkout or send your enquiry.\n\n**How can I reach E2E Wizard 1212i?**\nPhone: +27825550177"
+    },
+    "privacy": {
+      "body": "# Privacy policy\n\nE2E Wizard 1212i respects your privacy. We use contact and order details only to fulfil orders and respond to enquiries.\n\nPhone: +27825550177"
+    },
+    "terms": {
+      "body": "# Terms of service\n\nBy using E2E Wizard 1212i's website you agree to these terms. Product descriptions and prices may change; we aim to keep information accurate.\n\nPhone: +27825550177"
+    }
+  },
+  "about": "I-E2E Wizard 1212i igxile kwi-Home & garden. Sisebenza no-Abalimi basekhaya nabathandi bezityalo kuwo wonke uMzantsi Afirka abafuna izityalo ezilula zangaphakathi. Zonke izityalo zethu zikhuliswe apha ekhaya kwyae ziza nekhadi lokunakekela. Siyakuthumela kwilizwe lonke eMzantsi Afrika.",
+  "contact": {
+    "phone": "+27825550177",
+    "addressLine": "Online only — no street address"
+  },
+  "pageHeroes": {
+    "home": {
+      "imageUrl": "/images/brand/hero-banner.png"
+    }
+  },
+  "storefront": {},
+  "social": {},
+  "productRefs": [
+    {
+      "id": "54dd9c38-f7d3-4ef0-b7ec-b9a8926698f0",
+      "slug": "snake-plant"
+    }
+  ],
+  "categoryId": "906912a4-1412-4ef3-bf52-83b3fd89846c",
+  "publishedAt": "2026-12-12T15:24:09.737Z",
+  "deployId": "deploy-1797089049625",
+  "preferredLanguage": "xh",
+  "preferredLanguageLabel": "isiXhosa",
+  "commerce": {
+    "paymentProviders": [
+      "cash"
+    ],
+    "flatRateShippingZar": 0,
+    "collectionEnabled": true,
+    "courierGuyRates": false,
+    "onlineCheckoutEnabled": false,
+    "whatsappEmailEnquiriesEnabled": false
+  },
+  "seo": {
+    "ogImageUrl": "/images/brand/hero-banner.png",
+    "noIndex": false
+  },
+  "integrations": {
+    "newsletterProvider": "none"
+  },
+  "featureConsent": {
+    "whatsapp_email_enquiries": false,
+    "online_card_checkout": false,
+    "custom_domain": false,
+    "newsletter_signup": false,
+    "calcom_bookings": false,
+    "courier_guy_shipping": false,
+    "ai_assisted_edits": true,
+    "storefront_contact_form": true,
+    "storefront_about_page": true,
+    "storefront_shipping_page": true,
+    "storefront_returns_page": true,
+    "storefront_faq_page": true,
+    "storefront_privacy_page": true,
+    "storefront_terms_page": true,
+    "storefront_articles_promo": true,
+    "storefront_community_band": true,
+    "storefront_cookie_notice": true
+  }
 }
