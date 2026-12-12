@@ -236,6 +236,7 @@ export const xh: Record<UiKey, string> = {
   billingIntervalAria: 'Ixesha lebhili',
   billingMonthly: 'Ngenyanga',
   billingAnnual: 'Ngonyaka (iinyanga ezimbini simahla)',
+  planCardSelectCta: 'Khetha',
   sendMessageAria: 'Thumela umyalezo',
   readRepliesAloudAria: 'Funda iimpendulo ziphose',
   themeToLight: 'Tshintshela kumodi ekhanyayo',

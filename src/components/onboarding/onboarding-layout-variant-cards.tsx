@@ -13,16 +13,7 @@ import {
   StoreChromeFooter,
   StoreChromeHeader,
 } from '@/components/onboarding/onboarding-chrome-mini';
-import { cn } from '@/lib/utils';
-
-function selectedCardClass(selected: boolean) {
-  return cn(
-    'relative flex w-full flex-col rounded-lg border p-2 text-left transition hover:shadow-md',
-    selected
-      ? 'border-indigo-600 bg-indigo-50/90 ring-2 ring-indigo-300 dark:border-indigo-400 dark:bg-indigo-950/50 dark:ring-indigo-500/60'
-      : 'border-[var(--border)] bg-[var(--surface)]'
-  );
-}
+import { wizardChoiceCardClass } from '@/lib/onboarding/wizard-selectable-option';
 
 export function HeaderVariantCards({
   lang,
@@ -48,11 +39,15 @@ export function HeaderVariantCards({
             type="button"
             disabled={disabled}
             onClick={() => onChange(entry.id)}
-            className={selectedCardClass(selected)}
+            aria-pressed={selected}
+            className={wizardChoiceCardClass(selected, disabled)}
           >
             {selected && (
-              <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white shadow dark:bg-indigo-500">
-                <Check className="h-3 w-3" />
+              <span
+                className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--background)] shadow-sm"
+                aria-hidden
+              >
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
               </span>
             )}
             <div className="mb-2 h-[52px] min-h-[52px]">
@@ -94,11 +89,15 @@ export function FooterVariantCards({
             type="button"
             disabled={disabled}
             onClick={() => onChange(entry.id)}
-            className={selectedCardClass(selected)}
+            aria-pressed={selected}
+            className={wizardChoiceCardClass(selected, disabled)}
           >
             {selected && (
-              <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white shadow dark:bg-indigo-500">
-                <Check className="h-3 w-3" />
+              <span
+                className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--background)] shadow-sm"
+                aria-hidden
+              >
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
               </span>
             )}
             <div className="mb-2 h-[52px] min-h-[52px]">

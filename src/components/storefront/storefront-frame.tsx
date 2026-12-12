@@ -70,7 +70,10 @@ export function StorefrontFrame({
         />
       )}
       <main
-        className={cn('box-border min-w-0 overflow-x-hidden', mainClassName)}
+        className={cn(
+          'box-border w-full min-w-0 max-w-full overflow-x-hidden',
+          mainClassName
+        )}
       >
         {children}
       </main>

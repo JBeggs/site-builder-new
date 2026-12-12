@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import type { BillingInterval } from '@/config/billing-checkout';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { wizardToggleSegmentClass } from '@/lib/onboarding/wizard-selectable-option';
 
 export function PlanBillingIntervalToggle({
   value,
@@ -17,54 +18,51 @@ export function PlanBillingIntervalToggle({
 }) {
   return (
     <div
-      className={cn('inline-flex rounded-lg border border-[var(--border)] p-0.5', className)}
-      role="group"
+      className={cn(
+        'inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5',
+        className
+      )}
+      role="radiogroup"
       aria-label={uiString(lang, 'billingIntervalAria')}
       data-testid="plan-billing-interval-toggle"
     >
       <IntervalButton
-        pressed={value === 'monthly'}
+        selected={value === 'monthly'}
         onClick={() => onChange('monthly')}
         testId="plan-interval-monthly"
-      >
-        {uiString(lang, 'billingMonthly')}
-      </IntervalButton>
+        label={uiString(lang, 'billingMonthly')}
+      />
       <IntervalButton
-        pressed={value === 'annual'}
+        selected={value === 'annual'}
         onClick={() => onChange('annual')}
         testId="plan-interval-annual"
-      >
-        {uiString(lang, 'billingAnnual')}
-      </IntervalButton>
+        label={uiString(lang, 'billingAnnual')}
+      />
     </div>
   );
 }
 
 function IntervalButton({
-  children,
-  pressed,
+  label,
+  selected,
   onClick,
   testId,
 }: {
-  children: React.ReactNode;
-  pressed: boolean;
+  label: string;
+  selected: boolean;
   onClick: () => void;
   testId: string;
 }) {
   return (
     <button
       type="button"
+      role="radio"
       data-testid={testId}
-      aria-pressed={pressed}
+      aria-checked={selected}
       onClick={onClick}
-      className={cn(
-        'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-        pressed
-          ? 'bg-indigo-600 text-white'
-          : 'text-[var(--muted)] hover:bg-[var(--surface)]'
-      )}
+      className={wizardToggleSegmentClass(selected)}
     >
-      {children}
+      {label}
     </button>
   );
 }

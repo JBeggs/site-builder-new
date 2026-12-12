@@ -1,0 +1,51 @@
+import { cn } from '@/lib/utils';
+
+/** Visible keyboard focus (WCAG 2.2 focus appearance). */
+export const wizardFocusRingClass =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]';
+
+export const wizardClickableHoverClass =
+  'cursor-pointer transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:shadow-md hover:-translate-y-0.5';
+
+export function wizardRadioCardClass(selected: boolean, disabled?: boolean) {
+  return cn(
+    'relative w-full min-h-11 text-left rounded-xl border',
+    wizardFocusRingClass,
+    wizardClickableHoverClass,
+    selected
+      ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] shadow-md'
+      : 'border border-[var(--border)]',
+    disabled && 'pointer-events-none opacity-50'
+  );
+}
+
+export function wizardToggleSegmentClass(selected: boolean) {
+  return cn(
+    'inline-flex min-h-11 min-w-[4.5rem] cursor-pointer items-center justify-center rounded-md px-3 py-2 text-xs font-medium transition',
+    wizardFocusRingClass,
+    !selected &&
+      'text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]',
+    selected && 'bg-[var(--accent)] font-semibold text-[var(--background)] shadow-sm'
+  );
+}
+
+export function wizardChoiceCardClass(selected: boolean, disabled?: boolean) {
+  return cn(
+    'relative flex w-full min-h-11 flex-col rounded-lg border p-2 text-left',
+    wizardFocusRingClass,
+    wizardClickableHoverClass,
+    selected
+      ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] shadow-md'
+      : 'border border-[var(--border)] bg-[var(--surface)]',
+    disabled && 'pointer-events-none opacity-50'
+  );
+}
+
+export function wizardChipButtonClass(disabled?: boolean) {
+  return cn(
+    'chat-chip min-h-11 max-w-[min(100%,18rem)] shrink-0 cursor-pointer truncate rounded-full px-3.5 py-2 text-xs font-medium shadow-sm transition-colors',
+    wizardFocusRingClass,
+    'hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:shadow-md',
+    disabled && 'pointer-events-none opacity-50'
+  );
+}

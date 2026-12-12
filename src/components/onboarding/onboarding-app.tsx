@@ -1560,7 +1560,7 @@ export function OnboardingApp() {
                 'min-h-0 overflow-y-auto overflow-x-hidden scroll-smooth overscroll-y-contain',
                 state.phase === 'optional_extras' || state.phase === 'feature_consent'
                   ? 'max-h-[min(32vh,240px)] shrink-0 border-b border-[var(--border)]/60'
-                  : 'flex-1'
+                  : 'flex-1 max-[400px]:min-h-[52vh] max-[400px]:flex-[1_1_52%]'
               )}
               onScroll={onMessagesScroll}
             >
@@ -1834,7 +1834,7 @@ export function OnboardingApp() {
                 processOnboardingImageFile(file, 'banner');
               }}
             />
-            <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-2 sm:p-3">
+            <div className="min-w-0 max-w-full shrink-0 border-t border-[var(--border)]/60 bg-[var(--surface)]/80 p-2 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] max-[400px]:p-1.5 sm:p-3">
               <BuilderChatComposer
                 value={input}
                 onChange={onComposerInputChange}

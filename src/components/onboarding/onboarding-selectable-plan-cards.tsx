@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   buildOnboardingSelectablePlanCards,
@@ -9,6 +10,8 @@ import type { AiPlanId } from '@/config/ai-allowances';
 import type { BillingInterval } from '@/config/billing-checkout';
 import { onboardingPlanToken } from '@/lib/onboarding/onboarding-plan-selection';
 import { PlanBillingIntervalToggle } from '@/components/billing/plan-billing-interval-toggle';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+import { wizardRadioCardClass } from '@/lib/onboarding/wizard-selectable-option';
 import { cn } from '@/lib/utils';
 
 export function OnboardingSelectablePlanCards({
@@ -32,6 +35,7 @@ export function OnboardingSelectablePlanCards({
   onSelectPlan: (token: string, planId: AiPlanId, title: string, interval: BillingInterval) => void;
   className?: string;
 }) {
+  const lang = language || 'en';
   const [internalInterval, setInternalInterval] = useState<BillingInterval>(
     billingInterval ?? 'monthly'
   );
@@ -46,11 +50,12 @@ export function OnboardingSelectablePlanCards({
     onBillingIntervalChange?.(next);
   };
   const built = useMemo(
-    () => buildOnboardingSelectablePlanCards(language, interval),
-    [language, interval]
+    () => buildOnboardingSelectablePlanCards(lang, interval),
+    [lang, interval]
   );
   const lead = leadOverride ?? built.lead;
   const plans = plansOverride ?? built.plans;
+  const selectCta = uiString(lang, 'planCardSelectCta');
 
   return (
     <div
@@ -60,13 +65,11 @@ export function OnboardingSelectablePlanCards({
       aria-label={lead}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium leading-snug text-indigo-900/90 dark:text-indigo-100/90">
-          {lead}
-        </p>
+        <p className="text-xs font-medium leading-snug text-[var(--foreground)]">{lead}</p>
         <PlanBillingIntervalToggle
           value={interval}
           onChange={handleIntervalChange}
-          lang={language || 'en'}
+          lang={lang}
         />
       </div>
       <ul className="space-y-2" role="list">
@@ -76,31 +79,47 @@ export function OnboardingSelectablePlanCards({
             <li key={plan.id}>
               <button
                 type="button"
+                role="radio"
                 data-testid={`onboarding-plan-card-${plan.id}`}
                 disabled={disabled}
-                aria-pressed={selected}
+                aria-checked={selected}
                 onClick={() =>
                   onSelectPlan(onboardingPlanToken(plan.id), plan.id, plan.title, interval)
                 }
                 className={cn(
-                  'surface-card w-full rounded-xl px-3 py-2.5 text-left transition',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600',
-                  selected
-                    ? 'ring-2 ring-indigo-600 ring-offset-2 ring-offset-[var(--background)]'
-                    : 'hover:border-indigo-300 dark:hover:border-indigo-700'
+                  wizardRadioCardClass(selected, disabled),
+                  'group surface-card px-3 py-3'
                 )}
               >
-                <p className="text-sm font-semibold text-[var(--foreground)]">{plan.title}</p>
+                {selected ? (
+                  <span
+                    className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--background)] shadow-sm"
+                    aria-hidden
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                ) : null}
+                <p className="pr-8 text-sm font-semibold text-[var(--foreground)]">{plan.title}</p>
                 <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-[var(--muted)]">
                   {plan.lines.map((line) => (
                     <li key={line} className="flex gap-1.5">
-                      <span aria-hidden className="text-indigo-500">
+                      <span aria-hidden className="text-[var(--accent)]">
                         •
                       </span>
                       <span>{line}</span>
                     </li>
                   ))}
                 </ul>
+                <span
+                  className={cn(
+                    'mt-3 inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] px-3 text-xs font-semibold',
+                    selected
+                      ? 'border-[var(--accent)] bg-[var(--surface)] text-[var(--foreground)]'
+                      : 'bg-[var(--surface-elevated)] text-[var(--foreground)] group-hover:border-[var(--accent)]'
+                  )}
+                >
+                  {selectCta}
+                </span>
               </button>
             </li>
           );

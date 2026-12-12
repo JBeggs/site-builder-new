@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { wizardFocusRingClass } from '@/lib/onboarding/wizard-selectable-option';
+import { cn } from '@/lib/utils';
 import { resolveBrandPreviewMemoryUrl } from '@/lib/onboarding/brand-image-preview-memory';
 
 type Props = {
@@ -33,7 +35,10 @@ export function OnboardingBrandImagePicker({
             key={`${i}-${src.slice(0, 24)}`}
             type="button"
             disabled={disabled}
-            className="relative aspect-square overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:ring-2 hover:ring-[var(--brand)]"
+            className={cn(
+              'relative aspect-square min-h-11 cursor-pointer overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)] hover:shadow-md',
+              wizardFocusRingClass
+            )}
             onClick={() => onPick(resolved)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- data URLs / memory refs */}

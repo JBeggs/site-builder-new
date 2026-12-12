@@ -200,6 +200,7 @@ export type UiKey =
   | 'billingIntervalAria'
   | 'billingMonthly'
   | 'billingAnnual'
+  | 'planCardSelectCta'
   | 'sendMessageAria'
   | 'readRepliesAloudAria'
   | 'themeToLight'
@@ -326,6 +327,7 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'moreLanguagesNeedAi',
   'choosePlanPrompt',
   'choosePlanInvalid',
+  'planCardSelectCta',
   'planChangedMessage',
   'planUpgradeNeeded',
   'planSwitchTo',
@@ -761,6 +763,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   billingIntervalAria: 'Billing interval',
   billingMonthly: 'Monthly',
   billingAnnual: 'Annual (2 months free)',
+  planCardSelectCta: 'Select',
   sendMessageAria: 'Send message',
   readRepliesAloudAria: 'Read replies aloud',
   themeToLight: 'Switch to light mode',
@@ -1074,6 +1077,7 @@ const af: Record<UiKey, string> = {
   billingIntervalAria: 'Faktuur-interval',
   billingMonthly: 'Maandeliks',
   billingAnnual: 'Jaarliks (2 maande gratis)',
+  planCardSelectCta: 'Kies',
   sendMessageAria: 'Stuur boodskap',
   readRepliesAloudAria: 'Lees antwoorde hardop',
   themeToLight: 'Skakel oor na ligte modus',
@@ -1386,6 +1390,7 @@ const zu: Record<UiKey, string> = {
   billingIntervalAria: 'Isikhathi sebhili',
   billingMonthly: 'Nyanga zonke',
   billingAnnual: 'Ngonyaka (izinyanga ezimbili zamahhala)',
+  planCardSelectCta: 'Khetha',
   sendMessageAria: 'Thumela umlayezo',
   readRepliesAloudAria: 'Funda izimpendulo ziphose',
   themeToLight: 'Shintshela kumodi ekhanyayo',

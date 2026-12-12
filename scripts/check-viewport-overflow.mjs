@@ -1,13 +1,18 @@
 /**
- * Playwright check: no horizontal scroll at 390px (dark) on storefront + news routes.
- * MOCK_API=true PLAYWRIGHT_BASE_URL=http://localhost:3000 node scripts/check-viewport-overflow.mjs
+ * Playwright check: no horizontal overflow at mobile widths (dark) on storefront routes.
+ * MOCK_API=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:3010 node scripts/check-viewport-overflow.mjs
  */
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
-const MOBILE = { width: 390, height: 844 };
+const VIEWPORTS = [
+  { width: 320, height: 700 },
+  { width: 375, height: 812 },
+  { width: 390, height: 844 },
+  { width: 414, height: 896 },
+];
 const cfgPath = path.join(process.cwd(), 'site-config.json');
 const backup = readFileSync(cfgPath, 'utf8');
 
@@ -54,6 +59,38 @@ const newsConfig = {
   },
 };
 
+const COMMERCE_ROUTES = [
+  { path: '/', wait: 'header >> text=Sunrise Bakery' },
+  { path: '/shop', wait: 'main h1' },
+  { path: '/about', wait: 'main h1' },
+  { path: '/shop/sourdough-loaf', wait: 'main h1' },
+  { path: '/login', wait: 'h1' },
+  { path: '/signup', wait: 'h1' },
+  { path: '/faq', wait: 'main h1' },
+  { path: '/privacy', wait: 'main h1' },
+  { path: '/terms', wait: 'main h1' },
+  { path: '/shipping', wait: 'main h1' },
+  { path: '/returns', wait: 'main h1' },
+];
+
+const NEWS_ROUTES = [
+  { path: '/', wait: 'header >> text=Riverside Herald Demo' },
+  { path: '/articles/community-hall-hours', wait: 'main h1' },
+  { path: '/category/local', wait: 'main h1' },
+];
+
+function selectorFor(el) {
+  const testId = el.getAttribute?.('data-testid');
+  if (testId) return `[data-testid="${testId}"]`;
+  if (el.id) return `#${el.id}`;
+  const tag = el.tagName?.toLowerCase() || 'unknown';
+  const cls =
+    typeof el.className === 'string'
+      ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3).join('.')
+      : '';
+  return cls ? `${tag}.${cls}` : tag;
+}
+
 async function measureLayout(page) {
   return page.evaluate(() => {
     const doc = document.documentElement;
@@ -73,46 +110,91 @@ async function measureLayout(page) {
   });
 }
 
-async function assertNoOverflow(page, route) {
+async function findWorstOffender(page) {
+  return page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    let worst = null;
+    const walk = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.right > vw + 1) {
+        if (!worst || r.right > worst.right) {
+          const testId = el.getAttribute('data-testid');
+          const id = el.id;
+          const tag = el.tagName.toLowerCase();
+          const cls =
+            typeof el.className === 'string'
+              ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 4).join('.')
+              : '';
+          let selector = tag;
+          if (id) selector = `#${id}`;
+          else if (testId) selector = `[data-testid="${testId}"]`;
+          else if (cls) selector = `${tag}.${cls}`;
+          worst = {
+            selector,
+            width: Math.round(r.width),
+            right: Math.round(r.right),
+            clientWidth: vw,
+          };
+        }
+      }
+      for (const c of el.children) walk(c);
+    };
+    walk(document.body);
+    return worst;
+  });
+}
+
+async function assertNoOverflow(page, label) {
   const m = await measureLayout(page);
   const bad =
-    m.scrollWidth > m.clientWidth + 1 ||
-    m.maxRight > m.clientWidth + 1;
+    m.scrollWidth > m.clientWidth + 1 || m.maxRight > m.clientWidth + 1;
   if (bad) {
+    const offender = await findWorstOffender(page);
+    const detail = offender
+      ? ` worstOffender=${offender.selector} width=${offender.width} right=${offender.right}`
+      : '';
     throw new Error(
-      `horizontal overflow: ${route} scrollWidth=${m.scrollWidth} clientWidth=${m.clientWidth} maxRight=${m.maxRight}`
+      `horizontal overflow: ${label} scrollWidth=${m.scrollWidth} clientWidth=${m.clientWidth} maxRight=${m.maxRight}${detail}`
     );
   }
   return m;
 }
 
-async function visit(page, cfg, route, waitFor) {
+async function visit(page, cfg, route, viewport, waitFor) {
   writeFileSync(cfgPath, `${JSON.stringify(cfg, null, 2)}\n`);
-  await page.setViewportSize(MOBILE);
-  await page.goto(`${BASE}${route}?v=${Date.now()}`, { waitUntil: 'domcontentloaded' });
+  await page.setViewportSize(viewport);
+  await page.goto(`${BASE}${route.path}?v=${Date.now()}`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     localStorage.removeItem('sitebuilder_onboarding_progress_v1');
     localStorage.setItem('storefront_cookie_ack', '1');
   });
-  await page.goto(`${BASE}${route}?v=${Date.now()}-b`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}${route.path}?v=${Date.now()}-b`, { waitUntil: 'networkidle' });
   await page.evaluate(() => {
     localStorage.setItem('sitebuilder-theme', 'dark');
     document.documentElement.classList.add('dark');
   });
   await page.reload({ waitUntil: 'networkidle' });
-  if (waitFor) await page.waitForSelector(waitFor, { timeout: 25000 });
-  const metrics = await assertNoOverflow(page, route);
-  console.log(route, JSON.stringify(metrics));
+  if (waitFor) await page.waitForSelector(waitFor, { timeout: 60_000 });
+  const label = `${route.path} @${viewport.width}px`;
+  const metrics = await assertNoOverflow(page, label);
+  console.log(label, JSON.stringify(metrics));
 }
 
 const browser = await chromium.launch();
+let passed = 0;
 try {
   const page = await browser.newPage();
-  await visit(page, commerceConfig, '/', 'text=Sunrise Bakery');
-  await visit(page, commerceConfig, '/shop/sourdough-loaf', 'text=/sourdough|Sunrise/i');
-  await visit(page, newsConfig, '/', 'text=Riverside Herald Demo');
-  await visit(page, newsConfig, '/articles/community-hall-hours', 'text=/Council|community hall/i');
-  console.log('ok: no horizontal overflow at 390px dark');
+  for (const viewport of VIEWPORTS) {
+    for (const route of COMMERCE_ROUTES) {
+      await visit(page, commerceConfig, route, viewport, route.wait);
+      passed += 1;
+    }
+    for (const route of NEWS_ROUTES) {
+      await visit(page, newsConfig, route, viewport, route.wait);
+      passed += 1;
+    }
+  }
+  console.log(`ok: ${passed} storefront viewport checks passed (commerce + news, ${VIEWPORTS.length} widths)`);
 } finally {
   writeFileSync(cfgPath, backup);
   await browser.close();

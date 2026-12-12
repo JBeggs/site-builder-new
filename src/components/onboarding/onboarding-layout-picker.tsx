@@ -6,6 +6,7 @@ import { HOMEPAGE_LAYOUTS } from '@/config/store-layout-catalog';
 import type { FooterVariantId, HeaderVariantId, StoreLayoutId } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { wizardChoiceCardClass, wizardFocusRingClass } from '@/lib/onboarding/wizard-selectable-option';
 import { cn } from '@/lib/utils';
 import { OnboardingLayoutThumbnail } from '@/components/onboarding/onboarding-layout-thumbnail';
 import {
@@ -78,14 +79,18 @@ export function OnboardingLayoutPicker({
               type="button"
               disabled={disabled}
               onClick={() => setLayout(entry.id)}
+              aria-pressed={selected}
               className={cn(
-                'relative flex min-h-[220px] flex-col rounded-xl border p-2.5 text-left transition hover:shadow-md',
-                selected ? 'border-indigo-600 ring-2 ring-indigo-200 dark:ring-indigo-800' : 'border-[var(--border)]'
+                wizardChoiceCardClass(selected, disabled),
+                'min-h-[220px] p-2.5'
               )}
             >
               {selected && (
-                <span className="absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white shadow">
-                  <Check className="h-3 w-3" />
+                <span
+                  className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--background)] shadow-sm"
+                  aria-hidden
+                >
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
                 </span>
               )}
               <div className="mb-2 min-h-[132px] flex-[7]">
@@ -136,7 +141,10 @@ export function OnboardingLayoutPicker({
         <button
           type="button"
           disabled={disabled}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+          className={cn(
+            'min-h-11 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--background)] hover:opacity-90',
+            wizardFocusRingClass
+          )}
           onClick={confirm}
         >
           {uiString(lang, 'useThisLayout')}

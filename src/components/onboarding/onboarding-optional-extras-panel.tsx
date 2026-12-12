@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FeatureConsentId } from '@/lib/commerce/feature-consent';
 import type { AiPlanId } from '@/config/ai-allowances';
 import { Button } from '@/components/ui/button';
+import { Check } from 'lucide-react';
+import { wizardChoiceCardClass } from '@/lib/onboarding/wizard-selectable-option';
 import { cn } from '@/lib/utils';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import {
@@ -139,16 +141,22 @@ export function OnboardingOptionalExtrasPanel({
                 aria-pressed={on}
                 onClick={() => toggle(row.id, row.allowed)}
                 className={cn(
-                  'rounded-xl border p-3 text-left transition',
-                  on
-                    ? 'border-indigo-600 bg-indigo-50/90 dark:bg-indigo-950/40'
-                    : 'border-[var(--border)] bg-[var(--background)]',
+                  wizardChoiceCardClass(on, disabled),
+                  'p-3',
                   !row.allowed &&
                     !on &&
-                    'border-dashed border-amber-500/90 bg-amber-50/50 dark:border-amber-600 dark:bg-amber-950/25',
+                    'border-dashed border-amber-500/90 bg-amber-50/50 dark:border-amber-600 dark:bg-amber-950/25', // ui-styling-allow
                   !row.allowed && !on && 'opacity-100'
                 )}
               >
+                {on ? (
+                  <span
+                    className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--background)] shadow-sm"
+                    aria-hidden
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                ) : null}
                 <p className="text-sm font-semibold text-[var(--foreground)]">{row.title}</p>
                 <p className="mt-1 text-xs text-[var(--muted)]">{row.description}</p>
                 <p
