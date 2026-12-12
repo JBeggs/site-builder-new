@@ -73,7 +73,7 @@ export async function buildAnswerReviewProposals(
 ): Promise<AnswerReviewBuildResult> {
   const rules = ruleProposals(state);
 
-  if (!aiConfigured()) {
+  if (process.env.E2E_ANSWER_REVIEW_RULES_ONLY === '1' || !aiConfigured()) {
     return { proposals: rules, usedOwnerAiAllowance: false, aiStatus: 'none' };
   }
 
