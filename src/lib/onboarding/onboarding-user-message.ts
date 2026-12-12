@@ -96,7 +96,7 @@ const OUTBOUND_LABELS: Record<string, string> = {
   __contact_skip__: 'Skip',
   __social_facebook__: 'Add Facebook link',
   __social_instagram__: 'Add Instagram link',
-  __products_later__: PRODUCTS_ADD_LATER_OPTION,
+  __products_later__: 'Done adding products',
   __products_another__: PRODUCTS_ADD_ANOTHER_OPTION,
   __products_use_draft__: PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
   __skip_optional__: 'Skip',
@@ -131,6 +131,9 @@ export function displayInternalQuickReplyToken(
   chatLanguage?: string
 ): string {
   const key = token.trim();
+  if (key === '__products_later__') {
+    return uiString(chatLanguage, 'productsDoneAdding');
+  }
   const english = OUTBOUND_LABELS[key];
   if (!english) return key;
   return localizeOnboardingOption(english, chatLanguage);

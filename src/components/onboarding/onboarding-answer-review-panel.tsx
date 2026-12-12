@@ -173,13 +173,13 @@ export function OnboardingAnswerReviewPanel({
                     <dt className="text-xs uppercase text-[var(--muted)]">
                       {uiString(lang, 'answerReviewCurrent')}
                     </dt>
-                    <dd className="break-all">{p.currentValue || '—'}</dd>
+                    <dd className="break-words">{p.currentValue || '—'}</dd>
                   </div>
                   <div>
                     <dt className="text-xs uppercase text-[var(--muted)]">
                       {uiString(lang, 'answerReviewSuggested')}
                     </dt>
-                    <dd className="break-all">{p.suggestedValue || '—'}</dd>
+                    <dd className="break-words">{p.suggestedValue || '—'}</dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex gap-2">

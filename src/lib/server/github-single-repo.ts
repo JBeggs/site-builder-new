@@ -7,9 +7,17 @@ export type CommitFile = {
   encoding?: 'utf-8' | 'base64';
 };
 
-function parseRepo(): { owner: string; repo: string } {
-  const slug = process.env.GITHUB_REPO || 'JBeggs/site-builder-new';
-  const [owner, repo] = slug.split('/');
+export function parseGithubRepoEnv(): { owner: string; repo: string } {
+  const slug = (process.env.GITHUB_REPO || 'JBeggs/site-builder-new').trim();
+  if (slug.includes('://') || /^github\.com\//i.test(slug)) {
+    throw new Error('GITHUB_REPO must be owner/repo');
+  }
+  const slash = slug.indexOf('/');
+  if (slash <= 0 || slash >= slug.length - 1) {
+    throw new Error('GITHUB_REPO must be owner/repo');
+  }
+  const owner = slug.slice(0, slash);
+  const repo = slug.slice(slash + 1);
   if (!owner || !repo) {
     throw new Error('GITHUB_REPO must be owner/repo');
   }
@@ -44,7 +52,7 @@ export function isGithubRepoConfigured(): boolean {
 }
 
 export async function getDefaultBranchSha(): Promise<{ branch: string; sha: string }> {
-  const { owner, repo } = parseRepo();
+  const { owner, repo } = parseGithubRepoEnv();
   const meta = await gh<{ default_branch: string }>(`/repos/${owner}/${repo}`);
   const branch = meta.default_branch || 'main';
   const ref = await gh<{ object: { sha: string } }>(
@@ -54,7 +62,7 @@ export async function getDefaultBranchSha(): Promise<{ branch: string; sha: stri
 }
 
 async function createBranch(branchName: string, fromSha: string): Promise<void> {
-  const { owner, repo } = parseRepo();
+  const { owner, repo } = parseGithubRepoEnv();
   await gh(`/repos/${owner}/${repo}/git/refs`, {
     method: 'POST',
     body: JSON.stringify({ ref: `refs/heads/${branchName}`, sha: fromSha }),
@@ -62,7 +70,7 @@ async function createBranch(branchName: string, fromSha: string): Promise<void> 
 }
 
 async function createBlob(content: string, encoding: 'utf-8' | 'base64' = 'utf-8'): Promise<string> {
-  const { owner, repo } = parseRepo();
+  const { owner, repo } = parseGithubRepoEnv();
   const payload =
     encoding === 'base64'
       ? { content, encoding: 'base64' }
@@ -80,7 +88,7 @@ async function commitFilesOnBranch(
   files: CommitFile[],
   message: string
 ): Promise<string> {
-  const { owner, repo } = parseRepo();
+  const { owner, repo } = parseGithubRepoEnv();
   const treeEntries: { path: string; mode: string; type: 'blob'; sha: string }[] = [];
   for (const file of files) {
     const blobSha = await createBlob(file.content, file.encoding || 'utf-8');
@@ -109,7 +117,7 @@ async function commitFilesOnBranch(
 }
 
 async function mergeBranchIntoMain(branch: string, mainBranch: string): Promise<string> {
-  const { owner, repo } = parseRepo();
+  const { owner, repo } = parseGithubRepoEnv();
   try {
     const merged = await gh<{ sha: string }>(`/repos/${owner}/${repo}/merges`, {
       method: 'POST',

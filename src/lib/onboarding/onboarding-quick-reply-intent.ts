@@ -31,6 +31,10 @@ import {
 } from './onboarding-banner-generation-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import {
+  isOwnerEmailDifferentIntent,
+  isOwnerEmailMyAccountIntent,
+} from './onboarding-registration-tokens';
+import {
   ONBOARDING_USE_BANNER_TOKEN,
   ONBOARDING_USE_LOGO_TOKEN,
 } from './onboarding-image-upload-turn';
@@ -79,6 +83,9 @@ export function interpretQuickReply(
   const lower = norm(t);
 
   if (phase === 'account_email') {
+    if (isOwnerEmailMyAccountIntent(label, lang) || isOwnerEmailDifferentIntent(label, lang)) {
+      return { kind: 'value', value: label.trim() };
+    }
     if (EMAIL_INTENT_PHRASES.some((p) => lower === p || lower.includes(p))) {
       return { kind: 'ask_typed', reason: 'email' };
     }

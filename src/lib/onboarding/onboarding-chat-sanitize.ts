@@ -2,7 +2,7 @@ import type { ChatMessage, OnboardingState } from './types';
 import { ONBOARDING_LANGUAGE_PROMPT, seedOpeningMessages } from './opening-turn';
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { stripOnboardingHintFromBubble } from './onboarding-options';
-import { displayUserChatContent } from './onboarding-user-message';
+import { displayUserChatContent, isInternalQuickReplyToken } from './onboarding-user-message';
 import { scrubChatMessageContentForServer } from './onboarding-chat-image-sanitize';
 import { outboundTokenForImageUpload } from './onboarding-image-upload-turn';
 import { isDataImageUrl } from './onboarding-image-attachments';
@@ -100,10 +100,13 @@ export function normalizeOnboardingMessages(
         continue;
       }
       let content = m.content;
+      const trimmedContent = content.trim();
       if (m.imageAttachmentKind) {
         content = displayUserChatContent(content, opts?.chatLanguage, opts?.phase);
       } else if (isDataImageUrl(content)) {
         content = scrubChatMessageContentForServer(content);
+      } else if (isInternalQuickReplyToken(trimmedContent)) {
+        content = trimmedContent;
       } else {
         content = displayUserChatContent(content, opts?.chatLanguage, opts?.phase);
       }

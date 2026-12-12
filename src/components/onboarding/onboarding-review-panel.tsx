@@ -209,7 +209,7 @@ export function OnboardingReviewPanel({
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="relative shrink-0 border-b border-[var(--border)]">
             <div
-              className="flex gap-1 overflow-x-auto overscroll-x-contain px-2 py-2 [-ms-overflow-style:auto] [scrollbar-width:thin] sm:px-4"
+              className="flex flex-wrap gap-1 px-2 py-2 max-[480px]:gap-1.5 sm:px-4 lg:flex-nowrap lg:overflow-x-auto lg:overscroll-x-contain lg:[-ms-overflow-style:auto] lg:[scrollbar-width:thin]"
               role="tablist"
               aria-label={uiString(lang, 'reviewTabListLabel')}
               data-testid="onboarding-review-tabs"
@@ -242,10 +242,6 @@ export function OnboardingReviewPanel({
               </button>
             ))}
             </div>
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--background)] to-transparent lg:hidden"
-            />
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-28 sm:p-6 sm:pb-28">
