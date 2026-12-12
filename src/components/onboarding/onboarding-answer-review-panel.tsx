@@ -41,10 +41,10 @@ export function OnboardingAnswerReviewPanel({
   const [decisions, setDecisions] = useState<Record<string, 'accepted' | 'rejected'>>({});
   const stateRef = useRef(state);
   stateRef.current = state;
-  const loadGeneration = useRef(0);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const runReview = useCallback(
-    async (generation: number) => {
+    async (signal: AbortSignal) => {
       setLoading(true);
       setFatal(false);
       setFatalDebug(null);
@@ -55,8 +55,9 @@ export function OnboardingAnswerReviewPanel({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ state: stateRef.current }),
+          signal,
         });
-        if (generation !== loadGeneration.current) return;
+        if (signal.aborted) return;
         const data = (await res.json()) as OnboardingApiMeta & {
           proposals?: AnswerFixProposal[];
           aiStatus?: ReviewAiStatus;
@@ -102,7 +103,9 @@ export function OnboardingAnswerReviewPanel({
           }) ?? null
         );
       } catch (err) {
-        if (generation !== loadGeneration.current) return;
+        if (signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+          return;
+        }
         logOnboardingGenerationFailure('answer_review', {
           code: 'network_error',
           message: err instanceof Error ? err.message : String(err),
@@ -118,7 +121,7 @@ export function OnboardingAnswerReviewPanel({
             : null
         );
       } finally {
-        if (generation === loadGeneration.current) {
+        if (!signal.aborted) {
           setLoading(false);
         }
       }
@@ -126,17 +129,11 @@ export function OnboardingAnswerReviewPanel({
     [ingestOnboardingApiMeta, showDebugErrors]
   );
 
-  const load = useCallback(() => {
-    const generation = ++loadGeneration.current;
-    void runReview(generation);
-  }, [runReview]);
-
   useEffect(() => {
-    load();
-    return () => {
-      loadGeneration.current += 1;
-    };
-  }, [load]);
+    const ac = new AbortController();
+    void runReview(ac.signal);
+    return () => ac.abort();
+  }, [reloadKey, runReview]);
 
   const decide = (id: string, decision: 'accepted' | 'rejected') => {
     setDecisions((d) => ({ ...d, [id]: decision }));
@@ -249,7 +246,7 @@ export function OnboardingAnswerReviewPanel({
               {uiString(lang, 'backToChat')}
             </Button>
             {!loading && fatal && (
-              <Button type="button" variant="outline" onClick={() => load()}>
+              <Button type="button" variant="outline" onClick={() => setReloadKey((k) => k + 1)}>
                 {uiString(lang, 'answerReviewTryAgain')}
               </Button>
             )}

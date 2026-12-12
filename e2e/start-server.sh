@@ -12,7 +12,8 @@ export MOCK_API=true
 export NEXT_PUBLIC_MOCK_API=true
 export SITE_BUILDER_REGISTRATION_SECRET="${SITE_BUILDER_REGISTRATION_SECRET:-e2e-site-builder-registration-secret}"
 export SHOW_DEBUG_ERRORS=true
-export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
+# Answer review uses rule checks only unless E2E_AI_API_KEY is set (avoids unreachable mock AI).
+export AI_API_KEY="${E2E_AI_API_KEY:-}"
 export AI_MODEL="${AI_MODEL:-gemini-2.5-flash}"
 export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:59247/unreachable}"
 export E2E_TEST_HELPERS=true
