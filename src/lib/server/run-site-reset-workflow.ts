@@ -15,6 +15,10 @@ import {
   type SiteResetProgressStep,
 } from './site-reset-progress';
 import { publishSiteResetConfigToRepository } from './site-reset-publish';
+import {
+  SITE_RESET_STUCK_PUBLISHED_USER_MESSAGE,
+  siteResetStuckPublishedDebugMessage,
+} from './site-reset-stuck-published';
 
 const LOG_PREFIX = '[site-reset]';
 
@@ -130,8 +134,8 @@ export async function runSiteResetWorkflow(params: {
         params.companyId,
         taskId,
         removeProducts,
-        'This reset is already marked on our servers, but your live site is still published. Contact support so we can finish the reset.',
-        `task ${taskId} alreadyApplied=true and site-config configured is still true (publish may not have run for this reset)`
+        SITE_RESET_STUCK_PUBLISHED_USER_MESSAGE,
+        siteResetStuckPublishedDebugMessage(taskId)
       );
     }
     logInfo('already applied and site is unconfigured — no side effects needed', {

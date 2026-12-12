@@ -2,6 +2,7 @@
 
 import { Loader2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { Button } from '@/components/ui/button';
 import type { SiteResetProgressStep } from '@/lib/server/site-reset-progress';
 import {
   siteResetStepLabel,
@@ -17,6 +18,7 @@ export function SiteResetProgressScreen({
   debugDetail,
   publishCommitSha,
   executedSteps,
+  onDismiss,
 }: {
   activeStep: SiteResetProgressStep;
   removeProducts: boolean;
@@ -24,6 +26,7 @@ export function SiteResetProgressScreen({
   debugDetail?: string | null;
   publishCommitSha?: string | null;
   executedSteps?: SiteResetProgressStep[] | null;
+  onDismiss?: () => void;
 }) {
   if (typeof document === 'undefined') return null;
 
@@ -52,12 +55,25 @@ export function SiteResetProgressScreen({
         </p>
 
         {error ? (
-          <div className="mt-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-950/40" role="alert">
-            <p className="text-sm font-medium text-red-950 dark:text-red-100">{error}</p>
-            {debugDetail ? (
-              <p className="mt-2 break-words font-mono text-xs text-red-900 dark:text-red-200">
-                {debugDetail}
-              </p>
+          <div className="mt-6 space-y-4">
+            <div
+              className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-950/40"
+              role="alert"
+            >
+              <p className="text-sm font-medium text-red-950 dark:text-red-100">{error}</p>
+              {debugDetail ? (
+                <p
+                  className="mt-2 break-words font-mono text-xs text-red-900 dark:text-red-200"
+                  data-testid="site-reset-debug-error-line"
+                >
+                  {debugDetail}
+                </p>
+              ) : null}
+            </div>
+            {onDismiss ? (
+              <Button type="button" variant="outline" className="w-full" onClick={onDismiss}>
+                Close and return to dashboard
+              </Button>
             ) : null}
           </div>
         ) : (

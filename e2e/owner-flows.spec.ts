@@ -195,4 +195,98 @@ test.describe.serial('owner mock E2E flows', () => {
     await screenshotStep(page, 'flow-2-reset-onboarding');
   });
 
+  async function openAdvancedReset(page: import('@playwright/test').Page) {
+    await page.locator('details').filter({ hasText: 'Advanced' }).locator('summary').click();
+    await expect(page.getByText(/Reset my site|reset my site/i).first()).toBeVisible();
+  }
+
+  async function requestOwnerSiteReset(page: import('@playwright/test').Page) {
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: /Reset my site|reset my site/i }).click();
+    await expect(page.getByText(/Reset requested|confirm payment/i)).toBeVisible({ timeout: 30_000 });
+  }
+
+  test('(9a) stuck site reset error stays inline on dashboard (desktop)', async ({ page, request }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    await openAdvancedReset(page);
+    await requestOwnerSiteReset(page);
+
+    const approve = await request.post('/api/test/e2e/mock-approve-site-reset', {
+      data: { companyId: E2E_COMPANY_ID },
+    });
+    expect(approve.ok()).toBeTruthy();
+    const stuck = await request.post('/api/test/e2e/mock-site-reset-stuck-published', {
+      data: { companyId: E2E_COMPANY_ID },
+    });
+    expect(stuck.ok()).toBeTruthy();
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /Resetting your site/i })).not.toBeVisible({
+      timeout: 10_000,
+    });
+    const alert = page.getByRole('alert').filter({ hasText: /still published/i });
+    await expect(alert).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('site-reset-debug-error-line')).toContainText(/alreadyApplied=true/);
+    await expect(page.getByRole('button', { name: /Start over \/ new site/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Brand', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Save brand' })).toBeVisible();
+    await screenshotStep(page, 'flow-9a-stuck-reset-inline-desktop');
+  });
+
+  test('(9b) stuck site reset error stays inline at 375px', async ({ page, request }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    await openAdvancedReset(page);
+    await requestOwnerSiteReset(page);
+
+    const approve = await request.post('/api/test/e2e/mock-approve-site-reset', {
+      data: { companyId: E2E_COMPANY_ID },
+    });
+    expect(approve.ok()).toBeTruthy();
+    const stuck = await request.post('/api/test/e2e/mock-site-reset-stuck-published', {
+      data: { companyId: E2E_COMPANY_ID },
+    });
+    expect(stuck.ok()).toBeTruthy();
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /Resetting your site/i })).not.toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole('alert').filter({ hasText: /still published/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole('button', { name: /Start over \/ new site/i })).toBeVisible();
+    await screenshotStep(page, 'flow-9b-stuck-reset-inline-mobile');
+  });
+
+  test('(9c) reset overlay error can be dismissed', async ({ page, request }) => {
+    restoreLaunchedFixture();
+    await loginAsOwner(page, '/owner');
+    await openAdvancedReset(page);
+    await requestOwnerSiteReset(page);
+    const approve = await request.post('/api/test/e2e/mock-approve-site-reset', {
+      data: { companyId: E2E_COMPANY_ID },
+    });
+    expect(approve.ok()).toBeTruthy();
+    const approveBody = (await approve.json()) as { taskId?: string };
+
+    await page.goto('/owner');
+    await expect(page.getByRole('heading', { name: /Resetting your site/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    const failed = await request.post('/api/test/e2e/mock-site-reset-failed-progress', {
+      data: { companyId: E2E_COMPANY_ID, taskId: approveBody.taskId },
+    });
+    expect(failed.ok()).toBeTruthy();
+
+    await expect(page.getByRole('button', { name: /Close and return to dashboard/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByRole('button', { name: /Close and return to dashboard/i }).click();
+    await expect(page.getByRole('heading', { name: /Resetting your site/i })).not.toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: /still published/i })).toBeVisible();
+    await screenshotStep(page, 'flow-9c-reset-overlay-dismiss');
+  });
 });
