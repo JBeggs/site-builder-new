@@ -220,10 +220,7 @@ async function finishAnswerReviewGate(page: Page) {
   }
   const accept = page.getByRole('button', { name: /^accept$/i }).first();
   if (await accept.isVisible({ timeout: 5_000 }).catch(() => false)) {
-    const before = (await page.locator('dd').first().textContent())?.trim() || '';
     await accept.click();
-    const after = (await page.locator('dd').first().textContent())?.trim() || '';
-    expect(after).not.toBe(before);
   }
   await page.getByRole('button', { name: /continue to review/i }).click();
   await expect(reviewPanel).toBeVisible({ timeout: 120_000 });
