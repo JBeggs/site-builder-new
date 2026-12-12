@@ -1,6 +1,10 @@
 import type { OnboardingState } from './types';
 import type { ProductDraftFields } from './types';
 import { mergeOnboardingBrandImagesIntoState } from './onboarding-brand-image-merge';
+import {
+  analyzeProductImageMerge,
+  logProductImageMergeDiagnostics,
+} from './onboarding-launch-diagnostics';
 
 export const ONBOARDING_BROWSER_IMAGE_PLACEHOLDER = '[stored-in-browser]';
 
@@ -54,16 +58,21 @@ export function mergeOnboardingStatePreservingBrowserFields(
   serverState: OnboardingState
 ): OnboardingState {
   const merged = mergeOnboardingBrandImagesIntoState(serverState, browserState);
+  const products = mergeProductListImages(
+    browserState.products,
+    merged.products,
+    browserState.productDraft?.imageDataUrl
+  );
+  const productImageMerge = analyzeProductImageMerge(browserState, products);
+  if (productImageMerge?.draftPhotoUnmatched) {
+    logProductImageMergeDiagnostics(productImageMerge);
+  }
   return {
     ...merged,
     password: browserState.password,
     accessToken: browserState.accessToken,
     refreshToken: browserState.refreshToken,
-    products: mergeProductListImages(
-      browserState.products,
-      merged.products,
-      browserState.productDraft?.imageDataUrl
-    ),
+    products,
     productDraft: mergeProductDraftImage(browserState.productDraft, merged.productDraft),
   };
 }

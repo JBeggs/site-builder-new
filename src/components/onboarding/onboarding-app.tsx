@@ -140,6 +140,10 @@ import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-cli
 import { mergeOnboardingStatePreservingBrowserFields } from '@/lib/onboarding/onboarding-browser-owned-state';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
 import {
+  buildOnboardingLaunchDiagnostics,
+  logOnboardingLaunchDiagnostics,
+} from '@/lib/onboarding/onboarding-launch-diagnostics';
+import {
   clearOwnerLaunchSession,
   mergeOwnerLaunchSessionIntoState,
   saveOwnerLaunchSession,
@@ -1115,8 +1119,18 @@ export function OnboardingApp() {
     setLaunchInfo(null);
     setErrorDebug(null);
     setLaunchErrorCode(null);
+    const liveState = onboardingStateRef.current;
     const launchState = mergeOwnerLaunchSessionIntoState(
-      resolveOnboardingStateForLaunch(onboardingStateRef.current)
+      resolveOnboardingStateForLaunch(liveState)
+    );
+    const persistedBeforeLaunch = loadOnboardingProgress();
+    logOnboardingLaunchDiagnostics(
+      buildOnboardingLaunchDiagnostics({
+        step: 'confirm_request',
+        inMemory: liveState,
+        persisted: persistedBeforeLaunch?.state,
+        merged: launchState,
+      })
     );
     setState(launchState);
     try {

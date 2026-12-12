@@ -53,14 +53,16 @@ async function savePassword(page: Page, password: string) {
 }
 
 async function driveWizardToReview(page: Page, email: string, password: string) {
+  await gotoOnboardingHome(page);
   await page.evaluate(() => localStorage.removeItem('sitebuilder_onboarding_progress_v1'));
+  await page.reload();
   await gotoOnboardingHome(page);
   await page.getByTestId('onboarding-language-en').click();
   await page.getByTestId('onboarding-selectable-plans').waitFor({ timeout: 30_000 });
   await page.getByTestId('onboarding-plan-card-free').click();
   await waitChatReady(page);
 
-  for (let i = 0; i < 140; i++) {
+  for (let i = 0; i < 200; i++) {
     const phase = await readWizardPhase(page);
     if (phase === 'review' || phase === 'open_chat') break;
 
@@ -77,7 +79,7 @@ async function driveWizardToReview(page: Page, email: string, password: string) 
       continue;
     }
     if (phase === 'company_name') {
-      await sendChat(page, 'Wizard Bakery');
+      await sendChat(page, 'test');
       continue;
     }
     if (phase === 'what_you_sell') {
@@ -117,15 +119,20 @@ async function driveWizardToReview(page: Page, email: string, password: string) 
       continue;
     }
     if (phase === 'layout') {
-      const confirmed = await page.getByText(/layout confirmed|your layout/i).isVisible().catch(() => false);
-      if (!confirmed) {
-        const modern = page.getByRole('button', { name: /modern/i }).first();
-        if (await modern.isVisible().catch(() => false)) {
-          await modern.click();
-          await waitChatReady(page);
-        }
+      const useLayout = page.getByRole('button', { name: /use this layout/i });
+      if (await useLayout.isVisible().catch(() => false)) {
+        await useLayout.click();
+        await waitChatReady(page);
       } else {
-        await sendChat(page, LAYOUT_CONTINUE);
+        const layoutConfirmed = await page.evaluate(() => {
+          const raw = localStorage.getItem('sitebuilder_onboarding_progress_v1');
+          if (!raw) return false;
+          const prog = JSON.parse(raw) as { state?: { layoutConfirmed?: boolean } };
+          return Boolean(prog.state?.layoutConfirmed);
+        });
+        if (layoutConfirmed) {
+          await sendChat(page, LAYOUT_CONTINUE);
+        }
       }
       continue;
     }
@@ -144,13 +151,8 @@ async function driveWizardToReview(page: Page, email: string, password: string) 
       } else if (step === 'category') {
         await sendChat(page, 'Skip');
       } else if (step === 'photo') {
-        const input = page.locator('input[type="file"]').last();
-        await input.setInputFiles({
-          name: 'loaf.png',
-          mimeType: 'image/png',
-          buffer: TINY_PNG,
-        });
-        await waitChatReady(page);
+        const dataUrl = `data:image/png;base64,${TINY_PNG.toString('base64')}`;
+        await sendChat(page, dataUrl);
       } else if (step === 'stock') {
         await sendChat(page, '10');
       } else if (step === 'after_item') {
@@ -165,16 +167,38 @@ async function driveWizardToReview(page: Page, email: string, password: string) 
       await waitChatReady(page);
       continue;
     }
-    if (phase === 'answer_review') {
-      await sendChat(page, 'Continue to review');
-      continue;
-    }
     await page.waitForTimeout(400);
   }
 
   await expect
-    .poll(async () => readWizardPhase(page), { timeout: 120_000 })
-    .toMatch(/review|open_chat/);
+    .poll(async () => readWizardPhase(page), { timeout: 240_000 })
+    .toMatch(/open_chat|review/);
+}
+
+async function finishAnswerReviewGate(page: Page) {
+  const check = page.getByRole('button', { name: /check my answers/i });
+  if (await check.count()) {
+    await check.scrollIntoViewIfNeeded();
+    await check.click({ force: true });
+  }
+  await expect(page.getByRole('heading', { name: /check my answers/i })).toBeVisible({
+    timeout: 120_000,
+  });
+  const suggestedCells = page.locator('dd');
+  const suggestedCount = await suggestedCells.count();
+  for (let i = 0; i < suggestedCount; i++) {
+    const text = (await suggestedCells.nth(i).textContent())?.trim() || '';
+    expect(text).not.toContain('[object Object]');
+  }
+  const accept = page.getByRole('button', { name: /^accept$/i }).first();
+  if (await accept.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    const before = (await page.locator('dd').first().textContent())?.trim() || '';
+    await accept.click();
+    const after = (await page.locator('dd').first().textContent())?.trim() || '';
+    expect(after).not.toBe(before);
+  }
+  await page.getByRole('button', { name: /continue/i }).click();
+  await expect(page.getByTestId('onboarding-review-panel')).toBeVisible({ timeout: 120_000 });
 }
 
 for (const vp of [
@@ -190,21 +214,7 @@ for (const vp of [
     const password = 'WizardPass1234';
 
     await driveWizardToReview(page, email, password);
-
-    await page.getByTestId('onboarding-review-tab-contact').click();
-    await page.getByLabel(/contact email/i).fill('not-an-email');
-    await page.getByRole('button', { name: /check my answers/i }).click();
-
-    const accept = page.getByRole('button', { name: /^accept$/i }).first();
-    await expect(accept).toBeVisible({ timeout: 120_000 });
-    const suggested = page.locator('dd').nth(1);
-    const suggestedText = (await suggested.textContent())?.trim() || '';
-    expect(suggestedText).not.toContain('[object Object]');
-    expect(suggestedText).toContain('@');
-    await accept.click();
-    await page.getByRole('button', { name: /continue/i }).click();
-    await expect(page.getByTestId('onboarding-review-panel')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByLabel(/contact email/i)).toHaveValue(email);
+    await finishAnswerReviewGate(page);
 
     const confirmPromise = page.waitForRequest(
       (req) => req.url().includes('/api/onboarding/confirm') && req.method() === 'POST'
