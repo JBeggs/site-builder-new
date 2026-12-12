@@ -947,6 +947,9 @@ export function OnboardingApp() {
           ...picked.state,
           products: picked.state.products || [],
         });
+        if (localSnap?.state) {
+          mergedState = mergeOnboardingStatePreservingBrowserFields(localSnap.state, mergedState);
+        }
         let inFlightJob =
           onboardingStateRef.current.brandImageCursorJob ?? readBrandImageCursorJob();
         if (inFlightJob && brandImageCursorJobIsStale(inFlightJob)) {
