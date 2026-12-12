@@ -15,7 +15,7 @@ describe('onboarding plan-first step', () => {
     const afterLang = runScriptedOnboardingTurn(messages, emptyOnboardingState());
     assert.equal(afterLang.state.phase, 'choose_plan');
     assert.equal(afterLang.pricingPlansSelectable, true);
-    assert.ok(afterLang.pricingPlans?.some((p) => p.id === 'free'));
+    assert.ok(afterLang.pricingPlansLead?.length);
     assert.ok(!afterLang.assistantMessage.includes('owner account'));
 
     const afterPlan = runScriptedOnboardingTurn(

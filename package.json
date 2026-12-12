@@ -20,7 +20,7 @@
     "test:onboarding-contact": "npx tsx --test src/lib/onboarding/onboarding-contact-step.test.ts",
     "test:onboarding-quick-replies": "npx tsx --test src/lib/onboarding/onboarding-quick-reply-policy.test.ts",
     "test:onboarding-products": "npx tsx --test src/lib/onboarding/onboarding-products-step.test.ts src/lib/products-csv.test.ts src/lib/products/bulk-product-row.test.ts",
-    "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts src/lib/onboarding/onboarding-pricing-plans.test.ts",
+    "test:onboarding-pricing-branding": "npx tsx --test src/lib/onboarding/onboarding-pricing-branding.test.ts src/lib/onboarding/onboarding-pricing-plans.test.ts src/lib/onboarding/onboarding-plan-chat-content.test.ts src/lib/onboarding/onboarding-plan-first.test.ts src/config/plan-display.test.ts",
     "test:brand-assets": "npx tsx --test src/lib/server/brand-assets-repo.test.ts",
     "test:image-upload": "npx tsx --test src/lib/uploads/image-upload-policy.test.ts src/lib/uploads/parse-image-upload-error.test.ts",
     "test:onboarding-news": "npx tsx --test src/lib/onboarding/onboarding-news.test.ts src/components/news/news-home.test.ts",

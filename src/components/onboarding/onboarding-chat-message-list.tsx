@@ -3,7 +3,6 @@
 import { Loader2 } from 'lucide-react';
 import type { ChatMessage } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
-import { OnboardingPricingPlanCards } from '@/components/onboarding/onboarding-pricing-plan-cards';
 import { OnboardingSelectablePlanCards } from '@/components/onboarding/onboarding-selectable-plan-cards';
 import type { AiPlanId } from '@/config/ai-allowances';
 import type { BillingInterval } from '@/config/billing-checkout';
@@ -168,13 +167,6 @@ function MessageBubble({
             onSelectPlan={onSelectPlan}
           />
         ) : null}
-        {!isUser && message.embedPricingPlans && !message.pricingPlansSelectable && (
-          <OnboardingPricingPlanCards
-            language={chatLanguage}
-            plans={message.pricingPlans}
-            lead={message.pricingPlansLead}
-          />
-        )}
       </div>
     </div>
   );

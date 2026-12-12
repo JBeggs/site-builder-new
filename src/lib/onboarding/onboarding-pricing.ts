@@ -30,7 +30,7 @@ export function appendPricingIntroOnce(
   return {
     text: message,
     state: { ...state, pricingIntroShown: true },
-    embedPricingPlans: true,
+    embedPricingPlans: false,
   };
 }
 

@@ -230,13 +230,14 @@ const pricingPage = await seedContext(await browser.newContext(), {
       role: 'assistant',
       content: 'What email should we use for your owner account?',
       embedPricingPlans: true,
+      pricingPlansSelectable: true,
       createdAt: 10,
     },
   ],
   screen: 'chat',
 });
-await pricingPage.waitForSelector('[data-testid="onboarding-pricing-plans"]', { timeout: 15000 });
-await pricingPage.waitForSelector('text=Free, R0', { timeout: 5000 });
+await pricingPage.waitForSelector('[data-testid="onboarding-selectable-plans"]', { timeout: 15000 });
+await pricingPage.waitForSelector('text=Free plan', { timeout: 5000 });
 await pricingPage.screenshot({ path: `${OUT}/onboarding-pricing-plans.png`, fullPage: true });
 
 try {

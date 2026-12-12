@@ -22,6 +22,7 @@ import {
 } from './onboarding-registration-tokens';
 import { resolvePhaseFromAnswers } from './phase-resume';
 import { buildOnboardingSelectablePlanCards } from './onboarding-pricing-plans';
+import { stripReadOnlyPricingEmbeds } from './onboarding-plan-chat-content';
 import {
   ONBOARDING_CHANGE_PLAN_TOKEN,
   parseOnboardingPlanToken,
@@ -282,7 +283,7 @@ export function repairOnboardingRestore(input: {
 
   return {
     state,
-    messages,
+    messages: stripReadOnlyPricingEmbeds(messages),
     quickReplies,
     screen: input.screen ?? 'chat',
     repaired,

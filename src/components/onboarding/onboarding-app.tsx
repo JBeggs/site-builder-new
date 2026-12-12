@@ -46,6 +46,7 @@ import {
 import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
 import { isScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
+import { onboardingImageUploadLimitsVisible } from '@/lib/onboarding/onboarding-image-upload-limits-visible';
 import { userMessageDisplayText } from '@/lib/onboarding/onboarding-user-message';
 import {
   activeBrandImageGenerationKind,
@@ -382,6 +383,11 @@ export function OnboardingApp() {
 
   const chatLang =
     state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
+
+  const showImageUploadLimits = useMemo(
+    () => onboardingImageUploadLimitsVisible(state),
+    [state]
+  );
 
   const phaseOptions = useMemo(
     () => onboardingOptionsForPhase(state.phase, state),
@@ -1749,11 +1755,13 @@ export function OnboardingApp() {
                 void sendChat(label);
               }}
             />
-            <ImageUploadLimitsHint
-              id="onboarding-image-upload-limits"
-              lang={imageUploadLang}
-              className="px-3 pt-1 text-[11px] leading-snug text-[var(--muted)] sm:pt-2 sm:text-xs"
-            />
+            {showImageUploadLimits ? (
+              <ImageUploadLimitsHint
+                id="onboarding-image-upload-limits"
+                lang={imageUploadLang}
+                className="px-3 pt-1 text-[11px] leading-snug text-[var(--muted)] sm:pt-2 sm:text-xs"
+              />
+            ) : null}
             <input
               ref={logoFileRef}
               type="file"
@@ -1761,7 +1769,7 @@ export function OnboardingApp() {
               className="hidden"
               aria-hidden
               tabIndex={-1}
-              aria-describedby="onboarding-image-upload-limits"
+              aria-describedby={showImageUploadLimits ? 'onboarding-image-upload-limits' : undefined}
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
@@ -1777,7 +1785,7 @@ export function OnboardingApp() {
               className="hidden"
               aria-hidden
               tabIndex={-1}
-              aria-describedby="onboarding-image-upload-limits"
+              aria-describedby={showImageUploadLimits ? 'onboarding-image-upload-limits' : undefined}
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];
@@ -1793,7 +1801,7 @@ export function OnboardingApp() {
               className="hidden"
               aria-hidden
               tabIndex={-1}
-              aria-describedby="onboarding-image-upload-limits"
+              aria-describedby={showImageUploadLimits ? 'onboarding-image-upload-limits' : undefined}
               onChange={(e) => {
                 e.stopPropagation();
                 const file = e.target.files?.[0];

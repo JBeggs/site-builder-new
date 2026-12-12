@@ -21,11 +21,15 @@ export async function localizeScriptedTurnResult<
   let pricingPlans = result.pricingPlans;
   let pricingPlansLead = result.pricingPlansLead;
   if (result.embedPricingPlans) {
-    const built = result.pricingPlansSelectable
-      ? buildOnboardingSelectablePlanCards(result.state.chatLanguage)
-      : buildOnboardingPricingPlanCards(result.state.chatLanguage);
-    pricingPlansLead = pricingPlansLead ?? built.lead;
-    pricingPlans = pricingPlans ?? built.plans;
+    if (result.pricingPlansSelectable) {
+      const built = buildOnboardingSelectablePlanCards(result.state.chatLanguage);
+      pricingPlansLead = pricingPlansLead ?? built.lead;
+      pricingPlans = undefined;
+    } else {
+      const built = buildOnboardingPricingPlanCards(result.state.chatLanguage);
+      pricingPlansLead = pricingPlansLead ?? built.lead;
+      pricingPlans = pricingPlans ?? built.plans;
+    }
   }
 
   const lang = result.state.chatLanguage;
@@ -40,7 +44,7 @@ export async function localizeScriptedTurnResult<
     result.state.chatLanguageCustom
   );
 
-  if (result.embedPricingPlans && pricingPlans?.length) {
+  if (result.embedPricingPlans && !result.pricingPlansSelectable && pricingPlans?.length) {
     const flat = [
       pricingPlansLead || '',
       ...pricingPlans.flatMap((p) => [p.title, ...p.lines]),

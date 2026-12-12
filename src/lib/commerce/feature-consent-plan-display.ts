@@ -1,5 +1,6 @@
 import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
 import { planPublicLabel, planPublicLabelLocalized } from '@/config/plan-display';
+import { formatZarAmount } from '@/config/zar-format';
 import { PLAN_FEATURES, planFeatures } from '@/config/plan-features';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
@@ -20,7 +21,7 @@ export const FEATURE_CONSENT_UPGRADE_HREF = OWNER_FEATURE_CONSENT_LINKS.upgrade;
 
 function formatPlanPrice(zar: number, lang: ScriptedChatLang): string {
   const perMonth = { en: '/month', af: '/maand', zu: '/inyanga', xh: '/inyanga' }[lang];
-  return zar === 0 ? `R0${perMonth}` : `R${zar.toLocaleString('en-US')}${perMonth}`;
+  return zar === 0 ? `R0${perMonth}` : `${formatZarAmount(zar)}${perMonth}`;
 }
 
 function keyLimitSummaryLocalized(

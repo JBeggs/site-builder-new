@@ -26,7 +26,7 @@ describe('onboarding pricing plan cards', () => {
     assert.ok(
       !plans[3].lines.some((l) => /sites on one account|werwe op een|akhawunti eyodwa/i.test(l))
     );
-    assert.ok(plans[4].title.includes('1,298') || plans[4].title.includes('1298'));
+    assert.ok(plans[4].title.includes('1 298') || plans[4].title.includes('1298'));
     assert.ok(
       plans[4].lines.some((l) => l.includes(AI_PLANS.news.monthlyEdits.toLocaleString('en-US')))
     );

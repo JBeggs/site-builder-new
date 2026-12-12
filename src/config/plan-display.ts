@@ -4,6 +4,7 @@ import {
   type BillingInterval,
   planPriceZarForInterval,
 } from './billing-checkout';
+import { formatZarAmount } from './zar-format';
 
 /** User-facing plan name (News shows Beta). */
 export function planPublicLabel(planId: AiPlanId): string {
@@ -42,7 +43,7 @@ export function formatPlanPriceLine(
     };
     return phrase[lang];
   }
-  const formatted = `R${zar.toLocaleString('en-US')}`;
+  const formatted = formatZarAmount(zar);
   if (interval === 'annual') {
     const perYear = { en: '/yr', af: '/jr', zu: '/unyaka', xh: '/unyaka' };
     return `${label}, ${formatted}${perYear[lang]}`;

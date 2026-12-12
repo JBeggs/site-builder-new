@@ -56,8 +56,8 @@ describe('user-facing onboarding copy hygiene', () => {
     for (const entry of Object.values(ONBOARDING_PRICING_CATALOG)) {
       scan(`catalog ${entry.id}`, entry.gentleMention);
       if (entry.id === 'plan_news') {
-        assert.ok(entry.gentleMention.includes('1,298'));
-        assert.ok(entry.gentleMention.includes('2,500'));
+        assert.ok(entry.gentleMention.includes('1 298'));
+        assert.ok(entry.gentleMention.includes('2 500'));
       }
     }
   });
@@ -66,8 +66,8 @@ describe('user-facing onboarding copy hygiene', () => {
     for (const lang of ['en', 'af', 'zu', 'xh'] as const) {
       const mention = newsPlanGentleMention(lang);
       scan(`newsPlan ${lang}`, mention);
-      assert.ok(mention.includes('1,298'));
-      assert.ok(mention.includes('2,500'));
+      assert.ok(mention.includes('1 298'));
+      assert.ok(mention.includes('2 500'));
     }
     assert.equal(AI_PLANS.news.priceZar, 1298);
   });

@@ -38,7 +38,7 @@ describe('feature consent plan section headings', () => {
 
     const news = featureConsentPlanSectionHeading('news', 'news');
     assert.equal(news.priceZarMonthly, AI_PLANS.news.priceZar);
-    assert.equal(news.priceFormatted, 'R1,298/month');
+    assert.equal(news.priceFormatted, 'R1 298/month');
     assert.match(news.keyLimitSummary, /News publisher/);
   });
 });

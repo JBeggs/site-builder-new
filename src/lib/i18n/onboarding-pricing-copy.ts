@@ -1,12 +1,19 @@
 import { AI_PLANS } from '@/config/ai-allowances';
+import { formatZarAmount } from '@/config/zar-format';
 import { asScriptedChatLang, type ScriptedChatLang } from './scripted-chat-lang';
 
+function formatCountWithSpaces(n: number): string {
+  return Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
 function newsPriceLabel(): string {
-  return `R${AI_PLANS.news.priceZar.toLocaleString('en-US')}`;
+  return formatZarAmount(AI_PLANS.news.priceZar);
 }
 
 function newsEditsLabel(): string {
-  return AI_PLANS.news.monthlyEdits.toLocaleString('en-US');
+  return formatCountWithSpaces(AI_PLANS.news.monthlyEdits);
 }
 
 /** Customer-facing free vs paid intro after language pick. */

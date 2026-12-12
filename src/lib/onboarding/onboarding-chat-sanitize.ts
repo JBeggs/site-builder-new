@@ -8,6 +8,7 @@ import { outboundTokenForImageUpload } from './onboarding-image-upload-turn';
 import { isDataImageUrl } from './onboarding-image-attachments';
 import { isOnboardingProtocolMessage } from './brand-colors-protocol';
 import type { OnboardingPhase } from './types';
+import { stripReadOnlyPricingEmbeds } from './onboarding-plan-chat-content';
 
 /** Legacy copy removed from scripted flow — scrub from AI/history. */
 const LEGACY_PASSWORD_PROMPT =
@@ -125,9 +126,9 @@ export function normalizeOnboardingMessages(
     return seed;
   }
   if (!sawOpening && !out.some((m) => m.role === 'assistant')) {
-    return [...seed, ...out];
+    return stripReadOnlyPricingEmbeds([...seed, ...out]);
   }
-  return out;
+  return stripReadOnlyPricingEmbeds(out);
 }
 
 export function countAssistantOpenings(messages: ChatMessage[]): number {

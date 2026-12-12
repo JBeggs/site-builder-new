@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { copyFileSync } from 'fs';
 import path from 'path';
 import { loginAsOwner } from './helpers/auth';
+import { gotoOnboardingHome } from './helpers/onboarding-progress';
 
 const launched = path.join(__dirname, 'fixtures', 'site-config.json');
 const unlaunched = path.join(__dirname, 'fixtures', 'site-config-unlaunched.json');
@@ -38,6 +39,37 @@ test.afterEach(() => {
   copyFileSync(launched, rootConfig);
 });
 
+async function openOnboardingLogoUploadStep(page: import('@playwright/test').Page) {
+  copyFileSync(unlaunched, rootConfig);
+  await gotoOnboardingHome(page);
+  await page.request.put('/api/onboarding/progress', {
+    data: {
+      state: {
+        phase: 'logo',
+        chatLanguage: 'en',
+        brandingStep: 'logo_intro',
+        billingPlanId: 'free',
+        companyName: 'Upload Test Co',
+        whatYouSell: 'Goods',
+        brandColor: '#4f46e5',
+        brandColorsConfirmed: true,
+        layout: 'modern',
+        layoutConfirmed: true,
+        email: 'upload@test.co.za',
+        password: 'secret1234',
+        products: [],
+      },
+      messages: [],
+      screen: 'chat',
+    },
+  });
+  await page.reload();
+  await page.getByTestId('onboarding-progress-hydrated').waitFor({
+    state: 'attached',
+    timeout: 60_000,
+  });
+}
+
 const viewports = [
   { width: 1280, height: 900 },
   { width: 375, height: 800 },
@@ -47,12 +79,8 @@ const viewports = [
 test.describe('image upload limits', () => {
   for (const vp of viewports) {
     test(`(I30-onb) limits visible on onboarding @${vp.width}`, async ({ page }) => {
-      copyFileSync(unlaunched, rootConfig);
       await page.setViewportSize(vp);
-      await page.goto('/');
-      await expect(page.locator('body')).toContainText(/language|onboarding|set up/i, {
-        timeout: 60_000,
-      });
+      await openOnboardingLogoUploadStep(page);
       await expect(page.getByTestId('image-upload-limits').first()).toBeVisible({
         timeout: 30_000,
       });
@@ -79,9 +107,8 @@ test.describe('image upload limits', () => {
   }
 
   test('(I30b) onboarding rejects .heic before upload request', async ({ page }) => {
-    copyFileSync(unlaunched, rootConfig);
     const uploads = trackImageUploadPosts(page);
-    await page.goto('/');
+    await openOnboardingLogoUploadStep(page);
     await expect(page.getByTestId('image-upload-limits').first()).toBeVisible({ timeout: 60_000 });
     await page.locator('input[type="file"]').first().setInputFiles({
       name: 'photo.heic',
@@ -93,9 +120,8 @@ test.describe('image upload limits', () => {
   });
 
   test('(I30c) onboarding accepts small png (no alert, no upload POST)', async ({ page }) => {
-    copyFileSync(unlaunched, rootConfig);
     const uploads = trackImageUploadPosts(page);
-    await page.goto('/');
+    await openOnboardingLogoUploadStep(page);
     await expect(page.getByTestId('image-upload-limits').first()).toBeVisible({ timeout: 60_000 });
     await page.locator('input[type="file"]').first().setInputFiles({
       name: 'logo.png',

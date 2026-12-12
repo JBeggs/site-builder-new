@@ -4,6 +4,7 @@ import { AI_PLANS } from '@/config/ai-allowances';
 import type { ScriptedChatLang } from './scripted-chat-lang';
 import { customDomainYearlyPricesPlanLine } from './custom-domain-pricing-copy';
 import { formatPlanPriceLine } from '@/config/plan-display';
+import { formatZarAmount } from '@/config/zar-format';
 import type { BillingInterval } from '@/config/billing-checkout';
 
 function priceLabel(zar: number, lang: ScriptedChatLang): string {
@@ -16,7 +17,7 @@ function priceLabel(zar: number, lang: ScriptedChatLang): string {
     };
     return r0[lang];
   }
-  const formatted = `R${zar.toLocaleString('en-US')}`;
+  const formatted = formatZarAmount(zar);
   const perMo: Record<ScriptedChatLang, string> = {
     en: `${formatted}/mo`,
     af: `${formatted}/maand`,

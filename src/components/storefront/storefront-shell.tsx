@@ -176,7 +176,7 @@ export function StorefrontShell({
       {(view === 'shop' || view === 'about' || view === 'contact') && (
         <>
           {view === 'shop' && (
-            <section>
+            <section className="mx-auto w-full max-w-6xl">
               <StorefrontPageHero
                 config={config}
                 hero={resolveStorefrontPageHero(config, 'shop')}

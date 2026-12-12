@@ -13,6 +13,7 @@ import {
   cookieNoticeEnabled,
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
+import { cn } from '@/lib/utils';
 
 export type StorefrontNavId =
   | 'home'
@@ -68,7 +69,9 @@ export function StorefrontFrame({
           cartEnabled={cartEnabled}
         />
       )}
-      <main className={`box-border w-full min-w-0 max-w-full overflow-x-hidden ${mainClassName}`}>
+      <main
+        className={cn('box-border min-w-0 overflow-x-hidden', mainClassName)}
+      >
         {children}
       </main>
       <HouseFooter config={config} />

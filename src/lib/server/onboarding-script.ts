@@ -415,7 +415,6 @@ function choosePlanEmbed(
     quickReplies,
     embedPricingPlans: true as const,
     pricingPlansSelectable: true as const,
-    pricingPlans: built.plans,
     pricingPlansLead: built.lead,
     selectedBillingPlanId: state.billingPlanId,
   };
