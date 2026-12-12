@@ -1,3 +1,3 @@
-# About E2E Wizard 1212e
+# About E2E Wizard 1212g
 
 Home & garden
