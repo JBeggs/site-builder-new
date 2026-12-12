@@ -107,7 +107,14 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
                 .filter(Boolean)
                 .join(' · ')
             : '(empty)',
-        suggestedValue: hero?.heading?.trim() && !hero?.intro?.trim() ? hero.heading.trim() : '',
+        suggestedValue:
+          hero?.heading?.trim() && !hero?.intro?.trim()
+            ? JSON.stringify({
+                title: hero.title || `${key} page`,
+                heading: hero.heading.trim(),
+                intro: hero.intro?.trim() || `Learn more about us on our ${key} page.`,
+              })
+            : '',
         reason: `Missing heading or intro for the ${key} page — add copy before launch.`,
       });
     }

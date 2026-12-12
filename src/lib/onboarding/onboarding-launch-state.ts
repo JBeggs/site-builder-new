@@ -17,7 +17,8 @@ export function resolveOnboardingStateForLaunch(
     ...persisted.state,
     ...live,
   };
-  return mergeOnboardingStatePreservingBrowserFields(persisted.state, merged);
+  // `live` holds password, tokens, and image data URLs; persisted localStorage does not.
+  return mergeOnboardingStatePreservingBrowserFields(live, merged);
 }
 
 export function ownerAccountEmailForLaunch(state: OnboardingState): string | undefined {

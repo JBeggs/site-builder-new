@@ -1,6 +1,10 @@
 import type { OnboardingState, PageHeroContent, PageContentKey } from './types';
 import { asScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import {
+  formatShopReadyCtaPhrase,
+  isDeliveryScopeAreaLabel,
+} from './onboarding-public-copy';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
 export const PAGE_CONTENT_WRITE = 'Write it for me';
@@ -89,10 +93,8 @@ export function draftPageHero(
   const area = state.serviceArea?.trim() || state.addressLine?.trim();
   const sell = state.whatYouSell?.trim() || state.description?.trim();
 
-  const notes = extraNotes?.trim();
   if (key === 'about') {
     const introParts = aboutIntroParts(lang, {
-      notes,
       name,
       sell,
       customers,
@@ -180,7 +182,6 @@ function ctaDefault(lang: ScriptedChatLang): string {
 function aboutIntroParts(
   lang: ScriptedChatLang,
   p: {
-    notes?: string;
     name: string;
     sell?: string;
     customers?: string;
@@ -192,7 +193,6 @@ function aboutIntroParts(
   const s = (en: string, af: string, zu: string, xh: string) =>
     ({ en, af, zu, xh })[lang];
   return [
-    p.notes && (p.notes.endsWith('.') ? p.notes : `${p.notes}.`),
     p.sell &&
       s(
         `${p.name} focuses on ${p.sell.replace(/\.$/, '')}.`,
@@ -209,12 +209,16 @@ function aboutIntroParts(
       ),
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
     p.area &&
-      s(
-        `Based in ${p.area}, we are easy to reach when you need us.`,
-        `Gebaseer in ${p.area} — maklik om ons te bereik.`,
-        `Sihlala e-${p.area} futhi kulula ukusifinyelela.`,
-        `Sise-${p.area} kwaye kulula ukufikelela kuthi.`
-      ),
+      (isDeliveryScopeAreaLabel(p.area)
+        ? p.area.endsWith('.')
+          ? p.area
+          : `${p.area}.`
+        : s(
+            `Based in ${p.area}, we are easy to reach when you need us.`,
+            `Gebaseer in ${p.area} — maklik om ons te bereik.`,
+            `Sihlala e-${p.area} futhi kulula ukusifinyelela.`,
+            `Sise-${p.area} kwaye kulula ukufikelela kuthi.`
+          )),
   ].filter(Boolean) as string[];
 }
 
@@ -248,12 +252,16 @@ function contactIntroParts(
         `Iiyure: ${p.hours}.`
       ),
     p.area &&
-      s(
-        `We serve ${p.area}.`,
-        `Ons bedien ${p.area}.`,
-        `Sihlinzeka e-${p.area}.`,
-        `Sinikezela kwi-${p.area}.`
-      ),
+      (isDeliveryScopeAreaLabel(p.area)
+        ? p.area.endsWith('.')
+          ? p.area
+          : `${p.area}.`
+        : s(
+            `We serve ${p.area}.`,
+            `Ons bedien ${p.area}.`,
+            `Sihlinzeka e-${p.area}.`,
+            `Sinikezela kwi-${p.area}.`
+          )),
     s(
       `Your next step: ${p.cta}.`,
       `Jou volgende stap: ${p.cta}.`,
@@ -280,13 +288,7 @@ function shopIntroParts(
         `Jonga ${p.sell} evela ku-${p.name}.`
       ),
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
-    p.cta &&
-      s(
-        `Ready to ${p.cta}?`,
-        `Gereed om ${p.cta}?`,
-        `Ukulungele uku-${p.cta}?`,
-        `Ukulungele uku-${p.cta}?`
-      ),
+    p.cta && formatShopReadyCtaPhrase(lang, p.cta),
   ].filter(Boolean) as string[];
 }
 

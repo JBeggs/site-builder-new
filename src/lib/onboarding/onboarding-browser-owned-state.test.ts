@@ -48,4 +48,31 @@ describe('mergeOnboardingStatePreservingBrowserFields', () => {
     const merged = mergeOnboardingStatePreservingBrowserFields(browser, server);
     assert.equal(merged.products[0]?.imageDataUrl, image);
   });
+
+  it('maps draft photo onto finalized product with new localId', () => {
+    const draftImage = 'data:image/png;base64,bbb';
+    const browser = {
+      ...emptyOnboardingState(),
+      phase: 'products' as const,
+      products: [],
+      productDraft: { name: 'Mug', imageDataUrl: draftImage },
+    };
+    const server = {
+      ...emptyOnboardingState(),
+      phase: 'products' as const,
+      products: [
+        {
+          localId: 'server-id',
+          name: 'Mug',
+          price: '10',
+          description: 'Nice',
+          imageDataUrl: ONBOARDING_BROWSER_IMAGE_PLACEHOLDER,
+          confirmed: true,
+        },
+      ],
+      productDraft: undefined,
+    };
+    const merged = mergeOnboardingStatePreservingBrowserFields(browser, server);
+    assert.equal(merged.products[0]?.imageDataUrl, draftImage);
+  });
 });

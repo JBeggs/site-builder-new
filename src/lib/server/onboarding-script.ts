@@ -629,7 +629,7 @@ export function runScriptedOnboardingTurn(
               available: false,
               checkedAt: Date.now(),
             };
-            return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
+            return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
           }
         }
         if (isOwnerEmailDifferentIntent(rawInput, next.chatLanguage)) {
@@ -673,7 +673,7 @@ export function runScriptedOnboardingTurn(
                 available: false,
                 checkedAt: Date.now(),
               };
-              return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
+              return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
             }
           }
           if (isOwnerEmailDifferentIntent(intent.value, next.chatLanguage)) {
@@ -706,6 +706,23 @@ export function runScriptedOnboardingTurn(
             stamp.checkedAt &&
             Date.now() - stamp.checkedAt < 10 * 60 * 1000;
           if (!fresh) {
+            if (stamp?.email === parsed.value && stamp.available === false) {
+              return {
+                assistantMessage: uiString(langCode, 'ownerEmailAlreadyRegisteredChat'),
+                quickReplies: ownerEmailTakenQuickReplyLabels(next.chatLanguage),
+                state: {
+                  ...next,
+                  pendingOwnerEmail: parsed.value,
+                  email: undefined,
+                },
+              };
+            }
+            if (stamp?.email === parsed.value && stamp.available === true) {
+              next.email = parsed.value;
+              next.pendingOwnerEmail = undefined;
+              next.ownerEmailUseExistingAccount = false;
+              return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
+            }
             return {
               assistantMessage: uiString(langCode, 'ownerEmailRecheckRequired'),
               quickReplies: [],

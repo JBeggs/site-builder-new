@@ -1,5 +1,6 @@
 import type { OnboardingState } from './types';
 import type { AnswerFixProposal } from './onboarding-answer-review-types';
+import { pageHeroFromAnswerFixValue } from './onboarding-answer-review-values';
 
 function setByPath(state: OnboardingState, field: string, value: string): OnboardingState {
   const next = {
@@ -17,12 +18,10 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
     else if (next.social) delete next.social[key];
   } else if (field.startsWith('pageContent.')) {
     const pageKey = field.split('.')[1] as 'about' | 'contact' | 'shop';
-    const existing = next.pageContent?.[pageKey] || {};
-    try {
-      const parsed = JSON.parse(value) as typeof existing;
+    const existing = next.pageContent?.[pageKey];
+    const parsed = pageHeroFromAnswerFixValue(field, value, existing);
+    if (parsed) {
       next.pageContent = { ...next.pageContent, [pageKey]: parsed };
-    } catch {
-      /* skip malformed */
     }
   } else if (field === 'featureConsent.newsletter_signup') {
     next.featureConsent = { ...next.featureConsent, newsletter_signup: false };

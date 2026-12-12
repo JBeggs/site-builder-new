@@ -24,13 +24,22 @@ function mergeProductDraftImage(
 
 function mergeProductListImages(
   browserProducts: OnboardingState['products'],
-  serverProducts: OnboardingState['products']
+  serverProducts: OnboardingState['products'],
+  browserDraftImage?: string
 ): OnboardingState['products'] {
   const byId = new Map(browserProducts.map((p) => [p.localId, p]));
   return serverProducts.map((sp) => {
     const bp = byId.get(sp.localId);
     if (bp?.imageDataUrl && isBrowserImagePlaceholder(sp.imageDataUrl)) {
       return { ...sp, imageDataUrl: bp.imageDataUrl };
+    }
+    if (
+      !bp &&
+      sp.imageDataUrl === ONBOARDING_BROWSER_IMAGE_PLACEHOLDER &&
+      browserDraftImage &&
+      !isBrowserImagePlaceholder(browserDraftImage)
+    ) {
+      return { ...sp, imageDataUrl: browserDraftImage };
     }
     return sp;
   });
@@ -50,7 +59,11 @@ export function mergeOnboardingStatePreservingBrowserFields(
     password: browserState.password,
     accessToken: browserState.accessToken,
     refreshToken: browserState.refreshToken,
-    products: mergeProductListImages(browserState.products, merged.products),
+    products: mergeProductListImages(
+      browserState.products,
+      merged.products,
+      browserState.productDraft?.imageDataUrl
+    ),
     productDraft: mergeProductDraftImage(browserState.productDraft, merged.productDraft),
   };
 }

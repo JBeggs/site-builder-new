@@ -38,7 +38,7 @@ export async function applyOwnerEmailRegistrationPreflight(
   if (
     stamp?.email === parsed.value &&
     stamp.checkedAt &&
-    Date.now() - stamp.checkedAt < 5 * 60 * 1000
+    Date.now() - stamp.checkedAt < 10 * 60 * 1000
   ) {
     return state;
   }

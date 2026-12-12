@@ -35,6 +35,7 @@ describe('onboarding registration validation', () => {
       ...emptyOnboardingState(),
       chatLanguage: 'en' as const,
       phase: 'account_email' as const,
+      billingPlanId: 'grow' as const,
       ownerEmailRegistration: ownerEmailRegistrationStamp(email, false),
       pendingOwnerEmail: email,
     };
@@ -57,11 +58,12 @@ describe('onboarding registration validation', () => {
       ...emptyOnboardingState(),
       chatLanguage: 'en' as const,
       phase: 'account_email' as const,
+      billingPlanId: 'grow' as const,
       ownerEmailRegistration: ownerEmailRegistrationStamp(email, true),
     };
     const turn = runScriptedOnboardingTurn([userMsg(email)], base);
     assert.equal(turn.state.email, email);
-    assert.equal(turn.state.phase, 'account_password');
+    assert.equal(turn.state.phase, 'account_names');
   });
 
   it('quick reply labels include password path labels', () => {

@@ -57,6 +57,13 @@ describe('onboarding contact step', () => {
     assert.equal(turn.state.contactCollectField, 'phone');
   });
 
+  it('phone only at combined contact prompt advances to brand colours', () => {
+    const state = atContact();
+    const turn = runScriptedOnboardingTurn([userMsg('082 555 1234')], state);
+    assert.ok(turn.state.contactPhone?.startsWith('+27'));
+    assert.equal(turn.state.phase, 'brand_colors');
+  });
+
   it('owner email intent then phone skip advances to brand colours', () => {
     const state = atContact();
     const afterOwner = runScriptedOnboardingTurn(
