@@ -341,6 +341,42 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     zu: 'Ku-inthanethi kuphela, ayikho ikheli lomgwaqo',
     xh: 'Ku-intanethi kuphela, akukho dilesi yomgama',
   },
+  'Use a Gmail I check daily': {
+    en: 'Use a Gmail I check daily',
+    af: 'Gebruik \'n Gmail wat ek daagliks lees',
+    zu: 'Sebenzisa i-Gmail ngiyibheka nsuku zonke',
+    xh: 'Sebenzisa i-Gmail endijonge yonke imihla',
+  },
+  'Type my company name': {
+    en: 'Type my company name',
+    af: 'Tik my maatskappy se naam',
+    zu: 'Thayipha igama lenkampani yami',
+    xh: 'Chwetheza igama lenkampani yam',
+  },
+  'Skip for now': {
+    en: 'Skip for now',
+    af: 'Slaan vir nou oor',
+    zu: 'Yeqa okwamanje',
+    xh: 'Yeqa okwangoku',
+  },
+  'Shop now': {
+    en: 'Shop now',
+    af: 'Koop nou',
+    zu: 'Thenga manje',
+    xh: 'Thenga ngoku',
+  },
+  'Get in touch': {
+    en: 'Get in touch',
+    af: 'Kontak ons',
+    zu: 'Sithinte',
+    xh: 'Siqhagamshelane',
+  },
+  'Nationwide delivery across South Africa': {
+    en: 'Nationwide delivery across South Africa',
+    af: 'Aflewer landswyd regoor Suid-Afrika',
+    zu: 'Ukulethwa kwazwelonke eNingizimu Afrika',
+    xh: 'Ukuhanjiswa kwilizwe lonke eMzantsi Afrika',
+  },
 };
 
 /** Registered canonical option strings that must have af/zu/xh translations. */
@@ -356,6 +392,7 @@ export function registeredOnboardingOptionCanonicals(): string[] {
     'Yes',
     'No',
     'Skip',
+    'Skip for now',
     'Write it for me',
     ADDRESS_SKIP_OPTION,
     ONLINE_ONLY_ADDRESS_OPTION,

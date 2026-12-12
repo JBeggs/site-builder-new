@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
-import { mockApiEnabled } from '@/lib/server/mock-backend';
+import { e2eTestRoutesAllowed } from '@/lib/server/e2e-test-routes';
 
 export async function GET() {
-  if (!mockApiEnabled() || process.env.E2E_TEST_HELPERS !== 'true') {
+  if (!e2eTestRoutesAllowed()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
   const err = new Error('boom');

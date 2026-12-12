@@ -1,4 +1,5 @@
 import { FEATURE_CONSENT_CATALOG, type FeatureConsentId } from '@/lib/commerce/feature-consent-catalog';
+import { planPublicLabelLocalized } from '@/config/plan-display';
 import type { ScriptedChatLang } from './scripted-chat-lang';
 
 type Copy = { title: string; body: string; planNote: string };
@@ -337,4 +338,59 @@ export function featureConsentPromptForState(
   const copy = featureConsentExplanation(lang, id);
   const turnOn = TURN_ON[lang] ?? TURN_ON.en;
   return `${copy.title}\n\n${copy.body}\n\n${copy.planNote}\n\n${turnOn}`;
+}
+
+const NEWS_SECTION_COMMERCE: Record<ScriptedChatLang, string> = {
+  en: 'The News plan turns your site into a full local news publisher with articles, categories, and search — not an add-on to a shop.',
+  af: 'Die Nuus-plan maak jou werf ’n volle plaaslike nuuspubliseerder met artikels, kategorieë en soektog — nie ’n byvoeging tot ’n winkel nie.',
+  // needs native speaker review
+  zu: 'Uhlelo lwasezindaba luguqula isayithi lakho lube umshicileli wezindaba zendawo ogcwele — hhayi isengezo esitolo.',
+  xh: 'Isicwangciso seendaba senza isayithi yakho ibe ngumshicileli weendaba zendawo opheleleyo — hayi isongezelelo kwivenkile.',
+};
+
+const NEWS_PUBLISHER_REQUIRED: Record<ScriptedChatLang, string> = {
+  en: 'Needs a full news publisher site.',
+  af: 'Benodig ’n volle nuuspubliseerder-werf.',
+  // needs native speaker review
+  zu: 'Kudinga isayithi yomshicileli wezindaba ephelele.',
+  xh: 'Ifuna isayithi yomshicileli weendaba epheleleyo.',
+};
+
+const COMMERCE_ONLY_FEATURE: Record<ScriptedChatLang, string> = {
+  en: 'For online shop sites only.',
+  af: 'Slegs vir aanlyn-winkelwerwe.',
+  // needs native speaker review
+  zu: 'Kumawebhusayithi esitolo ku-inthanethi kuphela.',
+  xh: 'Kwizayithi zevenkile ku-intanethi kuphela.',
+};
+
+/** English default for owner dashboard panels that do not pass a language. */
+export const FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY = NEWS_SECTION_COMMERCE.en;
+
+export function featureConsentNewsSectionCommerceCopy(lang: ScriptedChatLang): string {
+  return NEWS_SECTION_COMMERCE[lang] ?? NEWS_SECTION_COMMERCE.en;
+}
+
+export function featureConsentNewsPublisherSiteRequiredHint(lang: ScriptedChatLang): string {
+  return NEWS_PUBLISHER_REQUIRED[lang] ?? NEWS_PUBLISHER_REQUIRED.en;
+}
+
+export function featureConsentCommerceOnlyFeatureHint(lang: ScriptedChatLang): string {
+  return COMMERCE_ONLY_FEATURE[lang] ?? COMMERCE_ONLY_FEATURE.en;
+}
+
+export function featureConsentNewsUpgradeLinkLabel(): string {
+  return featureConsentNewsUpgradeLinkLabelLocalized('en');
+}
+
+export function featureConsentNewsUpgradeLinkLabelLocalized(lang: ScriptedChatLang): string {
+  const label = planPublicLabelLocalized('news', lang);
+  const templates: Record<ScriptedChatLang, string> = {
+    en: `Upgrade to ${label}`,
+    af: `Gradeer op na ${label}`,
+    // needs native speaker review
+    zu: `Thuthukela ku-${label}`,
+    xh: `Nyukela ku-${label}`,
+  };
+  return templates[lang] ?? templates.en;
 }

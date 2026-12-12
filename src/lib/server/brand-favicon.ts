@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import toIco from 'to-ico';
+import { pngBuffersToIco } from './png-to-ico';
 import { contrastPassesAaBody } from '@/lib/color/contrast';
 import { normalizeHex6 } from '@/lib/color/ensure-primary-contrast';
 import type { CommitFile } from './github-single-repo';
@@ -119,7 +119,11 @@ export async function generateBrandFaviconSet(params: {
     resizePng(square, 512),
   ]);
 
-  const faviconIco = await toIco([png16, png32, png48]);
+  const faviconIco = pngBuffersToIco([
+    { size: 16, data: png16 },
+    { size: 32, data: png32 },
+    { size: 48, data: png48 },
+  ]);
 
   const publicPaths: BrandFaviconPublicPaths = {
     faviconUrl: repoPathToPublicUrl(BRAND_FAVICON_REPO.faviconIco),

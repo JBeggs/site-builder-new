@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import type { NewsArticle, NewsArticleStatus, NewsSection } from '@/lib/news/article-types';
 import { slugifyNews } from '@/lib/news/article-types';
 import { mockApiEnabled } from './mock-backend';
+import { e2eTestRoutesAllowed } from './e2e-test-routes';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
 
@@ -23,7 +24,7 @@ export const E2E_NEWS_LIST_FORCE_COOKIE = 'e2e_news_list_force';
  * (mock backend + E2E_TEST_HELPERS), so it is off in production even if E2E_TEST_HELPERS is set.
  */
 export function e2eNewsListHelpersEnabled(): boolean {
-  return mockApiEnabled() && process.env.E2E_TEST_HELPERS === 'true';
+  return e2eTestRoutesAllowed();
 }
 
 export async function getE2eForceNewsListHttpStatus(): Promise<number | null> {

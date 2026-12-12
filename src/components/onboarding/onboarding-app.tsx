@@ -29,7 +29,10 @@ import {
   nextOnboardingSessionToken,
   shouldApplyOnboardingSession,
 } from '@/lib/onboarding/onboarding-transient';
-import { uiString } from '@/lib/i18n/onboarding-ui';
+import { launchStepLabel, uiString } from '@/lib/i18n/onboarding-ui';
+import { storeLayoutLabel } from '@/lib/i18n/onboarding-assistant-copy';
+import { ONLINE_ONLY_ADDRESS_OPTION } from '@/lib/onboarding/onboarding-address';
+import { onboardingAnswerReviewEntryAllowed } from '@/lib/onboarding/onboarding-answer-review-entry';
 import { onboardingProgressSetupTitle } from '@/lib/i18n/onboarding-progress-sections';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import {
@@ -87,7 +90,10 @@ import {
   serverDraftToPersisted,
 } from '@/lib/onboarding/onboarding-restore';
 import { normalizeOnboardingMessages } from '@/lib/onboarding/onboarding-chat-sanitize';
-import { canonicalizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import {
+  canonicalizeOnboardingOption,
+  localizeOnboardingOption,
+} from '@/lib/i18n/onboarding-option-copy';
 import { OnboardingBrandImagePicker } from '@/components/onboarding/onboarding-brand-image-picker';
 import { OnboardingBrandImageProgress } from '@/components/onboarding/onboarding-brand-image-progress';
 import { SiteResetControl } from '@/components/onboarding/site-reset-control';
@@ -474,6 +480,7 @@ export function OnboardingApp() {
 
   const updateState = useCallback(
     (next: OnboardingState) => {
+      onboardingStateRef.current = next;
       setState(next);
       saveOnboardingProgress({ state: next, messages, screen });
     },
@@ -483,9 +490,9 @@ export function OnboardingApp() {
   const goToScreen = useCallback(
     (next: Screen) => {
       setScreen(next);
-      saveOnboardingProgress({ state, messages, screen: next });
+      saveOnboardingProgress({ state: onboardingStateRef.current, messages, screen: next });
     },
-    [messages, state]
+    [messages]
   );
 
   const startOver = useCallback(async () => {
@@ -1070,19 +1077,27 @@ export function OnboardingApp() {
     return () => window.clearTimeout(handle);
   }, [messages, screen, state]);
 
-  const summary = useMemo(
-    () => [
+  const summary = useMemo(() => {
+    const rawAddress = state.addressLine?.trim();
+    const addressDisplay = rawAddress
+      ? localizeOnboardingOption(rawAddress, chatLang)
+      : state.addressParts?.onlineOnly
+        ? localizeOnboardingOption(ONLINE_ONLY_ADDRESS_OPTION, chatLang)
+        : undefined;
+    const layoutDisplay = state.layout
+      ? storeLayoutLabel(chatLang, state.layout)
+      : undefined;
+    return [
       { label: uiString(chatLang, 'companyName'), value: state.companyName },
       { label: uiString(chatLang, 'whatYouSell'), value: state.whatYouSell },
-      { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail || state.email },
+      { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail },
       { label: uiString(chatLang, 'reviewPhone'), value: state.contactPhone },
-      { label: uiString(chatLang, 'address'), value: state.addressLine },
+      { label: uiString(chatLang, 'address'), value: addressDisplay },
       { label: uiString(chatLang, 'brandColor'), value: state.brandColor },
-      { label: uiString(chatLang, 'layout'), value: state.layout },
+      { label: uiString(chatLang, 'layout'), value: layoutDisplay },
       { label: uiString(chatLang, 'productsSummary'), value: String(state.products.length) },
-    ],
-    [chatLang, state]
-  );
+    ];
+  }, [chatLang, state]);
 
   const checkDeployLive = async (version: number) => {
     const res = await fetch(`/api/site-version?version=${version}`);
@@ -1091,7 +1106,7 @@ export function OnboardingApp() {
       window.location.assign('/owner');
       return true;
     }
-    const friendly = 'Your site is still deploying. Refresh this page in a minute to continue.';
+    const friendly = uiString(chatLang, 'launchStillDeploying');
     logOnboardingGenerationFailure('launch', {
       step: 'deploy_wait',
       configVersion: version,
@@ -1119,6 +1134,10 @@ export function OnboardingApp() {
 
   const launch = async () => {
     if (launchInFlightRef.current) return;
+    if (!onboardingStateRef.current.answerReview?.completed) {
+      goToScreen('answer_review');
+      return;
+    }
     launchInFlightRef.current = true;
     setLaunching(true);
     setScreen('progress');
@@ -1365,6 +1384,7 @@ export function OnboardingApp() {
           saving={reviewSaving}
           saveFlash={reviewSavedFlash}
           onLaunch={launch}
+          onCheckAnswers={() => goToScreen('answer_review')}
           launching={launching}
           error={error}
           errorDebug={errorDebug}
@@ -1395,21 +1415,21 @@ export function OnboardingApp() {
         <Card className="mx-auto max-w-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Rocket className="h-5 w-5 text-indigo-600" />
-              Launching your site
+              <Rocket className="h-5 w-5 text-[var(--accent)]" />
+              {uiString(chatLang, 'launchingTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {(progressSteps.length
               ? progressSteps
               : [
-                  { label: 'Working…', state: 'running' },
+                  { label: uiString(chatLang, 'launchWorking'), state: 'running' },
                 ]
             ).map((step) => (
               <div key={step.label} className="flex items-start gap-3 text-sm">
                 <StepDot state={step.state} />
                 <div>
-                  <span>{step.label}</span>
+                  <span>{launchStepLabel(chatLang, step.label)}</span>
                   {step.detail && (
                     <p className="mt-1 text-xs text-red-600">{step.detail}</p>
                   )}
@@ -1418,7 +1438,10 @@ export function OnboardingApp() {
             ))}
             {expectedVersion && (
               <p className="text-xs text-[var(--muted)]">
-                Waiting for deploy version {expectedVersion}…
+                {uiString(chatLang, 'launchWaitingVersion').replace(
+                  '{version}',
+                  String(expectedVersion)
+                )}
               </p>
             )}
             {launchInfo && (
@@ -1433,6 +1456,7 @@ export function OnboardingApp() {
               >
                 <p className="whitespace-pre-wrap">{error}</p>
                 <OnboardingDebugErrorToggle
+                  lang={chatLang}
                   showDebugErrors={showDebugErrors}
                   debug={errorDebug}
                 />
@@ -1710,7 +1734,7 @@ export function OnboardingApp() {
             )}
             {screen === 'chat' &&
             !state.answerReview?.completed &&
-            (state.phase === 'open_chat' || state.phase === 'review') ? (
+            onboardingAnswerReviewEntryAllowed(state) ? (
               <div className="border-t border-[var(--border)]/60 bg-[var(--surface)] px-3 py-2 lg:hidden">
                 <Button
                   type="button"
@@ -1859,6 +1883,7 @@ export function OnboardingApp() {
               <div role="alert" className="px-4 pb-3 text-sm text-red-600 dark:text-red-300">
                 <p>{error}</p>
                 <OnboardingDebugErrorToggle
+                  lang={chatLang}
                   showDebugErrors={showDebugErrors}
                   debug={errorDebug}
                 />
@@ -1914,8 +1939,8 @@ export function OnboardingApp() {
               lang={chatLang}
             />
           )}
-          {state.phase !== 'answer_review' &&
-            (state.phase !== 'review' || !state.answerReview?.completed) && (
+          {(onboardingAnswerReviewEntryAllowed(state) ||
+            (state.answerReview?.completed && state.phase !== 'answer_review')) && (
             <Button
               type="button"
               className="w-full border-0 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500"

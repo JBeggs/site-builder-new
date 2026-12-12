@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { mockApiEnabled } from '@/lib/server/mock-backend';
+import { e2eTestRoutesAllowed } from '@/lib/server/e2e-test-routes';
 import { writeSiteResetProgress } from '@/lib/server/site-reset-progress';
 import { mockSiteResetTasksForTests } from '@/lib/server/site-reset-tasks';
 import { SITE_RESET_STUCK_PUBLISHED_USER_MESSAGE } from '@/lib/server/site-reset-stuck-published';
 
 export async function POST(request: Request) {
-  if (!mockApiEnabled() || process.env.E2E_TEST_HELPERS !== 'true') {
+  if (!e2eTestRoutesAllowed()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
   let companyId: string;

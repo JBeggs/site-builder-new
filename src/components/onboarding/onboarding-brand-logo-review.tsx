@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import type { OnboardingState } from '@/lib/onboarding/types';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 
-export function OnboardingBrandLogoReview({ state }: { lang: string; state: OnboardingState }) {
+export function OnboardingBrandLogoReview({ lang, state }: { lang: string; state: OnboardingState }) {
   const logo = state.logoDataUrl?.trim();
   const [faviconPreview, setFaviconPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,21 +42,21 @@ export function OnboardingBrandLogoReview({ state }: { lang: string; state: Onbo
 
   if (!logo) {
     return (
-      <p className="text-sm text-[var(--muted)]">
-        Add a logo in chat before launch to get a site favicon.
-      </p>
+      <p className="text-sm text-[var(--muted)]">{uiString(lang, 'brandFaviconNoLogo')}</p>
     );
   }
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-[var(--foreground)]">Logo &amp; browser tab icon</p>
-      <p className="text-xs text-[var(--muted)]">
-        We generate a favicon from your logo for browser tabs and home-screen shortcuts.
+      <p className="text-sm font-medium text-[var(--foreground)]">
+        {uiString(lang, 'brandFaviconTitle')}
       </p>
+      <p className="text-xs text-[var(--muted)]">{uiString(lang, 'brandFaviconHint')}</p>
       <div className="flex flex-wrap items-end gap-6">
         <div>
-          <span className="mb-1 block text-xs text-[var(--muted)]">Logo</span>
+          <span className="mb-1 block text-xs text-[var(--muted)]">
+            {uiString(lang, 'brandFaviconLogoLabel')}
+          </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logo}
@@ -64,7 +65,9 @@ export function OnboardingBrandLogoReview({ state }: { lang: string; state: Onbo
           />
         </div>
         <div>
-          <span className="mb-1 block text-xs text-[var(--muted)]">Tab icon</span>
+          <span className="mb-1 block text-xs text-[var(--muted)]">
+            {uiString(lang, 'brandFaviconTabLabel')}
+          </span>
           <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)]">
             {loading ? (
               <span className="text-xs text-[var(--muted)]">…</span>

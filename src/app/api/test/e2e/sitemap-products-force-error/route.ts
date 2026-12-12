@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { mockApiEnabled } from '@/lib/server/mock-backend';
+import { e2eTestRoutesAllowed } from '@/lib/server/e2e-test-routes';
 import { setE2eSitemapProductsThrowMessage } from '@/lib/server/public-api';
 
 function helpersDisabled(): boolean {
-  return !(mockApiEnabled() && process.env.E2E_TEST_HELPERS === 'true');
+  return !e2eTestRoutesAllowed();
 }
 
 export async function POST(request: Request) {

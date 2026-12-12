@@ -17,6 +17,7 @@ export AI_MODEL="${AI_MODEL:-gemini-2.5-flash}"
 export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:3010/api/test/e2e/mock-ai-provider/v1beta/openai/}"
 export E2E_TEST_HELPERS=true
 export NEXT_PUBLIC_E2E_TEST_HELPERS=true
+export E2E_ARTIFACTS_DIR="${E2E_ARTIFACTS_DIR:-/opt/cursor/artifacts}"
 export GITHUB_TOKEN="${GITHUB_TOKEN:-mock-token}"
 export GITHUB_REPO="${GITHUB_REPO:-JBeggs/site-builder-testing}"
 # shellcheck source=e2e/ensure-e2e-build.sh

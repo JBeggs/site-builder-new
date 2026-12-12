@@ -6,6 +6,7 @@ import {
   parseSaPhoneInput,
 } from './onboarding-field-validation';
 import { isFeatureConsentPhaseComplete } from '@/lib/commerce/feature-consent';
+import { contactIsPhoneOnly } from './onboarding-contact';
 import { isScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 const PASSWORD_LIKE = /password saved|saved securely|•{3,}/i;
@@ -49,7 +50,11 @@ export function ruleBasedAnswerFixes(state: OnboardingState): AnswerFixProposal[
       reason: 'This does not look like a valid email address.',
     });
   }
-  if (state.contactEmail && !parseEmailInput(state.contactEmail).ok) {
+  if (
+    state.contactEmail &&
+    !parseEmailInput(state.contactEmail).ok &&
+    !contactIsPhoneOnly(state)
+  ) {
     push(fixes, {
       field: 'contactEmail',
       fieldLabel: 'Contact email',

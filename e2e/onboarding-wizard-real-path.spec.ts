@@ -249,7 +249,7 @@ for (const vp of [
   { width: 375, height: 812 },
 ] as const) {
   test(`(W4) real wizard UI through launch @ ${vp.width}px`, async ({ page }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(240_000);
     await page.setViewportSize(vp);
 
     const email = `wizard-${Date.now()}@e2e.test`;
@@ -258,13 +258,47 @@ for (const vp of [
     await driveWizardToReview(page, email, password);
     await finishAnswerReviewGate(page);
 
-    const confirmPromise = page.waitForRequest(
-      (req) => req.url().includes('/api/onboarding/confirm') && req.method() === 'POST'
-    );
+    const reviewPanel = page.getByTestId('onboarding-review-panel');
+    const persisted = await page.evaluate(() => {
+      const raw = localStorage.getItem('sitebuilder_onboarding_progress_v1');
+      const j = raw ? JSON.parse(raw) : null;
+      return {
+        completed: Boolean(j?.state?.answerReview?.completed),
+        whatYouSell: j?.state?.whatYouSell ?? null,
+      };
+    });
+    expect(persisted.completed, 'answerReview.completed persisted after Continue to review').toBe(true);
+    await page.reload();
+    await expect(reviewPanel).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole('button', { name: /launch my site/i })).toBeVisible();
+    await expect(page.getByTestId('onboarding-review-check-answers')).toHaveCount(0);
+    await reviewPanel.getByText('Account', { exact: true }).first().click();
+    const pwField = page.locator('#review-owner-password');
+    if (!(await pwField.inputValue())) await pwField.fill(password);
+
+    await reviewPanel.getByText('Business', { exact: true }).first().click();
+    const firstText = reviewPanel.locator('input[type="text"], textarea').first();
+    await firstText.fill(`${await firstText.inputValue()} edited`);
+    const recheck = page.getByTestId('onboarding-review-check-answers');
+    await expect(recheck).toBeVisible();
+    await expect(page.getByRole('button', { name: /launch my site/i })).toHaveCount(0);
+    await recheck.click();
+    await expect(page.getByTestId('onboarding-answer-review-panel')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('button', { name: /continue to review/i })).toBeEnabled({ timeout: 60_000 });
+    await page.getByRole('button', { name: /continue to review/i }).click();
+    await expect(reviewPanel).toBeVisible({ timeout: 60_000 });
+
+    let confirmText = '';
+    const confirmResPromise = page.waitForResponse(async (res) => {
+      if (!res.url().includes('/api/onboarding/confirm') || res.request().method() !== 'POST') {
+        return false;
+      }
+      confirmText = await res.text();
+      return true;
+    });
     await page.getByRole('button', { name: /launch my site/i }).click();
-    const confirmReq = await confirmPromise;
-    const confirmRes = await confirmReq.response();
-    const confirmText = (await confirmRes?.text()) || '';
+    const confirmRes = await confirmResPromise;
+    const confirmReq = confirmRes.request();
     console.log('[W4] confirm response', vp.width, confirmRes?.status(), confirmText.slice(0, 200));
     expect(confirmText).not.toContain('answer_review_required');
     expect(confirmRes?.status()).toBe(200);

@@ -179,7 +179,7 @@ export const xh: Record<UiKey, string> = {
   answerReviewAiPartialNote:
     'Iimvavanyo ezenzekelayo zibonakala ngezantsi. Iziphakamiso ze-AI ezingezi zaye zangasebenzi — ungaqhubeka.',
   answerReviewUnavailable:
-    'Asikwazanga ukujonga iimpendulo ngoku. Zama kwakhona okanye uqhubeke kuphononongo.',
+    'Asikwazanga ukujonga iimpendulo ngoku. Zama kwakhona.',
   answerReviewTryAgain: 'Zama kwakhona',
   featureConsentHint: 'Ewe ivula. Hayi okanye Yeqa iyishiya icinyiwe.',
   optionalExtrasTitle: 'Izongezelelo ongazikhetha zesayithi yakho',
@@ -294,4 +294,22 @@ export const xh: Record<UiKey, string> = {
   changeLayout: 'Tshintsha',
   undoLayout: 'Buyisela',
   continueToPages: 'Qhubeka kokuqukethwe kwamaphepha',
+  // needs native speaker review
+  launchingTitle: 'Siqalisa isayithi yakho',
+  launchWorking: 'Sisebenza…',
+  launchStepAccount: 'Ukusetyenziswa kweakhawunti',
+  launchStepProvision: 'Ukubhaliswa kwenkampani nemveliso',
+  launchStepSiteConfig: 'Ukuthunyelwa kwe-site-config.json',
+  launchStepDeploy: 'Silinde ukuhanjiswa kwe-Vercel',
+  launchStillDeploying:
+    'Isayithi yakho isasanywa. Vuselela leli phepha ngomzuzu ukuze uqhubeke.',
+  launchWaitingVersion: 'Silinde uhlobo lokuhlala {version}…',
+  showTechnicalDetails: 'Bonisa iinkcukacha zobugcisa',
+  hideTechnicalDetails: 'Fihla iinkcukacha zobugcisa',
+  brandFaviconNoLogo: 'Yongeza ilogo kwincoko ngaphambi kokuqalisa ukuze ufumane ifavicon yesayithi.',
+  brandFaviconTitle: 'Ilogo ne-icon yethebhu yesiphequluli',
+  brandFaviconHint:
+    'Senza ifavicon kwilogo yakho yethebhu yesiphequluli nezinqamuleli zesikrini sasekhaya.',
+  brandFaviconLogoLabel: 'Ilogo',
+  brandFaviconTabLabel: 'I-icon yethebhu',
 };

@@ -14,17 +14,25 @@ import Link from 'next/link';
 import { formatPaidExtrasSummary } from '@/lib/onboarding/onboarding-pricing';
 import type { AiPlanId } from '@/config/ai-allowances';
 import {
-  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
   FEATURE_CONSENT_UPGRADE_HREF,
   featureCatalogByPlanSections,
-  featureConsentNewsUpgradeLinkLabel,
   featureConsentPlanSectionHeading,
   featureConsentRowCanToggle,
   featureConsentSiteModeLocked,
 } from '@/lib/commerce/feature-consent';
 import type { OnboardingState, PageContentKey } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
-import { featureConsentExplanation } from '@/lib/i18n/feature-consent-copy';
+import {
+  featureConsentCommerceOnlyFeatureHint,
+  featureConsentExplanation,
+  featureConsentNewsPublisherSiteRequiredHint,
+  featureConsentNewsSectionCommerceCopy,
+  featureConsentNewsUpgradeLinkLabelLocalized,
+} from '@/lib/i18n/feature-consent-copy';
+import {
+  canonicalizeOnboardingOption,
+  localizeOnboardingOption,
+} from '@/lib/i18n/onboarding-option-copy';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import type { StoreLayoutId } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
@@ -75,6 +83,7 @@ export function OnboardingReviewPanel({
   onBack,
   onSave,
   onLaunch,
+  onCheckAnswers,
   launching,
   saving,
   saveFlash,
@@ -96,6 +105,7 @@ export function OnboardingReviewPanel({
   onBack: () => void;
   onSave: () => void;
   onLaunch: () => void;
+  onCheckAnswers?: () => void;
   launching: boolean;
   saving?: boolean;
   saveFlash?: boolean;
@@ -370,15 +380,26 @@ export function OnboardingReviewPanel({
           <span className="text-sm text-emerald-600">{uiString(lang, 'reviewSaved')}</span>
         )}
         <div className="flex-1" />
-        <Button className="gap-2" onClick={onLaunch} disabled={launching}>
-          {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-          {uiString(lang, 'launch')}
-        </Button>
+        {!state.answerReview?.completed && onCheckAnswers ? (
+          <Button
+            className="gap-2 min-h-11"
+            onClick={onCheckAnswers}
+            data-testid="onboarding-review-check-answers"
+          >
+            {uiString(lang, 'checkMyAnswers')}
+          </Button>
+        ) : (
+          <Button className="gap-2" onClick={onLaunch} disabled={launching}>
+            {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+            {uiString(lang, 'launch')}
+          </Button>
+        )}
       </footer>
       {error && (
         <div className="space-y-2 px-4 pb-2 sm:px-6">
           <p className="text-sm text-red-600">{error}</p>
           <OnboardingDebugErrorToggle
+            lang={lang}
             showDebugErrors={Boolean(showDebugErrors)}
             debug={errorDebug}
           />
@@ -481,9 +502,21 @@ function BusinessTab({
       <Field label={uiString(lang, 'reviewIdealCustomers')} value={state.targetCustomers} onChange={(v) => onChange({ ...state, targetCustomers: v })} />
       <Field label={uiString(lang, 'reviewTone')} value={state.toneOfVoice} onChange={(v) => onChange({ ...state, toneOfVoice: v })} />
       <Field label={uiString(lang, 'reviewUnique')} textarea value={state.uniqueSellingPoints} onChange={(v) => onChange({ ...state, uniqueSellingPoints: v })} />
-      <Field label={uiString(lang, 'reviewServiceArea')} value={state.serviceArea} onChange={(v) => onChange({ ...state, serviceArea: v })} />
+      <Field
+        label={uiString(lang, 'reviewServiceArea')}
+        value={localizeOnboardingOption(state.serviceArea ?? '', lang) || state.serviceArea}
+        onChange={(v) =>
+          onChange({ ...state, serviceArea: canonicalizeOnboardingOption(v, lang) })
+        }
+      />
       <Field label={uiString(lang, 'reviewHours')} value={state.openingHours} onChange={(v) => onChange({ ...state, openingHours: v })} />
-      <Field label={uiString(lang, 'reviewPrimaryCta')} value={state.primaryCta} onChange={(v) => onChange({ ...state, primaryCta: v })} />
+      <Field
+        label={uiString(lang, 'reviewPrimaryCta')}
+        value={localizeOnboardingOption(state.primaryCta ?? '', lang) || state.primaryCta}
+        onChange={(v) =>
+          onChange({ ...state, primaryCta: canonicalizeOnboardingOption(v, lang) })
+        }
+      />
     </div>
   );
 }
@@ -607,9 +640,23 @@ function ContactTab({
 
   return (
     <div className="space-y-3">
-      <Field label={uiString(lang, 'address')} value={state.addressLine} onChange={(v) => onChange({ ...state, addressLine: v })} />
+      <Field
+        label={uiString(lang, 'address')}
+        value={localizeOnboardingOption(state.addressLine ?? '', lang) || state.addressLine}
+        onChange={(v) =>
+          onChange({ ...state, addressLine: canonicalizeOnboardingOption(v, lang) })
+        }
+      />
       <p className="text-xs text-[var(--muted)]">{uiString(lang, 'reviewContactEmailHint')}</p>
-      <FieldWithSuggestions field="contactEmail" proposals={proposals} onAccept={onAccept} lang={lang} label={uiString(lang, 'contactEmail')} value={state.contactEmail || state.email} onChange={(v) => onChange({ ...state, contactEmail: v })} />
+      <FieldWithSuggestions
+        field="contactEmail"
+        proposals={proposals}
+        onAccept={onAccept}
+        lang={lang}
+        label={uiString(lang, 'contactEmail')}
+        value={state.contactEmail}
+        onChange={(v) => onChange({ ...state, contactEmail: v })}
+      />
       <FieldWithSuggestions
         field="contactPhone"
         proposals={proposals}
@@ -713,12 +760,12 @@ function FeaturesTab({
             </h4>
             {newsSectionOnCommerce ? (
               <p className="text-xs leading-relaxed text-[var(--muted)]">
-                {FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY}{' '}
+                {featureConsentNewsSectionCommerceCopy(scripted)}{' '}
                 <Link
                   href={FEATURE_CONSENT_UPGRADE_HREF}
                   className="font-medium text-[var(--accent)] underline underline-offset-2"
                 >
-                  {featureConsentNewsUpgradeLinkLabel()}
+                  {featureConsentNewsUpgradeLinkLabelLocalized(scripted)}
                 </Link>
               </p>
             ) : null}
@@ -743,16 +790,16 @@ function FeaturesTab({
                         <p className="text-xs text-[var(--muted)]">
                           {f.newsOnly ? (
                             <>
-                              Needs a full news publisher site.{' '}
+                              {featureConsentNewsPublisherSiteRequiredHint(scripted)}{' '}
                               <Link
                                 href={FEATURE_CONSENT_UPGRADE_HREF}
                                 className="font-medium text-[var(--accent)] underline underline-offset-2"
                               >
-                                {featureConsentNewsUpgradeLinkLabel()}
+                                {featureConsentNewsUpgradeLinkLabelLocalized(scripted)}
                               </Link>
                             </>
                           ) : (
-                            'For online shop sites only.'
+                            featureConsentCommerceOnlyFeatureHint(scripted)
                           )}
                         </p>
                       ) : null}

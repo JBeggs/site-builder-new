@@ -254,7 +254,22 @@ export type UiKey =
   | 'layoutChosen'
   | 'changeLayout'
   | 'undoLayout'
-  | 'continueToPages';
+  | 'continueToPages'
+  | 'launchingTitle'
+  | 'launchWorking'
+  | 'launchStepAccount'
+  | 'launchStepProvision'
+  | 'launchStepSiteConfig'
+  | 'launchStepDeploy'
+  | 'launchStillDeploying'
+  | 'launchWaitingVersion'
+  | 'showTechnicalDetails'
+  | 'hideTechnicalDetails'
+  | 'brandFaviconNoLogo'
+  | 'brandFaviconTitle'
+  | 'brandFaviconHint'
+  | 'brandFaviconLogoLabel'
+  | 'brandFaviconTabLabel';
 
 export const ONBOARDING_UI_KEYS: UiKey[] = [
   'startOver',
@@ -496,6 +511,21 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'changeLayout',
   'undoLayout',
   'continueToPages',
+  'launchingTitle',
+  'launchWorking',
+  'launchStepAccount',
+  'launchStepProvision',
+  'launchStepSiteConfig',
+  'launchStepDeploy',
+  'launchStillDeploying',
+  'launchWaitingVersion',
+  'showTechnicalDetails',
+  'hideTechnicalDetails',
+  'brandFaviconNoLogo',
+  'brandFaviconTitle',
+  'brandFaviconHint',
+  'brandFaviconLogoLabel',
+  'brandFaviconTabLabel',
 ];
 
 export const ONBOARDING_UI_EN: Record<UiKey, string> = {
@@ -674,7 +704,7 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   answerReviewAiPartialNote:
     'Automated checks are shown below. Extra AI suggestions could not run — you can still continue.',
   answerReviewUnavailable:
-    'We could not run the answer check right now. You can try again or continue to review.',
+    'We could not run the answer check right now. You can try again.',
   answerReviewTryAgain: 'Try again',
   featureConsentHint: 'Yes turns it on. No or Skip leaves it off.',
   optionalExtrasTitle: 'Optional extras for your site',
@@ -789,6 +819,23 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   changeLayout: 'Change',
   undoLayout: 'Undo',
   continueToPages: 'Continue to page content',
+  launchingTitle: 'Launching your site',
+  launchWorking: 'Working…',
+  launchStepAccount: 'Account setup',
+  launchStepProvision: 'Registering company & products',
+  launchStepSiteConfig: 'Committing site-config.json',
+  launchStepDeploy: 'Waiting for Vercel deploy',
+  launchStillDeploying:
+    'Your site is still deploying. Refresh this page in a minute to continue.',
+  launchWaitingVersion: 'Waiting for deploy version {version}…',
+  showTechnicalDetails: 'Show technical details',
+  hideTechnicalDetails: 'Hide technical details',
+  brandFaviconNoLogo: 'Add a logo in chat before launch to get a site favicon.',
+  brandFaviconTitle: 'Logo & browser tab icon',
+  brandFaviconHint:
+    'We generate a favicon from your logo for browser tabs and home-screen shortcuts.',
+  brandFaviconLogoLabel: 'Logo',
+  brandFaviconTabLabel: 'Tab icon',
 };
 
 const en = ONBOARDING_UI_EN;
@@ -970,7 +1017,7 @@ const af: Record<UiKey, string> = {
   answerReviewAiPartialNote:
     'Outomatiese kontroles word hieronder gewys. Ekstra KI-voorstelle kon nie loop nie — jy kan steeds voortgaan.',
   answerReviewUnavailable:
-    'Ons kon nie nou die antwoord-nagaan loop nie. Probeer weer of gaan voort na hersiening.',
+    'Ons kon nie nou die antwoord-nagaan loop nie. Probeer weer.',
   answerReviewTryAgain: 'Probeer weer',
   featureConsentHint: 'Ja skakel dit aan. Nee of Slaan oor laat dit af.',
   optionalExtrasTitle: 'Opsionele ekstras vir jou werf',
@@ -1085,6 +1132,24 @@ const af: Record<UiKey, string> = {
   changeLayout: 'Verander',
   undoLayout: 'Ontdoen',
   continueToPages: 'Gaan voort na bladsy-inhoud',
+  // needs native speaker review
+  launchingTitle: 'Besig om jou werf te lans',
+  launchWorking: 'Besig…',
+  launchStepAccount: 'Rekening-opstelling',
+  launchStepProvision: 'Registreer maatskappy en produkte',
+  launchStepSiteConfig: 'Publiseer site-config.json',
+  launchStepDeploy: 'Wag vir Vercel-ontplooiing',
+  launchStillDeploying:
+    'Jou werf word nog ontplooi. Herlaai hierdie bladsy oor \'n minuut om voort te gaan.',
+  launchWaitingVersion: 'Wag vir ontplooi-weergawe {version}…',
+  showTechnicalDetails: 'Wys tegniese besonderhede',
+  hideTechnicalDetails: 'Versteek tegniese besonderhede',
+  brandFaviconNoLogo: 'Voeg \'n logo in klets by voor lansering om \'n werf-favikon te kry.',
+  brandFaviconTitle: 'Logo en blaaier-oortjie-ikoon',
+  brandFaviconHint:
+    'Ons genereer \'n favikon uit jou logo vir blaaier-oortjies en tuisskerm-kortpaaie.',
+  brandFaviconLogoLabel: 'Logo',
+  brandFaviconTabLabel: 'Oortjie-ikoon',
 };
 
 const zu: Record<UiKey, string> = {
@@ -1264,7 +1329,7 @@ const zu: Record<UiKey, string> = {
   answerReviewAiPartialNote:
     'Izihlolo ezenzakalelayo zivezwa ngezansi. Iziphakamiso ze-AI ezingeziwe azikwazanga ukusebenza — usengaqhubeka.',
   answerReviewUnavailable:
-    'Asikwazanga ukuhlola izimpendulo manje. Zama futhi noma qhubeka nokubuyekeza.',
+    'Asikwazanga ukuhlola izimpendulo manje. Zama futhi.',
   answerReviewTryAgain: 'Zama futhi',
   featureConsentHint: 'Yebo ivula. Cha noma Yeqa kuyishiya icishiwe.',
   optionalExtrasTitle: 'Izengezo ongazikhetha zesayithi lakho',
@@ -1379,6 +1444,24 @@ const zu: Record<UiKey, string> = {
   changeLayout: 'Shintsha',
   undoLayout: 'Buyisela',
   continueToPages: 'Qhubeka kokuqukethwe kwekhasi',
+  // needs native speaker review
+  launchingTitle: 'Siqala isayithi lakho',
+  launchWorking: 'Sisebenza…',
+  launchStepAccount: 'Ukusethwa kwe-akhawunti',
+  launchStepProvision: 'Ukubhalisa inkampani nemikhiqizo',
+  launchStepSiteConfig: 'Ukuthumela i-site-config.json',
+  launchStepDeploy: 'Silinde ukuthunyelwa kwe-Vercel',
+  launchStillDeploying:
+    'Isayithi lakho lisathunyelwa. Vuselela leli khasi ngomzuzu ukuze uqhubeke.',
+  launchWaitingVersion: 'Silinde uhlobo lokuthumela {version}…',
+  showTechnicalDetails: 'Bonisa imininingwane yobuchwepheshe',
+  hideTechnicalDetails: 'Fihla imininingwane yobuchwepheshe',
+  brandFaviconNoLogo: 'Engeza ilogo engxoxweni ngaphambi kokuqalisa ukuze uthole ifavicon yesayithi.',
+  brandFaviconTitle: 'Ilogo ne-icon yethebhu yesiphequluli',
+  brandFaviconHint:
+    'Sikhiqiza ifavicon kusuka kulo logo wethebhu yesiphequluli nezinqamuleli zesikrini sasekhaya.',
+  brandFaviconLogoLabel: 'Ilogo',
+  brandFaviconTabLabel: 'Icon yethebhu',
 };
 
 const scriptedTables: Record<ScriptedChatLang, Record<UiKey, string>> = {
@@ -1396,4 +1479,23 @@ export function uiString(lang: string | undefined, key: UiKey): string {
     console.warn(`[onboarding-ui] no static copy for ${code}.${key}`);
   }
   return en[key];
+}
+
+const LAUNCH_STEP_UI_KEY: Record<string, UiKey> = {
+  'Account setup': 'launchStepAccount',
+  'Registering company & products': 'launchStepProvision',
+  'Committing site-config.json': 'launchStepSiteConfig',
+  'Commit site config': 'launchStepSiteConfig',
+  'Waiting for Vercel deploy': 'launchStepDeploy',
+  'Vercel deploy': 'launchStepDeploy',
+  'Working…': 'launchWorking',
+};
+
+/** Localize launch progress step labels returned in English from the server. */
+export function launchStepLabel(lang: string | undefined, englishLabel: string): string {
+  const trimmed = englishLabel.trim();
+  const key = LAUNCH_STEP_UI_KEY[trimmed];
+  if (key) return uiString(lang, key);
+  if (/vercel/i.test(trimmed)) return uiString(lang, 'launchStepDeploy');
+  return englishLabel;
 }

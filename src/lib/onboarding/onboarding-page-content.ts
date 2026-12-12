@@ -89,7 +89,7 @@ export function draftPageHero(
   const tone = state.toneOfVoice?.trim();
   const usp = state.uniqueSellingPoints?.trim();
   const customers = state.targetCustomers?.trim();
-  const cta = state.primaryCta?.trim() || ctaDefault(lang);
+  const ctaCanonical = state.primaryCta?.trim() || 'Get in touch';
   const area = state.serviceArea?.trim() || state.addressLine?.trim();
   const sell = state.whatYouSell?.trim() || state.description?.trim();
 
@@ -110,7 +110,12 @@ export function draftPageHero(
   }
 
   if (key === 'contact') {
-    const intro = contactIntroParts(lang, { name, hours: state.openingHours, area, cta });
+    const intro = contactIntroParts(lang, {
+      name,
+      hours: state.openingHours,
+      area,
+      cta: ctaCanonical,
+    });
     return {
       title: contactTitle(lang),
       heading: contactHeading(lang, name),
@@ -118,7 +123,7 @@ export function draftPageHero(
     };
   }
 
-  const intro = shopIntroParts(lang, { name, sell, usp, cta });
+  const intro = shopIntroParts(lang, { name, sell, usp, cta: ctaCanonical });
   return {
     title: state.siteMode === 'news' ? sectionsTitle(lang) : shopTitle(lang),
     heading:
@@ -175,8 +180,18 @@ function productsHeading(lang: ScriptedChatLang, name: string): string {
   };
   return p[lang];
 }
-function ctaDefault(lang: ScriptedChatLang): string {
-  return { en: 'Get in touch', af: 'Kontak ons', zu: 'Sithinte', xh: 'Siqhagamshelane' }[lang];
+function localizedScopeLabel(lang: ScriptedChatLang, area: string): string {
+  const trimmed = area.trim();
+  if (!trimmed) return trimmed;
+  if (isDeliveryScopeAreaLabel(trimmed)) {
+    return localizeOnboardingOption(trimmed, lang);
+  }
+  return trimmed;
+}
+
+function localizedCtaInSentence(lang: ScriptedChatLang, cta: string): string {
+  const localized = localizeOnboardingOption(cta.trim(), lang);
+  return localized || cta.trim();
 }
 
 function aboutIntroParts(
@@ -210,9 +225,10 @@ function aboutIntroParts(
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
     p.area &&
       (isDeliveryScopeAreaLabel(p.area)
-        ? p.area.endsWith('.')
-          ? p.area
-          : `${p.area}.`
+        ? (() => {
+            const label = localizedScopeLabel(lang, p.area!);
+            return label.endsWith('.') ? label : `${label}.`;
+          })()
         : s(
             `Based in ${p.area}, we are easy to reach when you need us.`,
             `Gebaseer in ${p.area} — maklik om ons te bereik.`,
@@ -253,21 +269,25 @@ function contactIntroParts(
       ),
     p.area &&
       (isDeliveryScopeAreaLabel(p.area)
-        ? p.area.endsWith('.')
-          ? p.area
-          : `${p.area}.`
+        ? (() => {
+            const label = localizedScopeLabel(lang, p.area!);
+            return label.endsWith('.') ? label : `${label}.`;
+          })()
         : s(
             `We serve ${p.area}.`,
             `Ons bedien ${p.area}.`,
             `Sihlinzeka e-${p.area}.`,
             `Sinikezela kwi-${p.area}.`
           )),
-    s(
-      `Your next step: ${p.cta}.`,
-      `Jou volgende stap: ${p.cta}.`,
-      `Isinyathelo sakho esilandelayo: ${p.cta}.`,
-      `Inyathelo yakho elandelayo: ${p.cta}.`
-    ),
+    (() => {
+      const ctaLabel = localizedCtaInSentence(lang, p.cta);
+      return s(
+        `Your next step: ${ctaLabel}.`,
+        `Jou volgende stap: ${ctaLabel}.`,
+        `Isinyathelo sakho esilandelayo: ${ctaLabel}.`,
+        `Inyathelo yakho elandelayo: ${ctaLabel}.`
+      );
+    })(),
   ]
     .filter(Boolean)
     .join(' ');
@@ -288,7 +308,7 @@ function shopIntroParts(
         `Jonga ${p.sell} evela ku-${p.name}.`
       ),
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
-    p.cta && formatShopReadyCtaPhrase(lang, p.cta),
+    p.cta && formatShopReadyCtaPhrase(lang, p.cta.trim()),
   ].filter(Boolean) as string[];
 }
 

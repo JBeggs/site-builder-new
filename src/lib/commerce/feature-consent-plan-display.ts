@@ -1,5 +1,5 @@
 import { AI_PLANS, type AiPlanId } from '@/config/ai-allowances';
-import { planPublicLabel, planPublicLabelLocalized } from '@/config/plan-display';
+import { planPublicLabelLocalized } from '@/config/plan-display';
 import { formatZarAmount } from '@/config/zar-format';
 import { PLAN_FEATURES, planFeatures } from '@/config/plan-features';
 import type { ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
@@ -89,13 +89,12 @@ export function featureConsentPlanSectionHeading(
   };
 }
 
-/** Intro copy for the owner Feature choices panel (two sentences). */
-export const FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY =
-  'The News plan turns your site into a full local news publisher with articles, categories, and search — not an add-on to a shop.';
-
-export function featureConsentNewsUpgradeLinkLabel(): string {
-  return `Upgrade to ${planPublicLabel('news')}`;
-}
+export {
+  FEATURE_CONSENT_NEWS_SECTION_COMMERCE_COPY,
+  featureConsentNewsSectionCommerceCopy,
+  featureConsentNewsUpgradeLinkLabel,
+  featureConsentNewsUpgradeLinkLabelLocalized,
+} from '@/lib/i18n/feature-consent-copy';
 
 export const FEATURE_CONSENT_COMMERCE_ONLY_LOCKED_COPY =
   'This option is for online shop sites. It does not apply while your site runs as a news publisher.';

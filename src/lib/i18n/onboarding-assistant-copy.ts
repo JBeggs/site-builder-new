@@ -573,6 +573,11 @@ export function assistantMessage(
   return text;
 }
 
+export function storeLayoutLabel(lang: string | undefined, layoutId: StoreLayoutId): string {
+  const code: ScriptedChatLang = isScriptedChatLang(lang) ? lang : 'en';
+  return LAYOUT_LABEL[code][layoutId] ?? LAYOUT_LABEL.en[layoutId];
+}
+
 export function layoutPickerBody(lang: string | undefined): string {
   const code: ScriptedChatLang = isScriptedChatLang(lang) ? lang : 'en';
   const intro = assistantMessage(code, 'layoutChooseIntro');

@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import type { OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
 import { formatOnboardingDebugErrorLine } from '@/lib/onboarding/onboarding-debug-client';
+import { uiString } from '@/lib/i18n/onboarding-ui';
 
 export function OnboardingDebugErrorToggle({
+  lang = 'en',
   showDebugErrors,
   debug,
 }: {
+  lang?: string;
   showDebugErrors: boolean;
   debug?: OnboardingClientDebugError | null;
 }) {
@@ -27,7 +30,7 @@ export function OnboardingDebugErrorToggle({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        {open ? 'Hide technical details' : 'Show technical details'}
+        {open ? uiString(lang, 'hideTechnicalDetails') : uiString(lang, 'showTechnicalDetails')}
       </button>
     </div>
   );

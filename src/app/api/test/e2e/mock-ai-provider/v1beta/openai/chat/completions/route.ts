@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
+import { e2eTestRoutesAllowed } from '@/lib/server/e2e-test-routes';
 
 /**
  * E2E-only mock OpenAI-compatible chat completions for answer review and owner SEO tests.
  * Enabled when NEXT_PUBLIC_E2E_TEST_HELPERS=true (see e2e/start-server.sh AI_BASE_URL).
  */
 export async function POST(request: Request) {
-  if (process.env.E2E_TEST_HELPERS !== 'true' && process.env.NEXT_PUBLIC_E2E_TEST_HELPERS !== 'true') {
+  if (!e2eTestRoutesAllowed()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 

@@ -62,6 +62,8 @@ const PHASE_PIPELINE: OnboardingPhase[] = [
   'complete',
 ];
 
+const POST_SETUP_LOOP = new Set<OnboardingPhase>(['answer_review', 'review', 'open_chat']);
+
 function phaseIndex(phase: OnboardingPhase): number {
   const i = PHASE_PIPELINE.indexOf(phase);
   return i < 0 ? 0 : i;
@@ -103,8 +105,12 @@ export function pickNewestOnboardingSnapshot(
   if (server?.state && local?.state) {
     const serverIdx = phaseIndex(server.state.phase);
     const localIdx = phaseIndex(local.state.phase);
-    if (serverIdx > localIdx) return server;
-    if (localIdx > serverIdx) return local;
+    const bothPostSetup =
+      POST_SETUP_LOOP.has(server.state.phase) && POST_SETUP_LOOP.has(local.state.phase);
+    if (!bothPostSetup) {
+      if (serverIdx > localIdx) return server;
+      if (localIdx > serverIdx) return local;
+    }
   }
   if (st > lt) return server;
   if (lt > st) return local;

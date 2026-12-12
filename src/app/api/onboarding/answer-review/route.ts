@@ -37,6 +37,7 @@ export async function POST(request: Request) {
         proposals: result.proposals,
         usesOwnerAiAllowance: result.usedOwnerAiAllowance,
         aiStatus: result.aiStatus,
+        answerReviewDebugNotes: result.debugNotes,
       })
     );
   } catch (err) {

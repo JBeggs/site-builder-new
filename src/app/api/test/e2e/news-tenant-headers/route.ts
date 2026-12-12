@@ -4,9 +4,10 @@ import {
   e2eLastPublishedListTenantHeaders,
   serverListPublishedArticles,
 } from '@/lib/server/news-backend';
+import { e2eTestRoutesAllowed } from '@/lib/server/e2e-test-routes';
 
 export async function GET() {
-  if (process.env.NEXT_PUBLIC_E2E_TEST_HELPERS !== 'true') {
+  if (!e2eTestRoutesAllowed()) {
     return NextResponse.json({ error: 'E2E helpers disabled' }, { status: 404 });
   }
   const config = await loadSiteConfigFromDisk();

@@ -1,6 +1,14 @@
 import type { OnboardingState } from './types';
 import { isOwnerEmailContactLabel } from './onboarding-quick-reply-policy';
 
+/** Visitor contact is phone-only (no customer email on file). */
+export function contactIsPhoneOnly(state: OnboardingState): boolean {
+  if (state.contactStepSkipped) return false;
+  const hasPhone = Boolean(state.contactPhone?.trim());
+  const hasEmail = Boolean(state.contactEmail?.trim());
+  return hasPhone && !hasEmail;
+}
+
 export function isContactComplete(state: OnboardingState): boolean {
   if (state.contactStepSkipped) return true;
   const hasEmail = Boolean(state.contactEmail?.trim());
