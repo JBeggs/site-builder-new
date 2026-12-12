@@ -42,6 +42,8 @@ export function OnboardingAnswerReviewPanel({
   const stateRef = useRef(state);
   stateRef.current = state;
   const [reloadKey, setReloadKey] = useState(0);
+  const showDebugErrorsRef = useRef(showDebugErrors);
+  showDebugErrorsRef.current = showDebugErrors;
 
   const runReview = useCallback(
     async (signal: AbortSignal) => {
@@ -75,7 +77,7 @@ export function OnboardingAnswerReviewPanel({
             });
             setFatal(true);
             setFatalDebug(
-              onboardingFailureDebug(showDebugErrors || Boolean(data.showDebugErrors), {
+              onboardingFailureDebug(showDebugErrorsRef.current || Boolean(data.showDebugErrors), {
                 ...data,
                 httpStatus: res.status,
                 error: friendly,
@@ -96,7 +98,7 @@ export function OnboardingAnswerReviewPanel({
         });
         setFatal(true);
         setFatalDebug(
-          onboardingFailureDebug(showDebugErrors || Boolean(data.showDebugErrors), {
+          onboardingFailureDebug(showDebugErrorsRef.current || Boolean(data.showDebugErrors), {
             ...data,
             httpStatus: res.status,
             error: friendly,
@@ -112,7 +114,7 @@ export function OnboardingAnswerReviewPanel({
         });
         setFatal(true);
         setFatalDebug(
-          showDebugErrors
+          showDebugErrorsRef.current
             ? {
                 step: 'answer_review',
                 code: 'network_error',
@@ -126,7 +128,7 @@ export function OnboardingAnswerReviewPanel({
         }
       }
     },
-    [ingestOnboardingApiMeta, showDebugErrors]
+    [ingestOnboardingApiMeta]
   );
 
   useEffect(() => {

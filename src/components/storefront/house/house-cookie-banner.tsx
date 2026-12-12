@@ -16,7 +16,14 @@ function setCookiePad(pixels: string | null) {
   document.documentElement.style.setProperty(COOKIE_PAD_VAR, pixels);
 }
 
-export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolean }) {
+export function HouseCookieBanner({
+  showPrivacyLink,
+  placement = 'fixed',
+}: {
+  showPrivacyLink: boolean;
+  /** Below sm: inline at page top. sm+: fixed bottom with body padding. */
+  placement?: 'fixed' | 'inline';
+}) {
   const [visible, setVisible] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -30,8 +37,8 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
   }, []);
 
   useEffect(() => {
-    if (!visible || !barRef.current) {
-      setCookiePad(null);
+    if (placement !== 'fixed' || !visible || !barRef.current) {
+      if (placement === 'fixed') setCookiePad(null);
       return;
     }
     const el = barRef.current;
@@ -46,7 +53,7 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
       ro.disconnect();
       setCookiePad(null);
     };
-  }, [visible]);
+  }, [visible, placement]);
 
   if (!visible) return null;
 
@@ -56,11 +63,17 @@ export function HouseCookieBanner({ showPrivacyLink }: { showPrivacyLink: boolea
     setCookiePad(null);
   };
 
+  const positionClass =
+    placement === 'inline'
+      ? 'relative z-30 border-b border-[var(--border)] shadow-sm'
+      : 'fixed bottom-0 left-0 right-0 z-[60] border-t border-[var(--border)] shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-sm dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)] max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]';
+
   return (
     <div
       ref={barRef}
       data-testid="storefront-cookie-banner"
-      className="fixed bottom-0 left-0 right-0 z-[60] border-t border-[var(--border)] bg-[var(--surface-elevated)]/98 px-3 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] backdrop-blur-sm max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-2 dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)]"
+      data-cookie-placement={placement}
+      className={`${positionClass} bg-[var(--surface-elevated)]/98 px-3 py-2 sm:px-4 sm:py-2`}
       role="dialog"
       aria-label="Cookie notice"
     >

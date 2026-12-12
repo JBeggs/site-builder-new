@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Loader2, Rocket, Save, X } from 'lucide-react';
 import { onboardingOwnerPreviewContent } from '@/lib/onboarding/onboarding-owner-preview-content';
 import { Button } from '@/components/ui/button';
@@ -55,6 +55,7 @@ import {
 } from '@/lib/onboarding/onboarding-registration-tokens';
 import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
 import { formatPlanPriceLine, planPublicLabelLocalized } from '@/config/plan-display';
+import { invalidateCompletedAnswerReview } from '@/lib/onboarding/invalidate-answer-review';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
   business: 'reviewTabBusiness',
@@ -112,6 +113,12 @@ export function OnboardingReviewPanel({
 }) {
   const scripted = asScriptedChatLang(lang);
   const proposals = state.answerReview?.proposals ?? [];
+  const pushState = useCallback(
+    (next: OnboardingState) => {
+      onChange(invalidateCompletedAnswerReview(Boolean(state.answerReview?.completed), next));
+    },
+    [onChange, state.answerReview?.completed]
+  );
   const tabIssues = useMemo(() => reviewTabIssueMap(state, proposals), [state, proposals]);
   const visibleTabs = REVIEW_TAB_ORDER.filter(
     (t) => state.siteMode !== 'news' || (t !== 'products' && t !== 'pages')
@@ -247,16 +254,16 @@ export function OnboardingReviewPanel({
 
           <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-28 sm:p-6 sm:pb-28">
             {tab === 'business' && (
-              <BusinessTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+              <BusinessTab lang={lang} state={state} onChange={pushState} proposals={proposals} onAccept={acceptProposal} />
             )}
             {tab === 'brand' && (
-              <BrandTab lang={lang} state={state} onChange={onChange} />
+              <BrandTab lang={lang} state={state} onChange={pushState} />
             )}
             {tab === 'contact' && (
               <ContactTab
                 lang={lang}
                 state={state}
-                onChange={onChange}
+                onChange={pushState}
                 proposals={proposals}
                 onAccept={acceptProposal}
                 onboardingSessionToken={onboardingSessionToken}
@@ -266,14 +273,14 @@ export function OnboardingReviewPanel({
               <AccountTab
                 lang={lang}
                 state={state}
-                onChange={onChange}
+                onChange={pushState}
                 proposals={proposals}
                 onAccept={acceptProposal}
                 onboardingSessionToken={onboardingSessionToken}
               />
             )}
             {tab === 'pages' && (
-              <PagesTab lang={lang} state={state} onChange={onChange} proposals={proposals} onAccept={acceptProposal} />
+              <PagesTab lang={lang} state={state} onChange={pushState} proposals={proposals} onAccept={acceptProposal} />
             )}
             {tab === 'products' && (
               <ProductsTab lang={lang} state={state} />
@@ -282,7 +289,7 @@ export function OnboardingReviewPanel({
               <FeaturesTab lang={lang} state={state} scripted={scripted} proposals={proposals} onAccept={acceptProposal} />
             )}
             {tab === 'plan' && (
-              <PlanTab lang={lang} state={state} onChange={onChange} />
+              <PlanTab lang={lang} state={state} onChange={pushState} />
             )}
           </div>
         </div>

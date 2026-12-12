@@ -189,7 +189,7 @@ export default function CheckoutPage() {
             Cart and checkout are not available on this site. Please contact the shop to place an
             order.
           </p>
-          <Link href="/contact" className="text-sm text-[var(--accent)] underline">
+          <Link href="/contact" className="inline-flex min-h-6 items-center text-sm text-[var(--accent)] underline">
             Go to contact page
           </Link>
         </div>

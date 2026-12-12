@@ -71,12 +71,11 @@ Do not propose changing password. Max 8 fixes. Field paths: companyName, email, 
 export async function buildAnswerReviewProposals(
   state: OnboardingState
 ): Promise<AnswerReviewBuildResult> {
-  const rules = ruleProposals(state);
-
-  if (process.env.E2E_ANSWER_REVIEW_RULES_ONLY === '1' || !aiConfigured()) {
-    return { proposals: rules, usedOwnerAiAllowance: false, aiStatus: 'none' };
+  if (!aiConfigured()) {
+    throw new Error('Answer review requires AI configuration (AI_API_KEY is not set).');
   }
 
+  const rules = ruleProposals(state);
   const aiFixes = await aiAnswerProposals(state);
   return {
     proposals: mergeProposals(rules, aiFixes),

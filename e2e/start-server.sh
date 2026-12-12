@@ -12,11 +12,9 @@ export MOCK_API=true
 export NEXT_PUBLIC_MOCK_API=true
 export SITE_BUILDER_REGISTRATION_SECRET="${SITE_BUILDER_REGISTRATION_SECRET:-e2e-site-builder-registration-secret}"
 export SHOW_DEBUG_ERRORS=true
-export AI_API_KEY="${AI_API_KEY:-e2e-invalid-ai-key}"
-# W4 and answer-review panel: rule checks only (mock AI URL is unreachable).
-export E2E_ANSWER_REVIEW_RULES_ONLY=1
+export AI_API_KEY="${AI_API_KEY:-e2e-mock-ai-key}"
 export AI_MODEL="${AI_MODEL:-gemini-2.5-flash}"
-export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:59247/unreachable}"
+export AI_BASE_URL="${AI_BASE_URL:-http://127.0.0.1:3010/api/test/e2e/mock-ai-provider/v1beta/openai/}"
 export E2E_TEST_HELPERS=true
 export NEXT_PUBLIC_E2E_TEST_HELPERS=true
 export GITHUB_TOKEN="${GITHUB_TOKEN:-mock-token}"

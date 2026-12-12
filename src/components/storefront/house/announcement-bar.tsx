@@ -38,7 +38,7 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className="font-medium text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center font-medium text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
                 {link.label}
               </Link>
@@ -73,7 +73,7 @@ export function UtilityBarRow({ config }: { config: SiteConfig }) {
             <Link
               key={link.href}
               href={link.href}
-              className="font-medium text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              className="inline-flex min-h-6 min-w-6 items-center justify-center font-medium text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
               {link.label}
             </Link>

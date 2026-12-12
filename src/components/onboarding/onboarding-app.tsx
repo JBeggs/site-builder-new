@@ -1906,7 +1906,8 @@ export function OnboardingApp() {
               lang={chatLang}
             />
           )}
-          {state.phase !== 'review' && state.phase !== 'answer_review' && (
+          {state.phase !== 'answer_review' &&
+            (state.phase !== 'review' || !state.answerReview?.completed) && (
             <Button
               type="button"
               className="w-full border-0 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500"

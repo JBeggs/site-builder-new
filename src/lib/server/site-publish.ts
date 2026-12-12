@@ -269,8 +269,10 @@ export async function commitSiteConfigToRepo(params: {
   // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
   // committing site-config.json only switches the tenant on — redeploy picks up new template code.
   const brandAssets = await brandAssetsForRepoCommit(params.state);
+  const publicContactEmail = params.state.contactEmail?.trim() || undefined;
   const companyForSite = {
     ...params.company,
+    email: publicContactEmail ?? '',
     logo_url: brandAssets.logoPublicPath || params.company.logo_url || '',
   };
 
@@ -279,7 +281,7 @@ export async function commitSiteConfigToRepo(params: {
   const policyNameContact = {
     name: params.state.companyName || params.company.name,
     contact: {
-      email: params.state.contactEmail || params.state.email || params.company.email,
+      email: publicContactEmail,
       phone: params.state.contactPhone || params.company.phone,
       addressLine: params.state.addressLine,
     },

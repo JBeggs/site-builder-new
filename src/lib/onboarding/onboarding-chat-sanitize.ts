@@ -68,7 +68,12 @@ function isLegacyIntro(content: string): boolean {
 /** One client-side opening; drop duplicate language intros and legacy password greets. */
 export function normalizeOnboardingMessages(
   messages: ChatMessage[],
-  opts?: { chatLanguage?: string; phase?: OnboardingPhase }
+  opts?: {
+    chatLanguage?: string;
+    phase?: OnboardingPhase;
+    /** Server path only: keep raw internal quick-reply tokens so intents still match. Display paths must not. */
+    keepInternalTokens?: boolean;
+  }
 ): ChatMessage[] {
   const seed = seedOpeningMessages();
   let out: ChatMessage[] = [];
@@ -105,7 +110,7 @@ export function normalizeOnboardingMessages(
         content = displayUserChatContent(content, opts?.chatLanguage, opts?.phase);
       } else if (isDataImageUrl(content)) {
         content = scrubChatMessageContentForServer(content);
-      } else if (isInternalQuickReplyToken(trimmedContent)) {
+      } else if (opts?.keepInternalTokens && isInternalQuickReplyToken(trimmedContent)) {
         content = trimmedContent;
       } else {
         content = displayUserChatContent(content, opts?.chatLanguage, opts?.phase);
@@ -140,6 +145,7 @@ export function sanitizeMessagesForServer(
   const normalized = normalizeOnboardingMessages(messages, {
     chatLanguage: state.chatLanguage,
     phase: state.phase,
+    keepInternalTokens: true,
   });
   return normalized.map((m) => {
     if (m.role !== 'user') return m;

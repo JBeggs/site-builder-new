@@ -114,7 +114,7 @@ export function buildSiteConfig(input: {
     policyPages: input.policyPages,
     about: input.about,
     contact: {
-      email: input.company.email,
+      email: input.company.email?.trim() || undefined,
       phone: input.company.phone,
       addressLine: contactAddressLine,
     },

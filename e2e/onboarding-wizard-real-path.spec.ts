@@ -200,9 +200,24 @@ async function finishAnswerReviewGate(page: Page) {
   await expect(check.or(backToReview).first()).toBeVisible({ timeout: 60_000 });
   const entry = (await check.isVisible().catch(() => false)) ? check : backToReview;
   await entry.scrollIntoViewIfNeeded();
+  let answerReviewPosts = 0;
+  const countAnswerReview = (req: import('@playwright/test').Request) => {
+    if (req.method() === 'POST' && new URL(req.url()).pathname === '/api/onboarding/answer-review') {
+      answerReviewPosts += 1;
+    }
+  };
+  page.on('request', countAnswerReview);
   await entry.click();
   const answerPanel = page.getByTestId('onboarding-answer-review-panel');
   await expect(answerPanel.or(reviewPanel).first()).toBeVisible({ timeout: 120_000 });
+  if (await answerPanel.isVisible().catch(() => false)) {
+    await expect(page.getByRole('button', { name: /continue to review/i })).toBeEnabled({
+      timeout: 120_000,
+    });
+    await page.waitForTimeout(3_000);
+    expect(answerReviewPosts, 'answer review must send exactly one POST per open').toBe(1);
+  }
+  page.off('request', countAnswerReview);
   console.log(
     '[W4] after review entry: answerPanel=',
     await answerPanel.isVisible(),
@@ -219,8 +234,11 @@ async function finishAnswerReviewGate(page: Page) {
     expect(text).not.toContain('[object Object]');
   }
   const accept = page.getByRole('button', { name: /^accept$/i }).first();
-  if (await accept.isVisible({ timeout: 5_000 }).catch(() => false)) {
+  if (await accept.isVisible({ timeout: 15_000 }).catch(() => false)) {
     await accept.click();
+    const suggested = page.locator('dd').filter({ hasText: /quality widgets/i }).first();
+    await expect(suggested).toBeVisible({ timeout: 10_000 });
+    expect((await suggested.textContent())?.trim() || '').not.toContain('[object Object]');
   }
   await page.getByRole('button', { name: /continue to review/i }).click();
   await expect(reviewPanel).toBeVisible({ timeout: 120_000 });

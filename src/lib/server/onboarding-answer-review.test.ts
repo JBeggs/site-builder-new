@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, describe, it } from 'node:test';
 import { buildAnswerReviewProposals } from './onboarding-answer-review';
 import { emptyOnboardingState } from '@/lib/onboarding/types';
 
@@ -22,22 +22,54 @@ describe('onboarding answer review', () => {
     globalThis.fetch = savedFetch;
   });
 
-  it('returns rule-based proposals without an AI key', async () => {
+  it('throws when AI is not configured (no silent rules-only path)', async () => {
     delete process.env.AI_API_KEY;
-    const result = await buildAnswerReviewProposals(badEmailState);
-    assert.equal(result.aiStatus, 'none');
-    assert.ok(result.proposals.length > 0);
-    assert.ok(result.proposals.every((p) => p.source !== 'ai' || p.id.startsWith('ai-')));
-    assert.ok(result.proposals.some((p) => p.field === 'email' || p.field === 'contactEmail'));
+    await assert.rejects(
+      () => buildAnswerReviewProposals(badEmailState),
+      /AI_API_KEY/
+    );
   });
 
   it('throws when the AI call fails (no silent rules-only fallback)', async () => {
     process.env.AI_API_KEY = 'test-key';
+    process.env.AI_MODEL = 'test-model';
     globalThis.fetch = (async () => ({
       ok: false,
       text: async () => '',
     })) as typeof fetch;
 
     await assert.rejects(() => buildAnswerReviewProposals(badEmailState));
+  });
+
+  it('merges rule checks with AI fixes when the provider succeeds', async () => {
+    process.env.AI_API_KEY = 'test-key';
+    process.env.AI_MODEL = 'test-model';
+    globalThis.fetch = (async () => ({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                fixes: [
+                  {
+                    field: 'whatYouSell',
+                    fieldLabel: 'What you sell',
+                    currentValue: 'widgets',
+                    suggestedValue: 'quality widgets',
+                    reason: 'Clarity',
+                  },
+                ],
+              }),
+            },
+          },
+        ],
+      }),
+    })) as typeof fetch;
+
+    const result = await buildAnswerReviewProposals(badEmailState);
+    assert.equal(result.aiStatus, 'ok');
+    assert.ok(result.proposals.some((p) => p.field === 'email' || p.field === 'contactEmail'));
+    assert.ok(result.proposals.some((p) => p.suggestedValue === 'quality widgets'));
   });
 });

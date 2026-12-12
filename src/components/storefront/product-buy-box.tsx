@@ -228,7 +228,7 @@ function ProductDetailAccordion({
             {collectionEnabled ? <li>Collection available at checkout.</li> : null}
             {shippingPage ? (
               <li>
-                <Link href="/shipping" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                <Link href="/shipping" className="inline-flex min-h-6 items-center text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                   Full shipping policy
                 </Link>
               </li>
