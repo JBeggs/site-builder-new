@@ -214,8 +214,13 @@ export function isMockSuperuserEmail(email: string): boolean {
   return email.trim().toLowerCase() === MOCK_SUPERUSER_EMAIL;
 }
 
-/** Set when POST /v1/companies/launch/ succeeds for the platform superuser (mock). */
-let mockSuperuserTenantLaunched = false;
+/** Existing tenant the platform superuser belongs to (member, not owner) — unchanged by launch. */
+export const mockSuperuserMemberCompany = {
+  id: '8ed3d1ba-10a8-4646-ae18-880935f0ce96',
+  slug: 'happy-hen-poultry',
+  name: 'Happy Hen Poultry Farm',
+  email: 'farm@happy-hen.test',
+};
 
 export const mockBackend = {
   async register(input?: { email?: string }) {
@@ -284,9 +289,10 @@ export const mockBackend = {
         access: 'mock-superuser',
         refresh: 'mock-refresh',
         user: { id: 2, email, is_superuser: true, is_staff: true },
-        ...(mockSuperuserTenantLaunched
-          ? { company: { id: mockCompany.id, slug: mockCompany.slug } }
-          : {}),
+        company: {
+          id: mockSuperuserMemberCompany.id,
+          slug: mockSuperuserMemberCompany.slug,
+        },
       };
     }
     const siteBuilderLaunch = Boolean(process.env.SITE_BUILDER_REGISTRATION_SECRET);
@@ -336,7 +342,6 @@ export const mockBackend = {
     }
     mockCompany.name = body.company_name.trim() || mockCompany.name;
     mockCompany.email = body.company_email.trim() || mockCompany.email;
-    mockSuperuserTenantLaunched = true;
     return {
       message: 'Tenant launched (mock)',
       account_created: false,
@@ -415,6 +420,21 @@ export const mockBackend = {
     return { results: [mockCompany] };
   },
   async getCompany(companyId?: string) {
+    if (companyId === mockSuperuserMemberCompany.id) {
+      return {
+        id: mockSuperuserMemberCompany.id,
+        slug: mockSuperuserMemberCompany.slug,
+        name: mockSuperuserMemberCompany.name,
+        email: mockSuperuserMemberCompany.email,
+        phone: mockCompany.phone,
+        description: 'Member tenant (not modified by site-builder onboarding launch).',
+        brand_color: mockCompany.brand_color,
+        logo_url: mockCompany.logo_url,
+        address_street: mockCompany.address_street,
+        address_city: mockCompany.address_city,
+        address_country: mockCompany.address_country,
+      };
+    }
     if (companyId && companyId !== mockCompany.id) {
       throw new BackendApiError({
         status: 404,
@@ -555,7 +575,6 @@ export const mockBackend = {
   resetForTests() {
     mockProducts = [];
     registeredEmails.clear();
-    mockSuperuserTenantLaunched = false;
     this.articles = [];
     mockCart = { lines: [], subtotal: '0.00', shipping: '0.00', total: '0.00', currency: 'ZAR' };
     mockGuestCarts.clear();

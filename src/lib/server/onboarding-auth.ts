@@ -113,18 +113,18 @@ async function loginOwnerWithPassword(
   state: OnboardingState
 ): Promise<AuthenticatedOwner> {
   const login = await serverLogin(email, password);
+  if (login.user?.is_superuser) {
+    return ownerFromSuperuserTenantLaunch(login.access, state);
+  }
   const companyId = login.company?.id;
   if (!companyId) {
-    if (!login.user?.is_superuser) {
-      throw new BackendApiError({
-        status: 400,
-        code: 'company_context_required',
-        userMessage:
-          'Login succeeded but no company was returned. Contact support if you already launched a site.',
-        launchStep: LAUNCH_STEP,
-      });
-    }
-    return ownerFromSuperuserTenantLaunch(login.access, state);
+    throw new BackendApiError({
+      status: 400,
+      code: 'company_context_required',
+      userMessage:
+        'Login succeeded but no company was returned. Contact support if you already launched a site.',
+      launchStep: LAUNCH_STEP,
+    });
   }
   const company = await serverGetCompany(login.access, companyId);
   return {

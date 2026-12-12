@@ -73,7 +73,7 @@ test('(M2a) unlaunched site launches via confirm with mock publish', async ({ pa
   expect(cfg.name).toBe('Sunrise Bakery');
 });
 
-test('(M2c) superuser with no JWT company launches via companies/launch, then manages owner', async ({
+test('(M2c) superuser with login member company launches new tenant via companies/launch', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -109,6 +109,7 @@ test('(M2c) superuser with no JWT company launches via companies/launch, then ma
   expect(res.ok(), `launch failed ${res.status()}: ${JSON.stringify(body).slice(0, 400)}`).toBeTruthy();
   expect(body.success).toBe(true);
   expect(body.companyId).toBe(E2E_COMPANY_ID);
+  expect(body.companyId).not.toBe('8ed3d1ba-10a8-4646-ae18-880935f0ce96');
 
   const cfg = JSON.parse(readFileSync(rootConfig, 'utf8')) as {
     configured?: boolean;

@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import { authenticateOnboardingOwner } from './onboarding-auth';
 import { emptyOnboardingState } from '@/lib/onboarding/types';
-import { MOCK_SUPERUSER_EMAIL, mockBackend } from './mock-backend';
-import { serverLaunchTenantCompany } from './backend-server';
+import {
+  MOCK_SUPERUSER_EMAIL,
+  mockBackend,
+  mockSuperuserMemberCompany,
+} from './mock-backend';
+import { serverGetCompany, serverLaunchTenantCompany } from './backend-server';
 
 describe('authenticateOnboardingOwner superuser tenant launch', () => {
   const prevMock = process.env.MOCK_API;
@@ -27,7 +31,7 @@ describe('authenticateOnboardingOwner superuser tenant launch', () => {
     else process.env.SITE_BUILDER_REGISTRATION_SECRET = prevSecret;
   });
 
-  it('registered superuser without login company calls companies/launch then provisions', async () => {
+  it('always launches a new tenant even when login returns a member company', async () => {
     const auth = await authenticateOnboardingOwner({
       ...emptyOnboardingState(),
       email: MOCK_SUPERUSER_EMAIL,
@@ -36,12 +40,16 @@ describe('authenticateOnboardingOwner superuser tenant launch', () => {
       contactEmail: 'hello@super.test',
     });
     assert.equal(auth.accessToken, 'mock-superuser');
-    assert.ok(auth.companyId);
+    assert.notEqual(auth.companyId, mockSuperuserMemberCompany.id);
+    assert.equal(auth.company.name, 'Superuser Bakery');
     assert.equal(auth.resumed, false);
+
+    const member = await serverGetCompany(auth.accessToken, mockSuperuserMemberCompany.id);
+    assert.equal(member.name, mockSuperuserMemberCompany.name);
   });
 
-  it('resumes via login when tenant already launched', async () => {
-    await authenticateOnboardingOwner({
+  it('resumes when onboarding state already has launched company tokens', async () => {
+    const first = await authenticateOnboardingOwner({
       ...emptyOnboardingState(),
       email: MOCK_SUPERUSER_EMAIL,
       password: 'SuperPass1!',
@@ -52,9 +60,11 @@ describe('authenticateOnboardingOwner superuser tenant launch', () => {
       email: MOCK_SUPERUSER_EMAIL,
       password: 'SuperPass1!',
       companyName: 'Superuser Bakery',
+      accessToken: first.accessToken,
+      backendCompanyId: first.companyId,
     });
-    assert.equal(again.accessToken, 'mock-superuser');
-    assert.ok(again.companyId);
+    assert.equal(again.accessToken, first.accessToken);
+    assert.equal(again.companyId, first.companyId);
     assert.equal(again.resumed, true);
   });
 
