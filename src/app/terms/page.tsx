@@ -1,5 +1,8 @@
+export const dynamic = 'force-dynamic';
+
 import { generateStorefrontStaticPageMetadata } from '@/lib/seo/generate-storefront-page-metadata';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
+import { STOREFRONT_MAIN_PADDED_CLASS } from '@/lib/storefront/storefront-layout';
 
 export async function generateMetadata() {
   return generateStorefrontStaticPageMetadata('terms', '/terms');
@@ -11,7 +14,7 @@ import { loadPolicyPage } from '@/lib/storefront/policy-page-guard';
 export default async function TermsPage() {
   const { body } = await loadPolicyPage('terms');
   return (
-    <StorefrontChildPage activeNav={false} mainClassName="mx-auto max-w-6xl px-4 py-10">
+    <StorefrontChildPage activeNav={false} mainClassName={STOREFRONT_MAIN_PADDED_CLASS}>
       <PolicyPageHero pageId="terms" />
       <PolicyMarkdown body={body} />
     </StorefrontChildPage>

@@ -32,7 +32,15 @@ const commerceConfig = {
   description: 'Artisan bread daily.',
   contact: { email: 'hello@test.co' },
   productRefs: [{ id: '00000000-0000-4000-8000-000000000201', slug: 'sourdough-loaf' }],
-  featureConsent: { storefront_cookie_notice: true },
+  featureConsent: {
+    storefront_cookie_notice: true,
+    storefront_faq_page: true,
+    storefront_shipping_page: true,
+    storefront_returns_page: true,
+    storefront_privacy_page: true,
+    storefront_terms_page: true,
+    storefront_about_page: true,
+  },
 };
 
 const newsConfig = {

@@ -8,6 +8,7 @@ import {
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
 import { defaultDescriptionForStorefrontPage } from '@/lib/storefront/storefront-copy';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 import type { Metadata } from 'next';
 
 export const OWNER_SEO_PAGE_IDS = [
@@ -107,19 +108,21 @@ function applyTemplate(
 
 export function defaultTitleForPage(config: SiteConfig, pageId: OwnerSeoPageId): string {
   const name = config.name;
-  const labels: Record<string, string> = {
-    home: name,
-    shop: `Shop | ${name}`,
-    about: `About | ${name}`,
-    contact: `Contact | ${name}`,
-    faq: `FAQ | ${name}`,
-    shipping: `Shipping | ${name}`,
-    returns: `Returns | ${name}`,
-    privacy: `Privacy | ${name}`,
-    terms: `Terms | ${name}`,
-    blog: `Articles | ${name}`,
+  if (pageId === 'home' || pageId === 'defaults') return name;
+  const lang = storefrontLang(config);
+  const keyMap: Partial<Record<OwnerSeoPageId, Parameters<typeof sfString>[1]>> = {
+    shop: 'metaTitleShop',
+    about: 'metaTitleAbout',
+    contact: 'metaTitleContact',
+    faq: 'metaTitleFaq',
+    shipping: 'metaTitleShipping',
+    returns: 'metaTitleReturns',
+    privacy: 'metaTitlePrivacy',
+    terms: 'metaTitleTerms',
+    blog: 'metaTitleBlog',
   };
-  return labels[pageId] || name;
+  const key = keyMap[pageId];
+  return key ? sfString(lang, key, { business: name }) : name;
 }
 
 export function defaultDescriptionForPage(

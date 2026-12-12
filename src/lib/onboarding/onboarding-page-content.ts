@@ -3,7 +3,8 @@ import { asScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-c
 import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 import {
   formatShopReadyCtaPhrase,
-  isDeliveryScopeAreaLabel,
+  serviceAreaAboutSentence,
+  serviceAreaContactSentence,
 } from './onboarding-public-copy';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
@@ -123,7 +124,9 @@ export function draftPageHero(
     };
   }
 
-  const intro = shopIntroParts(lang, { name, sell, usp, cta: ctaCanonical });
+  const ctaForShop = localizedCtaInSentence(lang, ctaCanonical);
+  const sellLabel = sell ? localizeOnboardingOption(sell, lang) || sell : undefined;
+  const intro = shopIntroParts(lang, { name, sell: sellLabel, usp, cta: ctaForShop });
   return {
     title: state.siteMode === 'news' ? sectionsTitle(lang) : shopTitle(lang),
     heading:
@@ -159,6 +162,11 @@ function contactHeading(lang: ScriptedChatLang, name: string): string {
 function shopTitle(lang: ScriptedChatLang): string {
   return { en: 'Shop', af: 'Winkel', zu: 'Isitolo', xh: 'Ivenkile' }[lang];
 }
+
+/** Default product category name when the backend needs one at launch. */
+export function defaultShopCategoryName(lang: string | undefined): string {
+  return shopTitle(asScriptedChatLang(lang));
+}
 function sectionsTitle(lang: ScriptedChatLang): string {
   return { en: 'Sections', af: 'Afdelings', zu: 'Izigaba', xh: 'Iindawo' }[lang];
 }
@@ -180,15 +188,6 @@ function productsHeading(lang: ScriptedChatLang, name: string): string {
   };
   return p[lang];
 }
-function localizedScopeLabel(lang: ScriptedChatLang, area: string): string {
-  const trimmed = area.trim();
-  if (!trimmed) return trimmed;
-  if (isDeliveryScopeAreaLabel(trimmed)) {
-    return localizeOnboardingOption(trimmed, lang);
-  }
-  return trimmed;
-}
-
 function localizedCtaInSentence(lang: ScriptedChatLang, cta: string): string {
   const localized = localizeOnboardingOption(cta.trim(), lang);
   return localized || cta.trim();
@@ -224,17 +223,10 @@ function aboutIntroParts(
       ),
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
     p.area &&
-      (isDeliveryScopeAreaLabel(p.area)
-        ? (() => {
-            const label = localizedScopeLabel(lang, p.area!);
-            return label.endsWith('.') ? label : `${label}.`;
-          })()
-        : s(
-            `Based in ${p.area}, we are easy to reach when you need us.`,
-            `Gebaseer in ${p.area} — maklik om ons te bereik.`,
-            `Sihlala e-${p.area} futhi kulula ukusifinyelela.`,
-            `Sise-${p.area} kwaye kulula ukufikelela kuthi.`
-          )),
+      (() => {
+        const line = serviceAreaAboutSentence(lang, p.area);
+        return line && (line.endsWith('.') ? line : `${line}.`);
+      })(),
   ].filter(Boolean) as string[];
 }
 
@@ -268,17 +260,10 @@ function contactIntroParts(
         `Iiyure: ${p.hours}.`
       ),
     p.area &&
-      (isDeliveryScopeAreaLabel(p.area)
-        ? (() => {
-            const label = localizedScopeLabel(lang, p.area!);
-            return label.endsWith('.') ? label : `${label}.`;
-          })()
-        : s(
-            `We serve ${p.area}.`,
-            `Ons bedien ${p.area}.`,
-            `Sihlinzeka e-${p.area}.`,
-            `Sinikezela kwi-${p.area}.`
-          )),
+      (() => {
+        const line = serviceAreaContactSentence(lang, p.area);
+        return line && (line.endsWith('.') ? line : `${line}.`);
+      })(),
     (() => {
       const ctaLabel = localizedCtaInSentence(lang, p.cta);
       return s(

@@ -354,7 +354,13 @@ export async function PATCH(request: Request) {
       address_street: body.state.addressLine,
     });
 
-    const category = await serverCreateCategory(owner.accessToken, owner.companyId, 'Shop');
+    const { defaultShopCategoryName } = await import('@/lib/onboarding/onboarding-page-content');
+    const categoryName = defaultShopCategoryName(body.state.chatLanguage);
+    const category = await serverCreateCategory(
+      owner.accessToken,
+      owner.companyId,
+      categoryName
+    );
     const productRefs: { id: string; slug: string }[] = [];
     const publishProducts = ownerProductsForPublish(body.state);
     if (publishProducts.length > 0) {

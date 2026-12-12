@@ -30,7 +30,8 @@ export async function applyOwnerChangeSet(params: {
   const categoryId = await ensureShopCategory(
     params.accessToken,
     params.companyId,
-    existing.categoryId
+    existing.categoryId,
+    existing.preferredLanguage
   );
 
   const productRefs = [...existing.productRefs];

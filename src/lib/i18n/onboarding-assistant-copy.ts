@@ -578,6 +578,11 @@ export function storeLayoutLabel(lang: string | undefined, layoutId: StoreLayout
   return LAYOUT_LABEL[code][layoutId] ?? LAYOUT_LABEL.en[layoutId];
 }
 
+export function storeLayoutBlurb(lang: string | undefined, layoutId: StoreLayoutId): string {
+  const code: ScriptedChatLang = isScriptedChatLang(lang) ? lang : 'en';
+  return LAYOUT_BLURB[code][layoutId] ?? LAYOUT_BLURB.en[layoutId];
+}
+
 export function layoutPickerBody(lang: string | undefined): string {
   const code: ScriptedChatLang = isScriptedChatLang(lang) ? lang : 'en';
   const intro = assistantMessage(code, 'layoutChooseIntro');

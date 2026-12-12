@@ -5,6 +5,8 @@ import { ThemeProvider } from '@/components/theme/theme-provider';
 import { ThemeScript } from '@/components/theme/theme-script';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
 import { mergeSiteMetadataWithIcons } from '@/lib/seo/metadata';
+import { storefrontLang } from '@/lib/i18n/storefront-ui';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 const DEFAULT_METADATA: Metadata = {
   title: 'SiteBuilder - Website Builder & Social Posting',
@@ -39,10 +41,11 @@ export default async function RootLayout({
     config?.configured && config.companyId && config.companySlug
       ? { companyId: config.companyId, companySlug: config.companySlug }
       : null;
+  const docLang = config ? asScriptedChatLang(storefrontLang(config)) : 'en';
 
   return (
     <html
-      lang="en"
+      lang={docLang}
       suppressHydrationWarning
       {...(deployedTenant
         ? {

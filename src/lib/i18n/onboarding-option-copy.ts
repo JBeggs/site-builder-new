@@ -13,6 +13,7 @@ import {
 } from '@/lib/onboarding/onboarding-option-lists';
 import {
   ONLINE_ONLY_ADDRESS_OPTION,
+  ONLINE_ONLY_ADDRESS_LINE,
   ADDRESS_SKIP_OPTION,
 } from '@/lib/onboarding/onboarding-address';
 import {
@@ -341,6 +342,12 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     zu: 'Ku-inthanethi kuphela, ayikho ikheli lomgwaqo',
     xh: 'Ku-intanethi kuphela, akukho dilesi yomgama',
   },
+  [ONLINE_ONLY_ADDRESS_LINE]: {
+    en: ONLINE_ONLY_ADDRESS_LINE,
+    af: 'Slegs aanlyn — geen straatadres nie',
+    zu: 'Ku-inthanethi kuphela — ayikho ikheli lomgwaqo',
+    xh: 'Ku-intanethi kuphela — akukho dilesi yomgama',
+  },
   'Use a Gmail I check daily': {
     en: 'Use a Gmail I check daily',
     af: 'Gebruik \'n Gmail wat ek daagliks lees',
@@ -396,6 +403,7 @@ export function registeredOnboardingOptionCanonicals(): string[] {
     'Write it for me',
     ADDRESS_SKIP_OPTION,
     ONLINE_ONLY_ADDRESS_OPTION,
+    ONLINE_ONLY_ADDRESS_LINE,
     'Generate logo with AI',
     'Generate banner with AI',
     'Skip logo for now',

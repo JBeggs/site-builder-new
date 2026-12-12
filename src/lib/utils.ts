@@ -1,11 +1,13 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { formatZarMoney } from '@/config/zar-format';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 export function formatCurrency(amount: number | string, currency = 'ZAR'): string {
+  if (currency === 'ZAR') return formatZarMoney(amount);
   const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
   return new Intl.NumberFormat('en-ZA', {
     style: 'currency',

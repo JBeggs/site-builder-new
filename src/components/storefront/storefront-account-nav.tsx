@@ -8,6 +8,8 @@ import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { BUILTIN_STOREFRONT_AUTH } from '@/lib/storefront/builtin-storefront';
 import { ensurePrimaryContrastForWhiteText } from '@/lib/color/ensure-primary-contrast';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 type StorefrontAccountNavProps = {
   brandColor: string;
@@ -25,7 +27,9 @@ export function StorefrontAccountNav({
   className,
   inline = false,
   onNavigate,
-}: StorefrontAccountNavProps) {
+  lang,
+}: StorefrontAccountNavProps & { lang?: string | null }) {
+  const uiLang = asScriptedChatLang(lang || 'en');
   const { isAuthenticated, profile, canManageSite, logout: customerLogout } = useCustomerAuth();
   const {
     isAuthenticated: ownerAuthed,
@@ -60,7 +64,7 @@ export function StorefrontAccountNav({
       )}
       onClick={signOut}
     >
-      Sign out
+      {sfString(uiLang, 'accountSignOut')}
     </button>
   );
 
@@ -79,7 +83,7 @@ export function StorefrontAccountNav({
           onNavigate?.();
         }}
       >
-        My account
+        {sfString(uiLang, 'accountMyAccount')}
       </Link>
       <Link
         href="/account#orders"
@@ -89,7 +93,7 @@ export function StorefrontAccountNav({
           onNavigate?.();
         }}
       >
-        My orders
+        {sfString(uiLang, 'accountMyOrders')}
       </Link>
     </>
   );
@@ -105,7 +109,7 @@ export function StorefrontAccountNav({
         aria-expanded={accountOpen}
       >
         <User className="h-4 w-4" aria-hidden />
-        Account
+        {sfString(uiLang, 'accountMenuLabel')}
         <ChevronDown className="h-3 w-3" aria-hidden />
       </button>
       {accountOpen ? (
@@ -130,7 +134,7 @@ export function StorefrontAccountNav({
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-center text-sm font-medium text-[var(--foreground)]"
             onClick={onNavigate}
           >
-            Sign in
+            {sfString(uiLang, 'accountSignIn')}
           </Link>
           <Link
             href={BUILTIN_STOREFRONT_AUTH.customerSignup}
@@ -138,7 +142,7 @@ export function StorefrontAccountNav({
             style={signupStyle}
             onClick={onNavigate}
           >
-            Sign up
+            {sfString(uiLang, 'accountSignUp')}
           </Link>
         </div>
       );
@@ -149,7 +153,7 @@ export function StorefrontAccountNav({
         {email ? <p className="text-sm text-[var(--muted)]">{email}</p> : null}
         {showOwnerLinks ? (
           <p className="text-xs text-[var(--muted)]">
-            Store links are in the header — use those to manage your site.
+            {sfString(uiLang, 'accountOwnerHubHint')}
           </p>
         ) : (
           <div className="flex flex-col gap-1">{shopperAccountLinks(true)}</div>
@@ -164,10 +168,10 @@ export function StorefrontAccountNav({
       {!showAccountNav ? (
         <>
           <Link href={BUILTIN_STOREFRONT_AUTH.customerLogin} className={cn(headerLinkClass, 'min-h-11')}>
-            Sign in
+            {sfString(uiLang, 'accountSignIn')}
           </Link>
           <Link href={BUILTIN_STOREFRONT_AUTH.customerSignup} className={signupClass} style={signupStyle}>
-            Sign up
+            {sfString(uiLang, 'accountSignUp')}
           </Link>
         </>
       ) : (

@@ -4,8 +4,17 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
-export function ContactForm({ brandColor }: { brandColor: string }) {
+export function ContactForm({
+  brandColor,
+  lang,
+}: {
+  brandColor: string;
+  lang?: string | null;
+}) {
+  const uiLang = asScriptedChatLang(lang || 'en');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -34,29 +43,36 @@ export function ContactForm({ brandColor }: { brandColor: string }) {
 
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-3">
-      <Input placeholder="Your name" required value={name} onChange={(e) => setName(e.target.value)} />
+      <Input
+        placeholder={sfString(uiLang, 'contactPlaceholderName')}
+        required
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
       <Input
         type="email"
-        placeholder="Email"
+        placeholder={sfString(uiLang, 'placeholderEmail')}
         required
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
       <Textarea
-        placeholder="How can we help?"
+        placeholder={sfString(uiLang, 'contactPlaceholderHelp')}
         required
         rows={4}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />
       <Button type="submit" disabled={status === 'sending'} style={{ backgroundColor: brandColor }}>
-        {status === 'sending' ? 'Sending…' : 'Send message'}
+        {status === 'sending'
+          ? sfString(uiLang, 'contactSending')
+          : sfString(uiLang, 'contactSendMessage')}
       </Button>
       {status === 'sent' && (
-        <p className="text-sm text-green-600">Thanks — we received your message.</p>
+        <p className="text-sm text-[var(--accent)]">{sfString(uiLang, 'contactThanks')}</p>
       )}
       {status === 'error' && (
-        <p className="text-sm text-red-600">Something went wrong. Please try again.</p>
+        <p className="text-sm text-[var(--muted)]">{sfString(uiLang, 'contactError')}</p>
       )}
     </form>
   );

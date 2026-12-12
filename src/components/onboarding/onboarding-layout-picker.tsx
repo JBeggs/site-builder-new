@@ -6,6 +6,7 @@ import { HOMEPAGE_LAYOUTS } from '@/config/store-layout-catalog';
 import type { FooterVariantId, HeaderVariantId, StoreLayoutId } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { uiString } from '@/lib/i18n/onboarding-ui';
+import { storeLayoutBlurb, storeLayoutLabel } from '@/lib/i18n/onboarding-assistant-copy';
 import { wizardChoiceCardClass, wizardFocusRingClass } from '@/lib/onboarding/wizard-selectable-option';
 import { cn } from '@/lib/utils';
 import { OnboardingLayoutThumbnail } from '@/components/onboarding/onboarding-layout-thumbnail';
@@ -104,9 +105,11 @@ export function OnboardingLayoutPicker({
               </div>
               <div className="flex flex-[3] flex-col justify-start gap-0.5 pr-1">
                 <span className="text-xs font-semibold leading-tight text-[var(--foreground)]">
-                  {entry.label}
+                  {storeLayoutLabel(lang, entry.id)}
                 </span>
-                <span className="text-[11px] leading-snug text-[var(--muted)]">{entry.blurb}</span>
+                <span className="text-[11px] leading-snug text-[var(--muted)]">
+                  {storeLayoutBlurb(lang, entry.id)}
+                </span>
               </div>
             </button>
           );

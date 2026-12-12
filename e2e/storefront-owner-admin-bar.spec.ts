@@ -5,6 +5,8 @@ import { loginAsOwner } from './helpers/auth';
 
 const fixtureConfig = path.join(__dirname, 'fixtures', 'site-config.json');
 const rootConfig = path.join(__dirname, '..', 'site-config.json');
+const artifactsDir =
+  process.env.E2E_ARTIFACTS_DIR || path.join(__dirname, '..', 'e2e-artifacts');
 
 const viewports = [
   { width: 1280, height: 900, name: '1280' },
@@ -37,7 +39,7 @@ test('(O28) owner admin bar visibility and layout', async ({ page }) => {
       expect(box.y).toBeLessThan(120);
     }
     await page.screenshot({
-      path: `/opt/cursor/artifacts/storefront-owner-admin-bar-${vp.name}.png`,
+      path: path.join(artifactsDir, `storefront-owner-admin-bar-${vp.name}.png`),
       fullPage: false,
     });
   }

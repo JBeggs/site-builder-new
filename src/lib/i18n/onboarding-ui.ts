@@ -262,6 +262,8 @@ export type UiKey =
   | 'launchStepProvision'
   | 'launchStepSiteConfig'
   | 'launchStepDeploy'
+  | 'launchStepBackend'
+  | 'launchStepMerge'
   | 'launchStillDeploying'
   | 'launchWaitingVersion'
   | 'showTechnicalDetails'
@@ -519,6 +521,8 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'launchStepProvision',
   'launchStepSiteConfig',
   'launchStepDeploy',
+  'launchStepBackend',
+  'launchStepMerge',
   'launchStillDeploying',
   'launchWaitingVersion',
   'showTechnicalDetails',
@@ -828,6 +832,8 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   launchStepProvision: 'Registering company & products',
   launchStepSiteConfig: 'Committing site-config.json',
   launchStepDeploy: 'Waiting for Vercel deploy',
+  launchStepBackend: 'Backend setup',
+  launchStepMerge: 'Merge to main',
   launchStillDeploying:
     'Your site is still deploying. Refresh this page in a minute to continue.',
   launchWaitingVersion: 'Waiting for deploy version {version}…',
@@ -990,7 +996,7 @@ const af: Record<UiKey, string> = {
     'In watter kategorie moet dit wees? Tik \'n naam (ons skep dit indien nodig) of tik Slaan oor.',
   productsPhotoPrompt:
     'Opsionele produktfoto: tik Laai foto op, plak \'n https-skakel, of tik Slaan oor.',
-  productsUploadPhoto: 'Laai produkfoto op',
+  productsUploadPhoto: 'Laai produk-foto op',
   productsStockPrompt:
     'Opsioneel: noem voorraad of variante (bv. Groottes S/M/L), of tik Slaan oor.',
   productsAfterItemPrompt: 'Produk gestoor. Voeg nog een by of voltooi opstel.',
@@ -1137,12 +1143,14 @@ const af: Record<UiKey, string> = {
   undoLayout: 'Ontdoen',
   continueToPages: 'Gaan voort na bladsy-inhoud',
   // needs native speaker review
-  launchingTitle: 'Besig om jou werf te lans',
+  launchingTitle: 'Besig om jou werf te lanseer',
   launchWorking: 'Besig…',
   launchStepAccount: 'Rekening-opstelling',
   launchStepProvision: 'Registreer maatskappy en produkte',
   launchStepSiteConfig: 'Publiseer site-config.json',
   launchStepDeploy: 'Wag vir Vercel-ontplooiing',
+  launchStepBackend: 'Agtergrond-opstelling',
+  launchStepMerge: 'Voeg saam met main',
   launchStillDeploying:
     'Jou werf word nog ontplooi. Herlaai hierdie bladsy oor \'n minuut om voort te gaan.',
   launchWaitingVersion: 'Wag vir ontplooi-weergawe {version}…',
@@ -1456,6 +1464,8 @@ const zu: Record<UiKey, string> = {
   launchStepProvision: 'Ukubhalisa inkampani nemikhiqizo',
   launchStepSiteConfig: 'Ukuthumela i-site-config.json',
   launchStepDeploy: 'Silinde ukuthunyelwa kwe-Vercel',
+  launchStepBackend: 'Ukusethwa kwesinyathi',
+  launchStepMerge: 'Hlanganisa ku-main',
   launchStillDeploying:
     'Isayithi lakho lisathunyelwa. Vuselela leli khasi ngomzuzu ukuze uqhubeke.',
   launchWaitingVersion: 'Silinde uhlobo lokuthumela {version}…',
@@ -1488,9 +1498,11 @@ export function uiString(lang: string | undefined, key: UiKey): string {
 
 const LAUNCH_STEP_UI_KEY: Record<string, UiKey> = {
   'Account setup': 'launchStepAccount',
+  'Backend setup': 'launchStepBackend',
   'Registering company & products': 'launchStepProvision',
   'Committing site-config.json': 'launchStepSiteConfig',
   'Commit site config': 'launchStepSiteConfig',
+  'Merge to main': 'launchStepMerge',
   'Waiting for Vercel deploy': 'launchStepDeploy',
   'Vercel deploy': 'launchStepDeploy',
   'Working…': 'launchWorking',

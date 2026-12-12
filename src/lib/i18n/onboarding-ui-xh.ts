@@ -302,6 +302,8 @@ export const xh: Record<UiKey, string> = {
   launchStepProvision: 'Ukubhaliswa kwenkampani nemveliso',
   launchStepSiteConfig: 'Ukuthunyelwa kwe-site-config.json',
   launchStepDeploy: 'Silinde ukuhanjiswa kwe-Vercel',
+  launchStepBackend: 'Ukusetyenziswa kwesinyathi',
+  launchStepMerge: 'Dibanisa ne-main',
   launchStillDeploying:
     'Isayithi yakho isasanywa. Vuselela leli phepha ngomzuzu ukuze uqhubeke.',
   launchWaitingVersion: 'Silinde uhlobo lokuhlala {version}…',

@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { generateStorefrontStaticPageMetadata } from '@/lib/seo/generate-storefront-page-metadata';
 import { StorefrontChildPage } from '@/components/storefront/with-storefront';
 import { STOREFRONT_MAIN_PADDED_CLASS } from '@/lib/storefront/storefront-layout';
@@ -13,10 +15,8 @@ export default async function FaqPage() {
   const { body } = await loadPolicyPage('faq');
   return (
     <StorefrontChildPage activeNav={false} mainClassName={STOREFRONT_MAIN_PADDED_CLASS}>
-      <div className="mx-auto w-full max-w-5xl">
-        <PolicyPageHero pageId="faq" />
-        <PolicyMarkdown body={body} />
-      </div>
+      <PolicyPageHero pageId="faq" />
+      <PolicyMarkdown body={body} />
     </StorefrontChildPage>
   );
 }

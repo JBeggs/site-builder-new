@@ -1,6 +1,7 @@
 import type { SiteConfig } from '@/lib/site-config';
 import { featureConsentAccepted, type FeatureConsentId } from '@/lib/commerce/feature-consent';
 import { resolveCommerceForSite } from '@/lib/commerce/resolve-storefront';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 export type StorefrontPolicySlug = 'shipping' | 'returns' | 'faq' | 'privacy' | 'terms';
 
@@ -55,56 +56,71 @@ export function newsSectionFooterLinks(
 
 /** Primary news footer navigation (sections are a separate column). */
 export function newsBrowseFooterLinks(
-  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent'>
+  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent' | 'preferredLanguage'>
 ): { href: string; label: string }[] {
+  const lang = storefrontLang(config as SiteConfig);
   const links: { href: string; label: string }[] = [
-    { href: '/articles', label: 'All stories' },
-    { href: '/search', label: 'Search' },
-    { href: '/contact', label: 'Contact' },
+    { href: '/articles', label: sfString(lang, 'footerAllStories') },
+    { href: '/search', label: sfString(lang, 'footerSearch') },
+    { href: '/contact', label: sfString(lang, 'footerContact') },
   ];
   if (policyPageEnabled(config, 'shipping')) {
-    links.push({ href: '/shipping', label: 'Shipping' });
+    links.push({ href: '/shipping', label: sfString(lang, 'footerShipping') });
   }
   if (policyPageEnabled(config, 'returns')) {
-    links.push({ href: '/returns', label: 'Returns' });
+    links.push({ href: '/returns', label: sfString(lang, 'footerReturns') });
   }
   if (policyPageEnabled(config, 'faq')) {
-    links.push({ href: '/faq', label: 'FAQ' });
+    links.push({ href: '/faq', label: sfString(lang, 'footerFaq') });
   }
   if (aboutPageEnabled(config)) {
-    links.push({ href: '/about', label: 'About' });
+    links.push({ href: '/about', label: sfString(lang, 'footerAbout') });
   }
   return links;
 }
 
 export function customerServiceLinks(
-  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent'>
+  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent' | 'preferredLanguage'>
 ): { href: string; label: string }[] {
+  const lang = storefrontLang(config as SiteConfig);
   const links: { href: string; label: string }[] = [];
   if (policyPageEnabled(config, 'shipping')) {
-    links.push({ href: '/shipping', label: 'Shipping' });
+    links.push({ href: '/shipping', label: sfString(lang, 'footerShipping') });
   }
   if (policyPageEnabled(config, 'returns')) {
-    links.push({ href: '/returns', label: 'Returns' });
+    links.push({ href: '/returns', label: sfString(lang, 'footerReturns') });
   }
   if (policyPageEnabled(config, 'faq')) {
-    links.push({ href: '/faq', label: 'FAQ' });
+    links.push({ href: '/faq', label: sfString(lang, 'footerFaq') });
   }
-  links.push({ href: '/contact', label: 'Contact' });
+  links.push({ href: '/contact', label: sfString(lang, 'footerContact') });
   if (aboutPageEnabled(config)) {
-    links.push({ href: '/about', label: 'About' });
+    links.push({ href: '/about', label: sfString(lang, 'footerAbout') });
   }
   return links;
 }
 
 export function utilityBarLinks(
-  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent'>
+  config: Pick<SiteConfig, 'billingPlanId' | 'featureConsent' | 'preferredLanguage'>
 ): { href: string; label: string }[] {
-  const links: { href: string; label: string }[] = [{ href: '/contact', label: 'Contact' }];
+  const lang = storefrontLang(config as SiteConfig);
+  const links: { href: string; label: string }[] = [
+    { href: '/contact', label: sfString(lang, 'footerContact') },
+  ];
   if (policyPageEnabled(config, 'faq')) {
-    links.push({ href: '/faq', label: 'FAQ' });
+    links.push({ href: '/faq', label: sfString(lang, 'footerFaq') });
   }
   return links;
+}
+
+export function commerceShopFooterLinks(
+  config: Pick<SiteConfig, 'preferredLanguage'>
+): { href: string; label: string }[] {
+  const lang = storefrontLang(config as SiteConfig);
+  return [
+    { href: '/shop', label: sfString(lang, 'footerAllProducts') },
+    { href: '/shop', label: sfString(lang, 'navProducts') },
+  ];
 }
 
 /** Payment footer line only when online checkout is on and a card provider is configured. */
@@ -113,9 +129,12 @@ export function paymentFooterLine(config: SiteConfig): string | null {
   if (!commerce.onlineCheckoutEnabled) return null;
   const cardProviders = commerce.paymentProviders.filter((p) => p === 'yoco' || p === 'payfast');
   if (cardProviders.length === 0) return null;
+  const lang = storefrontLang(config);
   const names = cardProviders.map((p) => (p === 'yoco' ? 'Yoco' : 'PayFast'));
-  if (names.length === 1) return `Card payments processed with ${names[0]}.`;
-  return `Card payments processed with ${names[0]} and ${names[1]}.`;
+  if (names.length === 1) {
+    return sfString(lang, 'paymentFooterSingle', { provider: names[0] });
+  }
+  return sfString(lang, 'paymentFooterDual', { a: names[0], b: names[1] });
 }
 
 export function monogramFromName(name: string): string {

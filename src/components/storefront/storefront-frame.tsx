@@ -54,6 +54,7 @@ export function StorefrontFrame({
       {cookieNoticeEnabled(config) ? (
         <div className="sm:hidden">
           <HouseCookieBanner
+            lang={config.preferredLanguage}
             showPrivacyLink={policyPageEnabled(config, 'privacy')}
             placement="inline"
           />
@@ -81,6 +82,7 @@ export function StorefrontFrame({
       {cookieNoticeEnabled(config) ? (
         <div className="hidden sm:block">
           <HouseCookieBanner
+            lang={config.preferredLanguage}
             showPrivacyLink={policyPageEnabled(config, 'privacy')}
             placement="fixed"
           />

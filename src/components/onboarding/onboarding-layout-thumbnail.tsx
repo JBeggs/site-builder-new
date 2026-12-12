@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { FooterVariantId, HeaderVariantId, StoreLayoutId } from '@/lib/site-config';
+import { formatZarMoney } from '@/config/zar-format';
 import { cn } from '@/lib/utils';
 import { StoreChromeFooter, StoreChromeHeader } from '@/components/onboarding/onboarding-chrome-mini';
 
@@ -17,8 +18,6 @@ export type LayoutThumbnailOwnerContent = {
   heroIntro?: string;
   primaryCta?: string;
   products?: { name: string; price?: string; imageDataUrl?: string }[];
-  /** Placeholder tile label when draft has no products (localized). */
-  placeholderProductLabel?: string;
 };
 
 /** Mini full-page homepage wireframes for the layout picker (matches storefront layout families). */
@@ -154,11 +153,10 @@ function OwnerProductTiles({
   count?: number;
 }) {
   const products = ownerContent?.products;
-  const placeholder = ownerContent?.placeholderProductLabel ?? 'Item';
   const tiles = products?.length
     ? products.slice(0, count)
-    : Array.from({ length: count }, (_, i) => ({
-        name: `${placeholder} ${i + 1}`,
+    : Array.from({ length: count }, () => ({
+        name: '',
         price: undefined,
         imageDataUrl: undefined as string | undefined,
       }));
@@ -186,11 +184,15 @@ function OwnerProductTiles({
               }}
             />
           )}
-          <span className="truncate text-[6px] font-medium text-[var(--foreground)]">
-            {p.name}
-          </span>
+          {p.name ? (
+            <span className="truncate text-[6px] font-medium text-[var(--foreground)]">
+              {p.name}
+            </span>
+          ) : (
+            <span className="h-0.5 w-3/4 rounded bg-[var(--foreground)]/15" />
+          )}
           {p.price ? (
-            <span className="text-[6px] text-[var(--muted)]">R{p.price}</span>
+            <span className="text-[6px] text-[var(--muted)]">{formatZarMoney(p.price)}</span>
           ) : (
             <span className="h-0.5 w-2/3 rounded bg-[var(--foreground)]/15" />
           )}

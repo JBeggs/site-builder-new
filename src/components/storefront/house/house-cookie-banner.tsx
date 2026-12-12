@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 const STORAGE_KEY = 'storefront_cookie_ack';
 const COOKIE_PAD_VAR = '--storefront-cookie-pad';
@@ -19,11 +21,14 @@ function setCookiePad(pixels: string | null) {
 export function HouseCookieBanner({
   showPrivacyLink,
   placement = 'fixed',
+  lang,
 }: {
   showPrivacyLink: boolean;
   /** Below sm: inline at page top. sm+: fixed bottom with body padding. */
   placement?: 'fixed' | 'inline';
+  lang?: string | null;
 }) {
+  const uiLang = asScriptedChatLang(lang || 'en');
   const [visible, setVisible] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -42,10 +47,7 @@ export function HouseCookieBanner({
       return;
     }
     const el = barRef.current;
-    const syncPad = () => {
-      const extra = 12;
-      setCookiePad(`calc(${el.offsetHeight + extra}px + env(safe-area-inset-bottom, 0px))`);
-    };
+    const syncPad = () => setCookiePad(`${el.offsetHeight}px`);
     syncPad();
     const ro = new ResizeObserver(syncPad);
     ro.observe(el);
@@ -75,20 +77,20 @@ export function HouseCookieBanner({
       data-cookie-placement={placement}
       className={`${positionClass} bg-[var(--surface-elevated)]/98 px-3 py-2 sm:px-4 sm:py-2`}
       role="dialog"
-      aria-label="Cookie notice"
+      aria-label={sfString(uiLang, 'cookieNoticeAria')}
     >
       <div className="mx-auto flex max-w-6xl max-sm:flex-row max-sm:items-center max-sm:gap-2 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <p className="min-w-0 flex-1 text-[11px] leading-snug text-[var(--muted)] sm:text-sm line-clamp-3 sm:line-clamp-none">
-          We use essential cookies to run this shop
+          {sfString(uiLang, 'cookieEssentialBody')}
           {showPrivacyLink ? (
             <>
               {' '}
-              and optional analytics if enabled. See our{' '}
+              {sfString(uiLang, 'cookieAnalyticsSuffix')}{' '}
               <Link
                 href="/privacy"
                 className="inline-flex min-h-6 items-center font-medium text-[var(--foreground)] underline"
               >
-                privacy policy
+                {sfString(uiLang, 'cookiePrivacyLinkText')}
               </Link>
               .
             </>
@@ -103,7 +105,7 @@ export function HouseCookieBanner({
           data-testid="storefront-cookie-dismiss"
           onClick={dismiss}
         >
-          Got it
+          {sfString(uiLang, 'cookieDismiss')}
         </Button>
       </div>
     </div>

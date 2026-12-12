@@ -63,6 +63,7 @@ import {
 } from '@/lib/onboarding/onboarding-registration-tokens';
 import { OnboardingPlanCheckoutCta } from '@/components/onboarding/onboarding-plan-checkout-cta';
 import { formatPlanPriceLine, planPublicLabelLocalized } from '@/config/plan-display';
+import { formatZarMoney } from '@/config/zar-format';
 import { invalidateCompletedAnswerReview } from '@/lib/onboarding/invalidate-answer-review';
 
 const TAB_UI_KEY: Record<ReviewTabId, import('@/lib/i18n/onboarding-ui').UiKey> = {
@@ -125,9 +126,11 @@ export function OnboardingReviewPanel({
   const proposals = state.answerReview?.proposals ?? [];
   const pushState = useCallback(
     (next: OnboardingState) => {
-      onChange(invalidateCompletedAnswerReview(Boolean(state.answerReview?.completed), next));
+      onChange(
+        invalidateCompletedAnswerReview(Boolean(state.answerReview?.completed), state, next)
+      );
     },
-    [onChange, state.answerReview?.completed]
+    [onChange, state]
   );
   const tabIssues = useMemo(() => reviewTabIssueMap(state, proposals), [state, proposals]);
   const visibleTabs = REVIEW_TAB_ORDER.filter(
@@ -720,7 +723,7 @@ function ProductsTab({ lang, state }: { lang: string; state: OnboardingState }) 
       {state.products.map((p) => (
         <li key={p.localId} className="rounded-lg border border-[var(--border)] p-3">
           <span className="font-medium">{p.name}</span>
-          <span className="ml-2 text-[var(--muted)]">R{p.price}</span>
+          <span className="ml-2 text-[var(--muted)]">{formatZarMoney(p.price ?? '')}</span>
         </li>
       ))}
     </ul>

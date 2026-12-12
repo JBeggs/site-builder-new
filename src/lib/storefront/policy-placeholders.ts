@@ -44,11 +44,27 @@ export function defaultPolicyBody(slug: StorefrontPolicySlug, config: PolicyInpu
   return sanitizePolicyBody(sfString(lang, key, { shop, contact }));
 }
 
+function isEnglishTemplatePolicyBody(
+  slug: StorefrontPolicySlug,
+  body: string,
+  config: PolicyInput
+): boolean {
+  const enDefault = defaultPolicyBody(slug, { ...config, preferredLanguage: 'en' });
+  return sanitizePolicyBody(body) === enDefault;
+}
+
 export function policyBodyFromConfig(
   config: SiteConfig,
   slug: StorefrontPolicySlug
 ): string {
   const stored = config.policyPages?.[slug]?.body;
-  if (stored?.trim()) return sanitizePolicyBody(stored.trim());
+  if (stored?.trim()) {
+    const cleaned = sanitizePolicyBody(stored.trim());
+    const lang = storefrontLang(config);
+    if (lang !== 'en' && isEnglishTemplatePolicyBody(slug, cleaned, config)) {
+      return defaultPolicyBody(slug, config);
+    }
+    return cleaned;
+  }
   return defaultPolicyBody(slug, config);
 }

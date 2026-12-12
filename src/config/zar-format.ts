@@ -6,3 +6,17 @@ export function formatZarAmount(zar: number): string {
   const withSpaces = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return `${sign}R${withSpaces}`;
 }
+
+/** ZAR with comma decimals and space thousands (e.g. R1 250,50). */
+export function formatZarMoney(amount: number | string): string {
+  const raw = typeof amount === 'string' ? amount.trim().replace(/\s/g, '').replace(',', '.') : amount;
+  const num = typeof raw === 'number' ? raw : parseFloat(raw);
+  if (!Number.isFinite(num)) {
+    return typeof amount === 'string' && amount.trim() ? `R${amount.trim()}` : 'R0,00';
+  }
+  const sign = num < 0 ? '-' : '';
+  const fixed = Math.abs(num).toFixed(2);
+  const [intPart, dec] = fixed.split('.');
+  const withSpaces = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${sign}R${withSpaces},${dec}`;
+}

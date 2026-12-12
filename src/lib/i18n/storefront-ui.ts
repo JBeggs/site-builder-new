@@ -117,7 +117,72 @@ export type SfKey =
   | 'policyReturnsMarkdown'
   | 'policyFaqMarkdown'
   | 'policyPrivacyMarkdown'
-  | 'policyTermsMarkdown';
+  | 'policyTermsMarkdown'
+  | 'navAbout'
+  | 'navContact'
+  | 'footerShop'
+  | 'footerCustomerService'
+  | 'footerContact'
+  | 'footerSections'
+  | 'footerNews'
+  | 'footerAllProducts'
+  | 'footerTheme'
+  | 'footerPrivacy'
+  | 'footerTerms'
+  | 'footerShipping'
+  | 'footerReturns'
+  | 'footerFaq'
+  | 'footerAbout'
+  | 'footerAllStories'
+  | 'footerSearch'
+  | 'paymentFooterSingle'
+  | 'paymentFooterDual'
+  | 'cookieNoticeAria'
+  | 'cookieEssentialBody'
+  | 'cookieAnalyticsSuffix'
+  | 'cookiePrivacyLinkText'
+  | 'cookieDismiss'
+  | 'contactPlaceholderName'
+  | 'contactPlaceholderHelp'
+  | 'contactSending'
+  | 'contactSendMessage'
+  | 'contactThanks'
+  | 'contactError'
+  | 'contactWhatsApp'
+  | 'contactSendEmail'
+  | 'contactBookTime'
+  | 'contactCalTitle'
+  | 'productBadgeSale'
+  | 'productBadgeNew'
+  | 'productQuickAddAria'
+  | 'productViewAria'
+  | 'accountSignIn'
+  | 'accountSignUp'
+  | 'accountSignOut'
+  | 'accountMyAccount'
+  | 'accountMyOrders'
+  | 'accountMenuLabel'
+  | 'accountOwnerHubHint'
+  | 'searchProductsPlaceholder'
+  | 'searchProductsAria'
+  | 'searchSubmit'
+  | 'shopNoProductsMatch'
+  | 'shopProductResultsSr'
+  | 'shopAllProductsSr'
+  | 'shelvesEmptyTitle'
+  | 'shelvesEmptyHint'
+  | 'shelvesBrowseProducts'
+  | 'shelvesOurProducts'
+  | 'shelvesViewAll'
+  | 'metaTitleShop'
+  | 'metaTitleAbout'
+  | 'metaTitleContact'
+  | 'metaTitleFaq'
+  | 'metaTitleShipping'
+  | 'metaTitleReturns'
+  | 'metaTitlePrivacy'
+  | 'metaTitleTerms'
+  | 'metaTitleBlog';
 
 type LangTable = Record<SfKey, string>;
 
@@ -250,6 +315,72 @@ const EN: LangTable = {
     '# Privacy policy\n\n{shop} respects your privacy. We use contact and order details only to fulfil orders and respond to enquiries.\n\n{contact}',
   policyTermsMarkdown:
     "# Terms of service\n\nBy using {shop}'s website you agree to these terms. Product descriptions and prices may change; we aim to keep information accurate.\n\n{contact}",
+  navAbout: 'About',
+  navContact: 'Contact',
+  footerShop: 'Shop',
+  footerCustomerService: 'Customer Service',
+  footerContact: 'Contact',
+  footerSections: 'Sections',
+  footerNews: 'News',
+  footerAllProducts: 'All products',
+  footerTheme: 'Theme',
+  footerPrivacy: 'Privacy',
+  footerTerms: 'Terms',
+  footerShipping: 'Shipping',
+  footerReturns: 'Returns',
+  footerFaq: 'FAQ',
+  footerAbout: 'About',
+  footerAllStories: 'All stories',
+  footerSearch: 'Search',
+  paymentFooterSingle: 'Card payments processed with {provider}.',
+  paymentFooterDual: 'Card payments processed with {a} and {b}.',
+  cookieNoticeAria: 'Cookie notice',
+  cookieEssentialBody: 'We use essential cookies to run this shop',
+  cookieAnalyticsSuffix: 'and optional analytics if enabled. See our',
+  cookiePrivacyLinkText: 'privacy policy',
+  cookieDismiss: 'Got it',
+  contactPlaceholderName: 'Your name',
+  contactPlaceholderHelp: 'How can we help?',
+  contactSending: 'Sending…',
+  contactSendMessage: 'Send message',
+  contactThanks: 'Thanks — we received your message.',
+  contactError: 'Something went wrong. Please try again.',
+  contactWhatsApp: 'Chat on WhatsApp',
+  contactSendEmail: 'Send email',
+  contactBookTime: 'Book a time',
+  contactCalTitle: 'Book with Cal.com',
+  productBadgeSale: 'Sale',
+  productBadgeNew: 'New',
+  productQuickAddAria: 'Quick add {name}',
+  productViewAria: 'View product',
+  accountSignIn: 'Sign in',
+  accountSignUp: 'Sign up',
+  accountSignOut: 'Sign out',
+  accountMyAccount: 'My account',
+  accountMyOrders: 'My orders',
+  accountMenuLabel: 'Account',
+  accountOwnerHubHint: 'Store links are in the header — use those to manage your site.',
+  searchProductsPlaceholder: 'Search products',
+  searchProductsAria: 'Search products',
+  searchSubmit: 'Search',
+  shopNoProductsMatch: 'No products match your filters yet.',
+  shopProductResultsSr: 'Product results',
+  shopAllProductsSr: 'All products',
+  shelvesEmptyTitle: 'Your product shelves will appear here',
+  shelvesEmptyHint:
+    'Add categories and products in your dashboard — each category with at least one product shows as an A–Z shelf.',
+  shelvesBrowseProducts: 'Browse products',
+  shelvesOurProducts: 'Our products',
+  shelvesViewAll: 'View all ({count})',
+  metaTitleShop: 'Shop | {business}',
+  metaTitleAbout: 'About | {business}',
+  metaTitleContact: 'Contact | {business}',
+  metaTitleFaq: 'FAQ | {business}',
+  metaTitleShipping: 'Shipping | {business}',
+  metaTitleReturns: 'Returns | {business}',
+  metaTitlePrivacy: 'Privacy | {business}',
+  metaTitleTerms: 'Terms | {business}',
+  metaTitleBlog: 'Articles | {business}',
 };
 
 /* needs native speaker review */
@@ -383,6 +514,72 @@ const AF: LangTable = {
   socialLinkedIn: 'LinkedIn-profiel',
   policyContactEmail: 'E-pos: {email}',
   policyContactPhone: 'Foon: {phone}',
+  navAbout: 'Oor ons',
+  navContact: 'Kontak',
+  footerShop: 'Winkel',
+  footerCustomerService: 'Kliëntediens',
+  footerContact: 'Kontak',
+  footerSections: 'Afdelings',
+  footerNews: 'Nuus',
+  footerAllProducts: 'Alle produkte',
+  footerTheme: 'Tema',
+  footerPrivacy: 'Privaatheid',
+  footerTerms: 'Bepalings',
+  footerShipping: 'Versending',
+  footerReturns: 'Terugsendings',
+  footerFaq: 'Vrae',
+  footerAbout: 'Oor ons',
+  footerAllStories: 'Alle stories',
+  footerSearch: 'Soek',
+  paymentFooterSingle: 'Kaartbetalings verwerk met {provider}.',
+  paymentFooterDual: 'Kaartbetalings verwerk met {a} en {b}.',
+  cookieNoticeAria: 'Koekie-kennisgewing',
+  cookieEssentialBody: 'Ons gebruik noodsaaklike koekies om hierdie winkel te bedryf',
+  cookieAnalyticsSuffix: 'en opsionele analitika indien geaktiveer. Sien ons',
+  cookiePrivacyLinkText: 'privaatheidsbeleid',
+  cookieDismiss: 'Het dit',
+  contactPlaceholderName: 'Jou naam',
+  contactPlaceholderHelp: 'Hoe kan ons help?',
+  contactSending: 'Stuur tans…',
+  contactSendMessage: 'Stuur boodskap',
+  contactThanks: 'Dankie — ons het jou boodskap ontvang.',
+  contactError: 'Iets het verkeerd geloop. Probeer asseblief weer.',
+  contactWhatsApp: 'Gesels op WhatsApp',
+  contactSendEmail: 'Stuur e-pos',
+  contactBookTime: 'Bespreek \'n tyd',
+  contactCalTitle: 'Bespreek met Cal.com',
+  productBadgeSale: 'Uitverkoping',
+  productBadgeNew: 'Nuut',
+  productQuickAddAria: 'Voeg vinnig {name} by',
+  productViewAria: 'Bekyk produk',
+  accountSignIn: 'Meld aan',
+  accountSignUp: 'Registreer',
+  accountSignOut: 'Meld af',
+  accountMyAccount: 'My rekening',
+  accountMyOrders: 'My bestellings',
+  accountMenuLabel: 'Rekening',
+  accountOwnerHubHint: 'Winkel-skakels is in die kopskrif — gebruik dit om jou werf te bestuur.',
+  searchProductsPlaceholder: 'Soek produkte',
+  searchProductsAria: 'Soek produkte',
+  searchSubmit: 'Soek',
+  shopNoProductsMatch: 'Geen produkte pas nog by jou filters nie.',
+  shopProductResultsSr: 'Produkresultate',
+  shopAllProductsSr: 'Alle produkte',
+  shelvesEmptyTitle: 'Jou produkrakke sal hier verskyn',
+  shelvesEmptyHint:
+    'Voeg kategorieë en produkte by in jou kontroleskerm — elke kategorie met minstens een produk wys as \'n A–Z rak.',
+  shelvesBrowseProducts: 'Blaai produkte',
+  shelvesOurProducts: 'Ons produkte',
+  shelvesViewAll: 'Bekyk alles ({count})',
+  metaTitleShop: 'Winkel | {business}',
+  metaTitleAbout: 'Oor ons | {business}',
+  metaTitleContact: 'Kontak | {business}',
+  metaTitleFaq: 'Vrae | {business}',
+  metaTitleShipping: 'Versending | {business}',
+  metaTitleReturns: 'Terugsendings | {business}',
+  metaTitlePrivacy: 'Privaatheid | {business}',
+  metaTitleTerms: 'Bepalings | {business}',
+  metaTitleBlog: 'Artikels | {business}',
 };
 
 /* needs native speaker review */
@@ -517,6 +714,72 @@ const ZU: LangTable = {
   socialLinkedIn: 'I-LinkedIn',
   policyContactEmail: 'I-imeyili: {email}',
   policyContactPhone: 'Ucingo: {phone}',
+  navAbout: 'Mayelana',
+  navContact: 'Oxhumana nathi',
+  footerShop: 'Isitolo',
+  footerCustomerService: 'Isevisi yamakhasimende',
+  footerContact: 'Oxhumana nathi',
+  footerSections: 'Izigaba',
+  footerNews: 'Izindaba',
+  footerAllProducts: 'Yonke imikhiqizo',
+  footerTheme: 'Itimu',
+  footerPrivacy: 'Ubumfihlo',
+  footerTerms: 'Imigomo',
+  footerShipping: 'Ukuthumela',
+  footerReturns: 'Ukubuyisela',
+  footerFaq: 'Imibuzo ejwayelekile',
+  footerAbout: 'Mayelana',
+  footerAllStories: 'Zonke izindaba',
+  footerSearch: 'Sesha',
+  paymentFooterSingle: 'Izinkokhelo ngekhadi zicutshungulwa nge-{provider}.',
+  paymentFooterDual: 'Izinkokhelo ngekhadi zicutshungulwa nge-{a} ne-{b}.',
+  cookieNoticeAria: 'Isaziso samakhukhi',
+  cookieEssentialBody: 'Sisebenzisa amakhukhi abalulekile ukusebenzisa lesi sitolo',
+  cookieAnalyticsSuffix: 'kanye ne-analytics oyikhetha uma ivuliwe. Bona',
+  cookiePrivacyLinkText: 'inqubomgomo yobumfihlo',
+  cookieDismiss: 'Ngiyezwa',
+  contactPlaceholderName: 'Igama lakho',
+  contactPlaceholderHelp: 'Singakusiza kanjani?',
+  contactSending: 'Kuyathumwa…',
+  contactSendMessage: 'Thumela umlayezo',
+  contactThanks: 'Siyabonga — sithole umlayezo wakho.',
+  contactError: 'Kukhona okungahambanga kahle. Sicela uzame futhi.',
+  contactWhatsApp: 'Xoxa ku-WhatsApp',
+  contactSendEmail: 'Thumela i-imeyili',
+  contactBookTime: 'Bhuka isikhathi',
+  contactCalTitle: 'Bhuka nge-Cal.com',
+  productBadgeSale: 'Isaphulelo',
+  productBadgeNew: 'Okusha',
+  productQuickAddAria: 'Engeza ngokushesha i-{name}',
+  productViewAria: 'Buka umkhiqizo',
+  accountSignIn: 'Ngena',
+  accountSignUp: 'Bhalisa',
+  accountSignOut: 'Phuma',
+  accountMyAccount: 'I-akhawunti yami',
+  accountMyOrders: 'Ama-oda ami',
+  accountMenuLabel: 'I-akhawunti',
+  accountOwnerHubHint: 'Izixhumanisi zesitolo zisesihlokweni — zisebenzise ukuphatha isayithi lakho.',
+  searchProductsPlaceholder: 'Sesha imikhiqizo',
+  searchProductsAria: 'Sesha imikhiqizo',
+  searchSubmit: 'Sesha',
+  shopNoProductsMatch: 'Ayikho imikhiqizo efana nezihlungi zakho okwamanje.',
+  shopProductResultsSr: 'Imiphumela yemikhiqizo',
+  shopAllProductsSr: 'Yonke imikhiqizo',
+  shelvesEmptyTitle: 'Amarikhi akho omkhiqizo azovela lapha',
+  shelvesEmptyHint:
+    'Engeza izigaba nemikhiqizo kudeshibhodi yakho — isigaba ngasinye esinomkhiqizo oyedwa okungenani sibonakala nge-A–Z.',
+  shelvesBrowseProducts: 'Bheka imikhiqizo',
+  shelvesOurProducts: 'Imikhiqizo yethu',
+  shelvesViewAll: 'Buka konke ({count})',
+  metaTitleShop: 'Isitolo | {business}',
+  metaTitleAbout: 'Mayelana | {business}',
+  metaTitleContact: 'Oxhumana nathi | {business}',
+  metaTitleFaq: 'Imibuzo | {business}',
+  metaTitleShipping: 'Ukuthumela | {business}',
+  metaTitleReturns: 'Ukubuyisela | {business}',
+  metaTitlePrivacy: 'Ubumfihlo | {business}',
+  metaTitleTerms: 'Imigomo | {business}',
+  metaTitleBlog: 'Izindatshana | {business}',
 };
 
 /* needs native speaker review */
@@ -651,6 +914,72 @@ const XH: LangTable = {
   socialLinkedIn: 'I-LinkedIn',
   policyContactEmail: 'I-imeyile: {email}',
   policyContactPhone: 'Ifowuni: {phone}',
+  navAbout: 'Malunga',
+  navContact: 'Qhagamshelana',
+  footerShop: 'Ivenkile',
+  footerCustomerService: 'Inkonzo yabathengi',
+  footerContact: 'Qhagamshelana',
+  footerSections: 'Iindawo',
+  footerNews: 'Iindaba',
+  footerAllProducts: 'Zonke iimveliso',
+  footerTheme: 'Umxholo',
+  footerPrivacy: 'Ubumfihlo',
+  footerTerms: 'Imimmiselo',
+  footerShipping: 'Ukuthumela',
+  footerReturns: 'Ukubuyisela',
+  footerFaq: 'Imibuzo eqhelekileyo',
+  footerAbout: 'Malunga',
+  footerAllStories: 'Zonke iindaba',
+  footerSearch: 'Khangela',
+  paymentFooterSingle: 'Intlawulo ngekhadi icutshungulwa nge-{provider}.',
+  paymentFooterDual: 'Intlawulo ngekhadi icutshungulwa nge-{a} ne-{b}.',
+  cookieNoticeAria: 'Isaziso samakhuki',
+  cookieEssentialBody: 'Sisebenzisa amakhuki abalulekileyo ukusebenza le venkile',
+  cookieAnalyticsSuffix: 'kunye ne-analytics oyikhetha xa ivuliwe. Jonga',
+  cookiePrivacyLinkText: 'umgaqo-nkqubo wobumfihlo',
+  cookieDismiss: 'Ndiyiva',
+  contactPlaceholderName: 'Igama lakho',
+  contactPlaceholderHelp: 'Singakunceda njani?',
+  contactSending: 'Kuyathunyelwa…',
+  contactSendMessage: 'Thumela umyalezo',
+  contactThanks: 'Enkosi — sifumene umyalezo wakho.',
+  contactError: 'Kukho into engahambanga kakuhle. Nceda uzame kwakhona.',
+  contactWhatsApp: 'Thetha kwi-WhatsApp',
+  contactSendEmail: 'Thumela i-imeyile',
+  contactBookTime: 'Bhukisha ixesha',
+  contactCalTitle: 'Bhukisha nge-Cal.com',
+  productBadgeSale: 'Isaphulelo',
+  productBadgeNew: 'Entsha',
+  productQuickAddAria: 'Yongeza ngokukhawuleza i-{name}',
+  productViewAria: 'Jonga imveliso',
+  accountSignIn: 'Ngena',
+  accountSignUp: 'Bhalisa',
+  accountSignOut: 'Phuma',
+  accountMyAccount: 'Iakhawunti yam',
+  accountMyOrders: 'Ama-odolo am',
+  accountMenuLabel: 'Iakhawunti',
+  accountOwnerHubHint: 'Izixhumanisi zevenkile zisehlokweni — zisebenzise ukulawula isayithi yakho.',
+  searchProductsPlaceholder: 'Khangela iimveliso',
+  searchProductsAria: 'Khangela iimveliso',
+  searchSubmit: 'Khangela',
+  shopNoProductsMatch: 'Akukho mveliso ifanelana nezihluzi zakho okwangoku.',
+  shopProductResultsSr: 'Iziphumo zemveliso',
+  shopAllProductsSr: 'Zonke iimveliso',
+  shelvesEmptyTitle: 'Amarikha akho emveliso azakuvela apha',
+  shelvesEmptyHint:
+    'Yongeza iindidi nemveliso kwideshibhodi yakho — indidi nganye enemveliso enye okungenani ibonakala njengamarikha A–Z.',
+  shelvesBrowseProducts: 'Jonga iimveliso',
+  shelvesOurProducts: 'Iimveliso zethu',
+  shelvesViewAll: 'Jonga zonke ({count})',
+  metaTitleShop: 'Ivenkile | {business}',
+  metaTitleAbout: 'Malunga | {business}',
+  metaTitleContact: 'Qhagamshelana | {business}',
+  metaTitleFaq: 'Imibuzo | {business}',
+  metaTitleShipping: 'Ukuthumela | {business}',
+  metaTitleReturns: 'Ukubuyisela | {business}',
+  metaTitlePrivacy: 'Ubumfihlo | {business}',
+  metaTitleTerms: 'Imimmiselo | {business}',
+  metaTitleBlog: 'Amanqaku | {business}',
 };
 
 const TABLES: Record<ScriptedChatLang, LangTable> = {

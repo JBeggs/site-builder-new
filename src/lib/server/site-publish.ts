@@ -114,7 +114,12 @@ export async function provisionBackendAfterAuth(
     };
   }
 
-  const categoryId = await ensureShopCategory(accessToken, companyId, state.categoryId);
+  const categoryId = await ensureShopCategory(
+    accessToken,
+    companyId,
+    state.categoryId,
+    state.chatLanguage
+  );
   const productRefs: { id: string; slug: string }[] = [...(state.productRefs || [])];
   const products = ownerProductsForPublish(state);
 

@@ -29,6 +29,7 @@ import { STOREFRONT_MAIN_CLASS } from '@/lib/storefront/storefront-layout';
 import { storefrontSettings } from '@/lib/storefront/storefront-settings';
 import { mailtoOrderHref, whatsappOrderHref } from '@/lib/store/order-enquiry-message';
 import { cn } from '@/lib/utils';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 type View = 'home' | 'shop' | 'about' | 'contact';
 
@@ -157,6 +158,7 @@ export function StorefrontShell({
               shelves={shelves}
               brandColor={brandColor}
               cartEnabled={cartEnabled}
+              lang={config.preferredLanguage}
             />
           )}
           {articlesPromoEnabled(config) ? (
@@ -223,6 +225,7 @@ export function StorefrontShell({
                   brandColor={brandColor}
                   cartEnabled={cartEnabled}
                   groupByCategory={!searchQuery && !selectedCategory}
+                  lang={config.preferredLanguage}
                 />
               )}
             </section>
@@ -299,6 +302,7 @@ function ContactSection({
   hours?: string;
   responseNote?: string;
 }) {
+  const uiLang = storefrontLang(config);
   const greeting = resolveStorefrontPageHero(config, 'contact');
   const waHref = config.contact.phone
     ? whatsappOrderHref(config.contact.phone, `Hi ${config.name}, I have a question.`)
@@ -320,7 +324,7 @@ function ContactSection({
             style={{ backgroundColor: brandColor }}
           >
             <MessageCircle className="h-4 w-4" aria-hidden />
-            Chat on WhatsApp
+            {sfString(uiLang, 'contactWhatsApp')}
           </a>
         ) : null}
         {mailHref ? (
@@ -329,25 +333,29 @@ function ContactSection({
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <Mail className="h-4 w-4" aria-hidden />
-            Send email
+            {sfString(uiLang, 'contactSendEmail')}
           </a>
         ) : null}
       </div>
       {hours?.trim() ? (
         <p className="text-sm text-[var(--foreground)]">
-          <span className="font-semibold">Hours: </span>
+          <span className="font-semibold">{sfString(uiLang, 'aboutHoursLabel')} </span>
           {hours.trim()}
         </p>
       ) : null}
       {responseNote?.trim() ? (
         <p className="text-sm text-[var(--muted)]">{responseNote.trim()}</p>
       ) : null}
-      {contactFormOn ? <ContactForm brandColor={brandColor} /> : null}
+      {contactFormOn ? (
+        <ContactForm brandColor={brandColor} lang={config.preferredLanguage} />
+      ) : null}
       {bookingsOn && calcomUrl ? (
         <div className="pt-4">
-          <h3 className="text-lg font-semibold text-[var(--foreground)]">Book a time</h3>
+          <h3 className="text-lg font-semibold text-[var(--foreground)]">
+            {sfString(uiLang, 'contactBookTime')}
+          </h3>
           <iframe
-            title="Book with Cal.com"
+            title={sfString(uiLang, 'contactCalTitle')}
             src={calcomUrl}
             className="mt-3 h-[480px] w-full rounded-xl border border-[var(--border)]"
           />

@@ -5,6 +5,7 @@ import { buildAboutPageSections } from '@/lib/storefront/about-page-content';
 import { AppImage } from '@/components/ui/app-image';
 import { cn } from '@/lib/utils';
 import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 
 function AboutGalleryThumb({ src, layout }: { src: string; layout: 'mobile-row' | 'desktop-row' }) {
   const desktop = layout === 'desktop-row';
@@ -137,7 +138,7 @@ export function HouseAboutPage({
                 {section.addressLine ? (
                   <li className="flex gap-3 break-words text-[var(--foreground)]">
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[var(--muted)]" aria-hidden />
-                    <span>{section.addressLine}</span>
+                    <span>{localizeOnboardingOption(section.addressLine, lang) || section.addressLine}</span>
                   </li>
                 ) : null}
                 {section.hours ? (

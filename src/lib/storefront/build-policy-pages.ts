@@ -15,7 +15,7 @@ const CONSENT_FOR_SLUG: Record<StorefrontPolicySlug, keyof FeatureConsentMap> = 
 
 export function buildPolicyPagesForConfig(
   consent: FeatureConsentMap | undefined,
-  config: Pick<SiteConfig, 'name' | 'contact'>
+  config: Pick<SiteConfig, 'name' | 'contact' | 'preferredLanguage'>
 ): SiteConfig['policyPages'] {
   const out: NonNullable<SiteConfig['policyPages']> = {};
   for (const slug of SLUGS) {

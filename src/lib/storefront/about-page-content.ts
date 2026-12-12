@@ -1,6 +1,8 @@
 import type { SiteConfig } from '@/lib/site-config';
 import { resolveStorefrontPageHero } from '@/lib/seo/page-hero-content';
 import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import { ONLINE_ONLY_ADDRESS_LINE } from '@/lib/onboarding/onboarding-address';
 
 export type AboutPageSection =
   | { id: 'story'; title: string; body: string }
@@ -40,7 +42,9 @@ export function buildAboutPageSections(
 } {
   const lang = storefrontLang(config);
   const hero = resolveStorefrontPageHero(config, 'about');
-  const longAbout = norm(config.about);
+  const longAbout = norm(
+    config.about ? localizeOnboardingOption(config.about.trim(), lang) : config.about
+  );
   const intro = aboutHeroIntroDistinct(hero.heading, hero.subline, longAbout);
   const heroDisplay = intro === hero.subline ? hero : { ...hero, subline: intro };
 
@@ -61,7 +65,11 @@ export function buildAboutPageSections(
 
   const email = norm(config.contact?.email);
   const phone = norm(config.contact?.phone);
-  const addressLine = norm(config.contact?.addressLine);
+  const rawAddressLine = norm(config.contact?.addressLine);
+  const addressLine =
+    rawAddressLine === ONLINE_ONLY_ADDRESS_LINE
+      ? localizeOnboardingOption(ONLINE_ONLY_ADDRESS_LINE, lang)
+      : rawAddressLine;
   const hours = norm(config.storefront?.contactHours);
   const social: { label: string; href: string }[] = [];
   const socialMap: Record<string, string | undefined> = {

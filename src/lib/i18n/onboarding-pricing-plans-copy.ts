@@ -40,7 +40,7 @@ export function pricingPlansChooseLead(lang: ScriptedChatLang): string {
 export function pricingPlansLead(lang: ScriptedChatLang): string {
   const leads: Record<ScriptedChatLang, string> = {
     en: 'Free to build and launch — compare plans anytime. No pressure to upgrade.',
-    af: 'Gratis om te bou en te lansering — vergelyk planne enige tyd. Geen druk om op te gradeer nie.',
+    af: 'Gratis om te bou en te lanseer — vergelyk planne enige tyd. Geen druk om op te gradeer nie.',
     zu: 'Mahhala ukwakha nokuphuma bukhoma — qhathanisa izinhlelo noma nini. Awudingi ukuthuthukisa manje.',
     xh: 'Simahla ukwakha nokupapasha — thelekisa iiplani nanini na. Akukho ngxiniseko yokuthuthukisa.',
   };

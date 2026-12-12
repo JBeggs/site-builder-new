@@ -4,12 +4,12 @@ import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 const PREVIEW_DEFAULTS: Record<
   'en' | 'af' | 'zu' | 'xh',
-  { company: string; cta: string; product: string }
+  { company: string; cta: string }
 > = {
-  en: { company: 'Your business', cta: 'Shop now', product: 'Item' },
-  af: { company: 'Jou besigheid', cta: 'Koop nou', product: 'Item' },
-  zu: { company: 'Ibhizinisi lakho', cta: 'Thenga manje', product: 'Into' },
-  xh: { company: 'Ishishini lakho', cta: 'Thenga ngoku', product: 'Into' },
+  en: { company: 'Your business', cta: 'Shop now' },
+  af: { company: 'Jou besigheid', cta: 'Koop nou' },
+  zu: { company: 'Ibhizinisi lakho', cta: 'Thenga manje' },
+  xh: { company: 'Ishishini lakho', cta: 'Thenga ngoku' },
 };
 
 /** Owner-facing mini preview data derived from onboarding draft state. */
@@ -45,6 +45,5 @@ export function onboardingOwnerPreviewContent(
     heroIntro: pageIntro?.trim(),
     primaryCta: state.primaryCta?.trim() || defaults.cta,
     products: products.length ? products : undefined,
-    placeholderProductLabel: defaults.product,
   };
 }

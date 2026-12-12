@@ -6,26 +6,26 @@ import type { SiteConfig } from '@/lib/site-config';
 import { StoreBrandLogo } from '@/components/storefront/house/store-brand-logo';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import {
+  commerceShopFooterLinks,
   customerServiceLinks,
   newsBrowseFooterLinks,
   newsSectionFooterLinks,
   paymentFooterLine,
   policyPageEnabled,
 } from '@/lib/storefront/storefront-site';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 export function HouseFooter({ config }: { config: SiteConfig }) {
   const brandColor = config.brandColor || '#3B82F6';
   const isNews = config.siteMode === 'news';
   const sectionLinks = isNews ? newsSectionFooterLinks(config) : [];
   const newsBrowseLinks = isNews ? newsBrowseFooterLinks(config) : [];
+  const lang = storefrontLang(config);
   const serviceLinks = isNews ? [] : customerServiceLinks(config);
   const paymentLine = isNews ? null : paymentFooterLine(config);
   const social = config.social || {};
 
-  const shopLinks = [
-    { href: '/shop', label: 'All products' },
-    { href: '/shop', label: 'Products' },
-  ];
+  const shopLinks = isNews ? [] : commerceShopFooterLinks(config);
 
   return (
     <footer className="mt-auto text-white" style={{ backgroundColor: brandColor }}>
@@ -65,7 +65,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
           {isNews ? (
             <>
               <div>
-                <h3 className="mb-4 text-lg font-semibold">Sections</h3>
+                <h3 className="mb-4 text-lg font-semibold">{sfString(lang, 'footerSections')}</h3>
                 <ul className="space-y-2 text-sm opacity-90">
                   {sectionLinks.map((link) => (
                     <li key={link.href}>
@@ -80,7 +80,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
                 </ul>
               </div>
               <div>
-                <h3 className="mb-4 text-lg font-semibold">News</h3>
+                <h3 className="mb-4 text-lg font-semibold">{sfString(lang, 'footerNews')}</h3>
                 <ul className="space-y-2 text-sm opacity-90">
                   {newsBrowseLinks.map((link) => (
                     <li key={`${link.href}-${link.label}`}>
@@ -98,7 +98,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
           ) : (
             <>
               <div>
-                <h3 className="mb-4 text-lg font-semibold">Shop</h3>
+                <h3 className="mb-4 text-lg font-semibold">{sfString(lang, 'footerShop')}</h3>
                 <ul className="space-y-2 text-sm opacity-90">
                   {shopLinks.map((link) => (
                     <li key={link.label}>
@@ -113,7 +113,9 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
                 </ul>
               </div>
               <div>
-                <h3 className="mb-4 text-lg font-semibold">Customer Service</h3>
+                <h3 className="mb-4 text-lg font-semibold">
+                  {sfString(lang, 'footerCustomerService')}
+                </h3>
                 <ul className="space-y-2 text-sm opacity-90">
                   {serviceLinks.map((link) => (
                     <li key={link.href}>
@@ -131,7 +133,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
           )}
 
           <div>
-            <h3 className="mb-4 text-lg font-semibold">Contact</h3>
+            <h3 className="mb-4 text-lg font-semibold">{sfString(lang, 'footerContact')}</h3>
             <div className="space-y-3 text-sm opacity-90">
               {config.contact.addressLine && (
                 <p className="flex gap-2">
@@ -160,7 +162,7 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
 
         <div className="mt-8 flex flex-col gap-3 border-t border-white/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-xs uppercase tracking-widest opacity-70">
-            <span>Theme</span>
+            <span>{sfString(lang, 'footerTheme')}</span>
             <div className="rounded-md bg-[var(--surface)]/10 p-0.5">
               <ThemeToggle />
             </div>
@@ -174,12 +176,12 @@ export function HouseFooter({ config }: { config: SiteConfig }) {
           <div className="flex flex-wrap gap-4 text-sm opacity-80">
             {policyPageEnabled(config, 'privacy') && (
               <Link href="/privacy" className="inline-flex min-h-6 items-center py-1 hover:opacity-100">
-                Privacy
+                {sfString(lang, 'footerPrivacy')}
               </Link>
             )}
             {policyPageEnabled(config, 'terms') && (
               <Link href="/terms" className="inline-flex min-h-6 items-center py-1 hover:opacity-100">
-                Terms
+                {sfString(lang, 'footerTerms')}
               </Link>
             )}
           </div>

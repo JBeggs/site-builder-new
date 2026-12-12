@@ -1,6 +1,7 @@
 import type { OnboardingAddressParts, AddressCollectField } from './types';
 
 export const ONLINE_ONLY_ADDRESS_OPTION = 'Online only, no street address';
+export const ONLINE_ONLY_ADDRESS_LINE = 'Online only — no street address';
 export const ADDRESS_SKIP_OPTION = 'Skip';
 
 const POSTAL_CODE_RE = /\b(\d{4})\b/;
@@ -67,7 +68,7 @@ export function parseAddressBlob(text: string): Partial<OnboardingAddressParts> 
 }
 
 export function formatAddressLine(parts: OnboardingAddressParts): string {
-  if (parts.onlineOnly) return 'Online only — no street address';
+  if (parts.onlineOnly) return ONLINE_ONLY_ADDRESS_LINE;
   const chunks = [parts.street, parts.suburb, parts.city, parts.postalCode].filter(
     (s) => s && s.trim()
   );

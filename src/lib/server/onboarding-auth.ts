@@ -203,12 +203,21 @@ export async function authenticateOnboardingOwner(
 export async function ensureShopCategory(
   accessToken: string,
   companyId: string,
-  existingCategoryId?: string
+  existingCategoryId?: string,
+  /** Site language for the default category label sent to the backend. */
+  preferredLanguage = 'en'
 ): Promise<string> {
   if (existingCategoryId) return existingCategoryId;
+  const { defaultShopCategoryName } = await import('@/lib/onboarding/onboarding-page-content');
+  const label = defaultShopCategoryName(preferredLanguage);
   const categories = await serverListCategories(accessToken, companyId);
-  const shop = categories.find((c) => c.name.toLowerCase() === 'shop');
+  const shop = categories.find(
+    (c) =>
+      c.slug === 'shop' ||
+      c.name.toLowerCase() === 'shop' ||
+      c.name.toLowerCase() === label.toLowerCase()
+  );
   if (shop) return shop.id;
-  const created = await serverCreateCategory(accessToken, companyId, 'Shop');
+  const created = await serverCreateCategory(accessToken, companyId, label);
   return created.id;
 }

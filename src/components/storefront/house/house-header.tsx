@@ -19,6 +19,7 @@ import { brandLinkColor } from '@/lib/theme/brand-ui';
 import { useCart } from '@/components/cart/cart-provider';
 import { isStorefrontManagerHubPath } from '@/lib/storefront/storefront-manager-hub-path';
 import { STOREFRONT_TAP_LINK_CLASS } from '@/lib/storefront/storefront-layout';
+import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
 
 export function HouseHeader({
   config,
@@ -42,13 +43,14 @@ export function HouseHeader({
   const showProductSearch = !isStorefrontManagerHubPath(pathname);
   const showArticles = articlesPromoEnabled(config) && hasArticles;
   const showAbout = aboutPageEnabled(config);
+  const lang = storefrontLang(config);
 
   const navItems: { href: string; label: string; id: StorefrontNavId }[] = [
-    { href: '/', label: 'Home', id: 'home' },
-    { href: '/shop', label: 'Products', id: 'shop' },
+    { href: '/', label: sfString(lang, 'navHome'), id: 'home' },
+    { href: '/shop', label: sfString(lang, 'navProducts'), id: 'shop' },
   ];
-  if (showArticles) navItems.push({ href: '/blog', label: 'Articles', id: 'blog' });
-  if (showAbout) navItems.push({ href: '/about', label: 'About', id: 'about' });
+  if (showArticles) navItems.push({ href: '/blog', label: sfString(lang, 'navArticles'), id: 'blog' });
+  if (showAbout) navItems.push({ href: '/about', label: sfString(lang, 'navAbout'), id: 'about' });
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)] shadow-sm">
@@ -88,6 +90,7 @@ export function HouseHeader({
             cartOn={cartOn}
             itemCount={itemCount}
             setCartOpen={setCartOpen}
+            lang={config.preferredLanguage}
           />
 
           <HouseMobileActions
@@ -109,6 +112,7 @@ export function HouseHeader({
               className="w-full md:max-w-xl lg:max-w-2xl"
               inputId="storefront-header-search"
               showSubmitButton={false}
+              lang={config.preferredLanguage}
             />
           </div>
         ) : null}
@@ -136,6 +140,7 @@ export function HouseHeader({
               <StorefrontAccountNav
                 brandColor={brandColor}
                 inline
+                lang={config.preferredLanguage}
                 onNavigate={() => setMenuOpen(false)}
               />
               <div className="flex items-center gap-3">
@@ -175,6 +180,7 @@ function DesktopHeaderNav({
   cartOn,
   itemCount,
   setCartOpen,
+  lang,
 }: {
   navItems: { href: string; label: string; id: StorefrontNavId }[];
   activeNav?: StorefrontNavId;
@@ -183,6 +189,7 @@ function DesktopHeaderNav({
   cartOn: boolean;
   itemCount: number;
   setCartOpen: (v: boolean) => void;
+  lang?: string | null;
 }) {
   return (
     <div className="hidden items-center gap-3 md:flex lg:gap-4">
@@ -204,7 +211,7 @@ function DesktopHeaderNav({
           </Link>
         ))}
       </nav>
-      <StorefrontAccountNav brandColor={brandColor} className="shrink-0" />
+      <StorefrontAccountNav brandColor={brandColor} className="shrink-0" lang={lang} />
       <ThemeToggle className="shrink-0" />
       {cartOn && (
         <CartButton brandColor={brandColor} itemCount={itemCount} onOpen={() => setCartOpen(true)} />

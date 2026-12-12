@@ -14,6 +14,8 @@ import { useCart } from '@/components/cart/cart-provider';
 import { useCartToast } from '@/components/cart/cart-toast-provider';
 import { ManagerProductEditLink } from '@/components/storefront/manager-product-edit-link';
 import { StorefrontImagePlaceholder } from '@/components/storefront/storefront-image-placeholder';
+import { sfString } from '@/lib/i18n/storefront-ui';
+import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 const NEW_PRODUCT_DAYS = 30;
 
@@ -38,13 +40,16 @@ export function ProductCard({
   cartEnabled,
   className,
   imageClassName = 'rounded-xl',
+  lang,
 }: {
   product: Product;
   brandColor: string;
   cartEnabled: boolean;
   className?: string;
   imageClassName?: string;
+  lang?: string | null;
 }) {
+  const uiLang = asScriptedChatLang(lang || 'en');
   const gallery = productGalleryImageUrls(product);
   const primary = primaryProductListImage(product);
   const hoverImage = gallery[1];
@@ -82,7 +87,7 @@ export function ProductCard({
       </div>
       <Link
         href={`/shop/${product.slug}`}
-        aria-label={product.name?.trim() || 'View product'}
+        aria-label={product.name?.trim() || sfString(uiLang, 'productViewAria')}
         className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-xl"
       >
         <div
@@ -124,12 +129,12 @@ export function ProductCard({
             <div className="absolute left-2 top-2 flex flex-col gap-1">
               {showSale ? (
                 <span className="rounded bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--surface)]">
-                  Sale
+                  {sfString(uiLang, 'productBadgeSale')}
                 </span>
               ) : null}
               {showNew ? (
                 <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--foreground)]">
-                  New
+                  {sfString(uiLang, 'productBadgeNew')}
                 </span>
               ) : null}
             </div>
@@ -137,7 +142,7 @@ export function ProductCard({
           {cartEnabled && product.in_stock !== false ? (
             <button
               type="button"
-              aria-label={`Quick add ${product.name}`}
+              aria-label={sfString(uiLang, 'productQuickAddAria', { name: product.name })}
               className="absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] opacity-100 shadow-sm transition sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               onClick={quickAdd}
               disabled={adding}
