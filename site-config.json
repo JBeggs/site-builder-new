@@ -1,14 +1,118 @@
 {
-  "version": 1,
-  "configured": false,
-  "companyId": "00000000-0000-4000-8000-000000000101",
-  "companySlug": "demo-bakery",
+  "version": 1797078214436,
+  "configured": true,
+  "companyId": "e18dcb17-edb3-4fbc-a453-415447f4cdac",
+  "companySlug": "e2e-wizard-1212e",
   "billingPlanId": "free",
-  "layout": "modern",
   "siteMode": "commerce",
-  "brandColor": "#6366f1",
-  "name": "Sunrise Bakery",
-  "description": "Not launched yet.",
-  "productRefs": [],
-  "preferredLanguage": "en"
+  "layout": "modern",
+  "headerVariant": "balanced",
+  "footerVariant": "standard",
+  "brandColor": "#4F46E5",
+  "secondaryColor": "#818CF8",
+  "pageContent": {
+    "about": {
+      "title": "About",
+      "heading": "About E2E Wizard 1212e",
+      "intro": "E2E Wizard 1212e focuses on Home & garden. We work with Home gardeners and plant lovers across South Africa. Every plant is grown locally and comes with a care card. Nationwide delivery across South Africa."
+    },
+    "contact": {
+      "title": "Contact",
+      "heading": "Contact E2E Wizard 1212e",
+      "intro": "Questions, quotes, or orders — reach E2E Wizard 1212e directly. Hours: Mon-Fri 9am-5pm. Nationwide delivery across South Africa. Your next step: Shop now."
+    },
+    "shop": {
+      "title": "Shop",
+      "heading": "Products from E2E Wizard 1212e",
+      "intro": "Browse Home & garden from E2E Wizard 1212e. Every plant is grown locally and comes with a care card. Ready to shop?"
+    }
+  },
+  "logoUrl": "/images/brand/logo.png",
+  "siteIcons": {
+    "faviconUrl": "/images/brand/favicon.ico",
+    "iconUrl": "/images/brand/icon.png",
+    "appleTouchIconUrl": "/images/brand/apple-icon.png",
+    "icon192Url": "/images/brand/icon-192.png",
+    "icon512Url": "/images/brand/icon-512.png",
+    "manifestUrl": "/images/brand/site.webmanifest"
+  },
+  "name": "E2E Wizard 1212e",
+  "heroImageUrl": "/images/brand/hero-banner.png",
+  "description": "Home & garden",
+  "policyPages": {
+    "shipping": {
+      "body": "# Shipping\n\nWe ship orders from E2E Wizard 1212e. Delivery areas, timing, and any shipping fees are confirmed when you place your order.\n\nEmail: e2e-wizard-1212e@example.com · Phone: +27825550199\n\n_Update this page in your owner dashboard with your real shipping policy._"
+    },
+    "returns": {
+      "body": "# Returns & exchanges\n\nIf something isn't right with your order from E2E Wizard 1212e, contact us and we'll work through returns or exchanges fairly.\n\nEmail: e2e-wizard-1212e@example.com · Phone: +27825550199\n\n_Add your return window and steps here when you're ready._"
+    },
+    "faq": {
+      "body": "# Frequently asked questions\n\n**How do I place an order?**\nBrowse products, add items to your cart, and complete checkout or send your enquiry.\n\n**How can I reach E2E Wizard 1212e?**\nEmail: e2e-wizard-1212e@example.com · Phone: +27825550199\n\n_Add more questions and answers that match your shop._"
+    },
+    "privacy": {
+      "body": "# Privacy policy\n\nE2E Wizard 1212e respects your privacy. We use contact and order details only to fulfil orders and respond to enquiries.\n\nEmail: e2e-wizard-1212e@example.com · Phone: +27825550199\n\n_Customise this policy with your legal name and data practices._"
+    },
+    "terms": {
+      "body": "# Terms of service\n\nBy using E2E Wizard 1212e's website you agree to these terms. Product descriptions and prices may change; we aim to keep information accurate.\n\nEmail: e2e-wizard-1212e@example.com · Phone: +27825550199\n\n_Add terms your adviser recommends for your business._"
+    }
+  },
+  "about": "Home & garden",
+  "contact": {
+    "email": "e2e-wizard-1212e@example.com",
+    "phone": "+27825550199",
+    "addressLine": "Online only — no street address"
+  },
+  "pageHeroes": {
+    "home": {
+      "imageUrl": "/images/brand/hero-banner.png"
+    }
+  },
+  "storefront": {},
+  "productRefs": [
+    {
+      "id": "ee417674-594e-4f64-8075-411b730d0221",
+      "slug": "snake-plant"
+    }
+  ],
+  "categoryId": "b26a5403-705e-4f2e-a7d4-0d8323e15930",
+  "publishedAt": "2026-12-12T12:23:34.436Z",
+  "deployId": "deploy-1797078214313",
+  "preferredLanguage": "en",
+  "preferredLanguageLabel": "English",
+  "commerce": {
+    "paymentProviders": [
+      "cash"
+    ],
+    "flatRateShippingZar": 0,
+    "collectionEnabled": true,
+    "courierGuyRates": false,
+    "onlineCheckoutEnabled": false,
+    "whatsappEmailEnquiriesEnabled": false
+  },
+  "seo": {
+    "ogImageUrl": "/images/brand/hero-banner.png",
+    "noIndex": false
+  },
+  "integrations": {
+    "newsletterProvider": "none"
+  },
+  "featureConsent": {
+    "whatsapp_email_enquiries": false,
+    "online_card_checkout": false,
+    "custom_domain": false,
+    "newsletter_signup": false,
+    "calcom_bookings": false,
+    "courier_guy_shipping": false,
+    "ai_assisted_edits": true,
+    "storefront_contact_form": true,
+    "storefront_about_page": true,
+    "storefront_shipping_page": true,
+    "storefront_returns_page": true,
+    "storefront_faq_page": true,
+    "storefront_privacy_page": true,
+    "storefront_terms_page": true,
+    "storefront_articles_promo": true,
+    "storefront_community_band": true,
+    "storefront_cookie_notice": true
+  }
 }
