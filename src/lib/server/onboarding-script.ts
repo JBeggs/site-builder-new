@@ -662,6 +662,32 @@ export function runScriptedOnboardingTurn(
           };
         }
         if (intent.kind === 'value') {
+          if (isOwnerEmailMyAccountIntent(intent.value, next.chatLanguage)) {
+            const email = next.pendingOwnerEmail || next.ownerEmailRegistration?.email;
+            if (email) {
+              next.email = email;
+              next.pendingOwnerEmail = undefined;
+              next.ownerEmailUseExistingAccount = true;
+              next.ownerEmailRegistration = {
+                email,
+                available: false,
+                checkedAt: Date.now(),
+              };
+              return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
+            }
+          }
+          if (isOwnerEmailDifferentIntent(intent.value, next.chatLanguage)) {
+            next.pendingOwnerEmail = undefined;
+            next.email = undefined;
+            next.ownerEmailRegistration = undefined;
+            next.ownerEmailUseExistingAccount = false;
+            const opts = onboardingOptionsForPhase('account_email', next);
+            return {
+              assistantMessage: uiString(langCode, 'ownerEmailTypePrompt'),
+              quickReplies: opts.options,
+              state: next,
+            };
+          }
           const parsed = parseEmailInput(intent.value);
           if (!parsed.ok) {
             const opts = onboardingOptionsForPhase('account_email', next);

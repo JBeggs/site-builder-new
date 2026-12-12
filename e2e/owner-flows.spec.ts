@@ -17,6 +17,11 @@ function restoreLaunchedFixture() {
 }
 
 test.describe.serial('owner mock E2E flows', () => {
+  test.afterAll(async ({ request }) => {
+    await request.post('/api/test/e2e/wipe-writable');
+    await request.post('/api/test/e2e/mock-clear-site-reset-tasks');
+  });
+
   test('(1) owner sign-in then dashboard loads', async ({ page }) => {
     restoreLaunchedFixture();
     await loginAsOwner(page, '/owner');

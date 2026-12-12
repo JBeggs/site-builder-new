@@ -136,7 +136,7 @@ import {
   readBrandImageCursorJob,
 } from '@/lib/onboarding/onboarding-brand-image-job-storage';
 import { brandImageCursorJobIsStale } from '@/lib/onboarding/brand-image-job-client';
-import { mergeOnboardingBrandImagesIntoState } from '@/lib/onboarding/onboarding-brand-image-merge';
+import { mergeOnboardingStatePreservingBrowserFields } from '@/lib/onboarding/onboarding-browser-owned-state';
 import { resolveOnboardingStateForLaunch } from '@/lib/onboarding/onboarding-launch-state';
 import {
   clearOwnerLaunchSession,
@@ -572,9 +572,9 @@ export function OnboardingApp() {
         const withAssistant = [...uiMessages, assistantMsg];
         const lastScriptedUser = [...apiMessages].reverse().find((m) => m.role === 'user');
         const userOutbound = lastScriptedUser?.content ?? '';
-        let nextOnboardingState = mergeOnboardingBrandImagesIntoState(
-          data.state as OnboardingState,
-          nextState
+        let nextOnboardingState = mergeOnboardingStatePreservingBrowserFields(
+          nextState,
+          data.state as OnboardingState
         );
         if (mustChooseLanguageFirst(nextOnboardingState)) {
           nextOnboardingState = clearTransientOnboardingState(nextOnboardingState);

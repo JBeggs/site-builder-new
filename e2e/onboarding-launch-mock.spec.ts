@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { copyFileSync, readFileSync } from 'fs';
 import path from 'path';
+import { mergeOnboardingStatePreservingBrowserFields } from '../src/lib/onboarding/onboarding-browser-owned-state';
+import { OWNER_EMAIL_MY_ACCOUNT_TOKEN } from '../src/lib/onboarding/onboarding-registration-tokens';
+import { seedOpeningMessages } from '../src/lib/onboarding/opening-turn';
+import { emptyOnboardingState } from '../src/lib/onboarding/types';
 import {
   E2E_COMPANY_ID,
   E2E_OWNER_EMAIL,
@@ -182,4 +186,86 @@ test('(M2b) owner re-publish uses mock commit (no GitHub API)', async ({ page })
   expect(body.success).toBe(true);
   expect(String(body.commitSha || '')).toMatch(/^mock-/);
   expect(githubCalls).toBe(0);
+});
+
+test('(W1) password and product photo survive chat sanitization merge', async ({ request }) => {
+  copyFileSync(unlaunched, rootConfig);
+  const password = 'WizardPass1234';
+  const imageDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const state = {
+    ...emptyOnboardingState(),
+    phase: 'products' as const,
+    chatLanguage: 'en' as const,
+    companyName: 'Sunrise Bakery',
+    email: E2E_OWNER_EMAIL,
+    password,
+    accessToken: 'mock-access-token',
+    refreshToken: 'mock-refresh-token',
+    products: [
+      {
+        localId: 'local-1',
+        name: 'Sourdough',
+        description: 'Daily bake',
+        price: '45',
+        imageDataUrl,
+        confirmed: true,
+      },
+    ],
+  };
+  const messages = [
+    ...seedOpeningMessages(),
+    { id: 'u1', role: 'user' as const, content: '__products_later__', createdAt: Date.now() },
+  ];
+  const res = await request.post('/api/onboarding/chat', {
+    data: { messages, state },
+  });
+  expect(res.ok()).toBeTruthy();
+  const data = (await res.json()) as { state?: typeof state };
+  const merged = mergeOnboardingStatePreservingBrowserFields(state, data.state!);
+  expect(merged.password).toBe(password);
+  expect(merged.products[0]?.imageDataUrl).toBe(imageDataUrl);
+});
+
+test('(W2) existing-account token advances past email step', async ({ request }) => {
+  copyFileSync(unlaunched, rootConfig);
+  const state = {
+    ...emptyOnboardingState(),
+    phase: 'account_email' as const,
+    chatLanguage: 'en' as const,
+    billingPlanId: 'grow' as const,
+    pendingOwnerEmail: E2E_OWNER_EMAIL,
+    ownerEmailRegistration: {
+      email: E2E_OWNER_EMAIL,
+      available: false,
+      checkedAt: Date.now(),
+    },
+  };
+  const messages = [
+    ...seedOpeningMessages(),
+    {
+      id: 'u-email',
+      role: 'user' as const,
+      content: OWNER_EMAIL_MY_ACCOUNT_TOKEN,
+      createdAt: Date.now(),
+    },
+  ];
+  const res = await request.post('/api/onboarding/chat', { data: { messages, state } });
+  expect(res.ok()).toBeTruthy();
+  const data = (await res.json()) as {
+    state?: { phase?: string; ownerEmailUseExistingAccount?: boolean };
+  };
+  expect(data.state?.phase).toBe('account_names');
+  expect(data.state?.ownerEmailUseExistingAccount).toBe(true);
+});
+
+test('(W3) 375px onboarding progress header stays within viewport', async ({ page }) => {
+  copyFileSync(unlaunched, rootConfig);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await expect(page.getByTestId('onboarding-progress-hydrated')).toBeVisible({ timeout: 60_000 });
+  const header = page.getByTestId('onboarding-progress-header');
+  await expect(header).toBeVisible();
+  const box = await header.boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(375);
 });

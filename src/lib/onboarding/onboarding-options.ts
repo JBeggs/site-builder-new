@@ -16,6 +16,7 @@ import {
   PRODUCTS_ADD_LATER_OPTION,
   PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,
 } from './onboarding-products';
+import { PAGE_CONTENT_SKIP } from './onboarding-page-content';
 import {
   BRAND_COLOR_OPTIONS,
   BUSINESS_TYPE_OPTIONS,
@@ -141,7 +142,9 @@ export function onboardingOptionsForPhase(
       };
     }
     case 'page_content': {
-      const options = localizeOnboardingOptions(['Write it for me', 'Skip'], state.chatLanguage);
+      const options = state.pageContentWriteAwaitingKey
+        ? localizeOnboardingOptions([PAGE_CONTENT_SKIP], state.chatLanguage)
+        : localizeOnboardingOptions(['Write it for me', 'Skip'], state.chatLanguage);
       return {
         hint: phaseQuickOptionsHint(state, options),
         options,

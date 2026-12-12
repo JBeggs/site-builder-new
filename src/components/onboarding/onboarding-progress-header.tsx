@@ -38,14 +38,14 @@ export function OnboardingProgressHeader({
       data-testid="onboarding-progress-header"
     >
       <div className="flex items-center gap-2 text-xs text-[var(--muted)] max-[400px]:mb-1 sm:justify-between">
-        <span className="min-w-0 flex-1 truncate font-medium text-[var(--foreground)] max-[400px]:text-[11px]">
+        <span className="min-w-0 flex-1 font-medium text-[var(--foreground)] max-[400px]:text-[11px]">
           <span className="max-[400px]:hidden">
             {sectionLabel}
             <span className="ml-1.5 font-normal text-[var(--muted)]">
               · {sectionWordFull} {sectionIndex}/{sectionTotal}
             </span>
           </span>
-          <span className="hidden max-[400px]:inline">
+          <span className="hidden max-[400px]:inline break-words leading-snug">
             {sectionLabel} · {sectionWord} {sectionIndex}/{sectionTotal} · {stepWord}{' '}
             {stepInSection}/{stepsInSection}
           </span>

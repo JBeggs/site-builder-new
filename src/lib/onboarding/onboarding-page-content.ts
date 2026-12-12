@@ -215,13 +215,6 @@ function aboutIntroParts(
         `Sihlala e-${p.area} futhi kulula ukusifinyelela.`,
         `Sise-${p.area} kwaye kulula ukufikelela kuthi.`
       ),
-    p.tone &&
-      s(
-        `Our voice on this site is ${p.tone}.`,
-        `Ons toon op die werf is ${p.tone}.`,
-        `Ilizwi lethu kwisayithi liyatholakala kanje: ${p.tone}.`,
-        `Ilizwi lethu kwesi siza lingakanje: ${p.tone}.`
-      ),
   ].filter(Boolean) as string[];
 }
 
