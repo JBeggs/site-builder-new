@@ -1,3 +1,3 @@
-# About Happy Hen Poultry Farm
+# About E2E Wizard 1212d
 
-Agriculture / poultry farming - we sell live chickens and chicken feed
+Home & garden
